@@ -102,10 +102,13 @@ TOOLS = (
        {"run": {"type": "string", "description": "only this run ('this' = yours)"}, "piece": _PIECE}),
     # ---------------------------------------------------------------- change
     _t("world_change_building", CHANGE,
-       "Changes one or more buildings: any of kind, style, storeys, roof, pitch, walls, roof_look, year, care. Give only what you "
+       "Changes houses and plots (left and right from the street): setback, volume, drive, lawn, terrace, shed, boundary, path, parked, kind, style, storeys, roof, pitch, walls, roof_look, year, care. Give only what you "
        "saw or know to be usual, never everything. A photo shows one house: name that one. A count of window rows is a "
        "guess of the storeys, never a measured height.",
-       {"pieces": _PIECES, **_HOUSE, **_SAID}, ["pieces", *_TELL]),
+       {"pieces": _PIECES, **_HOUSE, **_SAID,
+        "setback": {"type": "number", "description": "metres from map, positive back, -5 to 5"},
+        "parked": {"type": "integer", "description": "0 to 6 cars in front, each costs one change"},
+        **{k: {"type": "string", "enum": list(values)} for k, values in WE.world_plots.OPTIONS.items()}}, ["pieces", *_TELL]),
     _t("world_change_many", CHANGE,
        "The same change for all buildings (or fences) that fit: along a street, near a point, of a kind, or with a value now. One card. "
        "Use it for what is usual in a whole street, not for what one photo shows.",
@@ -195,6 +198,8 @@ def accept(layer: WE.Layer, proposals, run: str = "", about: dict | None = None)
 
 def cost(book, r) -> int:
     """How many changes a row is: an area made again changes its houses too."""
+    if r.field == "parked":
+        return max(1, r.to)
     p = book.pieces.get(r.piece)
     if r.field != "number" or p is None or p.kind == "building":
         return 1
@@ -489,7 +494,7 @@ class WorldSession(Session):
         many = sum(cost(self.book, r) for r in rows)
         if self.used["changes"] + many > self.limits.changes:
             raise Refused(f"This run may still make {plural(max(self.limits.changes - self.used['changes'], 0), 'change')} of {self.limits.changes}, and these are "
-                          f"{many}{' (every house of an area counts)' if many > len(rows) else ''}: take the most important ones, or stop and tell the user.")
+                          f"{many}{' (every house of an area and each car count)' if many > len(rows) else ''}: take the most important ones, or stop and tell the user.")
         for r in rows:
             k = (r.piece, r.field, r.wall)
             if self._flips.get(k, 0) >= FLIPS and r.field != "put":
@@ -521,6 +526,7 @@ class WorldSession(Session):
         out = self._propose(props, f"Proposed {plural(len(props), 'change')}: {props[0]['title']}" + (f" and {len(props) - 1} more" if len(props) > 1 else "") + ".", notes)
         self.rows_waiting += [(out["card"], r) for r in good]
         out["proposed"] = out["proposed"][:SHOWN]
+        out["cost"] = sum(cost(self.book, r) for r in good)
         out["left_in_this_run"] = self.limits.changes - self.used["changes"]
         return out
 

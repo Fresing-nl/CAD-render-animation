@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import world_looks as WLK
+from . import world_looks as WLK, world_plots
 from .words import plural
 from .world_names import (COMPASS, KIND_WORDS, KINDS, NAME, SLOT_KINDS, Book, NameError_, Piece, catalogue, compass, say)  # noqa: F401
 from .world_rules import (FENCE_POINTS, FENCE_STYLES, LETTERS, SMALL, THINGS, Rules, add_thing, front_doors, pitch_range, walls_words)  # noqa: F401
@@ -200,6 +200,9 @@ FIELDS = {   # in the order they are laid
     "put": Field("put here", ("thing", "fence"), _put),
     "at": Field("moved", ("thing",), _place),
     "turn": Field("turned", ("thing",), _TURN),
+    "setback": Field("setback", ("building",), _num("Setback", -5, 5, " m")),
+    "parked": Field("parked cars", ("building",), _num("The car count", 0, 6, whole=True)),
+    **{k: Field(k, ("building",), _one_of(k, choices)) for k, choices in world_plots.OPTIONS.items()},
 }
 FIELD_ORDER = tuple(FIELDS)
 _NO = {f: k for k, f in enumerate(FIELD_ORDER)}
@@ -238,7 +241,7 @@ def choices(field_: str, piece: Piece | None = None, rules: Rules | None = None,
         return list(LETTERS.items())
     if field_ in ("put", "along"):
         return [(k, w.words) for k, w in THINGS.items()]
-    these = {"care": WLK.care_words(), "ground": SLOT_KINDS, "surface": SURFACES, "markings": MARKINGS, "plants": PLANTS,
+    these = {**world_plots.OPTIONS, "care": WLK.care_words(), "ground": SLOT_KINDS, "surface": SURFACES, "markings": MARKINGS, "plants": PLANTS,
              "fence": FENCE_STYLES}.get(field_, ())
     return [(k, k.replace("_", " and ")) for k in these]
 
@@ -262,6 +265,10 @@ def _value_words(field_: str, to) -> str:
         return plural(int(to), "storey", "storeys")
     if field_ == "pitch":
         return f"{to:g}°"
+    if field_ == "parked":
+        return plural(to, "parked car")
+    if field_ == "setback":
+        return f"{abs(to):g} m " + ("back" if to > 0 else "forward" if to else "from the map position")
     if field_ in ("height", "eaves"):
         return f"{to:g} m"
     if field_ == "gone":
@@ -343,7 +350,7 @@ def title(r: Row, piece: Piece | None = None) -> str:
     if r.field in ("gone", "shop", "number", "put"):
         body = {"number": f"made again with number {r.to}"}.get(r.field, what)
         return f"{who}{side}: {body}"
-    if r.field in ("storeys", "roof", "at"):
+    if r.field in ("storeys", "roof", "at", "parked"):
         return f"{who}: {'moved to ' if r.field == 'at' else ''}{what}"
     return f"{who}{side}: {f.words} {what}"
 
@@ -614,6 +621,7 @@ class Laid:
         self.gone: set = set()
         self.rows: dict = {}
         self.rules: Rules | None = None
+        self.plots: dict = {}
         self._put: dict = {}
 
     def piece(self, name: str) -> Piece | None:
@@ -771,7 +779,8 @@ def lay(book: Book, layer: Layer, extra=(), *, unresolved=()) -> Laid:
         by_piece.setdefault(key[0], []).append(key)
     out.rules = rules = Rules(book, out.gone, out.values)
     # ---- the pieces of the place
-    for name, mine in by_piece.items():
+    reserved = []
+    for name, mine in sorted(by_piece.items(), key=lambda item: item[0] not in hands):
         p = pieces.get(name)
         if p is None:
             continue
@@ -791,6 +800,18 @@ def lay(book: Book, layer: Layer, extra=(), *, unresolved=()) -> Laid:
             now = _follow(p, v)
             bad = rules.building_fault(p, now, own)
             if bad is None:
+                if any(k in v for k in world_plots.FIELDS):
+                    parts, obstacle = world_plots.plan(out, p, v, reserved)
+                    if obstacle:
+                        field, why = obstacle
+                        key = (name, field, "")
+                        # Do not let a later move displace an earlier choice or a hand row.
+                        move = (name, "setback", "")
+                        if move in win and win[move].by != "hand" and (win[key].by == "hand" or win[move].no > win[key].no):
+                            key = move
+                        lose(key, f"The {FIELDS[field].words} of {name} {why}")
+                        continue
+                    out.plots[name] = parts
                 v = _differs(p, now, v)
                 break
             key = _guilty(win, name, p, bad, v)
