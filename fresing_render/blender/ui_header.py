@@ -76,15 +76,80 @@ def show_panel(area) -> bool:
 # Live preview
 # ---------------------------------------------------------------------------
 
+_OWNER = object()
+_TEXT_OFF = set()
+
+
+def _samples(space):
+    """Use Cycles' own current sample, Done and errors instead of guessing
+    from redraws. Put a hidden text overlay back when leaving the preview."""
+    key = space.as_pointer()
+    if space.shading.type == "RENDERED":
+        if not space.overlay.show_text:
+            _TEXT_OFF.add(key)
+            space.overlay.show_text = True
+    elif key in _TEXT_OFF:
+        _TEXT_OFF.remove(key)
+        space.overlay.show_text = False
+
+
+def _sync_views():
+    """Only on a change of view. A window may have a scene of its own."""
+    from . import render
+    seen = set()
+    for win, area in _view_areas():
+        scene = win.scene
+        if scene and scene.library is None and scene not in seen:
+            render.preview_settings(scene)
+            seen.add(scene)
+        _samples(area.spaces.active)
+
+
+def _sync_later():
+    if not bpy.app.timers.is_registered(_sync_views):
+        bpy.app.timers.register(_sync_views)
+
+
+def _watch_views():
+    from . import props
+    bpy.msgbus.clear_by_owner(_OWNER)
+    for key in ((bpy.types.View3DShading, "type"), (bpy.types.Window, "workspace"),
+                (bpy.types.Window, "scene"), (props.FRSceneSettings, "use_gpu")):
+        bpy.msgbus.subscribe_rna(key=key, owner=_OWNER, args=(), notify=_sync_later)
+
+
 def apply_preview(scene, space, on: bool) -> None:
-    """Live preview on or off in one 3D view, with the draft settings of the button."""
+    """Live preview on or off in one 3D view."""
     from . import render, world
     if on:
-        render.apply_quality(scene, "draft", scene.fresing.use_gpu)
+        render.preview_settings(scene)
         world.apply(scene, scene.fresing)
-        scene.cycles.preview_samples = 64
-        scene.cycles.use_preview_denoising = True
-    space.shading.type = "RENDERED" if on else "SOLID"
+    render._set(space.shading, "type", "RENDERED" if on else "SOLID")
+    _samples(space)
+
+
+class FRESING_OT_preview_card(bpy.types.Operator):
+    """Use the graphics card for this project and set Graphics to Automatic on this PC.
+    If the card runs out of memory, switch to Solid and reduce detail before trying again"""
+
+    bl_idname = "fresing.preview_card"
+    bl_label = "Use graphics card"
+    bl_options = {"UNDO"}
+
+    def execute(self, context):
+        from . import compat, gpu_choice
+        why = compat.blocked(context.scene)
+        if why:
+            self.report({"WARNING"}, why)
+            return {"CANCELLED"}
+        state = gpu_choice.load()
+        state["render_device"] = gpu_choice.core.AUTO
+        gpu_choice.save(state)
+        context.scene.fresing.use_gpu = True
+        _sync_views()
+        if context.scene.cycles.device != "GPU":
+            self.report({"WARNING"}, "No usable card. Check the driver in Settings > General > Graphics")
+        return {"FINISHED"}
 
 
 def remember_preview(on: bool) -> None:
@@ -96,6 +161,7 @@ def remember_preview(on: bool) -> None:
 
 def _restore_preview() -> None:
     """A test tour set or the demo opens with Live preview as the user last chose it."""
+    _sync_views()
     from . import demo, prefs, tour
     scene = bpy.context.scene
     if scene is None or not (tour.is_tour(scene) or demo.is_demo(scene)):
@@ -141,8 +207,10 @@ def _on_load(_dummy=None):
     except Exception as exc:  # noqa: BLE001 - never break loading
         print("Fresing Render: the text size was not put back:", exc)
     try:
-        put_layout_right()
+        _TEXT_OFF.clear()
+        _watch_views()
         _restore_preview()
+        put_layout_right()
     except Exception as exc:  # noqa: BLE001 - never break loading
         print("Fresing Render: layout not tidied:", exc)
     try:                                   # task 0221: Blender's right-hand column as the user chose (hidden)
@@ -385,6 +453,13 @@ def _draw_header(self, context):
     area = context.area
     if area is None or area.type != "VIEW_3D":
         return
+    space = area.spaces.active
+    if space.shading.type == "RENDERED":
+        from . import lock, render
+        device, repair = render.preview_device(context.scene)
+        self.layout.label(text=f"{device} · {render.PREVIEW_SAMPLES} samples")
+        if repair and not lock.scene_locked(context):
+            self.layout.operator("fresing.preview_card", icon="DESKTOP")
     self.layout.operator("fresing.view_whole", text="", icon="ZOOM_ALL")      # task 0519 (P11)
     if has_crane(context.scene):                                             # task 0660
         on = bool(context.scene.fresing.lifting.show_ground)
@@ -394,10 +469,15 @@ def _draw_header(self, context):
     self.layout.operator("fresing.show_panel", text="Fresing", icon="PREFERENCES")
 
 
-CLASSES = (FRESING_OT_show_panel, FRESING_OT_view_whole, FRESING_OT_lifting_ground)
+CLASSES = (FRESING_OT_preview_card, FRESING_OT_show_panel, FRESING_OT_view_whole, FRESING_OT_lifting_ground)
 
 
 def register_handlers():
+    if not bpy.app.background:
+        _watch_views()
+        # The template can enable us inside load_post. Wait for the window
+        # before querying any driver, including on the very first start.
+        _sync_later()
     if _on_load not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(_on_load)
     bpy.types.VIEW3D_HT_header.remove(_draw_header)
@@ -405,6 +485,10 @@ def register_handlers():
 
 
 def unregister_handlers():
+    bpy.msgbus.clear_by_owner(_OWNER)
+    _TEXT_OFF.clear()
+    if bpy.app.timers.is_registered(_sync_views):
+        bpy.app.timers.unregister(_sync_views)
     while _on_load in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.remove(_on_load)
     bpy.types.VIEW3D_HT_header.remove(_draw_header)

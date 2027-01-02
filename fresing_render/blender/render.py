@@ -48,6 +48,14 @@ def cycles_devices(prefs=None, fresh: bool = False) -> list:
         except KeyError:
             return []
     found = []
+    # In 5.2 refresh_devices scans *every* backend, and prefs.devices retains
+    # cards from earlier starts. Ask once per backend for the live list.
+    if hasattr(prefs, "get_device_list"):
+        for backend in _DEVICE_ORDER:
+            found.extend(gpu_choice.Device(kind, name, ident)
+                         for name, kind, ident, *_ in prefs.get_device_list(backend) if kind == backend)
+        _SEEN["devices"] = found
+        return list(found)
     for backend in _DEVICE_ORDER:
         try:
             prefs.compute_device_type = backend
@@ -82,7 +90,8 @@ def setup_gpu(choice: str | None = None, prefs=None) -> str:
     if plan.gpu:
         if prefs.compute_device_type != plan.backend:
             prefs.compute_device_type = plan.backend
-        _refresh(prefs)
+        if not hasattr(prefs, "get_device_list"):
+            _refresh(prefs)
         for d in prefs.devices:
             _set(d, "use", d.id in plan.ids)
         return plan.text()
@@ -102,6 +111,30 @@ def _set(data, attr: str, value) -> None:
     except AttributeError:
         pass
     setattr(data, attr, value)
+
+
+PREVIEW_SAMPLES = 64
+
+
+def preview_settings(scene) -> None:
+    """Common to every 3D view of this scene. Avoid touching still quality,
+    output size, world nodes and animation when restoring a saved view."""
+    c = scene.cycles
+    gpu = setup_gpu().startswith("GPU") and scene.fresing.use_gpu
+    _set(c, "device", "GPU" if gpu else "CPU")
+    _set(c, "preview_samples", PREVIEW_SAMPLES)
+    _set(c, "use_preview_denoising", True)
+    if hasattr(c, "preview_denoising_use_gpu"):
+        _set(c, "preview_denoising_use_gpu", gpu)
+    _set(scene.render, "engine", "CYCLES")
+
+
+def preview_device(scene) -> tuple[str, bool]:
+    """Read the selected devices without starting a driver from a draw function."""
+    plan = LAST["plan"]
+    if scene.cycles.device == "GPU" and plan and plan.gpu:
+        return " + ".join(dict.fromkeys(gpu_choice.short(n) for n in plan.names)), False
+    return "Processor", bool(known_devices())
 
 
 def apply_output(scene, s) -> presets.OutputSize:
