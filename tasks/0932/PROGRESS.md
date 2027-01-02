@@ -1,3 +1,6 @@
+21:33 UTC · Adding a door and then opening it now leaves the old door alone. All five fitting and lock checks passed. Next I’ll split the longer tests across runners.
+![Existing door stays shut beside the new open door](doors.jpg)
+
 21:29 UTC · Shuffle now draws a new third vehicle and leaves the copy 7 m away. The scale check already worked on main. Next I’ll finish the lock sweep and guide checks.
 ![The original place and its separate copy](shuffle.jpg)
 

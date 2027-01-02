@@ -121,3 +121,35 @@ def test_copy_and_scale(scene):
     assert T.by_hand(b)
     T.shuffle(scene, sid)
     assert b.scale.x == 2 and b in T.members(scene, sid)
+
+
+def test_no_draw_fits(monkeypatch):
+    sp = PG.sample(V.design("van_medium"))
+    large = PG.sample(V.design("van_large"))
+    monkeypatch.setattr(S, "random_spec", lambda seed, hold: large)
+    p = PG.Page(sp)
+    p.lock("length")
+    p.random(2)
+    assert p.sp == sp and not p.past and "Length" in p.said[0]
+    assert PG.another_of([large], sp, 2, p.locks) is None
+    assert PG.another_of([large, sp], sp, 2, p.locks)["length"] == "l1"
+
+
+def test_hatch_lamp_and_new_door():
+    hatch = ["hatch", {"wall": "roof", "at": 1.8}]
+    lamp = ["lamp", {"wall": "right", "at": .6}]
+    door = ["door", {"wall": "right", "at": 1.4}]
+    p = PG.Page(box(hatch, lamp), ["a", "b"])
+    assert p.choose("body_places.0.open", 50)
+    assert p.choose("body_places.1.at", .8)
+    changed = p.for_vehicle(box(lamp, door, hatch))["body_places"]
+    assert changed == [["lamp", {"wall": "right", "at": .8}], door, ["hatch", {"wall": "roof", "at": 1.8, "open": 50}]]
+    assert p.take("body_places", 1)
+    assert p.for_vehicle(box(lamp, door, hatch))["body_places"] == changed[1:]
+
+    p = PG.Page(box(), ["a", "b"])
+    assert p.add("body_places", "door")
+    assert p.choose("body_places.0.open", 60)
+    old = box(door)
+    got = PG.entries(p.for_vehicle(old), "body_places")
+    assert len(got) == 2 and not got[0][1].get("open") and got[1][1]["open"] == 60

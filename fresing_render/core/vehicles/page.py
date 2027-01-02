@@ -649,8 +649,9 @@ class Page:
         return True
 
     def _set(self, choices: dict, step: str = "", *, paint_keys=(), fitting=None) -> bool:
+        before = self.sp
         try:
-            new, said = spec.change_said(self.sp, **choices)
+            new, said = spec.change_said(before, **choices)
         except ValueError as exc:
             self.said = [str(exc)]
             return False
@@ -674,9 +675,10 @@ class Page:
         for n in choices:
             if n == "paint" and paint_keys and n not in self.touched:
                 self.touched.update({"paint." + key: self.sp[n].get(key) for key in paint_keys})
-            elif n == "body_places" and fitting and n not in self.touched:
+            elif n == "body_places" and self.one and fitting and n not in self.touched:
                 # A fresh tuple keeps Back's snapshot independent.
-                self.touched["fittings"] = (*self.touched.get("fittings", ()), fitting)
+                edits = self.touched.get("fittings") or (self._fittings(before),)
+                self.touched["fittings"] = (*edits, fitting)
             else:
                 self.touched[n] = self.sp.get(n)
         return True
@@ -710,27 +712,35 @@ class Page:
             got[i][1].pop(sub, None)
         else:
             got[i][1][sub] = g.on_step(float(value)) if g.sort == "number" else value
-        edit = self._fitting(name, i, sub, got[i][1].get(sub))
+        edit = (i, sub, got[i][1].get(sub))
         return self._set({name: got}, path if g.sort == "number" and value is not None else "", fitting=edit)
 
-    def _fitting(self, name, i, sub, value):
-        """For example the second hinged door on the left, wherever the other truck has it."""
-        if name != "body_places" or not self.one:
-            return None
-        keys = [(sort, own.get("wall")) for sort, own, _ in entries(self.sp, name)]
-        return keys[i], keys[:i].count(keys[i]), sub, value
+    @staticmethod
+    def _fittings(sp):
+        """Match by kind, wall and occurrence on that wall, independent of other fittings."""
+        keys = [(sort, own.get("wall")) for sort, own, _ in entries(sp, "body_places")]
+        return [(key, keys[:i].count(key)) for i, key in enumerate(keys)]
 
     def _fit_each(self, old, edits):
         target = Page(old)
-        for key, ordinal, sub, value in edits:
-            if key is None:
+        there = {key: i for i, key in enumerate(self._fittings(old))}
+        indices = [there.get(key) for key in edits[0]]
+        for index, sub, value in edits[1:]:
+            if index is None:
+                # The new door follows this truck's own doors, however many it has.
+                indices.append(len(entries(target.sp, "body_places")))
                 ok = target.add("body_places", value)
-            else:
-                matches = [i for i, (sort, own, _) in enumerate(entries(target.sp, "body_places")) if (sort, own.get("wall")) == key]
-                if ordinal >= len(matches):
+            elif sub:
+                i = indices[index]
+                if i is None:
                     continue
-                i = matches[ordinal]
-                ok = target.choose(f"body_places.{i}.{sub}", value) if sub else target.take("body_places", i)
+                ok = target.choose(f"body_places.{i}.{sub}", value)
+            else:
+                i = indices.pop(index)
+                if i is None:
+                    continue
+                ok = target.take("body_places", i)
+                indices = [j - 1 if j is not None and j > i else j for j in indices]
             if not ok:
                 raise ValueError(target.said[0])
         return target.sp
@@ -740,11 +750,11 @@ class Page:
         if why:
             self.said = [why]
             return False
-        return self._set({name: _listed(self.sp, name) + [option]}, fitting=(None, 0, "", option))
+        return self._set({name: _listed(self.sp, name) + [option]}, fitting=(None, "", option))
 
     def take(self, name: str, i: int) -> bool:
         got = _listed(self.sp, name)
-        return self._set({name: got[:i] + got[i + 1:]}, fitting=self._fitting(name, i, "", None))
+        return self._set({name: got[:i] + got[i + 1:]}, fitting=(i, "", None))
 
     def sub_value(self, path: str):
         name, i, sub = path.split(".")
