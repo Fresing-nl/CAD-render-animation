@@ -1,5 +1,8 @@
 # 1054b – A smoother view
 
+**20:32 UTC** · The saved picture and both film frames matched pixel for pixel. Picks reached the roof and the last car. I fixed selection with another object active. Next I’ll check the distant woods.
+![Coast still](still.jpg) ![Two consecutive frames with the truck](film.jpg)
+
 **20:27 UTC** · Live preview now reduces the work once per move and restores your settings at rest. The new choice fits in a narrow window. Next I’ll test plain view at different distances.
 ![The new setting in the Graphics section](graphics.jpg)
 

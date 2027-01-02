@@ -52,3 +52,33 @@ def test_copy_and_undo_during_motion():
         assert view.preview(other) == ('4', 1, False)
     finally:
         bpy.data.scenes.remove(other)
+
+
+def test_plain_keeps_original_ray_and_other_views():
+    from mathutils import Matrix, Vector
+    sc = bpy.context.scene
+    bpy.ops.mesh.primitive_uv_sphere_add(location=(100, 100, 1))
+    ob = bpy.context.object
+    ob['fr_ws_part'] = 'roof'
+    ob.select_set(False)
+    dg = bpy.context.evaluated_depsgraph_get()
+    box = ob.evaluated_get(dg)
+    def eye(z):
+        return Matrix.Translation(Vector((-100, -100, -z))), 1800, True
+    args = ob, box, bpy.context.view_layer
+    ray = (100.55,100,10), (0,0,-1)
+    original = sc.ray_cast(dg,*ray)
+    try:
+        assert view.set_detail(*args, [eye(700)], {}, False)
+        assert box.display_type == 'BOUNDS' and ob.display_type == 'TEXTURED'
+        hit = sc.ray_cast(dg,*ray)
+        assert hit[4] == ob and hit[1] == original[1] and hit[1].z < 1.99
+        assert view.set_detail(*args,[eye(700),eye(4)], {}, False)
+        assert box.display_type == 'TEXTURED'
+        ob.select_set(True)
+        assert not view.set_detail(*args,[eye(700)], {}, False)
+        del ob['fr_ws_part']
+        ob.select_set(False)
+        assert not view.set_detail(*args,[eye(700)], {}, False)
+    finally:
+        bpy.data.objects.remove(ob, do_unlink=True)
