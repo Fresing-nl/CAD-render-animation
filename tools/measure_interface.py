@@ -6,7 +6,12 @@ steps, windows, tabs, the ground – on any project – and which of the app's h
     … -- <out folder> prepare <joint sheet or -> <built.blend> <outdoor.blend>     (makes the two other projects of a model)
     python3 tools/measure_interface.py --table <out folder> [<out folder of before>]           (the table, no Blender)
 
-Groups (each a run of about a minute): panels, view, motion, film, windows, outdoor, open (needs ``open=<project>``).
+1054c on a disposable project, 3840 × 2160: add ``-- <folder> interface,dialogs,counts scale=1.5``.
+The interface pass opens every section and its children, then uses selections and the actual properties.
+Dialogs measures each window separately (``truck`` runs just that form). Counts runs the Stress probes.
+Compare two folders with tools/interface_table.py. Software drawing can take many minutes per project.
+
+Other groups: panels, view, motion, film, windows, outdoor, open (needs ``open=<project>``).
 A row = the action done ``n`` times: ``s`` the action with the scene update it causes, ``draw`` the window drawn after it.
 A row over ``PROFILE_MS`` is run once more under cProfile (``prof_<row>.txt``). ``handlers`` = per handler of the app: how
 often it ran in one action and its time. Without a graphics card the 3D view's drawing is a processor's work: the row "a
@@ -169,7 +174,7 @@ class PanelMeter:
     PUT: list = []                             # once per run and never taken off again (Blender may hold a function)
 
     def __enter__(self):
-        self.ms, self.by, self.deep = 0.0, {}, 0
+        self.ms, self.by, self.deep, self.calls = 0.0, {}, 0, {}
         PanelMeter.NOW = self
         if self.PUT:
             return self
@@ -204,6 +209,7 @@ class PanelMeter:
                 took = (time.perf_counter() - t) * 1000
                 self.deep = 0
                 self.ms += took
+                self.calls[key] = self.calls.get(key, 0) + 1
                 self.by[key] = self.by.get(key, 0.0) + took
         for x in ("_draw_funcs", "_fr_body", "__doc__"):
             if hasattr(fn, x):
@@ -223,14 +229,14 @@ class PanelMeter:
 
 def panel_row(name, region):
     """The app's own share of one redraw of a region (ms), the classes that took most beside it."""
-    ms = []
+    ms, swaps = [], []
     draw(region)
     for _ in range(REPS):
         with PanelMeter() as p:
-            draw(region)
+            swaps.append(draw(region))
         ms.append(p.ms)
     OWN.clear()
-    d = row(name, ms, note="; ".join(f"{k} {v}" for k, v in p.top(3)))
+    d = row(name, ms, swaps, note="; ".join(f"{k} {v}" for k, v in p.top(3)))
     if d["median"] > 30:
         profile(name, lambda: draw(region))
     return d
@@ -356,6 +362,172 @@ def waited(name, start, ready, close=None, n=3, limit=30.0):
 
 
 # -------------------------------------------------------------------------------------------------- groups
+
+def g_interface():
+    """1054c, one pass for costly software displays. Use a disposable project."""
+    P = mod("panels")
+    places = importlib.import_module(pkg() + ".core.places")
+    sc = scene()
+    ui, left = reg("UI"), reg("TOOLS")
+    P.show_only()
+    P.fold_sections()
+    yield 0.1
+    R["view"] = [view()[1].width, view()[1].height]
+    R["panels"] = {}
+    R["panel_calls"] = {}
+
+    def panel(name, region):
+        with PanelMeter() as p:
+            swap = draw(region)
+        R["panels"][name] = p.top(len(p.by))
+        R["panel_calls"][name] = p.calls
+        row(name, [p.ms], [swap], note=str(p.top(2)))
+
+    for opened in (False, True):
+        for key in P.LEFT:
+            (P.OPEN.add if opened else P.OPEN.discard)(key)
+        panel("Left " + ("open" if opened else "folded"), left)
+    P.fold_sections()
+    panel("Right folded", ui)
+    for sec, title in places.SECTIONS.items():
+        P.fold_sections()
+        P.OPEN.add(sec)
+        panel(title, ui)
+        P.OPEN.update(k for k in P.PARENT if P.section_of(k) == sec)
+        panel(title + " expanded", ui)
+    P.fold_sections()
+    P.show_only(["FRESING_PT_structure"])
+    op("fresing.tree_open_all")
+    panel("Structure list", ui)
+    t = time.perf_counter()
+    ev("WHEELDOWNMOUSE", "PRESS", ui.x + ui.width // 2, ui.y + ui.height // 2)
+    yield 0.0
+    row("Scroll", [(time.perf_counter() - t) * 1000])
+    P.show_only()
+    P.fold_sections()
+    obs = list(mod("build").iter_parts(sc))
+    if not obs:
+        raise ValueError("This pass needs an imported model")
+    part = max(obs, key=lambda ob: max(ob.dimensions))
+
+    def select(group):
+        for ob in group:
+            ob.select_set(True)
+        bpy.context.view_layer.objects.active = part
+
+    def action(name, fn):
+        with Meter() as m:
+            t = time.perf_counter()
+            fn()
+            update()
+            work = (time.perf_counter() - t) * 1000
+        R["handlers"][name] = [[*k, v[0], round(v[1], 4)] for k, v in m.rows.items()]
+        with PanelMeter() as p:
+            swap = draw()
+        R["panels"][name] = p.top(len(p.by))
+        R["panel_calls"][name] = p.calls
+        row(name, [work], [swap], note=f"panel callbacks {p.ms:.2f} ms")
+
+    with ov():
+        bpy.ops.object.select_all(action="DESELECT")
+    action("Select one", lambda: select([part]))
+    action("Select many", lambda: select(obs[:min(100, len(obs) // 2)]))
+    action("Select all parts", lambda: select(obs))
+    with ov():
+        bpy.ops.object.select_all(action="DESELECT")
+    select([part])
+    update()
+    action("Hide", lambda: op("fresing.hide_selected"))
+    action("Show", lambda: op("fresing.show_all"))
+    action("Slider, five exposure values", lambda: [setattr(sc.view_settings, "exposure", v / 10) for v in range(1, 6)])
+    action("Colour", lambda: setattr(part, "color", (.4, .2, .8, 1)))
+    action("Number entered", lambda: setattr(sc.render, "resolution_x", 1920))
+    W = mod("workspaces")
+    action("Workspace", lambda: W.switch(sc, "Essentials"))
+    W.use_all(sc)
+    with ov():
+        bpy.ops.wm.call_menu(name="FRESING_MT_workspaces")
+    yield 0.0
+    panel("Workspace menu", ui)
+    ev("ESC", "PRESS", 800, 600)
+    ev("ESC", "RELEASE", 800, 600)
+    yield 0.1
+    x, y, _ = spot()
+    t = time.perf_counter()
+    ev("MOUSEMOVE", "NOTHING", x, y)
+    yield 0.0
+    row("Hover", [(time.perf_counter() - t) * 1000])
+    with ov():
+        bpy.ops.ed.undo_push(message="Before hide")
+    select([part])
+    op("fresing.hide_selected")
+    yield 0.1
+    for cmd in ("undo", "redo"):
+        with ov():
+            action(cmd.title(), getattr(bpy.ops.ed, cmd))
+        yield 0.1
+
+
+def g_counts():
+    """The background Stress checks, in a real window too."""
+    cost = importlib.import_module(pkg() + ".pccheck.interface_cost")
+    R["counts"] = {}
+    cost.counts(scene(), lambda key, value, unit="": R["counts"].update({key: [value, unit]}))
+    yield 0.0
+
+
+def g_truck():
+    yield from g_dialogs(only="Truck")
+
+
+def g_dialogs(only=""):
+    """Report opening and closing separately. The first turn and the ready turn include a window swap."""
+    S, M, MW, F = (mod(key) for key in ("ops_settings", "ops_make", "maker_window", "form_window"))
+
+    def press(name, **kw):
+        with ov():
+            result = getattr(bpy.ops.fresing, name)("INVOKE_DEFAULT", **kw)
+        if "CANCELLED" in result:
+            raise RuntimeError(name + " cancelled")
+
+    def transition(name, fn, ready):
+        start = time.perf_counter()
+        fn()
+        work = time.perf_counter() - start
+        yield 0.0
+        first = time.perf_counter() - start
+        while not ready():
+            if time.perf_counter() - start > 180:
+                raise TimeoutError(name)
+            yield 0.02
+        yield 0.0
+        d = row(name, [(time.perf_counter() - start) * 1000], note=f"call {1000 * work:.2f} ms")
+        d["first"] = round(first * 1000, 2)
+        save()
+        yield 0.3
+
+    for name, run, opened, close in (
+        ("Settings", lambda: press("settings"), S.settings_windows, lambda: press("settings_close")),
+        ("Make", lambda: press("make_window", key="still"), lambda: M.output_windows("still"),
+         lambda: press("make_close", key="still")),
+        ("Workshop", lambda: press("maker", tab="WORKSHOP"), MW.window, MW.close),
+        ("Maker", lambda: press("maker", tab="OUTDOOR"), MW.window, MW.close),
+        ("Truck", lambda: press("veh_page", group="truck"), lambda: F.windows("fresing.veh_page"),
+         lambda: press("form_close", form="fresing.veh_page")),
+    ):
+        if only and name != only:
+            continue
+        yield from transition(name + " open", run, opened)
+        if name == "Maker":
+            for on in (True, False):
+                yield from transition("Real place " + ("open" if on else "close"),
+                                      lambda: press("place_page", on=on),
+                                      lambda: mod("ops_real_place").state(scene())["open"] == on)
+            for tab in ("WORKSHOP", "OUTDOOR"):
+                yield from transition(tab.title() + " tab", lambda: setattr(scene().fresing.maker, "tab", tab),
+                                      lambda: scene().fresing.maker.tab == tab)
+        yield from transition(name + " close", close, lambda: not opened())
+
 
 def g_panels():
     P, places = mod("panels"), importlib.import_module(pkg() + ".core.places")
@@ -902,6 +1074,7 @@ def main():
     prefs = bpy.context.preferences
     was = prefs.system.use_region_overlap
     prefs.system.use_region_overlap = False
+    R["screen"] = [win.width, win.height, prefs.system.ui_scale]
     R["version"] = importlib.import_module(pkg()).__version__
     R["model"] = OPTS.get("model", os.path.splitext(os.path.basename(bpy.data.filepath))[0] or "empty")
     R["parts"] = sum(1 for o in scene().objects if o.get("fr_kind") == "part")
@@ -911,6 +1084,10 @@ def main():
         mod("workspaces").use_all(scene())
         update()
         yield 0.5
+    if "scale" in OPTS:
+        prefs.view.ui_scale = float(OPTS["scale"])
+        yield 1.0
+        R["screen"] = [win.width, win.height, prefs.system.ui_scale]
     for g in GROUPS:
         try:
             yield from globals()["g_" + g]()

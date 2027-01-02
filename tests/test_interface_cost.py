@@ -1,4 +1,6 @@
 """1054c. Count invalidations at the source, without a graphics driver."""
+
+SECS = 15      # until a run has recorded it (task 1022)
 from types import SimpleNamespace as NS
 
 import pytest

@@ -1,5 +1,8 @@
 # 1054c – Every click and panel at once
 
+**20:45 UTC** · The car still and both film frames matched pixel for pixel. So did selection and visibility. Next are the before and after times.
+![Public car comparison](frames.jpg)
+
 **20:39 UTC** · Stress counts turn requests and handler calls. The public car passed both checks. Next I’ll compare the ship and coast.
 ![The 25k Stress ship in its test place at 4K](ship.jpg)
 
