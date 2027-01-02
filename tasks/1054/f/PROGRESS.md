@@ -1,5 +1,9 @@
 # 1054f – Pictures and films render quicker
 
+**20:35 UTC** · All 50 wind-farm frames match pixel for pixel. I fixed a rounding error the tester found at the edge of a picture. The truck is next.
+![Wind park](wind.jpg)
+![The same five choices in the wind park](wind-choices.jpg)
+
 **20:29 UTC** · Close-up now skips the detailed size check outside the picture. The sizes and decisions matched for 12,000 boxes in three views. Next I’ll compare the full coast.
 Studio trials from left to right — 16 samples, 4 samples, two bounces, higher noise threshold, noise removal off. Only one setting changes at a time.
 ![Five studio choices](studio-choices.jpg)

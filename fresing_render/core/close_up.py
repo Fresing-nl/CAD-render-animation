@@ -76,6 +76,7 @@ def seen(eye: Eye, places, boxes) -> tuple:
 def _possible(proj, V, B):
     """Reject only a box wholly outside a plane. Round-off and boxes crossing the eye stay in."""
     # The projection acts on (camera x, y, z, 1), including for orthographic views.
+    proj = np.asarray(proj, dtype=float)  # multiplying a float32 projection rounds the margin inward
     planes = np.array([proj[3], MARGIN * proj[3] + proj[0], MARGIN * proj[3] - proj[0],
                        MARGIN * proj[3] + proj[1], MARGIN * proj[3] - proj[1]])
     axes = planes[:, :3] @ V[:, :3, :3]

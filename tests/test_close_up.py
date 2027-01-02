@@ -193,3 +193,14 @@ def test_culling_matches_individual_boxes_for_shifted_lens_and_mirrored_parts(or
     camera.proj[1, 2] -= .1
     expected = np.array([C.seen(camera, p, b) for p, b in zip(places, boxes)]).squeeze().T
     np.testing.assert_array_equal(C.seen(camera, places, boxes), expected)
+
+
+def test_float32_projection_keeps_boxes_on_the_margin():
+    proj = np.eye(4, dtype=np.float32)
+    proj[0, 0] = proj[1, 1] = 50
+    proj[3, 2], proj[3, 3] = -1, 0
+    camera = C.Eye(np.eye(4), proj, 3840.)
+    places = np.tile(np.eye(4), (64, 1, 1))
+    places[:, :3, 3] = (2.12, 0, -100)
+    boxes = np.tile([[0., -1., 0.], [1., 1., 1.]], (64, 1, 1))
+    assert C.wanted(*C.seen(camera, places, boxes)).all()
