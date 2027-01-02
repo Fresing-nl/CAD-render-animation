@@ -1,4 +1,6 @@
 """1052d – record the actual draw callbacks, including the app template and add-on hooks."""
+
+SECS = 12      # until a run has recorded it (task 1022)
 import importlib.util
 from pathlib import Path
 

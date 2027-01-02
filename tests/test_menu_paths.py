@@ -1,4 +1,6 @@
 """1052d – scan shipping text, including Markdown emphasis and wrapped Python strings."""
+
+SECS = 4      # until a run has recorded it (task 1022)
 import re
 from pathlib import Path
 

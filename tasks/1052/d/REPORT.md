@@ -34,4 +34,4 @@ The table gives **shortest routes in the model**, counting a click to expand a s
 
 ## Final checks
 
-The guide comparison tests passed with a writable temporary home. Chromium blocked file URLs. The same guide browser test passed with a local HTTP copy of the generated page and Playwright returning Chromium’s DOM to the original assertions. One full run requested.
+The guide comparison tests passed with a writable temporary home. Chromium blocked file URLs. The same guide browser test passed with a local HTTP copy of the generated page and Playwright returning Chromium’s DOM to the original assertions. The first full run stopped in precheck for missing test times. The timing command passed all 14 new cases and wrote 4 s and 12 s as planning estimates. A second full run follows.

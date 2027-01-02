@@ -1,5 +1,9 @@
 # 1052d · The Fresing and Help menus
 
+21:30 UTC · GitHub asked for test times before scheduling the jobs. Both files passed again and have their times. Resubmitting the full run.
+![The menu check](after.jpg)
+
+
 21:27 UTC · Main is in the task branch. All 49 focused checks passed, and the guide passed its Chromium check over localhost. Full run requested. The lead has the report and the human trial.
 ![Menu order](after.jpg)
 
