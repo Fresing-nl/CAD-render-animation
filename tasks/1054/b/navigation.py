@@ -1,6 +1,7 @@
 """Blender with --enable-event-simulate on window.blend. No hardware 3D mouse required."""
 import bpy
 import traceback
+import time
 import sys
 from pathlib import Path
 from mathutils import Vector, Euler
@@ -24,6 +25,21 @@ def run():
     rv.view_distance = 42
     rv.view_location = (0,-95,5)
     rv.view_rotation = Vector((0,42,-10)).to_track_quat('-Z','Y')
+    live = 'live' in sys.argv
+    if live:
+        sc = win.scene
+        sc.render.engine = 'CYCLES'
+        sc.cycles.preview_samples = 13
+        sc.cycles.use_preview_denoising = True
+        sc.cycles.preview_denoising_use_gpu = False
+        sc.render.preview_pixel_size = 'AUTO'
+        initial = view_level.preview(sc)
+        write = view_level._write
+        def record(scene, values):
+            print("preview", round(time.monotonic(), 3), values, flush=True)
+            write(scene, values)
+        view_level._write = record
+        space.shading.type = 'RENDERED'
     view_level.register()
     x, y = reg.x + int(.62 * reg.width), reg.y + reg.height//2
     def move(event, value):
@@ -58,6 +74,10 @@ def run():
     move('RET','PRESS')
     yield .3
     log("fly")
+    if live:
+        yield .5
+        print("rest", view_level.preview(sc), flush=True)
+        assert view_level.preview(sc) == initial
     view_level.unregister()
 
 

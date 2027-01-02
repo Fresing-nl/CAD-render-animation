@@ -2,7 +2,7 @@
 import sys
 from pathlib import Path
 from bench import bpy, start, group
-from fresing_render.blender import pattern
+from fresing_render.blender import measure, pattern
 
 folder = Path(sys.argv[1]).resolve()
 scene = start(folder)
@@ -14,6 +14,12 @@ sun.data.energy = 4
 sun.rotation_euler = (.63, .3, .15)
 scene.collection.objects.link(sun)
 dg = bpy.context.evaluated_depsgraph_get()
+from mathutils import Vector
+source = next(o for o in scene.objects if o.get("fr_name") == "Body")
+centre = source.matrix_world @ (sum((Vector(x) for x in source.bound_box), Vector()) / 8)
+ray = (centre.x, centre.y, 350), (0,0,-1)
+original = measure.cast(scene, dg, *ray)
+assert original
 if len(sys.argv) > 2:
     from fresing_render.blender import view_level
     import time
@@ -39,11 +45,23 @@ if len(sys.argv) > 2:
             solid += 1
             tris[group(ev.original)] += len(i.object.data.loop_triangles)
     print("solid",solid,"bounds",blocks,"triangles",sum(tris.values()),tris)
+    # Aim at a face of a reduced wall. A ray aimed from above would meet its roof first.
+    wall = next(o for o in scene.objects if o.get('fr_ws_part','').startswith('wall')
+                and o.evaluated_get(dg).display_type == 'BOUNDS')
+    ev = wall.evaluated_get(dg)
+    face = max(ev.data.polygons, key=lambda p:p.area)
+    normal = (ev.matrix_world.to_3x3().inverted().transposed() @ face.normal).normalized()
+    at = ev.matrix_world @ face.center
+    hit = pattern.cast(scene, dg, at + normal*.01, -normal)
+    print("wall", wall.name, hit[4], (hit[1]-at).length)
+    assert hit[4] == wall and (hit[1]-at).length < .001
     view_level.moving(scene, 4)
-    bpy.app.handlers.render_pre.append(view_level.reset)
+    bpy.app.handlers.render_pre.append(view_level._end_preview)
+check = measure.cast(scene, dg, *ray)
+assert check and check.part == original.part and check.location == original.location
+print("measure", check.part.name, check.location)
 for ob in [pattern.light_objects(scene)[-1],
            next(o for o in scene.objects if o.get('fr_ws_part','').startswith('roof'))]:
-    from mathutils import Vector
     centre = ob.matrix_world @ (sum((Vector(x) for x in ob.bound_box), Vector()) / 8)
     hit = pattern.cast(scene, dg, (centre.x, centre.y, 350), (0,0,-1))
     print("pick", ob.name, centre[:], hit[4], hit[1], ob.evaluated_get(dg).display_type)

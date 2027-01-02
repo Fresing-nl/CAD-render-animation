@@ -1,5 +1,8 @@
 # 1054b – A smoother view
 
+**20:48 UTC** · The 4K Live test now drops to one sample during Fly and brings back all 13 afterwards. A very slow single wheel step can still finish first. I’ll check the full run and finish the report.
+![The control under Settings, General, Graphics](graphics.jpg) ![The two verified film frames](film.jpg)
+
 **20:42 UTC** · On this machine without a graphics card, the middle of three turns took 17.37 s at full detail, 13.75 s on Balanced and 7.65 s on Smooth. Next I’ll check measurements and clash tests.
 ![Balanced in the 4K test window](balanced.jpg) ![Smooth in the same view](smooth.jpg)
 

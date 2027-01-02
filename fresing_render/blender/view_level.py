@@ -13,6 +13,8 @@ from bpy.app.handlers import persistent
 from bpy.props import EnumProperty
 
 REST = .2
+_NAVIGATION = {"VIEW3D_OT_fly", "VIEW3D_OT_walk", "VIEW3D_OT_rotate", "VIEW3D_OT_move",
+               "VIEW3D_OT_zoom", "VIEW3D_OT_dolly"}
 
 
 class _View(NamedTuple):
@@ -21,6 +23,7 @@ class _View(NamedTuple):
     seconds: float
     pixels: int
     moved: bool
+    observed: bool = False
 
 
 _views = {}
@@ -231,14 +234,14 @@ def _settle(now, choice):
             eyes = []
         if key in _dirty:
             _dirty.remove(key)
-            _pending[key] = [o.name for o in layer.objects] if eyes else list(boxes)
-        names = _pending[key]
+            names = [o.name for o in layer.objects] if eyes else list(boxes)
+            _pending[key] = names, False
+        names, changed = _pending[key]
         patterns = {p.key: max(p.size) for p in getattr(getattr(sc, "fresing", None), "patterns", ())}
         dg = layer.depsgraph
         if dg is None:
             del _pending[key]
             continue
-        changed = False
         while names:
             name = names.pop()
             ob = layer.objects.get(name)
@@ -252,11 +255,14 @@ def _settle(now, choice):
                         boxes.discard(name)
             if len(names) % 32 == 0 and time.monotonic() >= until:
                 break
+        if names:
+            # One redraw at the end. A redraw per batch can cost more than
+            # evaluating every object in the place.
+            _pending[key] = names, changed
+            return .01
         if changed:
             for area in areas:
                 area.tag_redraw()
-        if names:
-            return .01
         if not boxes and not eyes:
             del _boxes[key]
         del _pending[key]
@@ -264,14 +270,21 @@ def _settle(now, choice):
 
 
 @persistent
-def reset(*_):
-    _restore_boxes()
+def _end_preview(*_):
+    # A render uses a separate graph. Avoid touching the viewport graph
+    # from its render handler.
     for sc in bpy.data.scenes:
         if hasattr(sc, "cycles"):
             _restore(sc)
     _live.clear()
     _views.clear()
     _started.clear()
+
+
+@persistent
+def reset(*_):
+    _restore_boxes()
+    _end_preview()
 
 
 @persistent
@@ -357,12 +370,25 @@ def _advance():
                 seen.add(key)
                 state = _views.get(key)
                 if (state and state.signature[:2] == (sc.session_uid, True) and state.moved
-                        and area.spaces.active.shading.type == "RENDERED" and now - state.when < REST
-                        and not win.screen.is_animation_playing):
-                    active[sc.session_uid] = max(active.get(sc.session_uid, (0, 0, 0)), state[1:4])
+                        and area.spaces.active.shading.type == "RENDERED" and not win.screen.is_animation_playing):
+                    # On a slow screen the window swap *after* POST_PIXEL can
+                    # take longer than REST. Only accept that late frame if
+                    # navigation is still in progress, and only once. Holding
+                    # the mouse still during a drag must let the view clear.
+                    if not state.observed:
+                        late = now - state.when >= REST and any(
+                            op.bl_idname in _NAVIGATION for op in win.modal_operators)
+                        state = state._replace(when=now if late else state.when, observed=True)
+                        _views[key] = state
+                    if now - state.when < REST:
+                        active[sc.session_uid] = max(active.get(sc.session_uid, (0, 0, 0)), state[1:4])
     for key in _views.keys() - seen:
         del _views[key]
-    if choice == "SHARP" or bpy.app.is_job_running("RENDER"):
+    if bpy.app.is_job_running("RENDER"):
+        if _live:
+            _end_preview()
+        return None
+    if choice == "SHARP":
         _dirty.clear()
         _pending.clear()
         if _live or _boxes:
@@ -383,8 +409,9 @@ def _advance():
     return wait
 
 
-_HOOKS = (("depsgraph_update_post", _selection), ("load_pre", reset), ("load_post", reset), ("undo_pre", reset), ("redo_pre", reset), ("save_pre", reset),
-          ("undo_post", reset), ("redo_post", reset), ("render_pre", reset))
+_HOOKS = (("depsgraph_update_post", _selection), ("render_pre", _end_preview),
+          ("load_pre", reset), ("load_post", reset), ("save_pre", reset),
+          ("undo_pre", reset), ("redo_pre", reset), ("undo_post", reset), ("redo_post", reset))
 
 
 def register():
