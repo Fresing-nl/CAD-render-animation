@@ -533,6 +533,8 @@ def draw_anim(layout, context) -> None:
     if not film_check.draw_row(layout, context, ui.MEDIUM):
         op = ui.primary(layout, "fresing.queue_add", "Render animation", "RENDER_ANIMATION", ui.MEDIUM)
         op.kind, op.name, op.start = "ANIMATION", a.name, True
+    from . import ui_review_film
+    ui_review_film.make_line(layout, context.scene, a)
     ui_video.draw_time_test(layout, context, a)           # task 0559: the Time test's result, progress and Stop
     ui_video.draw_time(layout, context, a)
     ui.gap(layout)

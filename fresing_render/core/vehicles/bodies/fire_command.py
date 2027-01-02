@@ -7,6 +7,7 @@ from __future__ import annotations
 from ..parts import tagged
 from ..spec import Field, Number, Option
 from ..truck_frame import Body
+from ._fire_fittings import rod
 from ._fire import ASKS, SIGNS, W, YES, Fire, _edge, math, np, plan, ready, rect, rounded, skin
 from ...lamps import Lamp
 
@@ -111,7 +112,23 @@ def door(b, v, g, z0, T, n):
     on = v.door == "open"
     if b.near:
         b.sheet("DOOR FRAME", "alu", rounded(rect(a - .02, z0, e + .02, z1 + .02, 0), .07, n), "side", w - .05, w + .002, holes=[rounded(rect(a + .012, z0 + .03, e - .012, z1 - .012, 0), .05, n)])
-    with b.move("room_door.R", (a + .02, w - .01, 1.0), "z", -105.0, -105.0 if on else 0.0):
+    if b.close:
+        b.sheet("DOOR SEAL", "rubber", rounded(rect(a + .010, z0 + .026, e - .010, z1 - .010, 0), .052, n),
+                "side", w - .046, w + .002, holes=[rounded(rect(a + .025, z0 + .042, e - .025, z1 - .024, 0), .042, n)])
+        for h in (z0 + .21, z1 - .20):
+            b.box("HINGE LEAF", "steel", (a - .045, a + .02), (w, w + .012), (h - .06, h + .06), .003)
+            rod(b, "DOOR PIN", "stainless", [(a + .02, w + .014, h - .079), (a + .02, w + .014, h + .079)], .012)
+        for h in (.38, 1.33):
+            b.box("RAIL FOOT", "black", (e + .018, e + .082), (w - .01, w + .007), (h - .052, h + .052), .008)
+            b.bolts([(e + .05, w + .007, h + t) for t in (-.034, .034)], r=.007)
+    with b.move("room_door.R", (a + .02, w + .014, 1.0), "z", -105.0, -105.0 if on else 0.0):
+        if b.close:
+            for h in (z0 + .21, z1 - .20):
+                b.box("HINGE LEAF", "steel", (a + .02, a + .112), (w + .003, w + .013), (h - .036, h + .036), .004)
+                rod(b, "DOOR KNUCKLE", "alu", [(a + .02, w + .014, h - .04), (a + .02, w + .014, h + .04)], .017)
+                b.bolts([(a + .086, w + .013, h + t) for t in (-.017, .017)], r=.007)
+            b.pipe("DOOR PULL", "black", [(e - .10, w - .04, .75), (e - .10, w - .114, .75),
+                                         (e - .10, w - .114, .99), (e - .10, w - .04, .99)], .016, 7, bend=.035)
         win = rounded(rect(a + .14, SILL, e - .14, HEAD, 0), .06, n)
         b.sheet("ROOM DOOR", "body", rounded(rect(a + .016, z0 + .034, e - .016, z1 - .016, 0), .05, n), "side", w - .042, w + .004, .003, holes=[win] if b.near else [])
         if b.near:
@@ -134,18 +151,25 @@ def entry(b, v, g, steps, z0):
     z = min(z0 - .03, FLOOR - .26)                                  # the first step: a stair's height below the room's floor
     n = 4
     with b.move("entry_steps.R", ((a + e) / 2, w - .02, z - .06), "slide", (0.0, .78, 0.0), 1.0 if on else 0.0):
-        b.box("STEP DRAWER", "body", (a + .006, e - .006), (w - .03, w - .003), (z - .16, z + .01), .006)
         for k in range(n):                                          # the treads lie in the drawer; let down they hang one below the other
             y0 = w - .76 + .175 * k
             drop = (z - ground - .20) * k / (n - 1)
             with b.move(f"tread_{k + 1}.R", ((a + e) / 2, y0, z), "slide", (0.0, 0.0, -max(.05, drop)), 1.0 if on else 0.0):
+                if k == n - 1:
+                    b.box("STEP DRAWER", "body", (a + .006, e - .006), (w - .03, w - .003), (z - .16, z + .01), .006)
                 b.box("STEP", "alu", (a + .05, e - .05), (y0, y0 + .205), (z - .020, z), .004)
                 if b.near:
                     b.chequer((a + .07, e - .07), (y0 + .01, y0 + .195), z, pitch=.055)
                     b.box("STEP EDGE", "yellow_hose", (a + .05, e - .05), (y0 + .197, y0 + .209), (z - .022, z + .002), .003)
                 if b.near and on:
                     for d in (a + .055, e - .055):
-                        b.box("STEP CHEEK", "alu", (d - .008, d + .008), (y0 + .02, y0 + .13), (z - .02, z + .27), .002) if k else None
+                        if k:
+                            previous = max(.05, (z - ground - .20) * (k - 1) / (n - 1))
+                            b.beam("STEP CHEEK", "alu", (d, y0 + .10, z - .012), (d, y0 - .075, z + drop - previous - .012), .018, .059, .003)
+                        if b.close:
+                            rod(b, "TREAD PIN", "steel", [(d - .025, y0 + .10, z - .012), (d + .025, y0 + .10, z - .012)], .013, 8)
+                            if not k:
+                                b.beam("STEP SLIDE", "steel", (d, w - .87, z + .04), (d, y0 + .10, z - .01), .036, .045, .003)
     if z0 - z > .03:
         b.on("SIDE PANEL", "body", (a + .006, e - .006), (-.028, -.004), (z + .018, z0 - .008), w, r=.004)
     b.on("SIDE PANEL", "body", (a + .006, e - .006), (-.028, -.004), (g.low, z - .168), w, r=.004)
@@ -272,7 +296,7 @@ READY = (
     ready("white_blue", "White and blue: disaster relief", "rescue", "RAL 9010", "RAL 5002", works="RAL 9010", low="", name="RESCUE", hatch="white"),
     ready("plain", "All red, no marks", "one", "RAL 3000", works="RAL 3000", low="", hatch="none"),
 )
-MODULE = Body("fire_command", "Command vehicle", make, weight=0, length=(4.4, 7.4, .05, 5.9), high=high, needs=(("-4_axles", "A truck of the fire service stands on two or three axles"),), gives=("closed", "low_tail", "emergency"), least=lambda v: 1.5,
+MODULE = Body("fire_command", "Command vehicle", make, weight=0, version=2, length=(4.4, 7.4, .05, 5.9), high=high, needs=(("-4_axles", "A truck of the fire service stands on two or three axles"),), gives=("closed", "low_tail", "emergency"), least=lambda v: 1.5,
               fields=(Field("desk", "The room", (O("desks", "Desks with screens", 6), O("table", "Two tables with benches", 4))),
                       Field("door", "Door and steps", (O("shut", "Shut", 9), O("open", "Open, steps let down", 0))),
                       Field("awning_fit", "Awning on the right", YES), Number("awning", "It is drawn out", 0, 2.6, .1, "m", True),

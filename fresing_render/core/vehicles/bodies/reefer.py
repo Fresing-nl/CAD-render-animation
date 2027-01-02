@@ -7,6 +7,7 @@ from __future__ import annotations
 import numpy as np
 
 from .. import kit
+from .. import interior_cargo as gear
 from ..kit import rbox, rect
 from . import _fittings as H, _inside as I, _places as S
 from ..truck_frame import Body, Field, Option
@@ -138,6 +139,9 @@ def meat(b, d0, d1, y):
     n = b.v.pick(5, 5, 3)
     at = np.linspace(-y + .28, y - .28, n)
     for w in at:
+        if b.v.close:
+            gear.hanging(b, d0, d1, w, top)
+            continue
         b.box("MEAT RAIL", "galv", (d0, d1), (w - .006, w + .006), (top - .20, top - .14), .002, seg=1)
         for d in np.arange(d0 + .25, d1 - .1, .19 if b.v.close else .60):
             b.rod("MEAT HOOK", "stainless", [(d, w - .016, top - .150), (d, w, top - .132), (d, w + .016, top - .150), (d, w + .014, top - .27), (d, w - .02, top - .31), (d, w - .04, top - .28)], .005, 5 if b.v.close else 3)
@@ -184,7 +188,7 @@ def make(v):
                 meat(b, p, q, b.h - .069)
         I.inside(b, v, .069, .081, holes, fr[0], fr[2], cold=True)
         for p, q in rooms(b, v, .70, .2, 1.10):
-            I.load(b, v, p, q, 2.42)
+            I.load(b, v, p, q, holes, b.h - .069, 2.42)
         if b.near:
             guard(b, b.h - .069)
             if v.meat != "yes" and v.lights != "round" and v.partition == "none" and not [i for i in v.places or () if i["wall"] == "roof"]:

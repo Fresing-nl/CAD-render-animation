@@ -404,7 +404,7 @@ def read_row(d, stranger: bool = False) -> Row:
             or wall and int(wall.rstrip("abcdefghijklmnopqrstuvwxyz")) > 360:
         raise EditError("Windows and shop fronts need the name of a wall (such as 174); nothing else has one")
     source, sure, by = d.get("source", "usual"), d.get("sure", "guess"), d.get("by", "ai")
-    if source not in SOURCES or sure not in SURE or by not in ("ai", "hand"):
+    if not isinstance(source, str) or source not in SOURCES or not isinstance(sure, str) or sure not in SURE or by not in ("ai", "hand"):
         raise EditError(f"A change says where it comes from ({', '.join(SOURCES)}) and how sure it is ({', '.join(SURE)})")
     if stranger and (by == "hand" or source == "hand"):
         raise EditError("Only the user makes changes of their own hand: a list from outside cannot")

@@ -67,6 +67,12 @@ def _out(P, moved) -> np.ndarray:
 
 def stands_on(a: Thing, b: Thing) -> bool:
     """Does ``a`` stand on ``b``, both where they are at home?"""
+    from . import vehicle_supports as SU
+    # Narrow saddle contacts can fall between every ray. Both are fixed to the same bed.
+    if SU.TEXT in b.ob and b.ob.get(SU.LOAD) == a.ob:
+        bed = T.build.held_on(b.ob)
+        if bed is not None and T.build.held_on(a.ob) == bed:
+            return True
     lo, hi = np.maximum(a.lo, b.lo)[:2], np.minimum(a.hi, b.hi)[:2]
     if (hi < lo).any() or a.lo[2] > b.hi[2] + NEAR or a.hi[2] < b.lo[2]:
         return False
@@ -241,9 +247,17 @@ def carry(k, item, objs, beds, one, two, n: int, ground) -> None:
                 f"{'it stays where it is' if one_ else 'they stay where they are'}")
         k.warnings.append(f"{label}: {note}")
         T.SAID[item.name].append(note)
+    from . import vehicle_supports as SU
+    for ob in SU.lines_of(objs):
+        for f0, f1, _h, _a, _b, act, _name in acts:
+            keys = k.vkeys.setdefault(ob.name, [])
+            if not keys:
+                keys.append((1, act == "TAKE", "CONSTANT", "AUTO"))
+            keys.append((f1 if act == "TAKE" else f0, act == "LEAVE", "CONSTANT", "AUTO"))
+    held = [q["body"] for q in B.q if "body" in q]
     for t in things:
-        if np.abs(t.moved - np.eye(4)).max() > 1e-9:
-            T._set_rows(k, t.ob, t.moved @ np.array(t.ob.matrix_world, float), label)
+        if np.abs(t.moved - np.eye(4)).max() > 1e-9 or T.build.held_on(t.ob) is not None:
+            T._set_rows(k, t.ob, t.moved @ np.array(t.ob.matrix_world, float), label, held)
 
 
 def _names(names) -> str:
@@ -522,10 +536,27 @@ def _copies(key, shape, dg, G, dense) -> float:
     return sum(of((*key, i), what, at[which == i], G, dense) for i, what in enumerate(shape.instance_references()) if (which == i).any())
 
 
+def _planned_weights(scene, objs):
+    """Use the same load and support weights as Carry my model, including hollow equipment."""
+    from . import vehicle_supports as SU
+    weights = {}
+    for top in objs:
+        if SU.TEXT in top:
+            root = SU.load_of(scene, top)
+            data = SU.kept(top)
+            if root is not None and "tonnes" in data and "extra" in data:
+                weights[root.session_uid] = data["tonnes"]
+                weights[top.session_uid] = data["extra"]
+    return weights
+
+
 def weigh(scene, item) -> None:
     """Keep a snapshot on selection. A panel draw cannot write to the project."""
     try:
-        t = shapes_weigh(scene, T.loads(scene, item))
+        objs = T.loads(scene, item)
+        planned = _planned_weights(scene, objs)
+        t = sum(planned[o.session_uid] for o in objs if o.session_uid in planned)
+        t += shapes_weigh(scene, [o for o in objs if o.session_uid not in planned])
     except (RuntimeError, ReferenceError):
         return
     if abs(float(item.load_about) - t) > 1e-3 * max(t, .1):
@@ -596,7 +627,10 @@ def _lines(scene, group, objs, pickups):
     riding = {uid for carried in pickups for uid in carried}
     weights = {}
     if not typed or len(riding) > 1:
-        weights = {ob.session_uid: shapes_weigh(scene, [ob]) for ob in objs if ob.session_uid in riding}
+        weights = _planned_weights(scene, objs)
+        for ob in objs:
+            if ob.session_uid in riding and ob.session_uid not in weights:
+                weights[ob.session_uid] = shapes_weigh(scene, [ob])
     peak = {}
     load = 0.0
     for carried in pickups:

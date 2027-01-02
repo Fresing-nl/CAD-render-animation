@@ -79,6 +79,7 @@ The settings are good as they are. Change them when you want to:
 - **Shuts within**: over so many metres after that, the slot fills up.
 - **As the soil does**: clay stays open, the other soils fall shut. Untick it to type how much **Falls shut** yourself.
 - **Comes up**: how much of it lies beside the slot. The rest falls back in.
+  In a render the damp strip stays darker even after the slot closes. The sun picks out the loose soil along its edges.
 - **Heaps**: on both sides, left or right as the part goes, or taken away.
 
 **Presses** and **Takes soil away** do not count for such a part and are grey.

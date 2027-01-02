@@ -170,6 +170,12 @@ PLACES = {
     B + "place_popups.py": row("Unlock / Lock-again popups: own dark box BG (0.12) / EDGE / TEXT 0.93 / GREY / BTN / BTN_MAIN (l.42-49)",
         "draws its own dark box", "yes", ASKS,
         "Task 0549a P1: palette().box(...). Was: Same family as hub_progress.py; BTN_MAIN follows the app colour (main_colours), BG/EDGE/TEXT/BTN/GREY fixed dark."),
+    B + "review_remarks.py": row("Film review reads rendered frame pixels for exposure", "n/a", "no", OUT_,
+        "Measures the film's light and dark areas independently of the app theme."),
+    B + "ui_review_film.py": row("Film notes and the time line marks", "time line", "no", ASKS,
+        "Marks use the palette. The arrow and ring use both black and white against any film picture."),
+    B + "ui_world_ai.py": row("Place proposals and comparison labels (task 1021b)",
+        "on the 3D view", "yes", FINE, "Uses ui_review._colours() for text, highlight and shadow. The pictures show the place itself."),
     B + "ui_review.py": row("The review's card over the 3D view (task 0779): place_popups' card colours; buttons, slider and marks in the app colour",
         "draws its own dark box", "yes", ASKS,
         "palette().box(...) once per draw, main_colours() for what is pressed or on; tones for a problem / a remark by the ground."),
@@ -217,6 +223,8 @@ PLACES = {
         "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
     B + "ui_cable_lift.py": row("Lift a cable over (task 0870d): `alert` on the line that says why the step cannot run",
         "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
+    B + "quick_crane.py": row("Hook and folding crane picks (task 1044b) show a refused pick in the view",
+        "on the picker's line", "no", FINE, "Uses the same theme alert as Draw cable route."),
     B + "ops_cable_lift.py": row("Lift a cable over (task 0870d): the picker's line of text turns alert red when a click is refused",
         "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
     B + "ui_paths_ground.py": row("From / into the ground (task 0870b): `alert` on the line that says why the cables cannot be laid",
@@ -281,6 +289,7 @@ PLACES = {
     B + "house_bake.py": row("House bake images", "n/a", "no", OUT_, "Renders."),
     B + "decals.py": row("Decal pictures on parts (image pixels)", "n/a", "no", OUT_, "Render content."),
     B + "compat.py": row("Project format stamp; `.pixels` in a summary/picture helper for the test projects", "n/a", "no", OUT_, "Not UI."),
+    B + "lifting_foundation.py": row("Foundation sheet uses the theme alert for a load over sample capacity", "form", "no", FINE),
     B + "lifting_plan.py": row("Lifting plan page picture generator (pixels)", "n/a", "no", OUT_, "A document picture on white paper."),
     "fresing_render/selftest.py": row("Install self-test (gpu platform info, test render pixels)", "n/a", "no", OUT_, "Not UI."),
     "fresing_render/pccheck/runner.py": row("PC check runner (pixels of pictures)", "n/a", "no", OUT_, "Test content."),
@@ -326,6 +335,8 @@ PLACES = {
     B + "parts_arrows.py": row("The green arrows of a library part (task 0859b): the app's line colour with a black under-line, the highlight's "
         "colour under the mouse, the new size's edges in it", "on the 3D view", "no", FINE, "Takes its colours from drive_view._c (ui_colours) at every draw."),
     B + "ui_parts.py": row("The box of a library part (task 0859b): one alert line for a part of a newer app", "side panel", "no", FINE,
+        "The theme's own red."),
+    B + "ui_jets.py": row("Sprays water (task 0898c): one alert line for a nozzle whose part is gone", "side panel", "no", FINE,
         "The theme's own red."),
     B + "vehicle_hold.py": row("The vehicle on the mouse (task 0836g): its own paint, its box, the bays' outlines and its words", "on the 3D view", "no", FINE,
         "Lines and words from drive_view (ui_colours) at every draw; the vehicle in its own paint."),
@@ -391,6 +402,8 @@ PLACES = {
         "(l.~820, 1231); tip boxes (0.10,0.10,0.11,0.94) l.1266 and tooltip (0.08,0.08,0.09,0.95) l.1432 with white text",
         "node canvas + own dark boxes", "partly", ASKS,
         "Task 0709: the strip's text (strip_text) asks the side panel's ground, not the node canvas. Task 0549a P3: asks ui_colours (Dark unchanged). Was: AMBER / RED text on a light node body needs ui_colours.meaning(); the two dark tip boxes: palette().box(...)."),
+    B + "support_picture.py": row("Carry my model: the small picture from above in the panel (bed, wheel pairs, load, centre of gravity)", "a picture of its own, clear ground", "yes", "fine"),
+    B + "support_tags.py": row("Carry my model: the tonnes beside each support in the view (white on a dark plate, blue = selected, red = too much)", "plates of its own over the view", "yes", "fine"),
     B + "gear_pictures.py": row("Gear icons and node pictures drawn off screen (read_color l.313, icon_pixels_float l.489)",
         "icon/picture", "no", OUT_, "Pictures of content with a dark rim."),
     B + "ui_joint_sets.py": row("The six pictures of More kinds… (PNG previews from data/joint_kinds, task 0857c)",
@@ -534,7 +547,7 @@ PLACES = {
 ALERT_ONLY = [B + n for n in (
     "assets_install form_window gpu_choice keys ops_locations ops_material_picker ops_rule_sets prefs project_name setup_crane "
     "ui_assets ui_callouts ui_clash ui_coolant ui_decals ui_flex ui_gcode ui_house ui_lead_motions ui_lesson ui_lifting_make "
-    "ui_locations ui_loops ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_track_ride ui_transporter ui_ship_moves ui_platforms ui_vehicle_combos ui_vehicle_rig ui_video "
+    "ui_locations ui_loops ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_track_ride ui_transporter ui_vehicle_supports ui_ship_moves ui_platforms ui_vehicle_combos ui_vehicle_rig ui_video "
     "ui_drive ui_rail_drive ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens ui_maker_water ui_maker_roads "
     "steps/cylinder steps/mechanism ops_screen_steps ui_swashplate "
     "ops_lay_window ui_lay_window").split()]   # task 0585g: their step boxes moved out of ui_motion
@@ -554,11 +567,14 @@ OUT_OF_SCOPE = [
     ("fresing_render/update_window.py", "task 0662: the update's own window – its own program while Blender is closed "
      "(no theme to read); Fresing's brand colours on its own dark ground, as the app icon"),
     ("fresing_render/core/flex_kinds.py", "hose / cable looks (22 hex): render colours"),
+    ("fresing_render/core/rail_wire_parts.py", "paint, zinc and plates of the masts (linear): render colours"),      # task 0904f2
+    ("fresing_render/core/rail_side_parts.py", "paint of signals, cabinets, fences and platforms (linear): render colours"),
     ("fresing_render/core/lamps.py", "the colours of vehicles' and ships' lamps (linear): render colours"),
     ("fresing_render/core/vehicles/paint.py", "vehicles' paint and number plates: render colours"),
     ("fresing_render/core/vehicles/looks/cab_materials.py", "cab upholstery and trim: render colours"),
     ("fresing_render/blender/ship_water.py", "first wet frame per deck plate, stored as a data texture for the ship's paint"),
     ("fresing_render/blender/water_look.py", "water colour and depth fields for renders"),
+    ("fresing_render/blender/water_contact.py", "sea height and wet film stored in a data texture for the hull shader"),
     ("fresing_render/blender/vehicles.py", "the pictures of a vehicle's far shape and of the plates' letters: render pictures"),
     ("fresing_render/core/building_pieces/*.py", "drawn buildings' look words as colours (hex): render colours"),
     ("fresing_render/blender/buildings.py", "drawn buildings' cloth, leaves and panels (hex): render colours"),

@@ -77,15 +77,23 @@ def show(ln: RunLine, worked) -> None:
     run = worked.run if worked is not None else None
     if run is None:
         return
+    def red(start, end):
+        k = np.flatnonzero((ln.s >= start - 0.5) & (ln.s <= end + 0.5))
+        if len(k) > 1:
+            ln.tight.append(ln.way[k])
+
+    for gap in run.gaps:
+        if gap.slot > 0.0:
+            red(gap.start, gap.end)
+            p = tuple(float(np.interp(gap.start, ln.s, col)) for col in ln.way.T)
+            ln.notes.append((p, f"{ut.m(gap.slot)} uncut"))
     for f in run.findings:
         if not (f.tight or f.fault):
             continue
-        k = np.flatnonzero((ln.s >= f.s0 - 0.5) & (ln.s <= f.s1 + 0.5))
-        if len(k) > 1:
-            ln.tight.append(ln.way[k])
+        red(f.s0, f.s1)
         z = float(np.interp(f.s, ln.s, ln.way[:, 2]))
         ln.notes.append(((float(f.at[0]), float(f.at[1]), z), f"Too tight: {ut.about(f.radius)}, needs {ut.about(f.needs)}" if f.tight and math.isfinite(f.needs)
-                         and math.isfinite(f.radius) else "Does not fit here"))
+                         and math.isfinite(f.radius) else f.summary))
 
 
 def without_added(q: dict, i: int) -> tuple:
@@ -312,6 +320,9 @@ class Run(V.Source):
             f = next((f for f in w.run.findings if (f.tight or f.fault) and f.s0 - 0.5 <= s <= f.s1 + 0.5), None)
             if f is not None:
                 out.append(f.words)
+            for gap in w.run.gaps:
+                if gap.slot > 0 and gap.start - 0.5 <= s <= gap.end + 0.5:
+                    out.append(gap.words)
         out.append({None: "Press for a new point · right click: turn on the spot, new section",
                     "point": "Drag it · X deletes it · right click: turn on the spot"}
                    .get(dot.id[0] if dot is not None else None, "Drag it along the line · wheel: how deep · X deletes it"))

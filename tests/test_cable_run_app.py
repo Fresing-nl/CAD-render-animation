@@ -79,7 +79,7 @@ def test_the_whole_line_goes_through_and_ends_in_a_pit(run):
     assert not [f for f in w.run.findings if f.kind == "undug" and f.s > 100.0]        # … and in again: the guide has its slot
 
 
-def test_the_example_goes_inland_in_one_wide_bend_with_the_tool_in_the_ground(run):
+def test_the_example_goes_inland_in_one_wide_bend_with_the_tool_in_the_ground(run, monkeypatch):
     """The owner, 29 Dec 2026: a real one cannot turn sharply. No corner, no gap in the slot, nothing too tight; the bend has a piece from above."""
     from fresing_render.blender import cable_run as R
     from fresing_render.blender import cable_run_example as X
@@ -92,6 +92,7 @@ def test_the_example_goes_inland_in_one_wide_bend_with_the_tool_in_the_ground(ru
     w = R.worked(scene)
     assert w.why == "" and not marks and not w.run.gaps and 280.0 < w.run.length < 300.0
     assert not [f for f in w.run.findings if f.tight or f.fault]
+    assert "Everything goes through" in _drawn(scene, monkeypatch)[0]
     inland = (w.run.s > 100.0) & (w.run.s < w.ends)
     assert 1.0 / np.abs(np.asarray(w.run.bend)[inland]).max() > 70.0
     assert w.run.depth[(w.run.s > 40.0) & (w.run.s < w.ends)].min() > 2.0
@@ -265,7 +266,8 @@ def test_the_panel_draws_and_no_row_comes_or_goes(run, monkeypatch):
     scene, _got = run
     R.worked(scene)
     good, head = _drawn(scene, monkeypatch)
-    assert "Everything goes through" in good and head and "m" in head[0]
+    assert head and "m" in head[0]
+    assert "Everything goes through" not in good and any("uncut from" in text for text in good), good
     assert "Beach" in good and "2.4 m deep" in good
     q = R.read(scene)
     P = q["points"].copy()
@@ -331,3 +333,47 @@ def test_its_tracks_stand_in_the_live_ground_and_on_it_when_nothing_presses(run,
     on = DR.places(item, track, surface)[0]
     assert np.allclose(on[:, 2, 3] - sunk[:, 2, 3], 0.03, atol=1e-6) and np.allclose(on[:, :2], sunk[:, :2])
     assert DR.PLACES[0] is R._places
+
+
+def test_end_wheel_cannot_replace_the_digging_arm(run):
+    import bpy
+    from fresing_render.blender import cable_run as R
+    scene, got = run
+    wheel = scene.fresing.tracks[0].wheels[-1].part
+    bpy.ops.object.select_all(action="DESELECT")
+    wheel.select_set(True)
+    bpy.context.view_layer.objects.active = wheel
+    assert bpy.ops.fresing.run_digs() == {"CANCELLED"}
+    assert R.tool_joint(scene).name == got["joint"]
+    assert R.worked(scene).why == ""
+
+
+def test_check_before_build_marks_the_uncut_stretch(run, monkeypatch):
+    import time
+    import bpy
+    from fresing_render.blender import cable_run as R, run_dots
+    scene, _ = run
+    R._WORK.pop(scene.session_uid, None)
+    with monkeypatch.context() as patch:
+        patch.setattr(R, "film_of", lambda *args: pytest.fail("checking a bend built a film"))
+        start = time.perf_counter()
+        assert bpy.ops.fresing.run_check() == {"FINISHED"}
+        assert time.perf_counter() - start < 30
+        w = R.known(scene)
+        assert w.run.gaps and not w.run.faults
+        line = run_dots.line_of(scene)
+        assert line.tight and any("uncut" in text for _, text in line.notes)
+
+
+def test_drive_check_keeps_the_plan_until_the_ground_changes(run, monkeypatch):
+    from fresing_render.blender import cable_run as R, drive as DR, maker_terrain
+    from fresing_render.core import drive_plan
+    scene, got = run
+    item = R.item_of(scene)
+    first = R.film_of(scene, item, 25, DR._ground(scene))
+    with monkeypatch.context() as patch:
+        patch.setattr(drive_plan, "Planner", lambda *args: pytest.fail("the same drive was planned twice"))
+        assert R.film_of(scene, item, 25, DR._ground(scene)) is first
+    t = maker_terrain.current(scene)
+    t.refresh_all()
+    assert R.film_of(scene, item, 25, DR._ground(scene)) is not first

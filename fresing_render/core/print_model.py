@@ -245,7 +245,7 @@ def link_of(j: dict, k: float) -> pj.Link:
     if lo is not None and lo > hi:
         lo, hi = hi, lo
     return pj.Link(j["name"], j["kind"], tuple(np.asarray(j["origin"], float) * k), tuple(j["axis"]), j["parent"],
-                   j["child"], None if lo is None else lo * f, None if hi is None else hi * f, style, j.get("side", 0.0))
+                   j["child"], None if lo is None else lo * f, None if hi is None else hi * f, style, j.get("side", 0.0), j.get("thicken", False))
 
 
 def _pass_box(link: pj.Link, C, room: float) -> tuple:

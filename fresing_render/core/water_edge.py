@@ -1,17 +1,8 @@
 """Where the sea meets what stands in it (task 0864a): the wet band and the lace of foam, as numbers. No Blender.
 
-**The wet band.** The drawn sea is a sum of sines (``core/sea.py``), so at any spot and moment both the water's height S
-and its "other half" C (the same sum with cosines) are known. Together they say how high the waves run just now
-(E = sqrt(S² + C²)) and where in its wave the spot is – and so how long ago the water last stood at a height z above the
-still sea: ``since``. Nothing is remembered from picture to picture: any frame, in any order, gives the same band.
-
-    film    1 where the water just was, dying away as it dries (``DRY`` s): a shining sheet
-    damp    1 up to the highest crest of the last minute (``reach``), a ragged edge: darker, no shine
-
-Per thing (``blender/water_edge.py`` puts them on the object): ``k`` = how much higher the water climbs on it than out at
-sea – a wall wider than a wave throws it back (``wall_factor``), a slim pile lets it pass –, for a ship ``q`` = how much
-the water really runs up and down her side, her own heave taken off (``ship_factor``), and ``lift`` = how far a part that
-dips has come up out of the water in the last minute / the last seconds (``lifts``).
+**The wet band.** Contact follows measured intersections in part coordinates. The
+spectrum estimates below are only for sizing the search around the sea and for
+the Build keys of parts dipped into it. They never set the wet height.
 
 **The lace of foam** needs only which things go down THROUGH the surface (``makes_foam``) and their skin near the water
 (``slab``); the sea's own shader draws it (``blender/water_edge.py``)."""
@@ -25,16 +16,13 @@ import numpy as np
 from . import sea as sea_core
 
 DRY = 7.0                    # s in which the shining film dies away to a third
-MINUTE = 60.0                # s: the damp band reaches the highest crest of the last minute
-WALL_MORE = 0.9              # a wall that throws the whole wave back: the crest in front of it nearly twice as high
-WALL_FROM, WALL_FULL = 0.2, 1.0      # x the main waves' length: how wide a thing is that begins / fully does so
-SHIP_WALL = 0.35             # … a floating hull does it less: the waves pass under her
+MINUTE = 60.0                # s: search interval for the broad phase and dipping-part keys
 THROUGH = (0.3, 0.2)         # m + x Hs: a thing goes down through the surface when it reaches this deep
 THIN = 2.0                   # m: a pile slimmer than this and deeper than ``PILE_DEPTH`` x its width gets no foam (0578)
 PILE_DEPTH = 1.5
 FOAM_WIDTH = 1.6             # m: the lace on the side the waves come from (less behind)
 SKIN_UP = 0.93               # faces that lie flatter than this are no wall: no foam along them
-ROWS = 36                    # waves the band follows, the strongest: within a tenth of Hs of the drawn water
+ROWS = 36                    # strongest rows in the old diagnostic (tasks/1037/b)
 ROWS_SHARE = 0.002           # rows that together hold less than this share of the energy are left out
 
 
@@ -86,51 +74,55 @@ def smooth(v, a, b):
     return u * u * (3.0 - 2.0 * u)
 
 
-def since(z, S, C, omega: float):
-    """s since the water last stood at z (0 = it does now); a height the waves do not reach now: up to one wave."""
-    E = np.sqrt(S * S + C * C) + 1e-6
-    a = np.arcsin(np.clip(z / E, -1.0, 1.0))
-    return np.where(np.asarray(z) <= S, 0.0, np.mod(a - np.arctan2(S, C), 2.0 * math.pi) / omega)
+# The wash beyond the mesh is a visual allowance, not a reflected second wave.
+RUN_UP = 0.03
+SUN_DRY = 120.0             # seconds for damp paint in direct sun
+SHADE_DRY = 300.0
+HOLD = 20.0                 # keep the fresh crest before it starts drying down
 
 
-def band(z, S, C, omega: float, top: float, k: float = 1.0, lift=(0.0, 0.0), jag=0.0):
-    """(film, damp) at the height z (m above the still water, as the thing lies in still water): 0 … 1 each.
+class Contact:
+    """One history per column fixed to the painted part. No sea-state estimates.
 
-    ``top`` = ``reach`` of the sea; ``jag`` -1 … 1 the ragged edge's noise at the spot."""
-    S, C, top = k * S, k * C, k * top
-    E = np.sqrt(S * S + C * C) + 1e-6
-    zr = z - 0.18 * top * jag                                    # the edge runs up a little here, less there
-    soft = 0.10 * top + 0.03
-    film = np.exp(-since(zr, S, C, omega) / DRY) * (1.0 - smooth(zr, E - soft, E + soft))
-    film = np.maximum(film, 1.0 - smooth(zr, S + lift[1], S + lift[1] + 3.0 * soft))      # just over the water, or just out
-    high = np.maximum(top, E) + lift[0]
-    damp = 1.0 - smooth(zr, high - 2.0 * soft, high)
-    return np.clip(np.where(np.minimum(z, zr) <= S, 1.0, film), 0.0, 1.0), np.clip(np.maximum(damp, film), 0.0, 1.0)
+    Heights along the part are in metres. Only the small wash uses the excursion in
+    sea coordinates, so even a rolling ship in flat water cannot manufacture wash.
+    Keep the strongest surviving mark per column, with a much shorter-lived one
+    for the shine. A falling level uncovers a film, a rising level renews it.
+    """
 
+    def __init__(self):
+        self.previous = self.current = None
+        self.interval = 0.0
 
-# ---------------------------------------------------------------------------- what stands in it
-
-def wall_factor(width: float, rows, ship: bool = False) -> float:
-    """1 … 1.9: how much higher the water climbs on a thing ``width`` m wide than out at sea."""
-    if not rows or width <= 0.0:
-        return 1.0
-    lam = sum(r[0] ** 2 * 2.0 * math.pi / math.hypot(r[1], r[2]) for r in rows) / sum(r[0] ** 2 for r in rows)
-    more = WALL_MORE * float(smooth(width / lam, WALL_FROM, WALL_FULL))
-    return 1.0 + more * (SHIP_WALL if ship else 1.0)
-
-
-def ship_factor(length: float, rows) -> float:
-    """0.35 … 1: the share of the waves that runs up and down a hull's side: a ship shorter than the waves goes up and
-    down with them, a long one lies still while they pass."""
-    if not rows or length <= 0.0:
-        return 1.0
-    e = sum(r[0] ** 2 for r in rows)
-    out = 0.0
-    for a, kx, ky, _om, _ph in rows:
-        x = 0.5 * math.hypot(kx, ky) * length * 0.7
-        rides = math.sin(x) / x if x > 1e-6 else 1.0
-        out += a * a * (1.0 - max(rides, 0.0)) ** 2
-    return max(math.sqrt(out / e), 0.35)
+    def step(self, water, sea, dt, sun=1.0, spray=None):
+        """Seconds since the last picture. Replace a repeated frame, clear on rewind."""
+        water, sea = np.asarray(water, float), np.asarray(sea, float)
+        if dt < 0:
+            self.previous = self.current = None
+            self.interval = 0.0
+        elif dt > 0:
+            self.previous, self.interval = self.current, dt
+        dt = self.interval
+        if self.previous is None:
+            lo, high, film, drops, age = sea, water, water, water, np.zeros_like(water)
+        else:
+            lo, high, film, drops, age = self.previous
+        # A local trough to crest, forgetting old extremes as the sea settles.
+        follow = -math.expm1(-dt / HOLD)
+        lo = np.minimum(sea, lo + (sea - lo) * follow)
+        fresh = water + RUN_UP * (sea - lo)
+        dry = SHADE_DRY + (SUN_DRY - SHADE_DRY) * sun
+        # After the hold, lose equal fractions of the original exposed height
+        # each second. The surface itself is a lower bound at every frame.
+        left = np.maximum(dry - np.maximum(age, HOLD), 1e-9)
+        age = np.where(fresh >= high, 0.0, age + dt)
+        fall = np.clip((age - HOLD) / left, 0.0, dt / left)
+        high = np.maximum(fresh, high + (water - high) * np.minimum(1.0, fall))
+        drain = math.exp(-dt / DRY)
+        film = np.minimum(high, np.maximum(fresh, water + (film - water) * drain))
+        drops = water if spray is None else np.maximum(spray, water + (drops - water) * drain)
+        self.current = lo, high, film, drops, age
+        return water, high, film, np.maximum(0.0, drops - high)
 
 
 def through(low: float, high: float, hs: float) -> bool:

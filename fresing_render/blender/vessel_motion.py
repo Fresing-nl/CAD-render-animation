@@ -415,7 +415,7 @@ def _pose(scene, ob, pose: dict | None, lift: float = 0.0, turn: float = 0.0) ->
     from . import wake_fast
     for path, i, share, vals in (("delta_location", 2, lift, pose["lift"]), ("delta_rotation_euler", 1, turn, pose["turn"])):
         if share:
-            wake_fast.drive(ob, path, i, scene, pose["kn"], [share * v for v in vals])
+            wake_fast.drive(ob, path, i, scene, pose["kn"], [share * v for v in vals], timed=pose.get("timed", False))
 
 
 def _build_rig(scene, mo: core.Motion, p: Vector, need_still: bool, need_level: bool,

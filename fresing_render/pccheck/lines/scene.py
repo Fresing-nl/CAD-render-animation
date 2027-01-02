@@ -287,6 +287,10 @@ def view_print_model(ctx):
     crane = print_model.set_up_test_model(scene)
     s = scene.fresing.printing
     s.folder = os.path.join(ctx.work, "print model é")
+    s.scale_pick, s.scale_own = "OWN", 700.0
+    reading = ops_print_model.reading(bpy.context, again=True)
+    words = ops_print_model.before_words(scene, reading)
+    _check(any("eye" in w and "available" in w for w in words["joints"]), "Check the hinge dimensions at 1 in 700")
     s.title, s.scale_pick = "Test crane é", "150"
     words = ops_print_model.before_words(scene, ops_print_model.reading(bpy.context, again=True))
     _check(any("DECK PLATE" in t for t in words["thick"]), "the window does not say that the deck gets thicker")
@@ -516,6 +520,7 @@ def scene_water_edge(ctx):
     bad = W.test_errors(scene)
     _check(not bad, "; ".join(bad))
     float_example.camera(scene, "Wet edge", eye=(5.0, -3.0, 2.2), at=(0.2, 2.6, 1.0), lens=35.0)
+    scene.frame_set(1 + round(W.UP * scene.render.fps))       # sample the dip before showing the crate lifted out
     scene.frame_set(1 + round((W.UP + 1.1) * scene.render.fps))
     _small_output(scene.fresing)
     info = _cpu_still(ctx, scene, "water_edge", "The crate just out of the sea (processor, draft)", model_check=False)
@@ -1080,6 +1085,67 @@ def scene_float(ctx):
     return f"{said}; {moved}"
 
 
+@line("scene.jets", "Sprays water: a monitor, a spray bar, a cone, a burst pipe", "next",
+      what="A water truck (test model) drives, its spray bar wets the road, the monitor on its tank swings over a container and "
+           "shuts; the same picture comes from playing and from a jump. One small picture in the swing (processor, draft): judge "
+           "a white, ragged arc of water that breaks up into drops and mist, and a dark, wet lane behind the truck", order=1442)
+def scene_jets(ctx):
+    import numpy as np
+
+    from ..checks import JETS
+    from ...blender import animation, jets, jets_example as X
+    from ...blender.tour_sets import jets as tour_jets
+    scene = ctx.fresh(JETS)
+    t0 = time.time()
+    o = X.set_up(scene)
+    _update()
+    ctx.metric("set up", time.time() - t0, "s")
+    said = tour_jets._check_jets(scene)
+    key = o["nozzles"]["monitor"]
+    # one large jet alone, a picture in the view
+    others = [it.key for it in jets.items(scene) if it.key != key]
+    for k in others:
+        jets.get(scene, k).on = False
+    jets.get(scene, key).on = True
+    jets.sync(scene)
+    took = []
+    for f in range(2, 14):
+        scene.frame_set(f)
+        took.append(jets.STATS["draw_ms"])
+    ctx.metric("one large jet, a picture", min(took), "ms")
+    jets.get(scene, key).on = False
+    for k in others:
+        jets.get(scene, k).on = True
+    t0 = time.time()
+    r = animation.bake(scene, o["animation"])
+    ctx.metric("build", time.time() - t0, "s")
+    _check(not r["warnings"], "; ".join(r["warnings"]))
+    film = tour_jets._check_film(scene)
+
+    def places():
+        out = {}
+        for ob in jets._drawn(scene):
+            v = np.empty(3 * len(ob.data.vertices), np.float32)
+            if len(v):
+                ob.data.attributes["position"].data.foreach_get("vector", v)
+            out[ob.name] = v
+        return out
+    for f in range(136, 141):
+        scene.frame_set(f)
+    played = places()
+    scene.frame_set(20)
+    scene.frame_set(140)
+    jumped = places()
+    _check(played.keys() == jumped.keys() and all(np.array_equal(played[k], jumped[k]) for k in played),
+           "a jump gave another picture than playing")
+    X.camera(scene, "PC check water")
+    _small_output(scene.fresing)
+    _cpu_still(ctx, scene, "jets", "Sprays water: a monitor over a container (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    _check(not jets.built(scene), "Stop did not take the film of the water off")
+    return f"{said}; {film}"
+
+
 @line("scene.float_hits", "Let it float: a boat bumps into containers and rocks one", "0.2.676",
       what="A workboat (test model) sails at 9 knots through three floating containers: Build of a 14 s film; her bow pushes "
            "the first into the second, nothing lies more than 2 cm in anything, the third only rocks in her waves. "
@@ -1105,7 +1171,7 @@ def scene_float_hits(ctx):
     return said
 
 
-@line("scene.ready_manoeuvres", "A ship comes alongside a quay by herself and turns on the spot", "next",
+@line("scene.ready_manoeuvres", "A ship comes alongside a quay by herself and turns on the spot", "0.2.757",
       what="4 Motion > Drive along a path > Ready manoeuvre…: the workboat test model comes alongside a plain quay, lies "
       "there without touching it, goes clear and turns round. Judge a boat close along the quay", order=1441)
 def scene_ready_manoeuvres(ctx):
@@ -1374,6 +1440,45 @@ def scene_bg_workshop(ctx):
     ctx.metric("pick another background", time.perf_counter() - t0, "s")
     _check(not maker_workshop.has_workshop(scene) and not maker_cranes.roots(scene), "the hall or its crane stayed")
     _check((len(s.joints), len(s.lead_motions)) == n, "joints or a lead motion of the hall stayed")
+    return f"{told}; rendered in {info['seconds']} s"
+
+
+@line("scene.bg_workshop_small", "Surroundings: small workshop", "next",
+      what="Task 0639d: the test mill, Background on Workshop with overhead crane, Size on Small workshop: a close room "
+           "with a bench wall and a light crane whose hook comes 0.5 m over the mill, the door open; rendered small "
+           "(processor, draft); then Size: Crane hall and back: the same number of joints and objects as before; the mill "
+           "made four times as big gets the hall, with the words that say so", order=1454)
+def scene_bg_workshop_small(ctx):
+    import bpy
+
+    from ...blender import bg_workshop, maker_cranes, maker_workshop
+    from ...core import bg_workshop as core
+    from ...core import bg_workshop_small as small
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    s.env_detail = "SIMPLE"
+    t0 = time.perf_counter()
+    bg_workshop.set_up_small(scene)
+    ctx.metric("pick the small workshop", time.perf_counter() - t0, "s")
+    told = bg_workshop.check_test(scene)
+    _small_output(s, 640, 360)
+    info = _cpu_still(ctx, scene, "bg_workshop_small", "The mill in a small workshop: a workbench, a red cabinet, a shelf and "
+                      "a yellow light crane under the roof (processor, draft)", model_check=False)
+
+    def count():
+        return len(s.joints), len(s.lead_motions), len(maker_cranes.roots(scene)), len(maker_workshop.objects(scene))
+    was = count()
+    s.env_workshop_size = "HALL"
+    _check(core.record(maker_workshop.get(scene))["size"] == "HALL", "Size: Crane hall did not make the hall")
+    bg_workshop.check_test(scene)
+    s.env_workshop_size = "SMALL"
+    _check(count() == was, f"Size there and back left something behind ({was} -> {count()})")
+    for r in maker_workshop.machine_roots(scene):
+        r.scale = (4.0, 4.0, 4.0)
+    _update()
+    bpy.ops.fresing.env_place()
+    _check(core.record(maker_workshop.get(scene))["size"] == "HALL" and small.NEEDS_HALL in bg_workshop.line(scene),
+           "a machine too big for the small workshop did not get the hall")
     return f"{told}; rendered in {info['seconds']} s"
 
 
@@ -3658,6 +3763,33 @@ def maker_real_place(ctx):
     return f"{note}; made in {MP.TIMES['all']:.1f} s, longest step {MP.TIMES['longest']:.1f} s; render {info['seconds']} s"
 
 
+@line("maker.world_ai", "Improve the place: review one house and take the change back", "next",
+      what="Make a village from its local map, open an example .frworld list as a card in Review, compare the pictures, "
+           "accept the wall colour and take the whole run back. No AI link or network connection is used.", order=2597)
+def maker_world_ai(ctx):
+    import numpy as np
+    from ...blender import make_place as MP, ops_real_place as O, review_proposals as P, world_ai as WA
+    from ...core import world_edits as WE
+    scene = ctx.fresh(CRANE_A)
+    O.set_up_test(scene, side=160)
+    cards, aside = WA.example(scene)
+    _check(len(cards) == 1 and not aside, "the example has no card")
+    card = P.S["cards"][cards[0]]
+    name = card["marks"][0][0]
+
+    def walls():
+        return WE.Book.from_text(MP.made(scene)["world"]["book"]).piece(name).values.get("walls")
+
+    old = walls()
+    a, b = WA.compare(scene, card)
+    _check(not np.array_equal(a, b) and walls() == old, "the two choices must be visible before acceptance")
+    P.accept(scene, card["id"])
+    _check(walls() != old, "the wall colour did not change")
+    WA.take_back(scene, card["run"])
+    _check(walls() == old and not MP.changes(scene), "taking the run back left a change")
+    return f"{name} has its old wall colour again"
+
+
 @line("maker.real_place_far", "The far land behind a real place: hills, woods, towns and a lake to the horizon", "0.2.747",
       what="Fresing > Surroundings maker…, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it "
            "(nothing is asked on the network), the ground raised at the square's edge (the land behind must follow without a gap), "
@@ -3668,7 +3800,7 @@ def maker_real_place_far(ctx):
 
     import bpy
 
-    from ...blender import maker_terrain as MT, ops_real_place as O, place_far as PL
+    from ...blender import make_place as MP, maker_terrain as MT, ops_real_place as O, place_far as PL
     scene = ctx.fresh(CRANE_A)
     _check(hasattr(bpy.ops.fresing, "place_far"), "the Real place page's button Get the far land is missing")
     O.set_up_test(scene, far=True)
@@ -3684,7 +3816,9 @@ def maker_real_place_far(ctx):
     scene.fresing.maker.place_far = False
     _check(not PL.stands(scene), "the far land stayed when Land to the horizon was taken off")
     scene.fresing.maker.place_far = True
-    O.set_up_test(scene, far=True)
+    now = MP._stamp(scene)
+    _check("the shape of the ground" in MP.changes(scene, now), "Make did not ask about the raised ground")
+    O.set_up_test(scene, far=True, approved=now)
     O.far_camera(scene, "PC check far land")
     _small_output(scene.fresing)
     info = _cpu_still(ctx, scene, "maker_real_place_far", "The far land behind the village (processor, draft)", model_check=False)
@@ -5109,8 +5243,8 @@ def scene_rail_tracks(ctx):
     bpy.ops.wm.open_mainfile(filepath=blend)
     scene = bpy.context.scene
     _check(M.check_example(scene) == note, "the tracks are other ones after opening the project again")
+    _small_output(scene.fresing)                                        # (first: a new shape of the picture fits the camera to the model again)
     scene.camera = cameras.add_camera(scene, "HIGH", 35.0, "PC check tracks", points=M.example_view(scene))
-    _small_output(scene.fresing)
     info = _cpu_still(ctx, scene, "rail_tracks", "A main line, a yard, a street across (processor, draft)", model_check=False)
     t = M.worked(scene).tracks["t6"]                                    # (the yard's outermost: its far end pulled 6 m aside)
     h = next(h for h in reversed(D.handles(M.worked(scene), "t6")) if h.what in ("point", "end"))
@@ -5143,8 +5277,8 @@ def scene_rail_works(ctx):
     bpy.ops.wm.open_mainfile(filepath=blend)
     scene = bpy.context.scene
     _check(K.check_example(scene) == note, "the bridges are other ones after opening the project again")
+    _small_output(scene.fresing)                                        # (first: a new shape of the picture fits the camera to the model again)
     scene.camera = cameras.add_camera(scene, "HIGH", 35.0, "PC check bridges", points=K.example_view(scene))
-    _small_output(scene.fresing)
     info = _cpu_still(ctx, scene, "rail_works", "A tunnel and a bridge over a street (processor, draft)", model_check=False)
     before, wid = M.snapshot(scene), M.kept(scene).works[-1].id
     t0 = time.perf_counter()
@@ -5155,6 +5289,64 @@ def scene_rail_works(ctx):
     M.put_back(scene, before)
     _check(K.check_example(scene) == note, "the steel bridge did not come back")
     return f"{note}; another kind in {took:.2f} s; render {info['seconds']} s"
+
+
+@line("scene.rail_work_kinds", "Railway bridges and tunnels: every kind of bridge and tunnel mouth, the one that fits, amount and age", "next",
+      what="Fresing > Surroundings maker…, Outdoor > 10 Railway tracks, on the bridges' example: the bridge over the street taken away and put again with The one "
+           "that fits; the steel one made every kind that can stand there (the slowest one's time), the others refused with a sentence; the tunnel with all eight "
+           "mouths; Few and Many; Old; saved and opened again; rendered small (processor, draft): judge the bridge that was proposed and what stands round it",
+      order=2600)
+def scene_rail_work_kinds(ctx):
+    import bpy
+
+    from ...blender import cameras, maker_rail_works as K, maker_rails as M, rail_works as RWB, rails
+    from ...core import rail_work_fits as FT, rail_work_kinds as WK
+    from ...core.rail_line import RailError
+    scene = ctx.fresh(CRANE_A)
+    made = K.example(scene)
+    tunnel, _over, steel = made["works"]
+    tid = made["line"][0]
+    M.remove(scene, made["works"][1])
+    wid, said = K.add(scene, FT.FITS, tid, 255.0)
+    kind = K.get(scene, wid).kind
+    _check(said.startswith("it fits "), "the app did not say why its bridge fits")
+    _check(kind in WK.BRIDGES and not K.problems(scene, wid), "the bridge the app proposed over a street does not fit there")
+
+    def faces(i):
+        return len(RWB.objects(rails.collection(scene))[i].data.polygons)
+    before, slow, stands, refused = M.snapshot(scene), 0.0, 0, 0
+    for k in WK.BRIDGES:
+        t0 = time.perf_counter()
+        try:
+            K.change(scene, steel, kind=k)
+        except RailError as err:
+            _check(len(str(err)) > 20, f"{k} was refused without a reason")
+            refused += 1
+            continue
+        slow, stands = max(slow, time.perf_counter() - t0), stands + 1
+        _check(faces(steel) > 100, f"{k} is not drawn")
+    _check(stands >= 10, f"only {stands} kinds of bridge could stand over the hollow")
+    ctx.metric("rail_work_kinds.slowest", slow, "s")
+    M.put_back(scene, before)
+    for m in WK.MOUTHS:
+        K.change(scene, tunnel, mouth=m)
+        _check(faces(tunnel) > 100, f"the tunnel mouth {m} is not drawn")
+    K.change(scene, tunnel, mouth="stone", mouth2="rock", care="old")
+    K.change(scene, wid, stuff="few")
+    few = faces(wid)
+    K.change(scene, wid, stuff="many")
+    _check(faces(wid) > few, "Many puts no more round the bridge than Few")
+    _update()
+    text = rails.text(scene)
+    blend = os.path.join(ctx.work, "bridge_kinds.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(rails.text(scene) == text, "the bridges are other ones after opening the project again")
+    _small_output(scene.fresing)                                        # (first: a new shape of the picture fits the camera to the model again)
+    scene.camera = cameras.add_camera(scene, "HIGH", 35.0, "PC check kinds of bridge", points=K.example_view(scene))
+    info = _cpu_still(ctx, scene, "rail_work_kinds", "The bridge the app proposed over a street, and an old tunnel (processor, draft)", model_check=False)
+    return f"proposed: {WK.KINDS[kind].name.lower()}; {stands} kinds stand, {refused} refused with a reason, slowest {slow:.2f} s; render {info['seconds']} s"
 
 
 @line("scene.vehicles_own", "Own vehicles: one of every type saved as a file, read back and put down; the page's picture timed", "0.2.713",
@@ -5240,7 +5432,7 @@ def scene_vehicles_train(ctx):
     return note
 
 
-@line("scene.vehicles_bus", "Buses: a city bus and a holiday coach with their signs, one at random for every sort of work", "next",
+@line("scene.vehicles_bus", "Buses: a city bus and a holiday coach with their signs, one at random for every sort of work", "0.2.757",
       what="Two of the ready buses put down, with the time of each; the text of the sign changed on the page's rules; a bus at random for every sort of work and every place; "
            "rendered small (processor, draft): judge the lit signs at the front and the side, the windows and the paint", order=2650.8)
 def scene_vehicles_bus(ctx):
@@ -5274,6 +5466,33 @@ def scene_vehicles_bus(ctx):
     _cpu_still(ctx, scene, "vehicles_bus", "City bus and coach (processor, draft)", False)
     return f"two put down, {len(U.uses())} sorts of work and {len(U.PLACES)} places at random"
 
+@line("scene.keep_open", "Keep open: ten props one after another", "next",
+      what="Ten pallets are put down one after another, each at the place given for it, none beside it; every tool that Keep open starts again is "
+           "there; the time of one. The mouse and the window that stays are tried by hand (Test tour > Keep open)", order=2649)
+def scene_keep_open(ctx):
+    from ...blender import keep_open
+    scene = ctx.fresh(CRANE_A)
+    _update()
+    t0 = time.perf_counter()
+    said = keep_open.test_check(scene)
+    ctx.metric("keep_open.each", (time.perf_counter() - t0) / 10, "s")
+    return said
+
+
+@line("scene.vehicles_inside", "A camera inside a tram: its inside made, back to Automatic, the tram beside it unchanged", "next",
+      what="One of two equal trams gets its inside, goes back to Automatic and gets it again with a camera on a seat, with the time; floor, ceiling and both walls are round the "
+           "camera; rendered small (processor, draft): judge the seats' cloth, the posts, the doors and the lamps, no hole to the outside", order=2650.81)
+def scene_vehicles_inside(ctx):                                          # task 0905h
+    from ...blender import vehicle_inside as VI
+    scene = ctx.fresh(CRANE_A)
+    for o in [o for o in scene.objects if o.parent is None]:
+        o.location.x += 60.0                                             # the test crane out of the picture
+    note = VI.trial(scene, lambda name, s: ctx.metric(f"vehicles.{name}", s, "s"))
+    _small_output(scene.fresing)
+    _update()
+    _cpu_still(ctx, scene, "vehicles_inside", "Inside a tram, from a seat (processor, draft)", False)
+    return note
+
 
 @line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "0.2.686",
       what="Fresing > Surroundings maker…, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a "
@@ -5305,7 +5524,7 @@ def scene_car_parks(ctx):
     return f"{note}; filled up in {fill:.2f} s; render {info['seconds']} s"
 
 
-@line("maker.area", "Surroundings maker: Generate a yard, quay or field round the machine; its pieces changed; a workshop put on a terrain", "next",
+@line("maker.area", "Surroundings maker: Generate a yard, quay or field round the machine; its pieces changed; a workshop put on a terrain", "0.2.757",
       what="Fresing > Surroundings maker…, Outdoor, Generate a yard, quay or field…: each of the three kinds, small, round the test crane, which never "
            "moves; Again and Back; the yard's fence changed to steel pales; a hall put on level ground of its own with a road to its door; "
            "rendered small (processor, draft): judge a fenced yard at work: a hall, a gate on the road, stores, painted lines, vehicles and people, and trees outside",
@@ -5352,3 +5571,52 @@ def maker_area_line(ctx):
     down = M.workshop_down(scene)
     _check(bool(maker_site.buildings(scene)), "the hall is gone")
     return f"{words}; made in {', '.join(f'{k} {v:.1f} s' for k, v in made.items())}; {down}; render {info['seconds']} s"
+
+
+@line("maker.world_handoff", "Improve with AI · copy a village and read an answer", "next",
+      what="Use Text only on a test village, copy the wish and list, paste a wall colour, then skip the card. "
+           "Check that no picture went into the folder and no change was made. No AI app is needed.", order=2597)
+def maker_world_handoff(ctx):
+    import json
+    import tempfile
+    from ...blender import ai_level, make_place as MP, ops_real_place as O, review_proposals as P, world_handoff as hand
+    from ...core import helper_tools as H, world_edits as WE
+    scene = ctx.fresh(CRANE_A)
+    O.set_up_test(scene, side=160)
+    ai_level.write(H.TEXT, False, "")
+    before = scene[MP.MADE]
+    book = WE.Book.from_text(MP.made(scene)["world"]["book"])
+    with tempfile.TemporaryDirectory() as folder:
+        path = hand.copy_for_ai(scene, folder)
+        _check(sorted(p.name for p in path.iterdir()) == ["place.json", "wish.txt"], "Text only gave more than two files")
+        _check(hand.DEFAULT in (path / "wish.txt").read_text(encoding="utf-8"), "missing wish")
+        pieces = json.loads((path / "place.json").read_text(encoding="utf-8"))["pieces"]
+        house = next(p for p in pieces if "walls" in p["values"] and p["values"]["walls"] != "brick red")
+        row = WE.make_row(book, None, house["name"], "walls", "brick red", "Local brick")
+        cards, aside = hand.paste(scene, WE.file_text(book, [row]))
+        _check(len(cards) == 1 and not aside, "the answer needs one waiting card")
+        P.skip(scene, cards[0])
+        _check(scene[MP.MADE] == before, "the list changed the village")
+    return "Two text files, one skipped card, no change to the village"
+
+
+@line("scene.moving_water_ford", "Through a ford on wheels and tracks", "next",
+      what="Build the crossing, check the van's four wheels, both tracks and the wet prints. Jump back to check "
+           "that the drops return to the same places.", order=2647)
+def scene_moving_water_ford(ctx):
+    import numpy as np
+    from ...blender import animation, moving_water as MW, moving_water_ford as ford
+    scene = ctx.fresh(os.path.join(DATA, ford.MODEL), quality="draft")
+    a, van, _ = ford.set_up(scene)
+    animation.bake(scene, a)
+    result = ford.check(scene)
+    rt = MW.runtime(scene)
+    k = int(rt.runoff.air[len(rt.runoff.air) // 3, 0])
+    scene.frame_set(rt.first + k)
+    MW.sync(scene)
+    before = rt.runoff.drops(k)[0]
+    scene.frame_set(rt.first + k + 3)
+    scene.frame_set(rt.first + k)
+    _check(len(before) and np.array_equal(before, rt.runoff.drops(k)[0]) and not rt.failed, "Drops changed on a jump")
+    _check(MW.ticked(scene, van) == van, "The van lost its tick")
+    return result

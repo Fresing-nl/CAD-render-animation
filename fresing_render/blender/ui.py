@@ -380,8 +380,13 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
             elif not _client_locked(context):          # the Client view never replaces a model
                 op = box.operator(op_id, text="Update to new revision…", icon="FILE_REFRESH")
                 op.update_root = root.name
+        from . import update_motion
+        last = update_motion.report(context.scene)
+        if not s.report_title and last:
+            layout.operator("fresing.report_clear", text="Last model update", icon="FILE_REFRESH").reopen = True
         if s.report_title:
             box = layout.box()
+            box.label(text="Parts")
             row = box.row()
             wrap(row.column(), context, s.report_title, icon="INFO", inset=40)
             row.operator("fresing.report_clear", text="", icon="X", emboss=False)
@@ -403,6 +408,8 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
                     box.operator("fresing.report_select_changed", icon="RESTRICT_SELECT_OFF")
                     continue
                 wrap(box, context, note.text, icon="ERROR", inset=12)
+            if last.get("title") == s.report_title and not _client_locked(context):
+                update_motion.draw(box, context, last["rows"], applied=True, lanes=last.get("lanes", ()))
         if s.last_message and s.last_message != s.report_title and not (job is not None and not job.done):
             wrap(layout, context, s.last_message, icon="CHECKMARK" if s.last_message.startswith("Imported")
                  else "INFO")
@@ -474,6 +481,10 @@ def _parent_locked(data, item) -> bool:
     return False
 
 
+# template_list calls filter_items synchronously. Share its count mask only for that call.
+_TREE_MASK = {}
+
+
 class FRESING_UL_tree(bpy.types.UIList):
     """Explorer-like tree: open/close per assembly, identical parts as one row, colour dot per part."""
 
@@ -532,7 +543,9 @@ class FRESING_UL_tree(bpy.types.UIList):
 
     def filter_items(self, context, data, propname):
         from . import tree as tree_mod
-        vis = tree_mod.visible_rows(data, data.tree_search.strip())
+        vis = _TREE_MASK.get(data.as_pointer())
+        if vis is None:
+            vis = tree_mod.visible_rows(data, data.tree_search.strip())
         return [self.bitflag_filter_item if v else 0 for v in vis], []
 
 
@@ -567,8 +580,12 @@ class FRESING_PT_structure(_Panel, bpy.types.Panel):
         row.operator("fresing.tree_open_all", text="", icon="DISCLOSURE_TRI_DOWN").open = True
         row.operator("fresing.tree_open_all", text="", icon="DISCLOSURE_TRI_RIGHT").open = False
         row.operator("fresing.tree_refresh", text="", icon="FILE_REFRESH")
-        visible = sum(tree_mod.visible_rows(s, s.tree_search.strip()))
-        layout.template_list("FRESING_UL_tree", "", s, "tree", s, "tree_index", rows=list_rows(visible, 5, 14))
+        key = s.as_pointer()
+        mask = _TREE_MASK[key] = tree_mod.visible_rows(s, s.tree_search.strip())
+        try:
+            layout.template_list("FRESING_UL_tree", "", s, "tree", s, "tree_index", rows=list_rows(sum(mask), 5, 14))
+        finally:
+            _TREE_MASK.pop(key, None)
         wrap(layout, context, "Click a row to select it in the view. The arrow at the end adds it to the "
                               "selection.", icon="INFO")
         if 0 <= s.tree_index < len(s.tree) and s.tree[s.tree_index].obj is not None:
@@ -1240,6 +1257,13 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
         if offshore:                                      # task 0402: Ocean type, Simple, More, presets
             from . import ui_sea
             ui_sea.draw(layout, col, context, s, bg)
+        if bg == env.CRANE_HALL:                          # task 0639d
+            row = col.split(factor=0.22, align=True)      # (more room than Detail's row: "Small workshop" whole)
+            row.use_property_split = False
+            row.alignment = "RIGHT"
+            row.label(text="Size")
+            row = row.row(align=True)
+            row.prop(s, "env_workshop_size", expand=True)
         if bg in env.BUILT:
             row = col.row(align=True)
             row.prop(s, "env_detail", text="Detail", expand=True)
@@ -1492,6 +1516,8 @@ class FRESING_PT_props(_Panel, bpy.types.Panel):
                  "SPEED_BUMP": "SPHERECURVE", "KERB": "SNAP_EDGE", "LAMP_MAST": "LIGHT_SPOT"}
         for kind, (label, _desc) in env.PROPS.items():
             grid.operator("fresing.prop_add", text=label, icon=icons.get(kind, "ADD")).kind = kind
+        from . import keep_open                             # task 0927: one after another, each where you click
+        keep_open.tick(layout)
         if surroundings.props(context.scene):
             gap(layout)
             hint(layout, context, "Move a prop: click it in the view and drag the arrows (or press G).")

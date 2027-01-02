@@ -85,4 +85,5 @@ Click a dot of its path. In 4 Motion > **Drive along a path**, **How it goes** s
   limit. The panel keeps the highest reading through the film, even after the load is set down.
 - Joints, hoses and cables on the load stay with it.
 - The tonnes in the panel are an estimate that looks right; this is no transport plan.
-- **Remove** (the minus beside the list) takes the transporter and its paths out of the scene. The load stays.
+- **Remove** (the minus beside the list) takes the transporter and its paths out of the scene. The load stays. A model that
+  [Carry my model](#carry-my-model) lifted goes back to where it stood.

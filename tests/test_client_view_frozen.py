@@ -89,7 +89,8 @@ FROZEN_WINDOWS = [
     "fresing.crane_arrive",                       # task 0847f
     "fresing.curve_shape",                        # task 0857b
     "fresing.demo_make", "fresing.drum_turns",    # task 0845b
-    "fresing.find_in_all", "fresing.find_joints", "fresing.gcode_go_line", "fresing.gcode_report", "fresing.gear_save",
+    "fresing.find_in_all", "fresing.find_joints", "fresing.foundation", "fresing.foundation_sheet",
+    "fresing.gcode_go_line", "fresing.gcode_report", "fresing.gear_save",
     "fresing.ground_style_save",    # task 0869b
     "fresing.group_add",
     "fresing.import_settings", "fresing.instructions", "fresing.job_card", "fresing.lay_window",    # task 0532e
@@ -121,7 +122,10 @@ FROZEN_WINDOWS = [
 FROZEN_POPUPS = [
     "fresing.backup_offer", "fresing.cable_end_off",    # task 0532g: the metres, one number
     "fresing.client_pin_set", "fresing.client_unlock", "fresing.close_ask", "fresing.colleague_workspace", "fresing.extra_change", "fresing.family_toggle",
-    "fresing.gear_leg_length", "fresing.gear_unit_numbers", "fresing.gpu_how", "fresing.gpu_notice", "fresing.library_add_own_kind",
+    "fresing.film_answer", "fresing.film_note",  # 1040a: short questions beside the stopped film
+    "fresing.gear_leg_length", "fresing.gear_unit_numbers", "fresing.gpu_how", "fresing.gpu_notice",
+    "fresing.ground_bundle",  # 1044c: the sizes of the picked cables, outside Client view
+    "fresing.library_add_own_kind",
     "fresing.library_add_texture_size", "fresing.library_keep",
     "fresing.lifting_chart_settings",  # task 0946: confirm hook block and wind before importing a CSV
     "fresing.lifting_understand", "fresing.loc_setup_changes", "fresing.loc_setup_update",
@@ -132,9 +136,12 @@ FROZEN_POPUPS = [
     "fresing.save_picture",        # task 0835b: that name is there already – Keep both / Replace it
     "fresing.search_do",           # task 0852f: the question in the search window, narrow enough for it
     "fresing.server_files",        # 1013f: confirm before sending
-    "fresing.toolbox_arrived", "fresing.travel_ask", "fresing.units_rename", "fresing.units_save_as", "fresing.update_install", "fresing.usage_clear",
+    "fresing.toolbox_arrived",
+    "fresing.track_more_pairs",  # 1044b: confirm the previewed list of wheel pairs, outside Client view
+    "fresing.travel_ask", "fresing.units_rename", "fresing.units_save_as", "fresing.update_install", "fresing.usage_clear",
     "fresing.vessel_tow_line",     # task 0843c: one length on the active tow
     "fresing.web3d_export", "fresing.welcome", "fresing.whats_new",
+    "fresing.world_wish",         # 1021d: one line for the next request, unavailable in Client view
 ]
 # fmt: on
 

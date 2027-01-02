@@ -23,6 +23,7 @@ from ._side import Section, Side, box, grown
 
 DEEP = .40                                     # the trough in the roof
 FOOT, FOOT_OLD = .20, .36                      # the lower edge
+BOX = .345                                     # the boxes over the wheels: their lid over the floor, clear of the guards when the springs are down (task 0905h)
 AISLE = .60                                     # half the low floor between the wheels
 
 
@@ -115,13 +116,22 @@ class Tram(City):
         out = [replace(revolve("CEILING LIGHT", "white_lamp", [(0, -.050), (.060, -.044), (.100, -.020), (.104, 0)] if self.v.close else [(0, -.045), (.104, 0)], m, "z").moved(t=(x, y, z)), lamp=strip.lamp) for x in x0 + (np.arange(n) + .5) * (x1 - x0) / n]
         return out if not self.v.close else out + [revolve("LAMP RIM", "zinc", [(.103, 0), (.103, -.016), (.124, -.010), (.128, 0)], m, "z").moved(t=(x, y, z)) for x in x0 + (np.arange(n) + .5) * (x1 - x0) / n]
 
+    def housings(self):
+        g = self.v.gear_half
+        return [] if self.old else [(x - g, x + g, AISLE, self.bed + BOX) for x in sorted(self.wheels)]
+
     def base(self, x):
-        return self.bed + (.30 if not self.old and any(abs(x - q) < self.v.gear_half for q in self.wheels) else 0)
+        return self.bed + (BOX if not self.old and any(abs(x - q) < self.v.gear_half for q in self.wheels) else 0)
 
     def slabs(self, x0, x1, half):
         """A low floor is narrow between the wheels: they stand beside it, under boxes."""
-        if self.old:
-            return [(x0, x1, half)]
+        if self.old:                                                            # the steps at its doors lie open (task 0905h)
+            out, x = [], x0
+            for d, h in sorted(self.doors) if self.bed - self.entry > .12 else ():
+                a, b = max(x0, d - h), min(x1, d + h)
+                out += [(x, a, half)] * (a - x > .02) + [(a, b, half - self.well)]
+                x = b
+            return out + [(x, x1, half)] * (x1 - x > .02)
         out, x = [], x0
         for q in sorted(self.wheels):
             a, b = max(x0, q - self.v.gear_half), min(x1, q + self.v.gear_half)
@@ -193,8 +203,8 @@ def inside(P, v, out):
             q = wall - m * .45 + .06
             y, z = min(q, AISLE), P.bed
             out += [rbox("WHEEL BOX", "rail_shell", size, at, .008, 1 if h else 0) for size, at in (                # hollow: the wheels are in it
-                ((b - a, wall - y, .03), ((a + b) / 2, sgn * (wall + y) / 2, z + .285)), ((b - a, .02, .30), ((a + b) / 2, sgn * (y + .01), z + .15)),
-                ((.02, wall - y, .32), (a + .01, sgn * (wall + y) / 2, z + .14)), ((.02, wall - y, .32), (b - .01, sgn * (wall + y) / 2, z + .14)))]
+                ((b - a, wall - y, .016), ((a + b) / 2, sgn * (wall + y) / 2, z + BOX - .008)), ((b - a, .02, BOX), ((a + b) / 2, sgn * (y + .01), z + BOX / 2)),
+                ((.02, wall - y, BOX + .02), (a + .01, sgn * (wall + y) / 2, z + BOX / 2 - .01)), ((.02, wall - y, BOX + .02), (b - .01, sgn * (wall + y) / 2, z + BOX / 2 - .01)))]
 
 
 def under(s, P, v):
@@ -309,7 +319,7 @@ def stripes(s, A, P, v):
         A.panel("BODY MOULDING", m, c, d=.012, r=.006 if v.close else 0, deep=.014)
     for a in P.arches():
         A.panel("WHEEL RIM", "chassis", (grown(a, .022, 24) - a) ^ box(-L, S.at_z(P.foot), L, 3), d=.008, r=.003 if v.close else 0, deep=.012)
-    for x, h in P.doors:                                                          # the steps inside, seen through the lower panes
+    for x, h in () if v.full else P.doors:                                        # the steps inside, seen through the lower panes
         n = max(1, round((P.bed - P.entry) / .22))
         for k in range(n):
             y = P.S.w - .10 - .26 * (k + .5)
@@ -374,7 +384,7 @@ LOOK = (
 
 
 def made(own):
-    return {**own, "asks": (*own["asks"], "gear_half"), "fields": (*own["fields"], *LOOK), "doors": doors, "close": True, "says": ("number", "name", "mark"), "version": 2,
+    return {**own, "asks": (*own["asks"], "gear_half"), "fields": (*own["fields"], *LOOK), "doors": doors, "close": True, "full": True, "says": ("number", "name", "mark"), "version": 2,
             "stand": lambda v: v.top - (0 if old(v.bed) else DEEP)}
 
 

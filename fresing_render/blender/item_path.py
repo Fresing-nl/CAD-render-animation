@@ -15,6 +15,7 @@ HELD = {
     "FRLifting": "fresing.lifting",
     "FRVessel": "fresing.vessel",
     "FRFloating": "fresing.floating",
+    "FRJets": "fresing.jets",
     "FRVesselWork": "fresing.vessel_work",
     "FRMilling": "fresing.milling",
     "FRCnc": "fresing.cnc",

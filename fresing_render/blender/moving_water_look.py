@@ -386,3 +386,66 @@ def wet(ob) -> None:
     ob.data.materials.append(mat)
     for a in ("visible_shadow", "visible_diffuse", "visible_transmission"):
         setattr(ob, a, False)
+
+
+def prints(ob, sand=False):
+    """Dark wet rubber tracks. The ground shows through the film, also on painted roads."""
+    from .surroundings import _NB
+    mat = _made("materials", "FR water on the ground", "prints")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    b = _NB(nt)
+    amount, across, _ = b.sep(_two(b, "fr_water_out"))
+    grooves = b.math("ABSOLUTE", b.math("SINE", b.math("MULTIPLY", across, 15.708)))
+    n = b.new("ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value = 31
+    b.put(n.inputs["Vector"], b.new("ShaderNodeNewGeometry").outputs["Position"])
+    tread = b.math("MULTIPLY_ADD", b.ramp(grooves, .06, .25), .6, .4)
+    edge = b.math("MINIMUM", across, b.math("SUBTRACT", 1., across))
+    torn = b.ramp(b.math("MULTIPLY_ADD", n.outputs["Fac"], .12, edge), .045, .18)
+    wet = b.math("MULTIPLY", b.math("MULTIPLY", amount, tread),
+                 b.math("MULTIPLY", torn, b.math("MULTIPLY_ADD", n.outputs["Fac"], .65, .42)))
+    clear = b.new("ShaderNodeBsdfTransparent")
+    b.put(clear.inputs[0], b.math("MULTIPLY_ADD", wet, -.72, 1.))
+    glossy = b.new("ShaderNodeBsdfGlossy")
+    glossy.inputs["Roughness"].default_value = .18
+    mix = b.new("ShaderNodeMixShader")
+    b.put(mix.inputs[0], b.math("MULTIPLY", wet, .16))
+    b.put(mix.inputs[1], clear.outputs[0])
+    b.put(mix.inputs[2], glossy.outputs[0])
+    if sand:
+        from . import soil_look
+        group = b.new("ShaderNodeGroup")
+        group.name = "Wet sand"
+        group.node_tree = soil_look._group("Wet sand")
+        b.put(mix.inputs[0], wet)
+        b.put(mix.inputs[1], b.new("ShaderNodeBsdfTransparent").outputs[0])
+        b.put(mix.inputs[2], group.outputs["Near"])
+    b.put(b.new("ShaderNodeOutputMaterial").inputs["Surface"], mix.outputs[0])
+    ob.data.materials.append(mat)
+    ob.visible_shadow = False
+
+
+def runoff(ob):
+    """Reflections on the lip of a ring, broken water and strings."""
+    from .surroundings import _NB
+    mat = _made("materials", "FR water leaving a part", "runoff")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    b = _NB(nt)
+    amount, across, _ = b.sep(_two(b, "fr_water_out"))
+    noise = b.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 22.
+    b.put(noise.inputs["Vector"], b.new("ShaderNodeNewGeometry").outputs["Position"])
+    white = b.new("ShaderNodeBsdfPrincipled")
+    white.inputs["Roughness"].default_value = .14
+    b.put(white.inputs["Base Color"], b.math("MULTIPLY_ADD", across, .46, .22))
+    mix = b.new("ShaderNodeMixShader")
+    b.put(mix.inputs[0], b.math("MULTIPLY", amount, b.math("MULTIPLY_ADD", noise.outputs["Fac"], 1.65, -.19)))
+    b.put(mix.inputs[1], b.new("ShaderNodeBsdfTransparent").outputs[0])
+    b.put(mix.inputs[2], white.outputs[0])
+    b.put(b.new("ShaderNodeOutputMaterial").inputs["Surface"], mix.outputs[0])
+    ob.data.materials.append(mat)
+    ob.visible_shadow = False

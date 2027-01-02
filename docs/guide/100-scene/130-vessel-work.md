@@ -46,8 +46,17 @@ The line under it says what the water shows; the panel's header shows "Ahead 8 k
 **Trail** (under Speed) sets how long the wake is: how long the water shows where the vessel sailed. At 100%
 it is as real: white water for about half a minute, a milky grey-green for one to three minutes, then a calm lane – smaller waves, no white caps – for
 about ten minutes, far behind her. Lower it to make the wake behind the ship shorter, 0% shows none,
-200% doubles it. It works at once, also after **Build & play**. In a video where the vessel slows down, stops or sails on, the water behind her stays as it was
-left: the trail no longer grows after a stop, and her waves lie down.
+200% doubles it. It works at once, also after **Build & play**.
+
+**When she slows down** in a video, the old waves keep their speed and spacing. The white trail stays in the
+water and fades. Try a **Vessel at work** step from **Ahead** to **Still** over ten seconds, then shorten the
+step to a second and a half and build again. On a planing boat the stern settles as she loses lift. With the
+short step a following crest can lift her again and run past the bow. Start her off again to see her cross
+the old waves. On a ship slowing over minutes you may see little more than the bow wave dying away.
+
+To put the engines astern, [drive a ship](#drive-ship) with working propellers and hold **Down**.
+As she loses way, look for white water spreading forward along her sides. The wake is an estimate for
+deep water. Use the actual vessel’s data for stopping distances.
 
 <a id="vessel-work-fast"></a>
 **A fast boat:** set **Speed** up to 45 knots. A small, light hull at that speed no longer pushes through the water but
@@ -86,7 +95,6 @@ downstream from its stern once the current is at least **Trail from** (in **More
 it to keep a still vessel's water clean, lower it to show the trail in a weaker current. Without a current all of this
 is as before.
 
-It plays with "Auto Run Python Scripts" off, in EEVEE and Cycles and in the render queue. The waves and jets are drawn
-in the water's surface (light and shading, no real height): from low over the water the bow wave looks flat. No bubbles
-under water yet.
+It plays with "Auto Run Python Scripts" off, in EEVEE and Cycles and in the render queue. Where the sea mesh is fine enough the waves lift its surface. Farther away you see them in the light on the water.
+The jets colour the surface. There are no bubbles under water yet.
 

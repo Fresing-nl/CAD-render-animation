@@ -25,6 +25,8 @@ import math
 
 import numpy as np
 
+from .water_lift import FAST
+
 F = np.float32
 SUB = 3                 # rays each way in one column: the edge of a shape is right to a ninth of a column
 FINE = 3                # columns each way in one cell (fewer for a big thing)
@@ -646,7 +648,8 @@ class Thing:
         W, H = i1 - i0, j1 - j0
         per = cols.area / (dx * dx)
         one = per * once
-        slam = np.where(zl > s0 + vz * dt - 0.25, np.maximum(-vz, 0), 0)          # its bottom comes through the surface now
+        # Same vertical threshold as the drawn crown. Horizontal motion still makes its own spray.
+        slam = np.where((zl > s0 + vz * dt - 0.25) & (-vz >= FAST), -vz, 0)
         real = per * th * ~cols.bore                            # (the water in a standing pipe is not pushed away)
         vals = (real, real * so * (1 - wall), one, one * (1 - so) / thick * np.minimum(th / np.maximum(h0, 0.02), 1),
                 one * vx, one * vy, per * wall * so, one * slam,

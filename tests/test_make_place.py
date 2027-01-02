@@ -69,7 +69,10 @@ def test_a_place_is_the_outdoor_tabs_own_pieces():
     assert any("building" in x for x in MP.changes(sc))
     # made again: the old one is gone, nothing is left of it
     n = kinds()
-    make()
+    with pytest.raises(MP.PlaceRefused, match="Make the place"):
+        make()
+    assert kinds() == n
+    make(approved=MP._stamp(sc))
     assert MP.changes(sc) == [] and abs(kinds()["objects"] - n["objects"]) <= 12 and kinds()["scenes"] == 1
 
 

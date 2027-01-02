@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.756"
+__version__ = "0.2.758"
 
 _modules = []
 
@@ -88,6 +88,8 @@ def register():
     welds.register()                         # task 0319: the welds' settings (before the panels that draw them)
     from .blender import measure
     measure.register()                       # task 0322: the measurements' settings, the labels' draw handlers
+    from .blender import support_tags
+    support_tags.register()                  # task 0889d: the tonnes beside the supports under a load
     from .blender import panels
     panels.register()                        # task 0062: the section tab's setting, before the panels that draw it
     for cls in _all_classes():
@@ -204,6 +206,8 @@ def register():
     from .blender import ops_parts, parts_arrows
     ops_parts.register()                     # task 0859b: the parts library's box (a field per setting of every kind)
     parts_arrows.register()                  # … the green arrows of a selected part in the 3D view
+    from .blender import keep_open
+    keep_open.register()                     # task 0927: the second Esc that closes the window things are placed from
     from .blender import place_sun
     place_sun.register()                     # task 0863e: the north arrow is one of them
     from .blender import drive_live
@@ -282,9 +286,14 @@ def register():
     ui_pattern.register()                    # task 0798: the outlines while Pattern… is open
     vessel_motion.register()
     from .blender import underwater
+    from .blender import water_contact
+    water_contact.register()
     underwater.register()                    # task 0841: a camera in the water sees the sea from inside
     from .blender import floaters                # task 0840b
     floaters.register()
+    from .blender import jets, jets_view         # task 0898c
+    jets.register()
+    jets_view.register()
     from .blender import flex
     flex.register()                          # hoses and drag chains (task 0058): live shapes, clash hook
     from .blender import paths
@@ -410,6 +419,8 @@ def register():
     from .blender import review_motions
     review_motions.register()                # task 0778: the motion checks' kept test moves dropped at load / undo
     from .blender import ops_review
+    from .blender import ui_review_film
+    ui_review_film.register()
     ops_review.register()                    # task 0779: the review's list, card, keys and handlers
     from .blender import helper
     helper.register()                        # task 0835h: a helper's conversation ends with its project
@@ -498,6 +509,9 @@ def unregister():
     from .blender import ops_from_project
     ops_from_project.unregister_previews()
     from .blender import side_look
+    from .blender import support_picture, support_tags
+    support_tags.unregister()                # task 0889d
+    support_picture.unregister()
     side_look.unregister()                   # task 0481a: the overlay off, the box outline put back
     from .blender import modes as _look
     _look.unregister()                       # task 0549b: its handlers and the Follow Windows timer
@@ -587,6 +601,8 @@ def unregister():
     helper.unregister()                      # task 0835h
     from .blender import review_proposals
     review_proposals.unregister()            # task 0780
+    from .blender import ui_review_film
+    ui_review_film.unregister()
     ops_review.unregister()                  # task 0779
     from .blender import review_motions
     review_motions.unregister()              # task 0778
@@ -658,10 +674,15 @@ def unregister():
     paths.unregister()
     from .blender import flex
     from .blender import underwater
+    from .blender import water_contact
+    water_contact.unregister()
     underwater.unregister()
     flex.unregister()
     from .blender import vessel_motion
     vessel_motion.unregister()
+    from .blender import jets, jets_view
+    jets_view.unregister()
+    jets.unregister()
     from .blender import floaters
     floaters.unregister()
     from .blender import film_check
@@ -720,6 +741,8 @@ def unregister():
     ops_ground_drag.unregister()             # task 0797
     from .blender import ops_vehicles, vehicle_ahead, vehicle_hold
     vehicle_ahead.unregister()
+    from .blender import keep_open
+    keep_open.unregister()                   # task 0927
     vehicle_hold.unregister()                # task 0836g
     ops_vehicles.unregister()
     from .blender import soil

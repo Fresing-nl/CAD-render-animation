@@ -14,7 +14,7 @@ The log and the pictures go to $UITEST_OUT (default ~/fresing_ui_test_cable_run)
 
 META = {
     "key": "cablerun",
-    "checks": 26,
+    "checks": 27,
     "run": "app",
     "about": ("Real app: Cable run – the line drawn with clicks, a point dragged until it is too tight, Round it, a section's start and "
               "depth, turn on the spot, X, one Ctrl+Z per edit, the film, Remove (ui_test_cable_run.py)"),
@@ -291,6 +291,10 @@ def s_drawn():
     check("the tool has ended", V().STATE["tool"] is None)
     check("the ground says the sections", [r[0] for r in rows()] == ["GAP", "INLAND"], str(rows()))
     check("the machine stands on the line", R().machine_of(scene()) is not None and R().machine_of(scene()).name == S["got"]["machine"])
+    select(scene().fresing.tracks[0].wheels[-1].part)
+    with override():
+        check("This part digs refuses a chain wheel", bpy.ops.fresing.run_digs() == {"CANCELLED"} and R().tool_joint(scene()) is not None)
+    select(scene().objects[S["got"]["machine"]])
     # the corner is a turn on the spot
     ln = the_line()
     V().STATE["menu"] = None

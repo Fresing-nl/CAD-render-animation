@@ -6,7 +6,7 @@ from ...core import places
 from ..tour import Build, MOTION, _camera, _check, _look, _shot, _update, stop, tour_set
 
 
-@tour_set("drive_sea", "Drive a ship", "test_thrusters.step", added="0.2.737", order=618)
+@tour_set("drive_sea", "Drive a ship", "test_thrusters.step", added="0.2.737", changed="0.2.757", order=618)
 def build_drive_sea(b: Build):
     """Task 0843b: the workboat test model sails a line in a bend; her propellers and her wake follow."""
     from mathutils import Matrix, Vector
@@ -56,7 +56,7 @@ stop("drive_ship_live", MOTION, "drive_sea", "Drive a ship yourself",
      where=places.where("FRESING_PT_drive"), shot="Tour: drive a ship", since="0.2.737", check=_check_live, order=989.8)
 
 
-@tour_set("manoeuvres", "Ready manoeuvres of a ship", "test_thrusters.step", added="next", order=618.5)
+@tour_set("manoeuvres", "Ready manoeuvres of a ship", "test_thrusters.step", added="0.2.757", order=618.5)
 def build_manoeuvres(b: Build):
     """Task 0843c: the workboat test model comes alongside a plain quay, goes clear of it and turns on the spot."""
     from mathutils import Matrix, Vector
@@ -86,5 +86,5 @@ def check_alongside(scene) -> str:
 stop("ready_manoeuvres", MOTION, "manoeuvres", "Come alongside with one click",
      "Press Build & play. The workboat comes to the quay, lies along it, goes clear and turns round where she is. Then select her and press "
      "Ready manoeuvre… > Come alongside…, and click another place on the quay: she goes there next. Her line has points and dots you can drag.",
-     where=places.where("FRESING_PT_drive"), animation="She comes alongside", play=True, since="next", check=check_alongside, auto="clip",
+     where=places.where("FRESING_PT_drive"), animation="She comes alongside", play=True, since="0.2.757", check=check_alongside, auto="clip",
      order=989.85)

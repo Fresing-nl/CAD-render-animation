@@ -48,6 +48,12 @@ class FRESING_OT_prop_add(bpy.types.Operator):
                 "camera moves back when it would be cut off. It is selected: move it with the arrows in the view (or "
                 "press G), delete it with X")
 
+    def invoke(self, context, event):
+        from . import keep_open                  # task 0927: Keep open – it hangs on the mouse, one after another
+        if not bpy.app.background and keep_open.start("fresing.prop_put", key=f"fresing:prop:{self.kind}"):
+            return {"CANCELLED"}
+        return self.execute(context)
+
     def execute(self, context):
         scene = context.scene
         if not scene.fresing.props_visible:

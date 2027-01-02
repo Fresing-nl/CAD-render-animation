@@ -51,6 +51,7 @@ class Node:
     how: str = "y"
     value: Callable = lambda p, at: 0.0
     way: tuple = (0.0, 0.0, 1.0)
+    stops: tuple | None = None           # joint travel when the ends of two controls cannot be combined
 
 
 @dataclass
@@ -312,8 +313,8 @@ class Rig:
         return self.measured()[0]
 
     def limits(self) -> dict:
-        """{node: (least, most)} of its joint over every pose tried."""
-        return self.measured()[1]
+        """Physical travel when known, otherwise the range measured over the trial poses."""
+        return {key: self.nodes[key].stops or span for key, span in self.measured()[1].items()}
 
     def impossible(self) -> list:
         """[(cylinder, shortest, longest)] of those no cylinder can do; a quick look at the ends of every number."""

@@ -52,7 +52,9 @@ def is_id(v) -> bool:
 def link(kind: str, id: str, name: str, inside: dict | None = None, field: str = "") -> dict:
     if kind not in KINDS:
         raise ValueError(f"no kind of thing {kind!r}")
-    out = {"kind": kind, "id": id if is_id(id) else "", "name": str(name)}
+    # Function ids come from the catalogue (e.g. scene.world_ai), not from new_id().
+    valid = is_id(id.replace(".", "_")) if kind == "function" and isinstance(id, str) else is_id(id)
+    out = {"kind": kind, "id": id if valid else "", "name": str(name)}
     if inside:
         out["in"] = inside
     if field:

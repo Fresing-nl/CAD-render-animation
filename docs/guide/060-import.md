@@ -273,7 +273,9 @@ that goes back to its place at the next pose or Build, unless a pose or an anima
 2. **Before anything changes, the app looks at what would be lost.** Is there something – a joint, a hidden part, a step
    of an animation, a label, a group you picked by hand – that has no part in the new file any more, or painted faces
    and logos whose face is another one there, the window
-   **What the update would lose** opens and names it. Nothing lost: no window.
+   **What the update would lose** opens and names it. It also opens when there is motion to check.
+   **Parts** lists what is new or missing. **Motion** shows which joints, loops, cables, cameras and steps
+   the app expects to keep, move with a part or lose. Check **Look at this** before you click **Update**.
 
    <img class="panel" src="img/window_update_look.png" alt="What the update would lose: two parts to pick, and the joint and the group that would go">
 
@@ -299,7 +301,20 @@ that goes back to its place at the next pose or Build, unless a pose or an anima
    again), and what else went with a part that is gone. A part that **could not be read** from the new file is named
    there: the old one stays in your project (update once more to try again). Was the part also **renamed** in the new
    file? Then the app cannot know it is the same one: the old one goes and the report names it. With copies of the model in the project, the report also says what each copy lost, for
-   example "Copy 'CRANE (2)': …". × closes the report.
+   example "Copy 'CRANE (2)': …". × hides the report. Click **Last model update** under **1 Import** to open it again.
+
+   **Motion** now shows what happened. Check **Lost** and **Look at this** before playing or lifting.
+
+   - A joint follows the hole, shaft or face you picked. When the face is gone, two holes could fit or
+     a shaft and hole no longer line up, click **Pick axis for** the named joint. Click the right face
+     in the view. Turn or slide the joint a little to check it. Check the travel limits too.
+   - If a track or digging chain no longer fits, click **Make it again** and pick the new wheels.
+     When asked, confirm **Remove and make** to remove the old loop's own joints. Your own joints stay.
+   - For an extra lane with matching parts, click **Give it the same route** to draw the neighbouring
+     cable's route on the new parts. It uses the same diameter and look. Check the new cable in **4 Motion**.
+     If there is no clear match, pick the route yourself.
+   - When the part under a lifting point or a guide changed shape, check the point on the new part.
+     Pick it again if needed. A kept part can have its hole in a different place.
 6. The model, its parts and their meshes keep their names: a part is called the same after the update as before it,
    never "….001". Copies of a standard part keep the CAD name in front ("ISO 4762 M24 x 60 - 12.9.001", not
    "ISO 4762 M24 x 60 - 12.001"), also in a fresh import.
@@ -416,7 +431,7 @@ sheet** (PDF) with every piece, every joint, what to buy and how it goes togethe
    line below gives the **assembled size**. A model can be bigger than the bed. Make cuts large pieces and spreads
    the pieces over as many beds as needed.
 5. Pick your **Printer**. The Bambu Lab H2S is ready; pick **Own numbers** to type another printer's build space.
-6. **What moves**: every joint has a tick. Leave **The app picks** as it is, or choose how a joint is made (below).
+6. **What moves** shows a tick for each joint. If a hinge is too small, compare the eye diameter with the space on the smaller side. **Print it fixed** joins the sides. **Thicker on the print only** lets the eye extend beyond that width for this print. Try the joints again to check that the hinge still has enough length and room to turn. The model keeps its original shape. Leave **The app picks** as it is, or choose how a joint is made (below).
    The line under **Own gap** says whether the joints work: a moment after your last change the app **tries them**, with
    the same work as Make – can the two sides be put together by hand, does the screwdriver reach the screw, does the joint
    run its whole way. **Tried: all 4 joints move freely** is what you want to read. On a big machine (more than 400

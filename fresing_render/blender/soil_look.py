@@ -23,7 +23,7 @@ from . import ground_looks as GL
 from . import live_made
 
 TAG = "fr_soil_look"
-VERSION = 1
+VERSION = 2
 WATER, SEA, LIGHT = "fr_soil_water", "fr_soil_sea", "fr_soil_light"
 NONE = -1.0e5                      # a level that is not there
 SOAK = 0.16                        # m: how far the water climbs in the soil (damp, not shining)
@@ -178,6 +178,11 @@ def _group(kind: str):
     much = b.attribute("fr_soil").outputs["Fac"]
     dug = b.math("MULTIPLY", much, 2.0, clamp=True)
     loose = b.math("MULTIPLY_ADD", much, 2.0, -1.0, clamp=True)
+    # The slot footprint survives the backfill. Its banks are loose too, but dry
+    # faster. Keep the standing wall distinct even when seen almost from above.
+    wall = b.attribute("fr_slot").outputs["Fac"]
+    inside = b.math("MAXIMUM", wall, b.attribute("fr_trench").outputs["Fac"])
+    bank = b.math("MULTIPLY", loose, b.math("SUBTRACT", 1.0, inside))
     wide = _noise(b, at, 0.9, 2.0)
     dug_soft = _ramp(b, dug, 0.15, 0.85)
 
@@ -198,7 +203,12 @@ def _group(kind: str):
     # --- wet
     damp, film = _wetness(b, z, b.math("SUBTRACT", wide, 0.5))
     damp = b.math("MAXIMUM", damp, b.attribute("fr_damp").outputs["Fac"])
+    fresh_cut = b.math("MULTIPLY", inside, b.math("MULTIPLY_ADD", wide, 0.4, 0.55))
+    damp = b.math("MAXIMUM", damp, fresh_cut)
+    film = b.math("MAXIMUM", film, b.math("MULTIPLY", fresh_cut, 0.42))
     darker = b.math("MULTIPLY_ADD", damp, lk["wet"] - 1.0, 1.0)
+    darker = b.math("MULTIPLY", darker, b.math("MULTIPLY_ADD", inside, -0.32, 1.0))
+    darker = b.math("MULTIPLY", darker, b.math("MULTIPLY_ADD", bank, 0.18, 1.0))
     light = b.new("ShaderNodeAttribute")                         # (dug in the seabed: as little and as blue light as the seabed has)
     light.attribute_type, light.attribute_name = "VIEW_LAYER", LIGHT
     ratio = b.vec("MULTIPLY", ratio, light.outputs["Vector"])
@@ -225,7 +235,7 @@ def _group(kind: str):
     if lk["wall"]:
         # a tool's scratches in a steep face run the way it went: along the face, a little down; in a slot the chain comes up
         run = b.vec("DOT_PRODUCT", at, side)
-        deep = b.attribute("fr_slot").outputs["Fac"]
+        deep = wall
         over_ = b.math("MULTIPLY_ADD", run, b.mix("FLOAT", deep, 0.15, 2.2), z)
         line = b.new("ShaderNodeCombineXYZ")
         b.links.new(b.math("MULTIPLY", over_, 1.1), line.inputs[0])
@@ -237,7 +247,10 @@ def _group(kind: str):
     normal = b.vec("NORMALIZE", b.vec("ADD", flat, lean))
     bump = b.new("ShaderNodeBump")                               # (only sums before it: it works them out three times)
     bump.inputs["Strength"].default_value = bump.inputs["Distance"].default_value = 1.0
-    b.links.new(b.math("MULTIPLY", print_, 0.022), bump.inputs["Height"])
+    # Relief in the normal follows the scene's sun, including a change of sun direction.
+    bank_relief = b.math("MULTIPLY", bank, b.math("MULTIPLY_ADD", _noise(b, at, 6.0), 0.055, 0.012))
+    relief = b.math("ADD", bank_relief, b.math("MULTIPLY", print_, 0.022))
+    b.links.new(relief, bump.inputs["Height"])
     b.links.new(normal, bump.inputs["Normal"])
     normal = bump.outputs[0]
 

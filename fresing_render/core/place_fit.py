@@ -194,7 +194,7 @@ def ribbon(t: T.Terrain, road, rds):
 
 
 def work_out(make, country: str | None = None, region: str | None = None, say=None, stop=None, gardens: bool = True,
-             street: str = "OFF", land: bool = False, placed=(), details=None) -> Ready:
+             street: str = "OFF", land: bool = False, placed=(), details=None, edits=None) -> Ready:
     """``make()`` gives the ``Place`` (``place_store.Kept.make``). ``country`` / ``region`` None: the place's own. ``say(key,
     share)`` hears how far it is, ``stop()`` is asked between the parts: True ends it with ``Stopped``. ``gardens``: behind the houses.
     ``street`` (``place_things.AMOUNTS``): lamps, signs, cars and trees along the streets; ``land``: fields, orchards, woods and
@@ -216,7 +216,16 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
                 say(key, share)
 
     at("ground", 0.0)
-    pl, t, out = S.for_fit(make, Ready)
+    def prepare():
+        nonlocal placed
+        pl = make()
+        if edits is not None:
+            written = edits(pl)  # before the scatter copy, dry land and all fitting
+            if written is not None:
+                placed = written.things
+        return pl
+
+    pl, t, out = S.for_fit(prepare, Ready)
     pl.raw.placed = tuple(placed)
     said = dry_land(pl)
     if said:

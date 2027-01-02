@@ -32,6 +32,9 @@ def after(scene, anim, blocks, warnings) -> None:
             continue                                      # already reported by prepare
         f0 = animation.frame_of(anim, b.start)
         trips.append((rail_drive.ride_of(scene, item), lambda seconds, start=f0: start + seconds * fps))
+    from .. import rail_work
+    trips.extend(rail_work._TRIPS)
+    rail_work._TRIPS.clear()
     if trips:
         warnings.extend(rail_points.ride_keys(scene, trips, building=True))
 

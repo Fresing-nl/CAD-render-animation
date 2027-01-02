@@ -98,30 +98,35 @@ def drag(scene, crane, ground: bool, steps: int = 40, gap: float = 0.008, joint:
     from ..blender import lifting_path as LP
     from ..blender import lifting_plan as LPL
     from ..blender import lifting_zones as LZ
-    j = joints.find(scene, f"{crane.name} · {joint}")
-    if j is None:
-        raise RuntimeError(f"{crane.name} has no joint '{joint}'")
+    name = f"{crane.name} · {joint}"
+
+    def current():
+        j = joints.find(scene, name)
+        if j is None:
+            raise RuntimeError(f"{crane.name} has no joint '{joint}'")
+        return j
+
     L = lifting.plan(scene)
     L.show_ground = ground
     LZ.forget()
     LP.forget()
     LPL.forget()
-    v0 = float(joints.get_value(j))
+    v0 = float(joints.get_value(current()))
     warm = {}
-    _step(scene, crane, j, v0, warm)                 # one look with the pose standing, as before a drag
+    _step(scene, crane, current(), v0, warm)                 # one look with the pose standing, as before a drag
     time.sleep(LZ.LIVE_STILL + 0.05)
-    _step(scene, crane, j, v0, warm)
+    _step(scene, crane, current(), v0, warm)
     c0 = dict(LZ.COUNT)
     timing: dict = {}
     times = []
     t0 = time.perf_counter()
     for i in range(1, steps + 1):
-        times.append(_step(scene, crane, j, v0 + math.radians(0.5 * i), timing, redraw))
+        times.append(_step(scene, crane, current(), v0 + math.radians(0.5 * i), timing, redraw))
         time.sleep(gap)
     wall = (time.perf_counter() - t0) / steps - gap
     out = {"ms": round(1000.0 * wall, 2), "worst": round(1000.0 * max(times), 1),
            "split": {k: round(1000.0 * v / steps, 3) for k, v in timing.items()},
            "walks": LZ.COUNT["walk"] - c0["walk"], "views": LZ.COUNT["view"] - c0["view"],
            "outlines": LZ.COUNT["outlines"] - c0["outlines"]}
-    joints.set_value(j, v0)
+    joints.set_value(current(), v0)
     return out

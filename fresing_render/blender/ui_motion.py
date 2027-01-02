@@ -221,6 +221,8 @@ class FRESING_UL_joints(bpy.types.UIList):
 
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         row = layout.row(align=True)
+        from . import ui_review_film
+        ui_review_film.row_count(row, context.scene, "joint", item)
         d = joint_sets.depth(context.scene, item)
         if d:
             row.separator(factor=1.2 * d)
@@ -531,6 +533,9 @@ def _draw_joints(context, layout, s):
             hint(body, context, "Add and Remove use the selected parts")
             gap(body, size=0.5)
             row = body.row(align=True)
+            from . import update_motion
+            if j.motion and j.motion.get(update_motion.CHECK):
+                wrap(body, context, j.motion[update_motion.CHECK] + ". Pick the axis again", icon="ERROR")
             row.label(text="Axis")
             op = row.operator("fresing.joint_pick_axis", text="", icon="EYEDROPPER")
             op.mode = "EDIT"
@@ -1187,6 +1192,8 @@ class FRESING_UL_blocks(bpy.types.UIList):
             row.alert = j is not None and (bool(j.follows) or loops.is_worked(j))          # it would do nothing: the details say why
         row.prop(item, "enabled", text="")
         row.label(text=animation.block_label(item), icon=_kind_icon(item.kind))
+        from . import ui_review_film
+        ui_review_film.row_count(row, context.scene, "step", item, data)
         sub = row.row()
         sub.alignment = "RIGHT"
         if not animation.is_instant(item):

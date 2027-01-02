@@ -1338,6 +1338,8 @@ def load_parts(load, tree=None) -> list:
     """The mesh parts of a load (sub-assemblies opened up), each once."""
     if load.kind == "BOX":
         return [load.box] if load.box is not None else []
+    if hasattr(load, "get") and load.get("fr_foundation"):
+        return [load.carrier] if load.carrier is not None else []
     tree = _tree(tree)
     out, seen, opened = [], set(), set()
     for r in load.parts:
@@ -1396,6 +1398,12 @@ def _group_material(scene, ob) -> tuple[str, str]:
 
 def compute(scene, load) -> dict:
     """Volume, mass by volume x density and the CoG of the load's parts (world), and which parts are not closed."""
+    if hasattr(load, "get") and load.get("fr_foundation") and load.parts and load.parts[0].obj is not None:
+        # The steel take-off excludes cosmetic seams and counts hollow members as hollow.
+        from . import lifting_foundation as foundation
+        mass, centre = foundation.load_numbers(foundation.job(load))
+        cog = logic.world(load.parts[0].obj) @ Vector(centre)
+        return {"volume": mass / foundation.F.STEEL, "mass": mass, "cog": cog, "open": [], "parts": 1}
     parts = load_parts(load)
     items, vol, open_parts = [], 0.0, []
     dens = {d.name: d.density for d in load.densities}

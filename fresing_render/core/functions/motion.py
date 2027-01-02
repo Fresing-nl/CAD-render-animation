@@ -14,8 +14,8 @@ from . import _WORK, fn
 # ----- 4 Motion: joints, poses -----
 fn(id="joints.find", short="Find joints", order=735, task_ws=('animator', 'builder'), title="Find joints: the app looks for what "
    "can move", family="motion", panel="FRESING_PT_joints", button="fresing.find_joints", text="Find joints…",
-   guide="find-joints", tour=("find_joints", "find_joints_left"), pccheck=("joints.find", "joints.find_left"),
-   lesson="crane:3", since="0.2.623", changed="0.2.662")     # task 0754; 0852j: what touches nothing, how far each one goes
+   guide="find-joints", tour=("find_joints", "find_joints_left"), pccheck=("joints.find", "joints.find_left", "joints.fit"),
+   lesson="crane:3", since="0.2.623", changed="0.2.758")     # task 0754; 0852j: what touches nothing, how far each one goes
 fn(id="joints.limits", short="Find the limits", order=737, task_ws=('animator', 'builder'), title="Find the limits: how far a "
    "joint goes until something touches", family="motion", panel="FRESING_PT_joints", button="fresing.free_way",
    text="Find the limits", guide="joint-limits", tour=("joint_limits",), pccheck=("joints.limits",), since="0.2.662")   # task 0852j
@@ -126,12 +126,27 @@ fn(id="motion.review_try", order=2326, task_ws=('animator', 'reviewer', 'builder
    panel="FRESING_PT_review", button="fresing.review_next_open", guide="review-try", tour=("review",),
    pccheck=("motion.review",), since="0.2.631", workspaces=_WORK + ("lifting",),
    manual_estimate=("use", 40, "note the old value, type the new one, look, type the old one back"))
+fn(id="motion.film_notes", order=2326.5, task_ws=('animator', 'reviewer', 'video'), short="Film notes",
+   title="Notes on the film with links to the moment, part, joint and step", family="motion",
+   panel="FRESING_PT_review", button="fresing.film_note", guide="review-film", tour=("film_notes",),
+   pccheck=("motion.film_notes",), lesson="crane:18", since="next", workspaces=_WORK + ("lifting",),
+   manual_estimate=("use", 40, "write down the frame and camera, find the joint, step and part again"))
+fn(id="motion.film_remarks", order=2326.6, task_ws=('animator', 'reviewer', 'video'), short="Check a film",
+   title="Look through my film and leave notes at the moments worth checking", family="motion",
+   panel="FRESING_PT_review", button="fresing.film_remarks", guide="film-remarks", tour=("film_remarks",),
+   pccheck=("motion.film_remarks",), lesson="crane:19", since="next", workspaces=_WORK + ("lifting",),
+   manual_estimate=("use", 60, "watch the film, check the timing and write down moments to revisit"))
 # task 0780 (study 0749 RV-A2): what a helper proposes, on cards
 fn(id="motion.proposals", order=2327, task_ws=('animator', 'reviewer', 'builder'), short="Proposed changes",
    title="Proposed changes on cards: Accept writes one, Skip leaves the project as it is, Accept all takes the rest",
    family="motion", panel="FRESING_PT_review", button="fresing.proposal_accept", guide="review-proposed",
    tour=("proposals",), pccheck=("motion.proposals",), since="0.2.636", workspaces=_WORK + ("lifting",),
    manual_estimate=("use", 60, "read what was proposed, find the setting, type the value and check it"))
+fn(id="motion.changes", order=2327.5, task_ws=('animator', 'reviewer', 'builder'), short="Change list",
+   title="Review changes by run or by thing, try an earlier value and take changes back together",
+   family="motion", panel="FRESING_PT_review", button="fresing.review_changes", guide="review-changes",
+   tour=("review_changes",), pccheck=("motion.changes",), since="next", workspaces=_WORK + ("lifting",),
+   manual_estimate=("use", 60, "find the old value and check what else depends on it"))
 # task 0846c: anything drives along a path over the ground
 fn(id="motion.drive", order=2328, task_ws=('animator', 'builder', 'video'), short="Drive a path", headline=True,
    title="Drive along a path: draw it on the ground, then change it in the view – points, stops, speeds",
@@ -234,7 +249,7 @@ fn(id="motion.drive_ship", order=2329.55, task_ws=('animator', 'builder', 'video
 fn(id="motion.ready_manoeuvres", order=2329.57, task_ws=('animator', 'builder', 'video'), short="Ready manoeuvres", headline=True,
    title="Ready manoeuvres of a ship: come alongside, push on, turn on the spot, tow a barge, hold her place", family="motion",
    panel="FRESING_PT_drive", button="fresing.vessel_click", text="Ready manoeuvre…", guide="ready-manoeuvres",
-   tour=("ready_manoeuvres",), pccheck=("scene.ready_manoeuvres",), since="next",
+   tour=("ready_manoeuvres",), pccheck=("scene.ready_manoeuvres",), since="0.2.757",
    manual_estimate=("use", 3600, "work out where she lies against the quay, draw the way there, and key the barge behind the tug by hand"))
 fn(id="motion.drive_takes", order=2329.6, task_ws=('animator', 'builder', 'video'), short="Drive takes",
    title="Takes of a drive: keep several, pick one, drive a stretch again from any place on the line", family="motion",
@@ -252,7 +267,7 @@ fn(id="motion.wading_cut", order=2329.98, task_ws=('animator', 'builder', 'video
 fn(id="motion.cable_run", order=2329.984, task_ws=('animator', 'builder', 'video'), short="Cable run", headline=True,
    title="A cable run inland: one line from the sea to an open pit – the machine digs, lays its cables, turns and lifts where it must",
    family="motion", panel="FRESING_PT_cable_run", button="fresing.run_draw", guide="cable-run", tour=("cable_run",),
-   pccheck=("motion.cable_run",), since="0.2.741",
+   pccheck=("motion.cable_run", "motion.cable_list"), since="0.2.741",
    manual_estimate=("use", 7200, "draw the way, work out every bend, key the tool's depth, the turns and the pit, and join the pieces by hand"))
 fn(id="motion.cable_run_tight", order=2329.985, task_ws=('animator', 'builder', 'video'), short="Too tight",
    title="Where a cable run is too tight for the tool: red in the view, rounded or lifted, turned and lowered with one click",
@@ -266,22 +281,28 @@ fn(id="motion.cable_run_film", order=2329.986, task_ws=('animator', 'builder', '
 fn(id="motion.train", order=2329.65, task_ws=("animator", "builder", "video"), short="Send a train", headline=True,
    title="A train goes along its tracks in three clicks: it finds the way through the turnouts, its bogies follow the rails, its wheels turn",
    family="motion", panel="FRESING_PT_drive", fold="trains", button="fresing.train_send", guide="train-send", tour=("train", "train_way"),
-   pccheck=("motion.train",), since="next",
+   pccheck=("motion.train",), since="0.2.757",
    manual_estimate=("use", 5400, "key every wagon and bogie along the rails and turn every wheel by hand"))
 fn(id="motion.train_put", order=2329.66, task_ws=('animator', 'builder', 'video'), short="Put a train down",
    title="Put a train on a track with a click: goods trains, trainsets, a locomotive, with bogies and wheels that turn", family="motion",
-   panel="FRESING_PT_drive", fold="trains", button="fresing.train_put", guide="train-drive", tour=("train",), pccheck=("motion.train",), since="next")
+   panel="FRESING_PT_drive", fold="trains", button="fresing.train_put", guide="train-drive", tour=("train",), pccheck=("motion.train",), since="0.2.757")
 fn(id="motion.train_live", order=2329.67, task_ws=('animator', 'builder', 'video'), short="Drive a train", headline=True,
    title="Drive a train yourself: heavy as it is, with keys or a game controller; left and right set the turnout ahead", family="motion",
    panel="FRESING_PT_drive", fold="trains", button="fresing.train_live", guide="train-live", tour=("train_live",), pccheck=("motion.train",),
-   since="next")
+   since="0.2.757")
 fn(id="motion.train_own", order=2329.68, task_ws=('animator', 'builder', 'video'), short="Own on rails",
    title="Your own crane or machine on rails: its wheels are found and turn with the way", family="motion",
-   panel="FRESING_PT_drive", fold="trains", button="fresing.train_send", guide="train-own", tour=("train_way",), pccheck=("motion.train",), since="next")
+   panel="FRESING_PT_drive", fold="trains", button="fresing.train_send", guide="train-own", tour=("train_way",), pccheck=("motion.train",), since="0.2.757")
 fn(id="motion.train_step", order=2329.69, task_ws=('animator', 'builder', 'video'), short="Train step",
    title="The Train step: a train on its trip in the animation, as long as its way, its speeds and its stops take", family="motion",
-   panel="FRESING_PT_drive", fold="trains", button="fresing.train_add_step", guide="train-step", tour=("train",), pccheck=("motion.train",), since="next")
+   panel="FRESING_PT_drive", fold="trains", button="fresing.train_add_step", guide="train-step", tour=("train",), pccheck=("motion.train",), since="0.2.757")
 fn(id="motion.drive_device", order=2329.8, task_ws=('animator', 'builder', 'video'), short="Drive controller",
    title="Drive with a game controller: sticks, triggers and buttons beside the arrow keys; which does what in Fresing Settings > "
    "Controllers", family="motion", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="drive-controller",
    tour=("drive_device",), pccheck=("motion.drive_device",), since="0.2.682")
+fn(id="motion.train_work", order=2329.71, task_ws=('animator', 'builder', 'video'), short="Train jobs",
+   title="Couple, uncouple and move, load or empty a wagon, open doors on one side and raise the pantograph", family="motion",
+   panel="FRESING_PT_drive", fold="trains", button="fresing.train_work", guide="train-work", tour=("train_work",), pccheck=("motion.train_work",), since="next")
+fn(id="motion.train_shunt", order=2329.72, task_ws=('animator', 'builder', 'video'), short="Shunt a wagon",
+   title="Pick a wagon and a siding to plan the moves, stops and turnouts", family="motion",
+   panel="FRESING_PT_drive", fold="trains", button="fresing.train_shunt", guide="train-work", tour=("train_work",), pccheck=("motion.train_work",), since="next")

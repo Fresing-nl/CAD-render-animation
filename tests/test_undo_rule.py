@@ -76,6 +76,13 @@ EXCEPTIONS: dict[str, str] = {
     "close_ask": "Its answers save, close or open a project; for Test drive… a new project is made: Blender's undo starts anew there, "
                  "and the test drive pushes its own first step (task 0916a)",
     "close_go": "The question's buttons: see close_ask (task 0916a)",
+    "world_file": "Reads the standing place and adds waiting Review cards. Falls.choices looks up its collection with make=False. "
+                  "Only accepting a card changes the place, with its own step (1021b)",
+    "world_example": "Same as world_file, with an example made in memory (1021b)",
+    "world_paste": "Reads the same list as world_file from clipboard bytes. Only Review cards are added (1021d)",
+    "world_batch": "As proposal_accept_all, each accepted card pushes its own step in world_ai.accept (1021d)",
+    "world_compare": "Reads the standing place, as extra_pick does. Its proposed meshes and pictures are arrays in memory. "
+                     "Opening and closing the comparison leave the project and undo stack alone (1021b)",
     "place_make": "starts the job of make_place.py; ops_real_place._made pushes the one step when the place stands, and a "
                   "stopped job leaves nothing (task 0863c)",
     "place_far": "starts the job of place_far.py, which pushes the one step when the far land stands; a stopped job leaves nothing "

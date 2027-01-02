@@ -34,7 +34,18 @@ SHORT = {
 
 
 def shots(kind):
-    return SHORT if kind in ("medium", "electric") else SHOTS
+    return SHORT if kind in ("medium", "electric") else shots_of(kind)
+
+
+SHOTS_OF = {"city": {                                                       # the small van is shorter and lower: its own places for the camera
+    "corner": ((5.9, -3.9, 1.50), (-.95, .02, .87), 58, .66), "front": ((11.5, 0, 1.35), (0, 0, .95), 124, .92), "side": ((-1.39, 15.0, 1.20), (-1.39, 0, .93), 97, .50),
+    "right": ((-1.39, -15.0, 1.20), (-1.39, 0, .93), 97, .50), "rear": ((-8.3, 4.1, 1.50), (-1.75, 0, .87), 60, .66), "back": ((-14.5, 0, 1.4), (-2.6, 0, .95), 124, .92),
+    "screen": ((2.6, -1.5, 1.75), (-.50, -.08, 1.32), 45, .62), "door": ((.35, 3.1, 1.45), (-.98, .82, 1.28), 45, .70), "lamp": ((2.25, 1.75, 1.08), (.52, .62, .80), 45, .66),
+    "low": ((4.0, 2.8, .50), (-.5, 0, .52), 40, .56), "behind": ((-6.0, 1.7, 1.25), (-3.40, .40, .98), 45, .66), "wheel": ((.8, 2.7, .65), (-.10, .85, .45), 45, .62)}}
+
+
+def shots_of(kind):
+    return {**SHOTS, **SHOTS_OF.get(kind, {})}
 
 
 def spec_of(kind, size="", **more):

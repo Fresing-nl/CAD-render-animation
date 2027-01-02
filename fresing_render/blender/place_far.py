@@ -27,6 +27,7 @@ from . import maker_terrain as MT
 
 COLL = "FR far land"
 TAG = "fr_far_land"               # on the collection (its JSON) and its objects (land / woods / trees / houses)
+EMPTY = "fr_far_empty"            # on the collection while nothing stands in it
 MAT = "fr_far_mat"                # on its materials
 PICTURE = "FR far land"
 VERSION = 1                       # of the looks
@@ -246,8 +247,12 @@ def put(scene, land, credit=()) -> None:
                 lst.remove(x)
         raise
     _drop(scene)
-    coll = bpy.data.collections.new(COLL)
-    top.children.link(coll)
+    coll = next((c for c in top.children if c.get(EMPTY) is not None), None)
+    if coll is None:
+        coll = bpy.data.collections.new(COLL)
+        top.children.link(coll)
+    else:
+        del coll[EMPTY]
     for key, me in made:                                     # (the old one had the names until now)
         me.name = KEYS[key]
         for m in me.materials:
@@ -300,15 +305,21 @@ def _key(edge) -> str:
 
 
 def _drop(scene) -> bool:
+    """Its collection stays below the terrain, empty and without its mark. Blender's Undo now and then brought a removed one back
+    without its place below the terrain (2 of 14 times): the far land was in the file and could not be seen."""
     c = collection(scene)
     if c is None:
         return False
+    if c.users > 1:                                          # (another terrain shows it too: only ours lets go)
+        MT.collection(scene).children.unlink(c)
+        return True
     obs = list(c.objects)
+    del c[TAG]
+    c[EMPTY] = True
     meshes = [o.data for o in obs if o.data is not None]
     if obs:
         bpy.data.batch_remove(obs)
     _clear(meshes)
-    bpy.data.collections.remove(c)
     return True
 
 
@@ -432,6 +443,9 @@ def _gone(scene, _put_back) -> None:
     if j is not None and j.running and j.scene_uid == scene.session_uid:
         j.cancel()
     _drop(scene)
+    top = MT.collection(scene)
+    for c in [c for c in top.children if c.get(EMPTY) is not None] if top is not None else ():
+        bpy.data.collections.remove(c)                       # (the whole terrain goes: its empty one with it)
 
 
 # ------------------------------------------------------------------------------------------------------------ the job

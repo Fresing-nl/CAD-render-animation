@@ -53,6 +53,68 @@ def section(m, x0, x1, profile, look, skip=()):
 TREAD_CAP = .017  # recess the seat by this much so the finished stone meets the floor
 
 
+def _landing(op):
+    """Continue the existing top casting out into a clear forecourt."""
+    style = op.words.get("_step")
+    if not style or op.kind != "door" or op.words.get("back") or not .09 <= op.floor <= .24:
+        return False
+    a, b = op.words.get("leaf_x") or (0, op.w)
+    left, right = min(.14, max(0., op.left - .02)), min(.14, max(0., op.right - .02))
+    a, b = a - left, b + right
+    m = op.shared
+    op.tag("step")
+    stone = ("sill", "stone grey")
+    if style == "wrap":
+        if min(op.left - left, op.right - right) < .31:
+            return False
+        for x in (a - .30, b):
+            m.box(x, x + .30, -.34, 0, -op.floor - .06, -.05, stone, skip="du")
+            section(m, x, x + .30, [(0, -.05), (-.34, -.05), (-.34, -.01), (0, -.006)], stone)
+        m.box(a - .30, b + .30, -.63, -.34, -op.floor - .06, -.05, stone, skip="du")
+        section(m, a - .30, b + .30, [(-.34, -.05), (-.64, -.05), (-.64, -.014), (-.34, -.01)], stone)
+        if op.close:
+            section(m, a, b, [(0, -TREAD_CAP), (-.34, -TREAD_CAP), (-.34, -.01), (0, 0)], stone)
+        return True
+    m.box(a + .015, b - .015, -.88, -.32, -op.floor - .06, -.05, stone, skip="du")
+    if not op.close:
+        m.box(a, b, -.90, -.34, -.05, -.006, stone)
+        return False
+    # Match the casting at the first joint. Twelve millimetres fall over 900.
+    def cap(x, u, front, back):
+        seat = -.05 if back else -TREAD_CAP
+        section(m, x, u, [(back, seat), (front, seat), (front, front / 75), (back, back / 75)], stone)
+
+    if style == "slab" or b - a < .84:
+        cap(a, b, -.34, 0)
+        cap(a, b, -.90, -.34)
+    else:
+        _mat(m, a, b, cap, stone)
+    m.box(a, b, -.010, 0, 0, .002, ("dark", ""))
+    return True
+
+
+def _mat(m, a, b, cap, stone):
+    """A removable grate on side seats above a recessed, draining tray."""
+    x = (a + b - .75) / 2
+    for lo, hi in ((a, x), (x + .75, b)):
+        cap(lo, hi, -.34, 0)
+        cap(lo, hi, -.90, -.34)
+    cap(x, x + .75, -.34, 0)
+    # The front margin bridges two open weeps. Leave the low edge
+    # of the sloped pan open beneath it.
+    for u, v in ((0, .13), (.19, .56), (.62, .75)):
+        cap(x + u, x + v, -.90, -.79)
+    for u in (.13, .56):
+        section(m, x + u, x + u + .06, [(-.79, -.026), (-.90, -.026),
+                (-.90, -.012), (-.79, -.79 / 75)], stone)
+    section(m, x, x + .75, [(-.34, -.05), (-.79, -.05), (-.79, -.043), (-.34, -.032)], ("dark", ""))
+    for u in (x, x + .35, x + .73):
+        section(m, u, u + .02, [(-.34, -.032), (-.79, -.043), (-.79, -.023), (-.34, -.023)], IRON)
+    for k in range(25):
+        front = -.79 + k * .018
+        m.box(x, x + .75, front, front + .011, -.023, front / 75 - .001, ("frame", "steel grey"))
+
+
 def _treads(op):
     """The wearing course on the 50 mm tread cast by doors.steps.
 
@@ -95,7 +157,7 @@ def _treads(op):
 
 
 def around_door(op) -> None:
-    if op.close:
+    if not _landing(op) and op.close:
         _treads(op)
     reveal(op)
     op.draw("lintel", op.word("lintel"))
@@ -131,22 +193,49 @@ def soldier(op) -> None:
     h = min(.205, op.up - .02)
     if h < .06:
         return
-    if not op.full:
+    if not op.full or op.words.get("_repeated"):
         op.body.box(-a, op.w + b, -.008, 0, op.h, op.h + h, WALL, skip="bd")
         f = len(op.body.N) - 4                                       # its front: the pattern turned upright
         k = sum(op.body.N[:f])
         op.body.UV[k:k + 4] = [(0.0, -a), (0.0, op.w + b), (h, op.w + b), (h, -a)]
         return
+    style = op.words.get("_head") if op.close else None
+    if style == "pads" and min(op.left, op.right) >= .20 and h >= .18:
+        for x in (-.18, op.w):
+            op.body.box(x, x + .18, -.04, 0, op.h, op.h + .18, TRIM, skip="b")
+        a = b = 0.
+    if style == "toe" and h > .12:
+        section(op.body, -a, op.w + b, [(0, op.h), (-.075, op.h), (-.075, op.h + .012),
+                (-.019, op.h + .012), (-.019, op.h + .065), (0, op.h + .065)], ("frame", "steel dark"))
+        op.body.box(-a, op.w + b, -.011, 0, op.h + .065, op.h + h, TRIM, skip="b")
+        return
     if op.close:
         # Recessed bed for the perps and the exposed toe of the support angle.
         op.body.box(-a, op.w + b, -.006, 0, op.h, op.h + h, ("sill", "stone #86786d"), skip="b")
         op.body.box(-a, op.w + b, -.016, -.006, op.h, op.h + .004, ("frame", "steel dark"))
+    if style == "relief" and op.up >= h + .29 and min(a, b) > .075:
+        # A shallow second ring. The wall is visible through the lunette.
+        for j in range(15):
+            def arc(t, outer):
+                return (-a + (op.w + a + b) * t, op.h + h + .006 + .4 * t * (1-t) + outer)
+            lo, hi = (j + .04) / 15, (j + .96) / 15
+            _brick(op.body, [arc(lo, 0), arc(hi, 0), arc(hi, .15), arc(lo, .15)], -.022, 0, j)
     n = max(3, round((op.w + a + b) / .0745))
     p = (op.w + a + b) / n
     for k in range(n):
         x = -a + p * k
         if op.close:
-            pts = [(x + .005, op.h + .005), (x + p - .005, op.h + .005),
+            if style == "soldiers" and h > .17:
+                for dz in (.005, h / 2 + .006):
+                    op.body.box(x + .005, x + p - .005, -.018, -.006, op.h + dz,
+                                op.h + dz + h / 2 - .012, WALL, skip="b")
+                continue
+            if style == "skew" and min(a, b) > .08:
+                left = x + .075 * (1 - 2 * k / n)
+                right = x + p + .075 * (1 - 2 * (k + 1) / n)
+            else:
+                left, right = x, x + p
+            pts = [(left + .005, op.h + .005), (right - .005, op.h + .005),
                    (x + p - .005, op.h + h - .002), (x + .005, op.h + h - .002)]
             _brick(op.body, pts, -.015 - .001 * (k % 3), -.006, k)
             continue
@@ -180,6 +269,9 @@ def arch(op, key=False) -> None:
         else:
             op.body.face([(a[0], -.007, a[1]), (b[0], -.007, b[1]), (c[0], -.007, c[1]), (d[0], -.007, d[1])], WALL, [(0, 0), (0, .06), (r, .06), (r, 0)])
             op.body.face([(d[0], -.007, d[1]), (c[0], -.007, c[1]), (c[0], 0, c[1]), (d[0], 0, d[1])], WALL)
+    if op.close and op.words.get("_head") == "spring" and min(op.left, op.right) > .17:
+        for x in (-.15, op.w):
+            op.body.box(x, x + .15, -.035, 0., op.h - s - .10, op.h - s + .05, TRIM)
     if key:
         w0, w1, z0, z1 = .07, .1, op.h - .01, op.h + min(r + .05, op.up - .01)
         op.body.slab([(op.w / 2 - w0, z0), (op.w / 2 + w0, z0), (op.w / 2 + w1, z1), (op.w / 2 - w1, z1)], -.045, 0, TRIM)
@@ -241,6 +333,14 @@ def _sloped(op, look, t, out, fall=.018, m=None, x0=None, x1=None) -> None:
     a, b = _ledge_room(op)
     x0, x1 = -a if x0 is None else x0, op.w + b if x1 is None else x1
     m = m or op.body
+    style = op.words.get("_sill") if op.close else None
+    if style == "ears":
+        for end, room in ((False, op.left), (True, op.right)):
+            if room < .12:
+                continue
+            x = x1 if end else x0 - .055
+            if (x + .055 - op.w if end else -x) <= room:
+                section(m, x, x + .055, [(.09, -t), (-out, -t), (-out, -fall), (.09, -.004)], look)
     y1 = op.depth + .002
     p = [(-out, -t - fall), (0.0, -t), (0.0, -fall * .3), (-out, -fall)]
     if op.close:
@@ -251,7 +351,14 @@ def _sloped(op, look, t, out, fall=.018, m=None, x0=None, x1=None) -> None:
         profile = [(0, -t), (nose + .029, z), (nose + .029, z + .007), (nose + .020, z + .007),
                    (nose + .020, z), (nose + .004, z), (nose, z + .004), (nose, -fall - .004),
                    (nose + .004, -fall), (0, -.3 * fall)]
-        section(m, x0, x1, profile, look, skip=(9,))
+        if style == "tray":
+            metal = ("frame", "aluminium grey")
+            section(m, x0, x1, [(0, -.032), (nose + .009, -.047), (nose + .009, -.053),
+                    (nose, -.053), (nose, -.018), (0, -.005)], metal, skip=(5,))
+            for x in (x0, x1 - .006):
+                section(m, x, x + .006, [(0, -.005), (nose, -.018), (nose, .010), (0, .023)], metal)
+        else:
+            section(m, x0, x1, profile, look, skip=(9,))
     else:
         # the part before the wall
         m.face([(x0, -out, p[0][1]), (x1, -out, p[0][1]), (x1, -out, p[3][1]), (x0, -out, p[3][1])], look)
@@ -289,7 +396,7 @@ def l_tile(op) -> None:
     """Glazed or plain tiles laid to fall, one beside the other."""
     op.tag("ledge")
     look = ("sill", "brick #6b3527")
-    if not op.full:
+    if not op.full or op.words.get("_repeated"):
         _sloped(op, look, .035, .045, .03)
         return
     a, b = _ledge_room(op)
@@ -299,6 +406,9 @@ def l_tile(op) -> None:
     for k in range(n):
         x0, x1 = -a + p * k + .003, -a + p * (k + 1) - .003
         lo, hi, t = -.045, op.depth, .02
+        if op.close and op.words.get("_sill") == "hook":
+            section(m, x0, x1, [(lo, -.05), (lo - .004, -.075), (lo - .012, -.075),
+                    (lo - .016, -.036), (lo, -.03)], look, skip=(4,))
         z0, z1 = -.03, .006
         if x0 < 0 or x1 > op.w:
             hi, z1 = 0.0, -.03 + .036 * .045 / (.045 + op.depth)

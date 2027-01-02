@@ -7,6 +7,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from .. import interior_workshop
 from ..kit import SIDE, plate
 from ..truck_frame import Body, Field, Number, Option
 from . import _car_way as C, _places as S, _rooms as R
@@ -45,6 +46,7 @@ def make(v):
     out = v.slide == "yes"
     a, e, z0, z1 = SLIDE[0], office(v) - .15, R.SILL, b.top - .34
     things, holes, _ = R.shell(b, v, own_items(v, b.L), cut={other: ((a, e, z0, z1),)} if out else None, rear=False, floor="grey")
+    b.busy = b.square_edges = v.close and half  # many fittings share the budget with the workshop
     if out:
         with b.only(-s):
             R.slid_out(b, a, e, z0, z1, SLIDE[1], "slide_l", 1.0 if full else 0.0)
@@ -124,40 +126,51 @@ def shop(b, v, holes, full, s, zu, rest):
     """The workshop below the cars' deck, and the cars on it."""
     m = office(v)
     w0, w1 = m + .33, b.L - .95
-    with b.only(-s):                                                         # bench with cupboards, tools over it, compressed air
-        z = FLOOR + .93
-        end = min(w1, w0 + 4.2)
-        R.cupboards(b, w0, end, FLOOR + .08, z - .038, .56, kind="drawers", wide=.70)
-        if b.near:
-            b.box("PLINTH", "dark", (w0 + .02, end - .02), (b.h - R.IN - .50, b.h - R.IN), (FLOOR, FLOOR + .081), 0, both=True, seg=0)
-        R.bench_top(b, w0, end, z, .62)
-        for a_, e_ in S.spans(w0 + .06, end - .05, holes["left" if s < 0 else "right"], z + .04, z + .42):
-            R.tools(b, a_, min(e_, w0 + 2.4), z + .05, min(z + .52, zu - C.THICK - .06))
-            R.small_parts(b, w0 + 2.45, min(e_, end - .10), z)
-        R.vice(b, end - .30, b.h - R.IN - .62, z)
-        R.socket_tray(b, w0 + 1.1, b.h - R.IN - .30, z)
-        if b.near and w1 - end > .4:                                         # the air: bottle, reel, hose
-            q = (end + w1) / 2
-            b.rod("AIR BOTTLE", "red_hose", [(q, b.h - .27, FLOOR + .06), (q, b.h - .27, FLOOR + .95)], .16, 20, both=True)
-            b.rod("AIR BOTTLE", "red_hose", [(q, b.h - .27, FLOOR + .94), (q, b.h - .27, FLOOR + 1.01)], (.16, .05), 20, both=True)
-            b.rod("AIR BOTTLE", "black", [(q, b.h - .27, FLOOR), (q, b.h - .27, FLOOR + .07)], .13, 16, both=True)
-            b.rod("AIR REEL", "yellow_hose", [(q, b.h - .062, FLOOR + 1.20), (q, b.h - .16, FLOOR + 1.20)], .125, 20, both=True)
-            b.rod("AIR HOSE", "yellow_hose", [(q + .12, b.h - .11, FLOOR + 1.18), (q + .15, b.h - .12, FLOOR + .85), (q + .20, b.h - .30, FLOOR + .90), (q + .12, b.h - .22, FLOOR + 1.15)], .008, 8, both=True, spline=5)
-            b.box("AIR REGULATOR", "blue_cap", (q - .035, q + .035), (b.h - .31, b.h - .24), (FLOOR + 1.03, FLOOR + 1.10), .008, both=True)
-            b.rod("AIR PIPE", "blue_cap", [(q, b.h - .24, FLOOR + 1.06), (q, b.h - .085, FLOOR + 1.06), (q, b.h - .085, FLOOR + 1.14)], .008, 8, both=True)
-            b.box("BOTTLE STRAP", "strap", (q - .162, q + .162), (b.h - .435, b.h - R.IN), (FLOOR + .55, FLOOR + .59), .003, both=True)
-            b.rod("AIR REEL", "black", [(q, b.h - R.IN, FLOOR + 1.20), (q, b.h - .18, FLOOR + 1.20)], .05, 14, both=True)
+    bench_wall = holes["left" if s < 0 else "right"]
+    start, stop = max(S.spans(w0, w1, bench_wall, FLOOR, FLOOR + 1.55), key=lambda q: q[1]-q[0], default=(0, 0))
+    with b.only(-s):
+        if stop - start > .72:
+            z = FLOOR + .93
+            end = min(stop, start + 4.2)
+            R.cupboards(b, start, end, FLOOR + .08, z - .038, .56, kind="drawers", wide=.70)
+            if b.near:
+                b.box("PLINTH", "dark", (start + .02, end - .02), (b.h - R.IN - .50, b.h - R.IN), (FLOOR, FLOOR + .081), 0, both=True, seg=0)
+            R.bench_top(b, start, end, z, .62)
+            for a_, e_ in S.spans(start + .06, end - .05, holes["left" if s < 0 else "right"], z + .04, z + .42):
+                R.tools(b, a_, min(e_, start + 2.4), z + .05, min(z + .52, zu - C.THICK - .06))
+                R.small_parts(b, max(a_, start + 2.45), min(e_, end - .10), z)
+            R.vice(b, end - .30, b.h - R.IN - .62, z)
+            if end - start >= 1.65:
+                R.socket_tray(b, start + 1.1, b.h - R.IN - .30, z)
+            duct = min(z + .60, (rest if full else zu) - C.THICK - .09)
+            if duct > z + .39:
+                R.trunking(b, start, end, z=duct, drops=np.arange(start + 2.7, end - .1, .7), low=z + .335)
+            R.outlets(b, np.arange(start + 2.7, end - .1, .7), z + .29)
+            if b.near and stop - end > .4:                                         # the air: bottle, reel, hose
+                q = (end + stop) / 2
+                b.rod("AIR BOTTLE", "red_hose", [(q, b.h - .27, FLOOR + .06), (q, b.h - .27, FLOOR + .95)], .16, 20, both=True)
+                b.rod("AIR BOTTLE", "red_hose", [(q, b.h - .27, FLOOR + .94), (q, b.h - .27, FLOOR + 1.01)], (.16, .05), 20, both=True)
+                b.rod("AIR BOTTLE", "black", [(q, b.h - .27, FLOOR), (q, b.h - .27, FLOOR + .07)], .13, 16, both=True)
+                b.rod("AIR REEL", "yellow_hose", [(q, b.h - .062, FLOOR + 1.20), (q, b.h - .16, FLOOR + 1.20)], .125, 20, both=True)
+                b.rod("AIR HOSE", "yellow_hose", [(q + .12, b.h - .11, FLOOR + 1.18), (q + .15, b.h - .12, FLOOR + .85), (q + .20, b.h - .30, FLOOR + .90), (q + .12, b.h - .22, FLOOR + 1.15)], .008, 8, both=True, spline=5)
+                b.box("AIR REGULATOR", "blue_cap", (q - .035, q + .035), (b.h - .31, b.h - .24), (FLOOR + 1.03, FLOOR + 1.10), .008, both=True)
+                b.rod("AIR PIPE", "blue_cap", [(q, b.h - .24, FLOOR + 1.06), (q, b.h - .085, FLOOR + 1.06), (q, b.h - .085, FLOOR + 1.14)], .008, 8, both=True)
+                if b.v.close:
+                    interior_workshop.air_reel(b, q, b.h, FLOOR)
+                    R.strap(b, q - .17, q + .17, FLOOR + .57, .384)
+                else:
+                    b.box("BOTTLE STRAP", "strap", (q - .162, q + .162), (b.h - .435, b.h - R.IN), (FLOOR + .55, FLOOR + .59), .003, both=True)
+                b.rod("AIR REEL", "black", [(q, b.h - R.IN, FLOOR + 1.20), (q, b.h - .18, FLOOR + 1.20)], .05, 14, both=True)
     with b.only(s):
         g = [q for q in holes["left" if s > 0 else "right"] if q[1] > m]
-        n = 2 if zu - C.THICK - FLOOR > 1.60 or full else 1
-        for a_, e_ in S.spans(w0, w1, g, FLOOR, FLOOR + 1.2):
-            if e_ - a_ > .9:
-                R.tyre_rack(b, a_ + .05, min(e_ - .03, a_ + 2.2), FLOOR + .06, rows=1, r=.33)
+        for a_, e_ in S.spans(w0, b.L - .30, g, FLOOR, FLOOR + 1.2):
+            if min(e_, w1) - a_ > .9:
+                end_rack = min(e_ - .04, w1 - .03, a_ + 2.2)
+                R.tyre_rack(b, a_ + .05, end_rack, FLOOR + .06, rows=1, r=.33)
+                interior_workshop.parked(b, end_rack + .06, e_, b.h - R.IN, FLOOR)
                 break
     with b.only(-s):
-        R.trunking(b, w0, end, z=z + .60, wall=b.h - R.IN)
-        R.outlets(b, np.arange(w0 + 2.7, end - .1, .7), z + .29)
-        if b.v.close:
+        if b.v.close and not any(h[1] > b.L - .35 for h in bench_wall):
             R.extinguisher(b, b.L - .20, FLOOR + .50)
     R.lamps(b, 2, .95, (m + .1, b.L - .3), z=(rest if full else zu) - C.THICK - .014, first=2)
     d0 = m + .08

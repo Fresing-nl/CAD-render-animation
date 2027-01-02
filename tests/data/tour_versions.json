@@ -138,8 +138,8 @@
   },
   "drive_sea": {
    "added": "0.2.737",
-   "changed": "",
-   "fp": "216d38845fe136b8"
+   "changed": "0.2.757",
+   "fp": "bcbcdfa0eb131761"
   },
   "drums": {
    "added": "0.2.603",
@@ -361,6 +361,11 @@
    "changed": "0.2.682",
    "fp": "725eb046529cbd53"
   },
+  "maker_area": {
+   "added": "0.2.757",
+   "changed": "",
+   "fp": "937ba502f862f9a0"
+  },
   "maker_doors": {
    "added": "0.2.499",
    "changed": "0.2.640",
@@ -375,6 +380,11 @@
    "added": "0.2.625",
    "changed": "",
    "fp": "b4a5c965670238c3"
+  },
+  "manoeuvres": {
+   "added": "0.2.757",
+   "changed": "",
+   "fp": "e9fd0d39d6711e24"
   },
   "marine": {
    "added": "0.2.94",
@@ -403,8 +413,8 @@
   },
   "moving_cable": {
    "added": "0.2.95",
-   "changed": "0.2.381",
-   "fp": "d69dd3230b999a78"
+   "changed": "0.2.758",
+   "fp": "6be62b42e6cb71f1"
   },
   "moving_water": {
    "added": "0.2.674",
@@ -488,8 +498,8 @@
   },
   "print_model": {
    "added": "0.2.666",
-   "changed": "0.2.723",
-   "fp": "c1a76cee509c445b"
+   "changed": "0.2.758",
+   "fp": "8e334ee9dd2dad7a"
   },
   "productvideo": {
    "added": "0.2.81",
@@ -501,10 +511,15 @@
    "changed": "0.2.755",
    "fp": "f7ab72fc3148931a"
   },
+  "rail_drive": {
+   "added": "0.2.757",
+   "changed": "",
+   "fp": "39d231859bf66d29"
+  },
   "rail_tracks": {
    "added": "0.2.737",
-   "changed": "",
-   "fp": "0779ded29fee17d4"
+   "changed": "0.2.757",
+   "fp": "90c47cf0525e24ea"
   },
   "rail_works": {
    "added": "0.2.741",
@@ -543,8 +558,8 @@
   },
   "road_vehicles": {
    "added": "0.2.705",
-   "changed": "0.2.752",
-   "fp": "351274d99aa84a08"
+   "changed": "0.2.757",
+   "fp": "cff466645cc6521c"
   },
   "rotary4": {
    "added": "0.2.52",
@@ -775,6 +790,11 @@
    "added": "0.2.231",
    "changed": "0.2.604",
    "fp": "b4eab37edcdd99a7"
+  },
+  "wheel_pairs": {
+   "added": "0.2.758",
+   "changed": "",
+   "fp": "cd14e63a75986001"
   },
   "winch": {
    "added": "0.2.599",

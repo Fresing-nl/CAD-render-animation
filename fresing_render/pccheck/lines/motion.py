@@ -1903,9 +1903,62 @@ def motion_big_ships(ctx):
     return f"she went {-low:.1f} m deeper and came up with the pontoon standing on its timber"
 
 
+@line("motion.carry_model", "Your model on a heavy transporter, on stools and tied down", "next",
+      what="The test crane is put on a transporter by the button's own function: it is only lifted, every stool ends under a face of it, chains "
+           "hold it, the tonnes on a line are said; one stool is moved by hand and made of blocks and keeps both; it rides 20 m along with its supports, and Take it off puts it back to the millimetre", order=721)
+def motion_carry_model(ctx):
+    import bpy
+
+    from ...blender import animation, build, cameras, render, vehicle_supports, vehicle_supports_example, workspaces
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    scene = bpy.context.scene
+    s = scene.fresing
+    bpy.ops.fresing.import_step(filepath=CRANE_A)
+    root = build.model_roots(scene)[0]
+    start = root.matrix_world.copy()
+    t0 = time.time()
+    s.vehicle_support.tonnes = 40.0
+    top = vehicle_supports.carry(scene, root)
+    ctx.metric("carry it", time.time() - t0, "s")
+    got = vehicle_supports_example.measure(scene, top)
+    _check(got["gap"] < .012, f"a stool ends {got['gap'] * 1000:.0f} mm under the model")
+    _check(got["lines"] >= 4 and not got["said"], f"{got['lines']} chains; {got['said']}")
+    one = next(o for o, p in vehicle_supports.pieces_of(top) if p.kind == "stool")        # one moved by hand and made of blocks: it stays, and reaches the model there
+    pull = vehicle_supports.Pull(scene, top, [one])
+    t0 = time.time()
+    for k in range(1, 11):
+        pull.to(.01 * k, 0.0)
+    ctx.metric("one step of moving a support", (time.time() - t0) / 10, "s")
+    pull.done()
+    vehicle_supports.set_one(scene, top, [one], body="blocks")
+    vehicle_supports.fit(scene, top)
+    mine = [q for _t, _o, q in vehicle_supports.listed(top) if q["mine"]]
+    _check(len(mine) == 1 and mine[0]["size"]["body"] == "blocks", f"{len(mine)} supports are the user's own, not 1")
+    moved = vehicle_supports_example.measure(scene, top)["gap"]
+    _check(moved < .012, f"after moving one by hand a stool ends {moved * 1000:.0f} mm under the model")
+    a = vehicle_supports_example.away(scene, top, 20.0)
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    off = vehicle_supports_example.loose(scene, top)
+    _check(off < .002, f"the model moves {off * 1000:.1f} mm on its supports")
+    scene.frame_set(int(scene.frame_end * .5))
+    scene.camera = cameras.add_camera(scene, "ISO", 35.0, "Carried view")
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "carried.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "carried", "The test crane on a heavy transporter (processor, draft)")
+    vehicle_supports.take_off(scene, top)
+    bpy.context.view_layer.update()
+    back = (root.matrix_world.translation - start.translation).length
+    _check(back < 1e-4, f"Take it off leaves it {back * 1000:.2f} mm off")
+    return f"{got['pieces']} supports, {got['lines']} chains, about {got['tonnes']:.0f} t on a line, still on its supports to {off * 1000:.1f} mm"
+
+
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",
       what="A trolley carries a block with a sheave aft over the stern, its hanger tilts and the block is lowered: the "
-           "lift wire's winch keeps the wire tight (it pays out what the moving sheaves need), the cable end on the "
+           "lift wire stays tight over one sheave and shows the length change, the cable end on the "
            "block leaves the stern horn and hangs from the block's sheave, and is let go near the seabed – its start "
            "and its turn round the sheave stay behind while the block is lifted away and settle onto the seabed in "
            "2 s (task 0125)", order=690)
@@ -1917,6 +1970,9 @@ def motion_moving_cable(ctx):
     s.sea_depth = 15.0
     t0 = time.time()
     made = paths.set_up_moving_model(scene)
+    wire = paths.find(scene, made["wire"])
+    _check(paths.tight_label(scene, wire) == "Keep it tight" and "Length change" in paths.tight_words(scene, wire),
+           "A rope from a fairlead over one wheel should show the length change without a winch")
     ctx.metric("set up the cable on a moving part", time.time() - t0, "s")
     for name in (made["cable"], made["wire"]):
         item = paths.find(scene, name)
@@ -3792,7 +3848,7 @@ def motion_drive_live(ctx):
     return f"{words}; {off * 1000.0:.0f} mm beside the drive at most, {ms:.2f} ms a tick"
 
 
-@line("motion.train", "Trains on tracks: a goods train into a yard and back out, a stop moved, driven with made keys", "next", (F,),
+@line("motion.train", "Trains on tracks: a goods train into a yard and back out, a stop moved, driven with made keys", "0.2.757", (F,),
       what="A made line with a yard of three tracks: a goods train goes over the turnouts into the last one, stands there 2 s and comes out; every "
            "wheel is measured against the rails and against the way it rolled; a stop dragged to another track; Stop puts it back; made keys drive "
            "it over the turnout to the left; rendered small close at a bogie (processor, draft): judge the wheels on the rails", order=931)
@@ -4271,3 +4327,188 @@ def motion_cable_run(ctx):
     bpy.context.view_layer.update()
     return (f"{w.run.length:.0f} m of line, {r['pieces']} pieces of film, {info['frames']} pictures; pit {r['pit']:.1f} m deep with "
             f"{r['ends']} cable ends, {r['turf']} pieces of torn grass")
+
+
+@line("joints.fit", "Find joints on the gantry", "0.2.758",
+      what="The three slides on rails start ticked, the tight spindle mount waits for a decision.", order=526)
+def joints_fit(ctx):
+    from ...blender import auto_joints
+    scene = ctx.fresh(GANTRY)
+    try:
+        auto_joints.look(scene)
+        rows = auto_joints.rows()
+        _check([r.kind for r in rows if r.ticked] == ["slide"] * 3 and
+               any(r.kind == "turn" and not r.ticked and "tight fit" in r.doubts for r in rows),
+               "Check the slides and the spindle mount in Find joints on the gantry")
+        return "3 slides, spindle left unticked"
+    finally:
+        auto_joints.forget()
+
+
+@line("motion.track_pairs", "More wheel pairs like these two", "0.2.758",
+      what="Make one track. Look at the other seven pairs before making them and check that every wheel runs in just one loop.",
+      order=529)
+def motion_track_pairs(ctx):
+    import bpy
+    from ...blender import build, chain_make, tracks
+    scene = ctx.fresh(os.path.join(DATA, "test_tracksets.step"))
+    first = "TEST.TRACKSETS#1/TRACK SET.ASM#1/TRACK.ASM#1/"
+    by = {o.get(build.PROP_UID): o for o in scene.objects}
+    wheels = [by[first + "TRACK " + what + " WHEEL#1"] for what in ("DRIVE", "IDLER")]
+    bpy.ops.fresing.track_make(wheels=";".join(o.name for o in wheels))
+    pairs = chain_make.more_pairs(scene, tracks.active(scene))
+    _check(len(pairs) == 7, "Choose the first track and check the seven free wheel pairs")
+    bpy.ops.fresing.track_more_pairs()
+    _check(len({w.part.name for t in scene.fresing.tracks for w in t.wheels}) == 16, "Check the wheels on the eight loops")
+    return "7 more loops, 16 wheels"
+
+
+@line("motion.cable_list", "Several cables in one list through one guide", "next", (F,),
+      what="Five wheels picked in order, the guide's top and foot once, five sizes and kinds pasted together. "
+           "Each cable has its own wheel, kind and thickness", order=939)
+def motion_cable_list(ctx):
+    import json
+
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import build, ground_cable_example as EX, paths, paths_ground
+    scene = ctx.fresh(os.path.join(DATA, EX.MODEL), quality="draft")
+    root = build.model_roots(scene)[0]
+
+    def click(ob, p):
+        return ob.name, tuple(root.matrix_world @ Vector(p))
+
+    x, z, radius = EX.WHEEL
+    picks = [click(EX.wheel(scene, y), (x, y, z + radius)) for y, _, _ in EX.LANES]
+    picks += [click(EX.named(scene, "CABLE GUIDE"), p) for p in (EX.TOP, EX.FOOT)]
+    sizes = "100 Power; 120 Power; 60 Data; 120 Power; 100 Power"
+    result = bpy.ops.fresing.ground_bundle(picks=json.dumps(picks), sizes=sizes)
+    _check("FINISHED" in result and len(paths_ground.lays(scene)) == 1, "The list did not make one guide")
+    its = paths_ground.cables_of(scene, paths_ground.lays(scene)[0])
+    _check(len(its) == 5, "The guide did not get all five cables")
+    for it, (y, diameter, kind) in zip(its, EX.LANES):
+        _check(it.cable_kind == kind and abs(it.diameter - diameter) < 1e-6 and paths._wheels(it)[0].part == EX.wheel(scene, y),
+               f"Check the wheel, kind and diameter of {it.name} in the list")
+    return "Five cables through one guide in wheel order"
+
+
+@line("motion.film_notes", "Film notes follow the boom", "next", (F,),
+      what="Leave a note halfway through the lift, lengthen the step, find the note and answer it", order=926)
+def film_notes(ctx):
+    import tempfile
+
+    import bpy
+
+    from ...blender import animation, review_notes
+    from ...blender.lessons import crane
+
+    sc = ctx.fresh(CRANE_A)
+    _boom_joint(sc)
+    crane._animation(sc)
+    crane._step(sc)
+    crane._build(sc)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "lift.blend"))
+        sc = bpy.context.scene
+        sc.frame_set(26)
+        a = animation.active(sc)
+        _check(bpy.ops.fresing.film_note(text="Too fast here") == {"FINISHED"}, "Could not keep a film note")
+        note = review_notes.read(sc)[0]
+        animation.clear_keys(sc)
+        a.blocks[0].duration = 4
+        animation.bake(sc, a)
+        for action in ("open", "fix", "start", "fixed", "close"):
+            result = bpy.ops.fresing.film_answer(key=note["id"], action=action, who="me" if action == "fix" else "")
+            _check(result == {"FINISHED"}, f"Could not {action} the film note")
+        _check(sc.frame_current == 51, f"The note moved to frame {sc.frame_current}, expected 51")
+        _check(review_notes.read(sc)[0]["state"] == "closed", "The note is still open")
+        bpy.ops.wm.read_homefile(use_empty=True)
+    return "Note moved from frame 26 to 51 and closed"
+
+
+@line("motion.changes", "Review changes on the crane", "next", (F,), order=928,
+      what="Accept a limit, try the old value, take the change back and put it back again")
+def changes(ctx):
+    import tempfile
+    import bpy
+    from ...blender import review_proposals as P, ui_review_changes as tab
+    from ...blender.lessons import crane
+
+    sc = ctx.fresh(CRANE_A)
+    _boom_joint(sc)
+    crane._trolley(sc)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "changes.blend"))
+        sc = bpy.context.scene
+        card = P.waiting(P.example(sc))[-1]
+        old = sc.fresing.joints["Trolley"].slide_max
+        _check(bpy.ops.fresing.proposal_accept(card=card["id"]) == {"FINISHED"}, P.S["said"])
+        rid = card["records"][0]["id"]
+
+        def press(action, key=""):
+            result = bpy.ops.fresing.review_changes(action=action, key=key)
+            _check(result == {"FINISHED"}, tab.S["said"] or action)
+            return sc.fresing.joints["Trolley"].slide_max
+
+        _check(abs(press("open") - 1.5) < 1e-6, "The new limit is missing")
+        _check(abs(press("before", rid) - old) < 1e-6, "Before did not show the old limit")
+        press("back")
+        press("take", rid)
+        _check(abs(press("yes") - old) < 1e-6, "Take back lost the old limit")
+        press("put", rid)
+        _check(abs(press("yes") - 1.5) < 1e-6, "Put back lost the new limit")
+        bpy.ops.wm.read_homefile(use_empty=True)
+    return "The old and new trolley limits both came back"
+
+
+@line("motion.film_remarks", "Look through my film", "next", (F,),
+      what="Check a crane film twice and make sure its long pause gets just one note", order=928)
+def film_remarks(ctx):
+    import tempfile
+    import bpy
+    from ...blender import animation, review_notes, review_remarks
+    from ...blender.lessons import crane
+
+    sc = ctx.fresh(CRANE_A)
+    _boom_joint(sc)
+    crane._animation(sc)
+    crane._step(sc)
+    a = animation.active(sc)
+    a.tail = 5
+    animation.bake(sc, a)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "check.blend"))
+        sc = bpy.context.scene
+        sc.frame_set(12)
+        for _ in range(2):
+            list(review_remarks.scan(sc))
+        rows = [n for n in review_notes.read(sc) if n["source"] == "app:pause"]
+        _check(len(rows) == 1 and abs(rows[0]["end"] - rows[0]["start"] - 5) < .05, "Expected one five-second pause")
+        _check(sc.frame_current == 12, "The film did not return to its starting frame")
+        bpy.ops.wm.read_homefile(use_empty=True)
+    return "One pause, one note in two passes"
+
+
+@line("motion.train_work", "Leave two wagons, draw clear and couple again", "next", (F,),
+      what="Check that the wagons stay put, the locomotive comes back to the buffers and Stop removes the moving parts", order=939)
+def motion_train_work(ctx):
+    import bpy
+    from ...blender import animation, rail_drive, rail_work, rail_work_parts
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    item, _, _ = rail_drive.set_up_test(scene, wagons=2)
+    a = rail_work.tour_example(scene, item)
+    scene.fresing.animations_index = len(scene.fresing.animations)-1
+    _, wagon = rail_drive.cars(scene, item)[:2]
+    _update()
+    before = wagon.matrix_world.translation.copy()
+    warnings = animation.bake(scene, a)["warnings"]
+    _check(not warnings, " ".join(warnings))
+    away, back = rail_work.check_example(scene)
+    scene.frame_set(animation.frame_of(a, a.blocks[-1].start))
+    _check((wagon.matrix_world.translation-before).length < .003, "The standing wagon moved")
+    _check(away > 5.9 and back < .003, "The locomotive missed its wagon")
+    animation.clear_keys(scene)
+    _check(not any(rail_work_parts.BASE in ob for ob in scene.objects), "The coupling stayed on after Stop")
+    return f"Drew clear by {away:.2f} m and came back within {back*1000:.1f} mm"

@@ -13,7 +13,7 @@ Screenshots and ui_test_deck_cranes.log go to $UITEST_OUT (default ~/fresing_ui_
 # Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender)
 META = {
     "key": "deckcranes",
-    "checks": 15,
+    "checks": 16,
     "run": "app",
     "about": ("Real app: cranes on a ship's deck – an A-frame and a pedestal crane set up in the workboat's model with the "
               "Set-up window, This is a crane of this vessel, a crane clicked onto the app's vessel, Propose from the ship, "
@@ -173,6 +173,54 @@ def s_start():
     shutil.rmtree(S["lib"], ignore_errors=True)
     os.makedirs(S["lib"], exist_ok=True)
     return 1.0
+
+
+@step
+def s_crawler():
+    new_project(os.path.join(mod("pccheck.checks").DATA, "test_print_crane.step"))
+    return 1.0
+
+
+@step
+def s_crawler_hook():
+    sc = bpy.context.scene
+    build = mod("blender.build")
+    if len(build.model_roots(sc)) != 1:
+        return "again"
+    with override():
+        mod("blender.print_model").set_up_test_model(sc)
+        bpy.context.view_layer.update()
+    part = next(o for o in build.iter_parts(sc) if o.get(build.PROP_NAME) == "HOOK BLOCK")
+    lo, hi = build.world_bounds([part])
+    S["block"] = part.name
+    S["middle"] = tuple((lo + hi) / 2)
+    view(S["middle"], 2.5, tilt=90., turn=0.)
+    return 0.6
+
+
+@step
+def s_click_hook():
+    S["px"] = pixel_of(S["middle"])
+    with override():
+        bpy.ops.fresing.crane_from_hook("INVOKE_DEFAULT", True, library=S["lib"])
+    click(S["px"])
+    return 0.5
+
+
+@step
+def s_check_joints():
+    S["proposal"] = mod("blender.ops_drawn").BANNER["text"]
+    key("RET")
+    return 0.8
+
+
+@step
+def s_check_hook():
+    sc = bpy.context.scene
+    check("one hook click proposes the joints, Enter adds only the crane",
+          "hoist" in S["proposal"] and len(plan().cranes) == 1 and
+          mod("blender.cable_lift").lifting_root(sc, sc.objects[S["block"]]), S["proposal"])
+    return 0.5
 
 
 @step

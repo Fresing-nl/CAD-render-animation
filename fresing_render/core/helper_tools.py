@@ -646,8 +646,8 @@ class Session:
             raise Refused(f"{name}: {err}.")
         return getattr(self, "t_" + name)(**args)
 
-    def _propose(self, proposals: list, said: str, notes: list | None = None) -> dict:
-        card = self.sink.propose(self.run, proposals)
+    def _propose(self, proposals: list, said: str, notes: list | None = None, *, run: Run | None = None) -> dict:
+        card = self.sink.propose(run or self.run, proposals)
         now = self.sink.state(card)              # task 0780: applied by itself (the run's level), the app's checks
         out = {"card": card, "state": now.get("state", "waiting for the user"),
                "proposed": [p["title"] for p in proposals], "text": said}
@@ -1066,7 +1066,9 @@ class Session:
                 if isinstance(v, (int, float)) and not isinstance(v, bool) else str(v)
             props.append(proposal(f"{r['thing']}: {r['field']} {shown}", r["thing"], r["field"], app_v,
                                   r.get("why") or f"for note {note}"))
-        return self._propose(props, f"Proposed {len(props)} change(s) for note {note}.")
+        # A fix is its own request. Never infer a note from the words of a proposal.
+        fix = Run(self.run.ask, helper="note:" + note, level=EVERY_STEP)
+        return self._propose(props, f"Proposed {len(props)} change(s) for note {note}.", run=fix)
 
     def t_answer_note(self, note, what, who="", reason="") -> dict:
         self._note_or_refuse(note)

@@ -40,6 +40,9 @@ def test_every_arm_stands_whole_in_four_poses(arm):
     for t in (None, .25, .6, .9):
         sp = dict(base) if t is None else {**base, "to_raise": raise_.on_step(max(25.0, raise_.lo + t * (raise_.hi - raise_.lo)))}
         q = lay(sp)
+        if t is not None and q.clashes:                               # said in a sentence ("Digging bucket would hit the machine itself"): refused, not shown
+            assert all(H.sentence(c.text) for c in q.clashes)
+            continue
         assert [h for h in H.hits(q, nodes=True) if not small(h)] == [] and H.loose(q) == []
         assert all(q.rig.rods(r, *q.rig.sizes()[r.id]) for r in q.rig.rams), arm
 
@@ -147,7 +150,7 @@ def test_the_walker_is_whole_and_its_legs_are_what_the_solver_reckons_with():
                 p["foot_" + g.id] = r.uniform(0, g.foot[3])
         st = q.rig.solve(p)
         for g in m.legs:
-            w = next(u for u in q.rig.puts if u.shape == "wheel" and u.on == "wheel_" + g.id)
+            w = next(u for u in q.rig.puts if u.shape in ("wheel", "walk_wheel") and u.on == "wheel_" + g.id)
             assert np.allclose(st.at(w.on, w.at), g.wheel(p["lift_" + g.id], p["side_" + g.id], p["turn_" + g.id]), atol=1e-9)
             if g.foot:
                 n = q.rig.nodes["foot_" + g.id]

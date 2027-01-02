@@ -8,6 +8,8 @@ container** (ribbed walls, door bars), **Euro pallet** (two layers of taped boxe
 (1,000 litres in its cage), **Gas bottle rack** (four bottles, shoulders coloured by gas), **Tool trolley**, **Speed bump** and **Kerb stones** ([wheels feel them](#speed-bumps)). No
 brand names or logos anywhere.
 
+**Placing a prop**
+
 1. Open **5 Scene & Render > Props for scale**. Click a prop button or **More…** to browse the library. When you add
    a prop it stands next to the machine **on the camera's side**, on the floor, facing the camera, and is selected.
    When it would be cut off – or, next to a small product, fill the picture – the camera moves back until both fit (the
@@ -36,6 +38,30 @@ anybody's likeness. Click the person in the view and choose under **Selected per
 light one for props further than **Light beyond** (30 m) from the camera, so a quay full of props stays quick, and
 the detailed one close up. **Always detailed** or **Always light** overrides it for every prop. The row below it is the prop you
 clicked: its own choice wins. A tool trolley close to the camera gets an even finer shape in pictures: [From near](#close-up).
+
+<a id="keep-open"></a>
+#### Keep open: one after another
+
+Ten vans, ten bolts, ten pallets: tick **Keep open** and you open the window once.
+
+1. Tick **Keep open** where you choose the thing: on the page of the [vehicles](#add-vehicles), on the tabs **Props** and **Parts** of the
+   [Assets window](#assets-window), and above the buttons of Props for scale, the Parts library, People, ready-made screens and stickers. It
+   is one tick for all of them, and it stays as you left it.
+2. Choose, then click in the 3D view. The same thing hangs on the mouse again: click the next place, and so on. **R** still turns a prop, a
+   part or a vehicle, and a size you typed for a part stays for the next ones.
+3. The window stays open beside the view. Pick another picture and that one hangs on the mouse.
+4. **Ctrl+Z** takes the last one back and you go on placing. Each thing is one step.
+5. **Esc** (or a right-click) stops; **Esc** once more closes the window.
+
+<img class="shot" src="img/keep_open.jpg" alt="Trucks put down one after another, the page of the vehicles open beside the view">
+
+For vehicles, tick **Each next one at random** too: each next one is another one, and what you locked stays the same.
+
+In a project with more than 3,000 objects what you clicked waits a moment, so that the next one can hang on the mouse at once. It is drawn at its
+place and goes into the project when the mouse rests for a second, or when you stop. The app is busy for a few seconds then: longer in a
+very big project.
+
+With the tick off the window closes at the first click, as before.
 
 <a id="screens"></a>
 #### Screens
@@ -144,13 +170,16 @@ When you frame a close view, you can see the clearance above a van’s front tyr
    **Random: only …** in a group changes that group alone. The small locks keep what must stay. **Back** brings back the last ten steps.
 4. **Place it: click where it goes.** The vehicle hangs on the mouse and stands on the ground, leaning with a slope. **R** turns it 15° (Shift+R the
    other way); beside a road of the terrain it turns with the lane. Click puts it down, Esc stops.
+   With **Keep open** ticked the next one follows: [one after another](#keep-open).
 
 <a id="vehicle-paint"></a>
-**Ready paints, your own name or logo.** A concrete mixer, the refuse trucks, tanks, sweeper, gritter and the like have more under **Paint**:
+**Ready paints, your own name or logo.** A concrete mixer, the refuse trucks, tanks, sweeper, gritter, mobile winch, cable-drum carrier, workshop and the like have more under **Paint**:
 
 - **Ready paints** – cab, frame and body in colours that go together, each shown as a picture of your vehicle. Every colour can be changed after that.
 - Colours of their own for parts of the body: the drum, its second colour, the hopper and chute; the container, its frames, the tail. The mixer's
   **Drum's paint** chooses the look: one colour, two colours, bands, rings, fields, a stripe that winds round, bare steel.
+  A **mobile winch** and a **cable-drum carrier** have the machine in a colour of its own, when
+  **The machine's colour** is **As the truck**.
 - **Your logo or name** – type a name, or press **Logos…** and click the logo of a brand kit. **Stands on** says where: the sides, the doors, the rear, the
   drum (it turns with it), the water tank, the mud flaps. Only places this vehicle has are shown: a water tank that stands upright at the side has none. When a
   change takes the last place away, the logo goes to the drum or the sides, and the line under the picture says so.
@@ -166,6 +195,10 @@ its boom at work and turned to 0°, then **Stands** to emptying. When the hook h
 - **Shutters**, **Footboards**, **Rear shutter** open on what a real one carries: hoses, breathing sets, a generator, cones, tools, the pump with its panel.
 - **At work:** the ladder's legs come out, the ladder turns, rises and draws out, its last piece bends down; water cannons turn and rise; the light mast goes
   up; the command vehicle has a door with steps and an awning. What cannot be is refused, and the line under the picture says why.
+- To see the pump, open the **Rear shutter** and look in from behind. In Close-up you can follow the red hose through the rollers to its nozzle.
+- On the **Turntable ladder**, choose **At work** to extend the feet. Draw the ladder out until the top joint clears the section below it before bending
+  the tip. If the cage goes too far, draw the ladder in or raise it. These limits are estimates for the picture. They cannot tell you where a real ladder is safe.
+- A full **Tank engine** needs room for its crew and equipment as well as water. A larger tank can change which chassis fits.
 - **Blue lights** – a bar on the cab, two beacons, lamps in the grille, along the roof and at the rear – exist on these trucks only. They light when you set the
   **Working** lamps on, never by themselves.
 - **Ready paints** under **Paint**: German, Dutch and British ways of marking, and plain ones. The word on it (FEUERWEHR, BRANDWEER, FIRE, RESCUE) and the made-up
@@ -180,7 +213,7 @@ a few minutes. The pictures of a van's choices also take a while the first time.
 <a id="full-detail"></a>
 **A truck in full detail.** **Quality** on the page is at **Automatic**: each vehicle is drawn as finely as its size in the picture asks for. For the one truck the
 film is about press **Full detail**. Then everything stands inside the cab – floor, seats, dashboard, bunk –, the panels have both their sides, and an open door shows the real cab
-behind it. What it costs stands beside the button. Vehicles that share parts share that cost, and **Automatic** takes it away again. So far only trucks have it. Under **Condition**, **Driver's door open** opens the door; under **Cab**, **Steering wheel** puts it on the right.
+behind it. What it costs stands beside the button. Vehicles that share parts share that cost, and **Automatic** takes it away again. Trucks, metro cars and trams have it. Under **Condition**, **Driver's door open** opens the door; under **Cab**, **Steering wheel** puts it on the right.
 
 **Inside the cab.** Choose **Full detail**. In **Whole cab** pick **Work truck**, **Comfort** or **Show truck**.
 The choice covers the driver's place, seats and belts, floor and roof, sleeping area and the fittings behind the panels.
@@ -214,6 +247,8 @@ its **Wall**, how far **From the front** it stands (in the rear and front wall: 
 under the picture says why. For things in the rear choose **Closed wall** at **Rear** first; for a window above the cab the body must be higher than the cab. **More of the body** has the lashing
 rails, lamps inside, a partition, a second floor and a roof that lets light in. Inside lamps move clear of roof openings.
 With **Sheets between posts**, posts move clear of work lamps. If there is too little room, move a fitting or choose fewer posts.
+
+**Inside a truck.** Choose **Race team truck**, then under **Body** set **Stands** to **Fully set up**. Look in from the rear to see the spare wheels and tool drawers. The jack and fuel can fit beside the rack when there is enough free wall. For a close view of the straps over a car’s tyres, choose **Closed car box** and **Open at the rear**. In a box or refrigerated truck, a side door leaves an aisle through the load. A short stretch of floor beside the door may no longer fit a pallet or roll cage.
 
 **Paint.** The button beside **Scheme** shows your vehicle in every scheme: one colour, stripes, a swoosh to the rear, two colours that fade … Each
 colour can be typed as a RAL number or picked. Give it a **company name** that exists nowhere, or **your logo**: the logo of a brand kit, or a picture file,
@@ -267,6 +302,17 @@ coupled on your PC its shapes are made first, up to a minute; the bar at the bot
 - **Change all alike** gives your choice to every vehicle of that kind, and a paint to the whole train in one piece. **Only this one** and the arrows beside it step from wagon to wagon.
 - The words under the list say how long and heavy it is, how fast it may go and whether the locomotive can pull it.
 - **Save as mine…** keeps the whole train as one.
+
+<a id="inside-a-train"></a>
+**A camera inside a metro car or a tram.** Click the car in the 3D view, press **Camera inside** in the panel **Vehicles** and choose a place:
+
+- **From a seat** looks across the car, **At the door** along it past the posts, **Along the whole car** from one end to the other, **Behind the driver** over the desk at the way ahead
+  (in a car that has a cab).
+- The car then gets **Full detail**: seats with their cloth, posts and straps, doors with their buttons, lamps, signs, the driver's cab. The first time takes 10 seconds to 3 minutes; the bar at the
+  bottom shows how far it is. The other cars of the train stay light.
+- Press **0** on the number pad to look through the camera. It rides along when the train drives. Move it as any other camera.
+- People: press **Change…** and choose how many under **Inside**. For the evening set the lamps of the car with **Lamps**.
+- **Automatic** beside **Quality** on the page takes the inside away again; the camera stays.
 
 **Place it** puts the whole train down with one click; the first vehicle hangs on the mouse. Near a [railway track](#railway-tracks) of the project it stands on the rails, also in a bend; **R** turns it round
 there. When the track is too short the line at the mouse says by how much. All of it is selected afterwards. To come back to it later, click one vehicle and press **Select the whole train**;

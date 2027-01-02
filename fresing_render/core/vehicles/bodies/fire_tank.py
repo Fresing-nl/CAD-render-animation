@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from ..spec import Field, Number, Option
 from ..truck_frame import Body
+from ._fire_fittings import pump_drive
 from ._fire import ASKS, LOCKERS, SIGNS, W, YES, Fire, math, np, open_sides, plan, ready
 
 O = Option
@@ -56,11 +57,11 @@ def make(v):
         b.flat_ladder(d0 + .4, d1 + .2, .76, z + .09, ends="red_hose")
     if v.suction == "yes":
         b.suction(d1 - min(2.5, d1 - d0 - .5), d1, -.80, g.T)
+    swivel = (d0 + .65, 0.0, z + .05)
+    pump_drive(b, g, WATER[v.water], swivel if v.monitor == "yes" else None, v.bumper == "yes")
     if v.monitor == "yes":
         b.box("MONITOR BASE PLATE", "alu", (d0 + .32, d0 + .98), (-.33, .33), (z, z + .05), .006)
-        if b.near:                                                                             # its water comes up beside it
-            b.pipe("CANNON PIPE", "red_hose", [(d0 + 1.12, .0, z - .02), (d0 + 1.12, .0, z + .11), (d0 + .78, 0.0, z + .11)], .055, 10, bend=.07)
-        b.monitor(d0 + .65, 0.0, z + .05, v.monitor_turn or 0.0, v.monitor_up or 0.0, size=1.25)
+        b.monitor(*swivel, v.monitor_turn or 0.0, v.monitor_up or 0.0, size=1.25)
     if v.mast != "none":
         b.mast(d0 + .02, -.55, g, 1.0 if v.mast == "up" else 0.0)
     return b.finish(g)
@@ -97,11 +98,11 @@ READY = (
     ready("forest", "Yellow, for forest fires", "fire_line", "RAL 1026", "RAL 3000", works="RAL 1026", low="", name="FIRE", marks="line", hatch="yellow"),
     ready("plain", "All red, no marks", "one", "RAL 3000", works="RAL 3000", low="", marks="none", hatch="none"),
 )
-MODULE = Body("fire_tank", "Tank engine for rough ground", make, weight=0, length=(4.4, 6.9, .05, 5.5), high=high, needs=(("-4_axles", "A truck of the fire service stands on two or three axles"),), gives=("closed", "low_tail", "emergency"), least=lambda v: WATER.get(v.water, 4.0) + .6,
+MODULE = Body("fire_tank", "Tank engine for rough ground", make, weight=0, version=2, length=(4.4, 6.9, .05, 5.5), high=high, needs=(("-4_axles", "A truck of the fire service stands on two or three axles"),), gives=("closed", "low_tail", "emergency"), least=lambda v: WATER.get(v.water, 4.0) + 1.0,
               fields=(Field("water", "Water", (O("w4", "4,000 l", 5), O("w5", "5,000 l", 4), O("w6", "6,000 l", 3))), *LOCKERS,
                       Field("monitor", "Water cannon on the roof", YES), Number("monitor_turn", "It is turned", -180, 180, 5, "°", True), Number("monitor_up", "It is raised", -15, 75, 5, "°", True),
                       Field("gauge", "Water gauge at the front", YES), Field("ladder", "Ladder on the roof", YES), Field("suction", "Suction hoses on the roof", YES),
                       Field("mast", "Light mast", (O("none", "None", 5), O("low", "Folded down", 4), O("up", "Up, lit", 0))), Field("climb", "Ladder at the rear", YES), Field("steps", "Folding steps and shackles at the rear", YES),
                       Field("bumper", "Small water cannon on the bumper", (O("no", "No", 5), O("yes", "Yes", 4))), Number("bumper_turn", "It is turned", -50, 50, 5, "°", True), Number("bumper_up", "It is raised", -10, 60, 5, "°", True), *SIGNS),
-              usual={"left": (), "right": (), "roof": ("blue_beacons",), "front": ("blue_grille",)}, check=check, mass=lambda v: 3.0 + .30 * v.bed, asks=(*ASKS, "bed", "nose"), letters=letters, ready=READY,
+              usual={"left": (), "right": (), "roof": ("blue_beacons",), "front": ("blue_grille",)}, check=check, mass=lambda v: 3.0 + .30 * v.bed, asks=(*ASKS, "cab_back", "bed", "nose"), letters=letters, ready=READY,
               ahead=lambda v: (v.nose or 2.1) + .62 if v.bumper == "yes" else 0.0, beside=lambda v: ((0.0, 99.0),), standing=lambda v: v.mast == "up" or (v.monitor == "yes" and (v.monitor_up or 0) > 0), painted={"second": "Marks on the shutters", "works": "Frames and wheel arches"})

@@ -87,7 +87,7 @@ class FRESING_OT_transporter_let_drive(_Op, bpy.types.Operator):
 
 
 class FRESING_OT_transporter_remove(_Op, bpy.types.Operator):
-    """Takes this transporter out of the scene with its paths. Its load stays where it stands"""
+    """Takes this transporter out of the scene with its paths. Its load stays where it stands; a model that Carry my model lifted goes back to where it was, its supports go too"""
 
     bl_idname = "fresing.transporter_remove"
     bl_label = "Remove the transporter"

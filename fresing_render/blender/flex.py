@@ -2389,7 +2389,7 @@ def read_steps(scene, obs, first: int, frames: int, keep_shown: bool = True, als
     """``read_places`` as a generator (task 0160: the re-bake after a sea change runs as a long job with progress and
     Cancel): yields how far it is (0 … 1) after each frame, returns the places. Closed early (Cancel), it puts the
     visibility and the frame back and keeps nothing."""
-    from . import clash
+    from . import animation, clash, logic, paths
     ends = {ob.name: ob for ob in obs if ob is not None}
     names = sorted(ends)
     kept = _STATE["read"]
@@ -2397,11 +2397,29 @@ def read_steps(scene, obs, first: int, frames: int, keep_shown: bool = True, als
         return {n: kept[1][n] for n in names}
     extra = {ob.name: ob for ob in also if ob is not None and ob.name not in ends}
     every = {**ends, **extra}
+    needed = set(names) if keep_shown else set()
+    water = None
+    job = animation._NOTED[-1] if animation._NOTED else None
+    if (job and job.get("read_water") and every and first == scene.frame_start
+            and frames > 1 and frames == scene.frame_end - first + 1):
+        water = animation._water_motion(scene, first, frames)
+        if water is not None:
+            saved = job.get("water_read")
+            if (job.get("use_water") and keep_shown and not keep and not extra and saved
+                    and water[0] == saved[0] and ends.keys() <= saved[1].keys()):
+                return {n: saved[1][n] for n in names}
+            # Water reads its objects shown. Do not change how a cable's own node
+            # object is read if the very same part also moves water.
+            if any(o.name in every and o.name not in needed and any(m.type == "NODES" for m in o.modifiers)
+                   for o in water[1]):
+                water = None
+            else:
+                every.update((o.name, o) for o in water[1])
+                needed.update(o.name for o in water[1])
     out = {n: np.empty((frames, 4, 4)) for n in every}
     if not every or frames < 1:
         return {n: out[n] for n in names}
     keep_at = (scene.frame_current, scene.frame_subframe)
-    needed = set(names) if keep_shown else set()
     used = depends_on(every.values()) if _STATE.get("closure", True) else None
     # only drawn (hoses, links, toolpath, chips), or nothing read depends on it: not worked out per frame. Task 0159:
     # whatever no read place depends on stays hidden, also where Build keyed it shown (its visibility keys are muted
@@ -2409,11 +2427,55 @@ def read_steps(scene, obs, first: int, frames: int, keep_shown: bool = True, als
     # task 0532a: … but only what costs Blender work at a frame change – something with keys, drivers, constraints or
     # modifiers, or riding on such a thing. A plain part standing still is never worked out again at a frame change:
     # hiding and showing it again only cost time (5.3 s for the 11,838 objects beside the stress model, 0 s saved)
-    busy = _frame_work(scene) if used is not None else None
-    shy = [(o, o.hide_viewport) for o in scene.objects if o.name not in needed
-           and (used is not None and o.name not in used and o.name in busy
-                or any(m.type == "NODES" for m in getattr(o, "modifiers", ())))
-           and (not o.hide_viewport or used is not None)]
+    # For short joint Builds two relations rebuilds cost more than evaluating the
+    # unrelated objects. Inspect just the parents and driver targets in that case.
+    short = animation._NOTED and animation._NOTED[-1].get("simple") and frames <= 32 and used is not None
+    basis = set()
+    if short:
+        for name in used - needed:
+            ob = bpy.data.objects.get(name)
+            if ob is not None and any(m.type == "NODES" for m in ob.modifiers):
+                # _world would have read the disabled object's basis, not matrix_world.
+                ad = ob.animation_data
+                if (ob.parent or ob.constraints or ad and (ad.action or ad.nla_tracks or
+                        any(fc.data_path.startswith(paths._MOVING_PATHS) for fc in ad.drivers))):
+                    short = False
+                    basis.clear()
+                    break
+                basis.add(name)
+    read_key = None
+    if short:
+        if not water:
+            read_key = animation._joint_read_key(scene, every, basis, first, frames)
+            last = animation._JOINT_READ
+            if read_key is not None and last.get("key") == read_key:
+                # No frame was changed. Build evaluates the finished keys at
+                # frame one, after the cable switches back to its animated shape.
+                out = {n: last["places"][n].copy() for n in every}
+                if keep:
+                    _STATE["read"] = ((scene.name, int(first), int(frames)), out)
+                return {n: out[n] for n in names}
+        shy = []
+    else:
+        busy = _frame_work(scene) if used is not None else None
+        shy = [(o, o.hide_viewport) for o in scene.objects if o.name not in needed
+               and (used is not None and o.name not in used and o.name in busy
+                    or any(m.type == "NODES" for m in getattr(o, "modifiers", ())))
+               and (not o.hide_viewport or used is not None)]
+
+    def _stationary(ob):
+        while ob is not None:
+            if ob.animation_data or ob.constraints or ob.modifiers or ob.parent_type != "OBJECT":
+                return False
+            ob = ob.parent
+        return True
+
+    # Only in synchronous Build. An external edit can delete even a static part
+    # between steps of the cancellable reader.
+    moving = every
+    if animation._NOTED and not scene.rigidbody_world:
+        moving = {n: ob for n, ob in every.items() if not _stationary(ob)}
+
     # task 0192 (the owner's "StructRNA of type Object has been removed"): a sea, weather or vessel setting changed
     # while the re-bake job ran makes the surroundings again – the objects this pass hid are deleted meanwhile. Task
     # 0551h: kept as the OBJECTS themselves and asked whether they are still there (a deleted one raises
@@ -2422,12 +2484,6 @@ def read_steps(scene, obs, first: int, frames: int, keep_shown: bool = True, als
     # replaces them meanwhile
     muted = [(o, fc.data_path, fc.array_index) for o, _h in shy if used is not None
              for fc in _hide_curves(o) if not fc.mute]
-    for o, _h in shy:
-        if used is not None:
-            for fc in _hide_curves(o):
-                fc.mute = True
-        if not o.hide_viewport:
-            o.hide_viewport = True
 
     def _alive(o) -> bool:
         try:
@@ -2447,16 +2503,12 @@ def read_steps(scene, obs, first: int, frames: int, keep_shown: bool = True, als
     def _back():                                 # visibility and keys as they were (also for a save in the job)
         for fc in _curves():
             fc.mute = False
-        for o, h in shy:
-            if _alive(o) and o.hide_viewport != h:
-                o.hide_viewport = h
+        logic._write_switches({"hide_viewport": [(o, h) for o, h in shy if _alive(o)]})
 
     def _again():
         for fc in _curves():
             fc.mute = True
-        for o, _h in shy:
-            if _alive(o) and not o.hide_viewport:
-                o.hide_viewport = True
+        logic._write_switches({"hide_viewport": [(o, True) for o, _h in shy if _alive(o)]})
 
     # a save meanwhile writes the frame the user had: the one before ``at_first_frame`` showed the first frame (task
     # 0216, bug hunt 7 row 28: a copy saved during the re-bake reopened at frame 1, not at 150)
@@ -2464,13 +2516,18 @@ def read_steps(scene, obs, first: int, frames: int, keep_shown: bool = True, als
     save_at = next((at for name, at in shown if name == scene.name), keep_at)
     _STATE["pause"] = (scene.name, save_at, _back, _again)
     try:
+        _again()
         with clash._Guard():
             for k in range(frames):
                 scene.frame_set(first + k)
                 _STATE["steps"] += 1
-                for n, ob in every.items():
+                for n, ob in (every if k == 0 else moving).items():
                     try:
-                        out[n][k] = _np(_world(ob))
+                        value = _np(ob.matrix_basis if n in basis else _world(ob))
+                        if n in moving:
+                            out[n][k] = value
+                        else:
+                            out[n][:] = value
                     except ReferenceError:      # (deleted meanwhile: the places read so far are of no use)
                         raise ReadLost(n) from None
                 yield (k + 1) / frames
@@ -2478,8 +2535,12 @@ def read_steps(scene, obs, first: int, frames: int, keep_shown: bool = True, als
         _STATE["pause"] = None
         _back()
         scene.frame_set(keep_at[0], subframe=keep_at[1])
+    if read_key is not None:
+        animation._JOINT_READ.update(key=read_key, places={n: m.copy() for n, m in out.items()})
+    if water is not None:
+        job["water_read"] = water[0], {o.name: out[o.name] for o in water[1]}
     if keep:
-        _STATE["read"] = ((scene.name, int(first), int(frames)), out)
+        _STATE["read"] = ((scene.name, int(first), int(frames)), {n: out[n] for n in ends.keys() | extra.keys()})
     return {n: out[n] for n in names}
 
 

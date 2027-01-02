@@ -170,6 +170,10 @@ class FRESING_PT_lifting(_Panel, bpy.types.Panel):
             primary(layout, "fresing.lifting_hook_here", "Hook to here", "TRACKER").where = "main"
         else:
             primary(layout, "fresing.lifting_place", "Place a crane…", "IMPORT")
+        if context.scene.fresing.model_count:
+            layout.operator("fresing.crane_from_hook", icon="EYEDROPPER")
+            layout.operator("fresing.crane_fold", icon="CON_ROTLIKE")
+            layout.operator("fresing.crane_carry", icon="EMPTY_ARROWS")
         said(layout, context, "main", lines=2)
 
 
@@ -220,6 +224,8 @@ class FRESING_PT_lifting_equipment(_Panel, bpy.types.Panel):
             _draw_library(body, context, L)
         from . import ui_lifting_make
         ui_lifting_make.draw_in_equipment(layout, context)     # task 0204: Make a crane…
+        from . import lifting_foundation
+        lifting_foundation.panel(layout, context)
         _draw_own_gear(layout, context, L)                     # task 0606: Make lifting gear…, kept gear, Edit…
 
 

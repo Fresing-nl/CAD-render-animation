@@ -17,7 +17,7 @@ from fresing_render.core.vehicles import kit, modular, slots as SL, spec as S, t
 from plain_cab_parts import plain_parts  # noqa: E402, F401
 
 FRAMES = {"truck": TF, "van": VF}
-REAL = {"large": 0, "medium": 6, "electric": 6}                             # vans drawn after a real one, and how many parts of their own they have at least (the large one's come with task 0903c): the plain ones are not measured against them
+REAL = {"city": 0, "large": 0, "medium": 6, "electric": 6}                             # vans drawn after a real one, and how many parts of their own they have at least (the large one's come with task 0903c): the plain ones are not measured against them
 TYPES = [("truck", t.id) for t in TF.modules("cab") if t.slots] + [("van", t.id) for t in VF.modules("van") if t.slots]
 
 

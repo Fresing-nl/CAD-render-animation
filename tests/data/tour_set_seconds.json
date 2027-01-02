@@ -111,6 +111,7 @@
  "slot": 40.0,
  "cable_run": 30.0,
  "bg_workshop": 5.0,
+ "bg_workshop_small": 5.0,
  "lamps": 6.0,
  "lifting_two_hooks": 9.0,
  "stand": 3.0,
@@ -150,5 +151,6 @@
  "shots": 3.0,
  "test_drive": 7.0,
  "trackstones": 3.0,
- "workshop_garage": 3.0
+ "workshop_garage": 3.0,
+ "jets": 5.0
 }

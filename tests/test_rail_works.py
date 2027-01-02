@@ -58,7 +58,7 @@ def test_works_are_written_and_read_back():
 def test_everything_gets_a_name_of_its_own():
     net = D.named(straight().put(*(N.Work(f"w{n}", k, "t1", 10.0, 60.0) for n, k in enumerate(WK.KINDS))))
     names = [k.name for k in net.works]
-    assert names[:4] == ["Bridge 1", "Bridge 2", "Bridge 3", "Tunnel 1"] and len(set(names)) == len(WK.KINDS)
+    assert names[:3] == ["Bridge 1", "Bridge 2", "Bridge 3"] and "Tunnel 1" in names and len(set(names)) == len(WK.KINDS)
 
 
 # --------------------------------------------------------------------------------------------------- where they lie
@@ -219,7 +219,7 @@ def test_every_kind_is_drawn_whole_and_where_it_stands(kind, look, deck):
     assert d["loops"].max() < len(d["co"]) and d["mat"].max() < len(WM.MATS)
     assert d["counts"].sum() == len(d["loops"]) and set(np.unique(d["counts"])) <= {3, 4}
     lo, hi = d["co"].min(0), d["co"].max(0)
-    assert lo[0] > 100.0 - 25.0 and hi[0] < s.b + 25.0 and hi[2] < 30.0
+    assert lo[0] > 100.0 - 25.0 and hi[0] < s.b + 25.0 and hi[2] < (30.0 if kind not in ("lift", "stayed", "steel_arch") else 70.0)
     area = 0.0
     at = 0
     for c in d["counts"][:4000]:

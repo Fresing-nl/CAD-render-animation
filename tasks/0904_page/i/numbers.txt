@@ -1,0 +1,8 @@
+What | only two tracks | now, 200 m bridge | before, short bridge
+Moving one part, in the 3D view's update | 44–52 ms | 50–55 ms | 62 ms
+One small test picture (192 × 108) | 2.6–2.7 s | 2.7–2.8 s | 2.7 s
+Memory | 2.4 GB | 2.6 GB | 2.5 GB
+Putting the tunnel on the track | – | 0.6 s | 0.5 s
+Putting the bridge on the track | – | 0.6–1.0 s | 0.7 s
+Another look for the bridge | – | 0.4–0.6 s | 0.4 s
+Moving one end of the bridge | – | 0.5–0.8 s | 0.6 s

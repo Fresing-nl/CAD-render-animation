@@ -7,7 +7,7 @@ from __future__ import annotations
 from ..tour import ALL, Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("rail_tracks", "Railway tracks", "test_crane_a.step", added="0.2.737", order=498.8)
+@tour_set("rail_tracks", "Railway tracks", "test_crane_a.step", added="0.2.737", changed="0.2.757", order=498.8)
 def build_rail_tracks(b: Build):
     from .. import cameras, maker_rails as M
     M.example(b.scene)

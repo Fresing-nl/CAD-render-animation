@@ -15,6 +15,7 @@ from .ui_vehicles import _menu, _short, draw_types, field_row, lock_button
 
 ACROSS = 5                                 # pictures beside each other
 FULL_COSTS = ("Each different truck: about 40 MB more in the project,", "10 to 60 seconds longer to make once; renders as fast")      # measured: the report of task 1017a
+ROOM_COSTS = ("Each different car: 10 to 40 MB more in the project,", "10 seconds to 3 minutes longer to make once")      # measured: the report of task 0905h
 LAST: dict = {"icon": 0, "of": None}       # the large picture shown before: it stays until the next one is there
 
 
@@ -40,6 +41,12 @@ def draw_page(op, context) -> None:
     draw_vehicle(op, left, p, width)
     left.separator(factor=.4)
     draw_pictures(left, p, width)
+    if not p.change:
+        from . import keep_open
+        keep_open.tick(left)
+        row = left.row()
+        row.active = keep_open.on()
+        row.prop(context.window_manager, "fr_v_next_random")
     draw_groups(right, context, p)
 
 
@@ -399,7 +406,7 @@ def draw_quality(layout, p) -> None:
     b = r.row(align=True)
     b.enabled = can
     b.operator("fresing.veh_quality", text="Full detail", depress=now).value = SP.FULL
-    for i, t in enumerate(FULL_COSTS if can else ("Full detail: only trucks have it so far", "")):
+    for i, t in enumerate((ROOM_COSTS if p.sp["kind"].startswith("rail") else FULL_COSTS) if can else ("Full detail: trucks, metro cars and trams have it", "")):
         r = col.row()
         r.active = now
         r.label(text=t, icon="INFO" if i == 0 else "BLANK1")

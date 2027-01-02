@@ -55,11 +55,11 @@ def model(design, level="close", only="", **choices):
         sp = V.change(sp, **choices)
         sp = sp[0] if isinstance(sp, tuple) else sp
     lay = T.FRAME.layout(sp)
-    pieces = lay.pieces()
+    from fresing_render.core.vehicles import modular
+    pieces = modular.pieces_at(lay, level)
     if only:
         want = tuple(only.split(","))
         pieces = [p for p in pieces if any(w in repr(p.module.id) or w == p.module.role for w in want)]
-    from fresing_render.core.vehicles import modular
     joined, was = modular.joined, modular.model_of
 
     def kept(p, *a):

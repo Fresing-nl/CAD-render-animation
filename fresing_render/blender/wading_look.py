@@ -94,7 +94,7 @@ def detach(mat, name: str = NODE) -> None:
 # ---------------------------------------------------------------------------------------------------- wet parts, sand
 
 WET = "FR wet"
-WET_VERSION = 2                  # of its nodes (2, task 0934: the mark belongs to the part, ``fr_wet_way``)
+WET_VERSION = 3                  # of its nodes (2, task 0934: the mark belongs to the part, ``fr_wet_way``)
 WET_NODE = "fr_wet_node"
 WET_ON = "fr_wet_on"             # on a material: it has the node (``materials.build_nodes`` puts it back)
 REST = "fr_wet_rest"             # on a track link's mesh: where its points were made (its links go round; the sand stays on them)
@@ -117,8 +117,9 @@ def wet_group():
     b = S._NB(ng)
     gin, gout = b.new("NodeGroupInput").outputs, b.new("NodeGroupOutput").inputs
 
-    def own(name):
-        return b.new("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name=name).outputs["Fac"]
+    def own(name, socket="Fac"):
+        # A library wheel is drawn as instances. The part that carries it owns the wet line.
+        return b.new("ShaderNodeAttribute", attribute_type="INSTANCER", attribute_name=name).outputs[socket]
 
     def mix(f, x, y, colour=False):
         n = b.new("ShaderNodeMix", data_type="RGBA" if colour else "FLOAT")
@@ -139,7 +140,7 @@ def wet_group():
     rest = b.new("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name=REST).outputs["Vector"]
     made = b.math("GREATER_THAN", b.vec("LENGTH", rest), 1e-6)
     mine = b.vec("ADD", b.vec("SCALE", rest, scale=made), b.vec("SCALE", here, scale=b.math("SUBTRACT", 1.0, made)))
-    way = b.new("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name=WAY).outputs["Vector"]
+    way = own(WAY, "Vector")
     over = b.math("SUBTRACT", b.vec("DOT_PRODUCT", mine, way), high)                   # metres over the wet edge (own metres)
     flat = b.vec("MULTIPLY", P, (1.0, 1.0, 0.12))
     runs = noise(flat, 9.0, 3.0)                                                       # the edge runs down in tongues

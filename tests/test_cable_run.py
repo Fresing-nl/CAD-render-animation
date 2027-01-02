@@ -391,3 +391,24 @@ def test_a_bend_beside_another_is_tried_again_when_that_one_is_wider():
     assert len([f for f in C.work_out(route, m).faults if f.tight]) >= 2
     done = C.mend(route, m)
     assert not done.left and not done.run.faults and len([w for w in done.done if "wide now" in w]) == 2
+
+
+@pytest.mark.parametrize("ease", [None, 0.1])
+def test_wide_guide_on_the_straights_of_a_lifted_turn(ease):
+    m = machine()
+    m.tool.blades[1].thickness = 1.2
+    route = C.Route([(0, 0), (60, 0), (60, 60)], [C.Section(depth=2, eases=ease)], (1,))
+    run = C.work_out(route, m)
+    assert [f.kind for f in run.faults] == ["width", "width"]
+    assert all(not f.tight and "too narrow" in f.words and "100 mm" in f.words for f in run.faults)
+    assert run.faults[1].s0 == pytest.approx(60)
+    assert run.gaps[0].start == pytest.approx(57)
+    assert run.gaps[0].end == pytest.approx(60)
+    assert not C.work_out(route, machine()).faults
+
+
+def test_lowering_onto_the_first_leg_marks_the_return_not_the_first_leg():
+    route = C.Route([(0, 0), (100, 0), (100, 0.3), (0, 0.3)], [C.Section(depth=2)], (1, 2))
+    hits = [f for f in C.work_out(route, machine()).faults if f.kind == "crosses"]
+    assert hits and all(f.s >= 100 and "Move" in f.words for f in hits)
+    assert not any(f.kind == "crosses" for f in C.work_out(route, machine(cables=[])).faults)

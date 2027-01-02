@@ -94,7 +94,9 @@ class Points:
 class Work:
     """Task 0904g: what a stretch of a track lies on, in or between: a bridge, a tunnel, walls … (``rail_work_kinds.KINDS``). ``a`` … ``b``: the
     metres of the track ``on`` (on a ring ``b`` may lie past its beginning). ``side``, ``look``, ``deck``, ``span``: the kind's choices, "" / 0 = its
-    usual one. The tracks that run along beside it there belong to it too: ``rail_works`` finds them."""
+    usual one. The tracks that run along beside it there belong to it too: ``rail_works`` finds them. Task 0904i: ``mouth``, ``mouth2`` how a tunnel
+    begins and ends ("" = with its look, as its beginning), ``stuff`` how much stands there by itself ("few" | "" = usual | "many"), ``care`` "" = as
+    its track, ``clean`` = no paint of others on it."""
     id: str
     kind: str = "concrete"
     on: str = ""
@@ -105,6 +107,11 @@ class Work:
     deck: str = ""
     span: float = 0.0
     name: str = ""
+    mouth: str = ""
+    mouth2: str = ""
+    stuff: str = ""
+    care: str = ""
+    clean: bool = False
 
 
 @dataclass(frozen=True)
@@ -257,6 +264,9 @@ def check(net: Net) -> None:
             raise RailError(f"'{k.id}' lies on track '{k.on}', which is not there")
         if k.side not in WK.SIDES:
             raise RailError(f"'{k.id}' stands on the left, the right or both sides")
+        for v, there, what in ((k.mouth, WK.MOUTHS, "tunnel mouth"), (k.mouth2, WK.MOUTHS, "tunnel mouth"), (k.stuff, WK.STUFF, "amount"), (k.care, WK.CARE, "care")):
+            if v:
+                RT.need(there, v, what)
         _num(k.span, f"A distance of '{k.id}'", 0.0)
         if not _num(k.a, f"The metre of '{k.id}'") < _num(k.b, f"The metre of '{k.id}'"):
             raise RailError(f"'{k.id}' ends before it begins")

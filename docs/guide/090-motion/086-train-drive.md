@@ -66,3 +66,47 @@ under its own wheels have to be in your model.
 The **Train** step is as long as the trip, so it has no **Lasts** row: change the speeds or the stops instead, and build again. Two trains that
 would meet, on a track, at a turnout or on a crossing, are said when you build. Change the tracks and the trains stand on them again; build once more. **Sway** is how much the bodies rock and nod
 over joints and turnouts; 0 keeps them still.
+
+<a id="train-work"></a>
+**Shunt a wagon and add train jobs**
+
+Try **Test tour > Trains on tracks > Leave the wagons and come back**. Look at the first wagon while the locomotive draws clear.
+Each job has its own bar in **6 Animation**. **Stop** puts the original train back together.
+
+- In **Trains on tracks**, put a **Diesel shunter** and a **Container wagon** on the approach to a siding. Put the wagon between the
+  locomotive and the siding so the locomotive can push it in and draw clear. Select the locomotive in the list.
+- Press **Shunt a wagon…**, click the wagon, then the siding where its leading end should stop. **Esc** cancels. Check the steps
+  in **6 Animation** and press **Build & play**. The locomotive couples at walking pace, moves the wagon, uncouples and draws clear.
+  A short siding or another wagon on the way gives a message. The calculation does not plan a run around a trapped engine.
+- On a **Move** bar change **Track**, **Stop (m)** or **Speed**. Give the track's identifier, for example **t2**, and metres from
+  its start. To change the way through the turnouts, enter the tracks to **Avoid**, separated by spaces. The blades follow the new way.
+  If two trains would meet, the message gives the time and where one train's front is. Move one bar later or choose another way.
+
+For one job at a time, pick a **Vehicle**, choose **Job** and press **Add train job**. With Vehicle empty, the first vehicle in the
+selected train is used. **Couple** moves its train to the **Other train**. For **Uncouple** pick the first vehicle to leave behind.
+Use a vehicle in either half for its next **Move**. Keep adding jobs to the same animation. Use a **Train** trip before the first
+change of row. Use **Move** for the changed train. Lamps follow the direction of travel.
+
+<a id="train-load"></a>
+**Load, unload or empty a wagon**
+
+**Load** and **Unload** use three objects. Choose an empty **Container wagon** or **Coil wagon** and leave **Load** empty
+to make a separate box or coil when you add the job. For your own load, put it on the wagon before you build and pick it under
+**Load**. Choose the moving **Tool** (the crane hook, fork carriage or reach stacker's spreader).
+The load must be a separate object. A box drawn as part of the wagon stays on it. Animate the tool so it meets the load at **Hand over**
+(halfway through the bar at 0.5). For Load it carries the object until then. For Unload it carries it from then on. The suspension settles
+as the weight changes. Use **Empty** on a full hopper or tipping wagon. The gates or tubs move, the material falls and a heap stays
+beside the track. Allow room for it. The amounts and spring travel are for the picture.
+
+<a id="train-doors"></a>
+**Open the doors on the platform side**
+
+For **Open doors** and **Close doors**, choose **Platform** left or right looking towards the train's front. Only that side opens,
+also on a metro, tram or sliding wall wagon. Allow time between opening and closing. In a metro car or tram, use **Vehicles > Camera inside**
+and choose **At the door** to watch the doors open from inside the car.
+
+<a id="train-pantograph"></a>
+**Raise or lower the pantograph**
+
+**Raise pantograph** brings the collector to the overhead wire. With no overhead line it rises to the height set on the vehicle. **Lower pantograph** folds it down. If the wire is out of
+reach, check the roof and the height of the wire.

@@ -104,6 +104,29 @@ puts it back), **Remove** takes it out of the project with its joints, cylinders
 - **Build animation** keeps the pose the plan gave the crane (Hook to here, a Pose button, Above the load), also when
   the animation was built before.
 
+<a id="built-in-crane"></a>
+#### Rig a folding crane or find a crane from its hook
+
+If the hook slides on a boom that turns on a slewing base, choose
+**Crane from hook…** and click the hook. Check the names from the base to the hook. Enter saves a new item
+in your Lifting equipment folder and uses those joints on this model. Esc leaves them alone. A second hook
+can belong to another crane on the same machine. Check the limits before moving. This gives no load chart.
+
+**Rig a folding crane…** starts with a model without joints. Click a part in each assembly in order, first
+the slewing house, then the main boom, folding boom and hook block. Click the straight rope above it. Check
+the pins and press Enter. Each assembly must sit inside the one before. Backspace takes a click back.
+If a pin is unclear, use **Set up a crane…** to pick it yourself.
+
+<a id="carry-part"></a>
+#### Carry a part from pickup to release
+
+**Carry a part…** takes three clicks. Click the hook, then a lift point on the part and finally the place
+on the ground or deck where it must stand. For a hook new to the plan, review the joints after the first
+click and press Enter to add the crane. A prepared load keeps its own lift points. Otherwise click as
+close as possible above the centre of gravity. Check the load weight, sling and clearances in the plan.
+The app saves **Pickup** and **Release** as crane poses. Play the new lift in **6 Animation** to see
+the load stand at both ends. If the hoist cannot reach, move the crane or pick a closer place.
+
 <a id="lifting-setup"></a>
 **Pose and set-up.** The **Pose** buttons are the poses of the crane's file (Travel, Set up, Working, Long reach …):
 a pose moves only this crane – also when you use it from 4 Motion > Poses or in a Go to pose step: sub-assemblies
@@ -750,6 +773,38 @@ moves otherwise than the hook, the winch waits, and takes up the motion over 4 s
 
 **Not possible:** a vessel that sails along her line while a crane that does not go along holds the same load, and a crane on something
 that floats by itself. The app says so. On the web 3D page a load between two sides is shown as on a still sea.
+
+<a id="foundation-tools"></a>
+### Foundation tools · upend a monopile through a gripper
+
+In the tour, open **Upend a pile** to try the CC-1600 crawler with a 30 m pile. The heel starts in the cradle.
+**The tool’s own weight counts on the hook.** Once upright, the 84.512 t pile and 9 t flange head hang together.
+That gives 93.512 t on the hook, or 917.04 kN in this dry example. The hinge and roller ring stay on the working plane.
+
+To make your own move, follow these steps.
+
+1. Put the 3D cursor at the heel on the working plane. Open **8 Lifting plan > Equipment > Foundation tools…**.
+   The pile lies along X. The ring sits out along Y. Turn **Heading** to line them up with the deck edge.
+2. Choose **Upend by flange** or **Upend from inside**. Enter the heel diameter, radial wall, length,
+   reduction in diameter and flange thickness in metres. A plain end needs the internal grip.
+   Pick S, M or L to fit both ends. Set the distance out to the ring and the drop from the working plane to the seabed.
+3. Start with **Tools alone** or pick **Active crane** or **Two cranes**. For a crane set **Load swings** to **None**
+   and **Winch at sea** to **Off**. Two cranes need room to reach both ends of a crosshead from one deck or from land.
+   If a hook cannot follow the move, check the positions, heading and reach.
+4. Choose **Add move**. In **Lead motions** use the stops to lock the head, turn on the hinge, lift free,
+   move outboard, shut the gates and lower between the rollers. For the 15 second film use **6 Animation > Build & play**.
+5. For the second lift leave the pile at **Seabed** with its load active. Open **Foundation tools…** again.
+   Keep **Set transition piece** and **On the landed pile**. This uses the pile's position and dimensions.
+   **Add move** clears the head at touchdown. Play the new move to slide the eye over the combined centre of gravity,
+   bring the piece above the pile and land it. Undo takes the second move away.
+
+<img src="img/foundation.jpg" alt="The flange head, hinge and gripper at six stages of the lift">
+
+**Foundation sheet** shows the dry vertical forces at this angle. While the heel bears, both horizontal lever arms
+shorten together. At vertical the hook takes the whole weight. The last figure is for suspension just before contact.
+The plan uses the whole suspended mass for its crane rows. The sheet counts only the lifting head or yoke as hanging gear.
+The sample sizes and ratings are for planning. Hinge strength, gripper loads, water forces, ovalisation, sideways loads,
+clearance between the two cranes and motion against the seabed need separate checks.
 
 <a id="lifting-reeve"></a>
 ### The hoist rope in its falls

@@ -6,10 +6,11 @@ One kind is chosen by its picture, then **Put it on a track**: a click on a trac
 from __future__ import annotations
 
 import bpy
-from bpy.props import EnumProperty, FloatProperty
+from bpy.props import BoolProperty, EnumProperty, FloatProperty
 
 from ..core import rail_draw as D
 from ..core import rail_net as N
+from ..core import rail_work_fits as FT
 from ..core import rail_work_kinds as WK
 from ..core.rail_line import RailError
 from . import maker_rail_works as K
@@ -19,10 +20,15 @@ from . import ops_maker_rails as OR
 from . import ops_maker_water as OW
 from . import rails, units_fields
 
-FORM = {"kind": "concrete"}      # what the next one is: not saved
+FORM = {"kind": FT.FITS}      # what the next one is: not saved
 WAITING = "Draw a track first: it goes on that one"
 PUT = "Click on a track where the {name} goes · Esc stops"
 KIND_IDS = list(WK.KINDS)
+NEW_IDS = [FT.FITS, *KIND_IDS]
+FIT_NAME, FIT_WORDS = "The one that fits", "The app looks at what lies there – a street, a brook, wide water, a valley, a hill – and takes what is really built over it."
+STUFF_ITEMS = [("few", "Few", "Bare: hardly anything beside it"), ("usual", "Usual", "What usually stands there: stairs, a fence, drains, signs, bushes, stones, reeds"),
+               ("many", "Many", "Full: a noise wall or a net, more signs, fences, green and stones")]
+CARE_ITEMS = [(i or "track", n, "How old and dirty its walls and its steel look", c) for c, (i, n) in enumerate(WK.CARE.items())]
 SIDE_ITEMS = [(i, n, "On this side of the track, looking the way it was drawn" if i != "both" else "On both sides of the track") for i, n in WK.SIDES.items()]
 DECK_ITEMS = [("timber", WK.DECKS["timber"], "The rails lie on heavy timbers over the steel; you look through between them"),
               ("ballast", WK.DECKS["ballast"], "The stones and sleepers go on over the bridge in a steel trough")]
@@ -35,6 +41,8 @@ def work(scene):
 
 
 def short(kind: str) -> str:
+    if kind == FT.FITS:
+        return "bridge or tunnel that fits"
     n = WK.KINDS[kind].name
     return n[0].lower() + n[1:]
 
@@ -51,6 +59,22 @@ def kind_items(group: str = "") -> list:
     if key not in _ITEMS:
         _ITEMS[key] = [(k.id, k.name, k.words, ui_rail_works.picture(k.id), KIND_IDS.index(k.id)) for k in WK.KINDS.values() if group in ("", k.group)]
     return _ITEMS[key]
+
+
+def new_items() -> list:
+    from . import ui_rail_works
+    if "new" not in _ITEMS:
+        _ITEMS["new"] = [(FT.FITS, FIT_NAME, FIT_WORDS, ui_rail_works.picture(FT.FITS), 0), *((i, n, d, c, j + 1) for i, n, d, c, j in kind_items())]
+    return _ITEMS["new"]
+
+
+def _mouth_items(second: bool) -> list:
+    if ("mouth", second) not in _ITEMS:
+        first = ("same", "As the first end", "Both ends look the same") if second else ("walls", "What goes with its walls", "Stone, brick or plain concrete, as its look")
+        from . import ui_rail_works
+        rows = [(i, k.name, k.words, ui_rail_works.picture("mouth_" + i), c + 1) for c, (i, k) in enumerate(WK.MOUTHS.items())]
+        _ITEMS["mouth", second] = [(*first, 0, 0), *rows]
+    return _ITEMS["mouth", second]
 
 
 def _look_items(self, _context):
@@ -75,6 +99,15 @@ def _get(scene, what: str, default):
         return [i for i, _n in WK.KINDS[k.kind].looks].index(WK.look(k.kind, k.look))
     if what == "deck":
         return list(WK.DECKS).index(WK.deck(k.kind, k.deck) or "timber")
+    if what in ("mouth", "mouth2"):
+        v = getattr(k, what)
+        return list(WK.MOUTHS).index(v) + 1 if v in WK.MOUTHS else 0
+    if what == "stuff":
+        return list(WK.STUFF).index(k.stuff or "usual")
+    if what == "care":
+        return list(WK.CARE).index(k.care)
+    if what == "paint":
+        return not k.clean
     return list(WK.SIDES).index(k.side)
 
 
@@ -98,6 +131,14 @@ def _set(scene, what: str, value) -> None:
             K.change(scene, k.id, look=row.looks[int(value)][0])
         elif what == "deck":
             K.change(scene, k.id, deck=list(WK.DECKS)[int(value)])
+        elif what in ("mouth", "mouth2"):
+            K.change(scene, k.id, **{what: ["", *WK.MOUTHS][int(value)]})
+        elif what == "stuff":
+            K.change(scene, k.id, stuff=("few", "", "many")[int(value)])
+        elif what == "care":
+            K.change(scene, k.id, care=list(WK.CARE)[int(value)])
+        elif what == "paint":
+            K.change(scene, k.id, clean=not value)
         else:
             K.change(scene, k.id, side=list(WK.SIDES)[int(value)])
         OR.say("")
@@ -111,11 +152,11 @@ def _of(what: str, default):
 
 
 def _new_get(_self) -> int:
-    return KIND_IDS.index(FORM["kind"])
+    return NEW_IDS.index(FORM["kind"])
 
 
 def _new_set(_self, v) -> None:
-    FORM["kind"] = KIND_IDS[int(v)]
+    FORM["kind"] = NEW_IDS[int(v)]
 
 
 def _own_kinds(self, _context):
@@ -124,8 +165,8 @@ def _own_kinds(self, _context):
 
 
 MAKER_PROPS = {
-    "rail_work_new": EnumProperty(name="What goes on the track", items=lambda self, context: kind_items(), get=_new_get, set=_new_set,
-                                  description="Click the picture to see everything a track can lie on, in or between"),
+    "rail_work_new": EnumProperty(name="What goes on the track", items=lambda self, context: new_items(), get=_new_get, set=_new_set,
+                                  description="Click the picture to see everything a track can lie on, in or between. The first one leaves the choice to the app"),
     "rail_work_kind": EnumProperty(name="Kind", items=_own_kinds, **_of("kind", 0), description="Another kind of bridge in the same place"),
     "rail_work_from": units_fields.shown_in(FloatProperty(
         name="From", min=0.0, max=100000.0, subtype="DISTANCE", unit="LENGTH", precision=1, **_of("from", 0.0),
@@ -138,6 +179,16 @@ MAKER_PROPS = {
         description="How far apart its piers, stairs, stands or rails are. Piers keep off a road or a track under the bridge. 0 takes the usual distance"), "distance"),
     "rail_work_look": EnumProperty(name="Look", items=_look_items, **_of("look", 0), description="What it is made of or painted in"),
     "rail_work_deck": EnumProperty(name="Track on it", items=DECK_ITEMS, **_of("deck", 0), description="What the rails lie on where they go over this bridge"),
+    "rail_work_mouth": EnumProperty(name="First end", items=lambda self, context: _mouth_items(False), **_of("mouth", 0),
+                                    description="How the tunnel begins at its first end: a wall of stone or concrete, bare rock, a hood, a gallery, a ramp"),
+    "rail_work_mouth2": EnumProperty(name="Other end", items=lambda self, context: _mouth_items(True), **_of("mouth2", 0),
+                                     description="How the tunnel begins at its other end"),
+    "rail_work_stuff": EnumProperty(name="Beside it", items=STUFF_ITEMS, **_of("stuff", 1),
+                                    description="How much stands on and beside it by itself. Nothing comes in the way of a train, a road or water"),
+    "rail_work_care": EnumProperty(name="Care", items=CARE_ITEMS, **_of("care", 0),
+                                   description="Freshly painted and clean, used, or old with rust, soot, moss and patches"),
+    "rail_work_paint": BoolProperty(name="Paint on the walls", **_of("paint", True),
+                                    description="Now and then somebody painted shapes on a wall. Off: never on this one"),
     "rail_work_side": EnumProperty(name="Side", items=SIDE_ITEMS, **_of("side", 0), description="On which side of the track it stands"),
 }
 
@@ -195,7 +246,7 @@ class FRESING_OT_rail_work_put(OR._RailTool, bpy.types.Operator):
             return
         self._made += 1
         OR.pick(scene, wid, 0)
-        OW._push(f"Add a {short(FORM['kind'])}")
+        OW._push(f"Add a {short(K.get(scene, wid).kind)}")
         told(scene, wid, said)
         maker_window.say(f"{OR.SAID['text']} · click to put another · Esc stops", bad=OR.SAID["bad"])
 
@@ -208,7 +259,7 @@ class FRESING_OT_rail_work_put(OR._RailTool, bpy.types.Operator):
         t = W.worked(context.scene).tracks[h.track]
         p = t.line.at(h.m)[0]
         OR.LIGHT["dots"] = [(float(p[0]), float(p[1]), float(t.height(h.m)[0]) + OR.LIFT)]
-        maker_window.say(f"Click: a {short(FORM['kind'])} here on {OR.name(rails.net(context.scene), h.track)} · Esc stops")
+        maker_window.say(f"Click: {'the' if FORM['kind'] == FT.FITS else 'a'} {short(FORM['kind'])} here on {OR.name(rails.net(context.scene), h.track)} · Esc stops")
 
     def enter(self, scene) -> None:
         maker_window.say(self.words())

@@ -40,6 +40,7 @@ def ground_fold(layout, context, cb) -> None:
         big(body, "fresing.ground_cable", "Next cable…", "ADD", MEDIUM).next = True
     big(body, "fresing.ground_cable", "Cable from the ground…" if lay is None else "First cable of another guide…", "TRACKING",
         MEDIUM).next = False
+    body.operator("fresing.ground_cable", text="Several cables…", icon="ADD").bundle = True
     if lay is None:
         return
     gap(body, size=0.5)

@@ -1,5 +1,8 @@
 # 1043d · Canals and waterways
 
+**2 Jan 16:22 UTC** · Round 2 starts with [photos, drawings and three films](REF.md). Below are the old views. Next I’ll fix the weights and the dry part of the track.
+![lift](../../1043_page/d/lift.jpg) ![incline](../../1043_page/d/incline.jpg) ![swing_bridge](../../1043_page/d/swing_bridge.jpg)
+
 **1 Jan 23:29 UTC** · [All 32 pictures beside earlier views](../../1043_page/d/README.md) and [report](REPORT.md) ready. All 57 local checks passed. The lead has the next step.
 ![Lift](../../1043_page/d/lift.jpg)
 

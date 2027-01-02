@@ -469,6 +469,8 @@ class FRESING_OT_veh_quality(O._Page, bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
+        if properties.value == SP.FULL and O.page() is not None and O.page().train:
+            return "Shows this car with everything inside – floor, seats, doors, lamps, the driver's desk – and all of its bogies, however far away it is. For the car a camera stands in. Making it takes longer the first time"
         if properties.value == SP.FULL:
             return "Shows this truck with everything inside the cab and with panels that have both their sides, however far away it is. For the one the film is about. Making it takes longer the first time"
         return "Shows this vehicle as finely as its size in the picture asks for. Right for nearly every vehicle"

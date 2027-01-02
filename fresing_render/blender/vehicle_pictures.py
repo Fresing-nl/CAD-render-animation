@@ -104,6 +104,7 @@ def _warm(those: list, base: str, parts: bool = False) -> None:
         else:
             lay = d.frame.layout(sp)
             assembly.put_together(d.frame.drawn(sp, parts).pieces(), lay.axle_list(), lay.size(), *d.frame.limits, base, parts)
+        _shape_of(sp, base)
 
 
 def _quick(sp: dict, shapes: str) -> np.ndarray | None:

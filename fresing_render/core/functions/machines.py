@@ -88,6 +88,10 @@ fn(id="machines.track_make", order=1031, short="Make a track", task_ws=('animato
 fn(id="machines.digging_chain", order=1032, short="Digging chain", task_ws=('animator', 'builder'), title="Make a digging chain round a boom",
    family="machines", panel="FRESING_PT_tracks", button="fresing.digging_chain_make", guide="make-digging-chain",
    tour=("digging_chain_make",), pccheck=("motion.made_chains",), since="0.2.675")
+fn(id="machines.wheel_pairs", order=1033, short="More wheel pairs", task_ws=('animator', 'builder'),
+   title="More wheel pairs like these two", family="machines", panel="FRESING_PT_tracks",
+   button="fresing.track_more_pairs", guide="wheel-pairs", tour=("wheel_pairs",),
+   pccheck=("motion.track_pairs",), since="0.2.758")
 fn(id="machines.vehicles", order=1035, short="Vehicles", task_ws=('animator', 'builder'), title="Set up a vehicle: wheels, steering, suspension",
    family="machines", panel="FRESING_PT_vehicles", button="fresing.vehicle_setup", guide="vehicles-on-wheels",
    tour=("vehicle_car", "vehicle_truck"), pccheck=("motion.vehicles",), since="0.2.649")
@@ -121,6 +125,15 @@ fn(id="machines.big_ships", order=1042, short="Big ships", task_ws=('animator', 
    panel="FRESING_PT_big_ships", button="fresing.big_ship_add", guide="big-ships", tour=("ship_float_on", "ship_roll_on", "ship_legs"),
    pccheck=("motion.big_ships",), since="0.2.756",
    manual_estimate=("use", 10800, "key the ship, the load, four tugs and their lines by hand, and make the water that runs off the deck"))     # task 0890f
+fn(id="machines.carry_model", order=1042.5, short="Carry my model", task_ws=('animator', 'builder'),
+   title="Your model on a heavy transporter: beams, stools, saddles and chains by themselves", family="machines",
+   panel="FRESING_PT_vehicle_supports", button="fresing.supports_carry", guide="carry-my-model",
+   tour=("carry_ship_section", "carry_and_leave"), pccheck=("motion.carry_model",), since="next",     # task 0889d
+   manual_estimate=("use", 5400, "model the beams and stools to the load's underside, draw the chains, hang all of it on the transporter"))
+fn(id="machines.supports_by_hand", order=1043, short="Supports by hand", task_ws=('animator', 'builder'),
+   title="Supports under a load by hand: moved with their height, sizes, materials, tonnes on each", family="machines",
+   panel="FRESING_PT_vehicle_supports", button="fresing.supports_move", guide="supports-by-hand",
+   tour=("carry_by_hand",), pccheck=("motion.carry_model",), since="next")     # task 0889d, round 2
 fn(id="machines.track_stones", order=1039, short="Over stones", task_ws=('animator', 'builder'),
    title="Tracks that give with the ground: over stones, planks and kerbs, also without pivots", family="machines",
    panel="FRESING_PT_track_sets", prop="level", text="The frame", guide="track-stones", tour=("track_stones",),

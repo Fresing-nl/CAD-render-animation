@@ -8,6 +8,8 @@ import math
 import numpy as np
 
 from .. import body_places as P
+from .. import interior_fittings as fittings
+from .. import interior_wheels as wheels, interior_workshop as shop
 from ..kit import FRONT, SIDE, TOP, Door, Part, plate, rect, vertex_normals
 from . import _fittings as H, _inside as I, _places as S
 from ._closed import FLOOR, HARD, SUB, base, front, roof
@@ -65,6 +67,9 @@ def shell(b, v, own=(), cut=None, look="plain", inner="plate_white", floor="ply_
 def finish(b, v, things, boxes=(), logo=-.0115):
     things.draw()
     m = b.finish(boxes, logo=logo)
+    if v.level == "close" and any(p.name == "TREAD BLOCK" for p in m.parts):
+        from ..truck_frame import BUDGET
+        m.parts = wheels.preserve_tread(m.parts, BUDGET["body"][0])
     if m.logo:
         things.sticker(m)
     return m
@@ -78,6 +83,7 @@ def lamps(b, n=2, y=.80, where=None, z=None, first=1):
     d0, d1 = where or (.35, b.L - .35)
     for k in range(n):
         a, e = d0 + (d1 - d0) * k / n + .08, d0 + (d1 - d0) * (k + 1) / n - .08
+        fittings.lamp(b, a, e, y, z, y != 0)
         b.box("INSIDE LAMP", "plate_white", (a, e), (y - .05, y + .05), (z - .020, z + .012), .006, both=y != 0)
         if y == 0:                                                           # in the middle there is one
             b.lamp("INSIDE LAMP", f"inside_{k + first}", "cab", (e - a - .05, .06, .010), (-(a + e) / 2, 0, z - .022), (0, 0, -1), b.v.pick(.004, 0, 0), "lens_white")
@@ -117,11 +123,10 @@ def cupboards(b, d0, d1, z0, z1, deep, mat="grey", rows=1, kind="doors", wall=No
             continue
         for q in range(len(part) - 1) if b.v.close else ():
             u, o = z0 + (z1 - z0) * part[q] + .003, z0 + (z1 - z0) * part[q + 1] - .003
-            b.box("CUPBOARD DOOR", "case_blue" if kind == "drawers" else "plate_white" if mat == "grey" else mat, (a, e), (f - .016, f + .001), (u, o), .003, both=True)
             if kind == "drawers":
-                b.box("CUPBOARD GRIP", "alu", (a + .03, e - .03), (f - .034, f - .015), (o - .030, o - .014), 0, both=True, seg=0)
-                b.box("DRAWER LABEL", "plate_white", (a + .05, a + .12), (f - .0175, f - .0155), (o - .062, o - .038), 0, both=True, seg=0) if o - u > .09 else None
+                shop.drawer(b, a, e, f, u, o, .115 if k == 1 and q == 2 and b.v.open == "set" else 0)
             else:
+                b.box("CUPBOARD DOOR", "plate_white" if mat == "grey" else mat, (a, e), (f - .016, f + .001), (u, o), .003, both=True)
                 g = e - .045 if k % 2 == 0 else a + .045
                 b.box("CUPBOARD GRIP", "alu", (g - .008, g + .008), (f - .040, f - .015), ((u + o) / 2 - .06, (u + o) / 2 + .06), 0, both=True, seg=0)
 
@@ -135,6 +140,8 @@ def bench_top(b, d0, d1, z, deep, mat="wood", wall=None, legs=False, thick=.040,
         b.put(plate("BENCH TOP", mat, rect(-d1, y - deep, -d0, y + .002, .004, 1), TOP, z - thick, z, 0, "body", tuple(rect(-q, u, -p, w, .035, b.v.pick(4, 1, 1)) for p, q, u, w in holes)), both=True)
     else:
         b.box("BENCH TOP", mat, (d0, d1), (y - deep, y + .002), (z - thick, z), .006, both=True)
+    if b.v.close:
+        b.box("BENCH NOSING", "stainless", (d0, d1), (y - deep - .002, y - deep + .002), (z - thick + .005, z - .006), 0, both=True)
     for d in (d0 + .05, d1 - .05) if legs else ():
         b.box("BENCH LEG", "alu", (d - .022, d + .022), (y - deep + .04, y - deep + .084), (FLOOR, z - thick + .002), .003, both=True)
 
@@ -167,46 +174,36 @@ def basin(b, d, y, z):
 def tools(b, d0, d1, z0, z1, wall=None):
     """A perforated sheet with tools on hooks: spanners by size, hammers, pliers."""
     y = b.h - IN if wall is None else wall
-    if not b.near:
+    if not b.near or d1 - d0 < .16 or z1 - z0 < .25:
         return
     b.box("TOOL WALL", "grey", (d0, d1), (y - .014, y + .002), (z0, z1), .003, both=True)
     f, k = H.Face(b), 0
     if b.v.close:
         f.heads([(d, y - .014, z) for d in np.arange(d0 + .05, d1 - .03, .06) for z in np.arange(z0 + .05, z1 - .03, .10)], .005, "dark", "dot", out="in")
-    for d in np.arange(d0 + .09, d1 - .06, .085 if b.v.close else .80):
-        t, w = z1 - .06, y - .013
-        b.rod("TOOL HOOK", "steel", [(d, y - .008, t - .012), (d, y - .034, t - .012), (d, y - .038, t - .002)], .003, 5, both=True) if b.v.close else None
-        if k % 6 == 5:                                                       # a hammer, its head on two pins
+    for d in np.arange(d0 + .09, d1 - .06, .104 if b.v.close else .80):
+        t, w = z1 - .036, y - .013
+        if b.v.close:
+            if k < 9:
+                b.rod("TOOL HOOK", "steel", [(d, y - .008, t - .012), (d, y - .034, t - .012), (d, y - .038, t - .002)], .003, 5, both=True)
+            else:
+                shop.tool_clip(b, d, y, t, k in (12, 17))
+        if k in (12, 17):                                                       # a hammer, its head on two pins
             b.box("TOOL", "wood", (d - .012, d + .012), (y - .038, w), (t - .26, t), 0, both=True, seg=0)
             b.box("TOOL", "steel", (d - .045, d + .045), (y - .046, w), (t - .04, t), 0, both=True, seg=0)
-        elif k % 6 == 4:                                                     # a screwdriver
-            b.rod("TOOL", "steel", [(d, y - .027, t - .24), (d, y - .027, t - .09)], .0045, b.v.pick(8, 4, 3), both=True)
-            b.rod("TOOL", "red_hose", [(d, y - .027, t - .10), (d, y - .027, t)], .014, b.v.pick(10, 5, 3), both=True)
+        elif k >= 9:                                                     # a screwdriver
+            b.rod("TOOL", "steel", [(d, y - .027, t - .222 + .012 * (k % 4)), (d, y - .027, t - .09)], .0045, b.v.pick(8, 4, 3), both=True)
+            b.rod("TOOL", ("red_hose", "case_blue", "black")[k % 3], [(d, y - .027, t - .10), (d, y - .027, t)], .014, b.v.pick(10, 5, 3), both=True)
         elif not b.v.close:
             b.box("TOOL", "chrome", (d - .009, d + .009), (y - .022, w), (t - .26, t), 0, both=True, seg=0)
         else:                                                                # a spanner: a ring above, an open jaw below, each a size smaller
-            q, long = 1 - .11 * (k % 6), .29 - .035 * (k % 6)
+            q, long = 1 - .052 * k, .214 - .011 * k
             e = .024 * q
+            shop.outline(b, d, y - .014, t, long, e)
             b.across("TOOL", "chrome", rect(d - e, t - 2 * e + .004, d + e, t + .004, e * .95, 5), y - .024, w, both=True, holes=(rect(d - e * .55, t - e * 1.55 + .004, d + e * .55, t - e * .45 + .004, e * .5, 3),))
             b.box("TOOL", "chrome", (d - .008 * q, d + .008 * q), (y - .021, w - .001), (t - long, t - 1.9 * e + .004), 0, both=True, seg=0)
             g = t - long
             b.across("TOOL", "chrome", [(d - .010, g + .012), (d - e, g - .010), (d - e * .8, g - .036), (d - e * .42, g - .036), (d - e * .42, g - .012), (d + e * .42, g - .012), (d + e * .42, g - .036), (d + e * .8, g - .036), (d + e, g - .010), (d + .010, g + .012)], y - .024, w, both=True)
         k += 1
-
-
-def wheel(b, name, d, y, z, r=.33, w=.24, rim="rim", axis="y", node="body"):
-    """A wheel with its tyre; ``axis`` y = as it rolls along the truck."""
-    n = 26 if b.v.close else 9                                               # 36 triangles: below what ``kit.within`` thins (a thinned tyre comes out crumpled)
-    if axis == "y":
-        ends = lambda o: [(d, y - o, z), (d, y + o, z)]                                                          # noqa: E731
-    else:
-        ends = lambda o: [(d - o, y, z), (d + o, y, z)]                                                          # noqa: E731
-    kw = {"node": node}
-    b.rod(name, "rubber", ends(w / 2), r, n, **kw)
-    if b.near:
-        b.rod(name + " RIM", rim, ends(w / 2 + .006), r * .66, min(n, 20) if b.v.close else 4, **kw)
-        if b.v.close:
-            b.rod(name + " RIM", "black", ends(w / 2 + .010), r * .16, 10, **kw)
 
 
 SEAT = math.sqrt((.33 + .018) ** 2 - .19 ** 2)     # how far under a tyre's middle the tubes lie it stands on
@@ -231,10 +228,11 @@ def vice(b, d, y, z):
     if not b.v.close:
         return
     put = dict(both=True)
+    shop.vice_fixings(b, d, y, z)
     b.box("VICE", "case_blue", (d - .06, d + .06), (y + .02, y + .16), (z - .001, z + .035), .004, **put)
     b.box("VICE", "case_blue", (d - .055, d + .055), (y + .085, y + .135), (z + .034, z + .125), .006, **put)
     b.box("VICE", "case_blue", (d - .055, d + .055), (y - .005, y + .035), (z + .045, z + .125), .006, **put)
-    b.box("VICE", "steel", (d - .022, d + .022), (y + .034, y + .086), (z + .050, z + .085), 0, seg=0, **put)
+    b.rod("VICE", "steel", [(d, y + .034, z + .068), (d, y + .086, z + .068)], .022, 12, **put)
     b.box("VICE JAW", "stainless", (d - .056, d + .056), (y + .034, y + .040), (z + .096, z + .126), 0, seg=0, **put)
     b.box("VICE JAW", "stainless", (d - .056, d + .056), (y + .080, y + .086), (z + .096, z + .126), 0, seg=0, **put)
     b.rod("VICE", "chrome", [(d, y - .004, z + .068), (d, y - .070, z + .068)], .010, 10, **put)
@@ -268,7 +266,8 @@ def tyre_rack(b, d0, d1, z0, rows=2, r=.33, wall=None):
             b.rod("TYRE STRAP EYE", "steel", [(d, y - 2 * r + .02, z + r + .0375), (d, y - 2 * r - .010, z + r + .0375)], .014, 10, both=True)
         for s in b.sides:
             for k in range(n):
-                wheel(b, "RACK TYRE", d0 + .05 + step * (k + .5), s * (y - r), z + r + .035, r, .25, axis="x")
+                wheels.wheel(b, "RACK TYRE", d0 + .05 + step * (k + .5), s * (y - r), z + r + .035, r, .25, axis="x", face=-1 if k == 0 else 1)
+        wheels.rack(b, d0, d1, y, z, FLOOR, r)
     top = z0 + rows * (2 * r + .10)
     for d in (d0, d1):
         for w in (.02, 2 * r - .02):
@@ -310,7 +309,7 @@ def desk(b, d0, d1, y, f, node="body", screens=()):
         b.box("DESK DRAWERS", "plate_white", (d1 - .50, d1 - .09), (y - .55, y - .08), (f + (.05 if b.v.close else -.012), f + (.58 if b.v.close else .712)), .004, **put)
         for d in (d1 - .46, d1 - .13) if b.v.close else ():
             for w in (y - .51, y - .12):
-                b.box("DRAWER CASTOR", "black", (d - .02, d + .02), (w - .02, w + .02), (f, f + .051), 0, seg=0, **put)
+                fittings.drawer_wheel(b, d, w, f, node)
         for q in range(3) if b.v.close else ():
             b.box("DESK DRAWERS", "grey", (d1 - .47, d1 - .12), (y - .556, y - .549), (f + .075 + .165 * q, f + .215 + .165 * q), 0, seg=0, **put)
             b.box("DESK DRAWERS", "alu", (d1 - .36, d1 - .23), (y - .566, y - .555), (f + .175 + .165 * q, f + .187 + .165 * q), 0, seg=0, **put)
@@ -322,6 +321,8 @@ def desk(b, d0, d1, y, f, node="body", screens=()):
         b.box("SCREEN FOOT", "black", (d - .022, d + .022), (y - .173, y - .155), (t + .010, t + .30), .003, **put)
         if not b.v.close:
             continue
+        for x in (d, d+.30):
+            b.rod("DESK LEAD", "black", [(x,y-.38,t+.012), (x+.017,y-.321,t+.003), (d+.087,y-.240,t+.003), (d+.02,y-.17,t+.016)], .003, 5, **put)
         b.box("KEYBOARD", "dark", (d - .21, d + .21), (y - .50, y - .37), (t - .001, t + .018), .004, **put)
         if b.v.close:
             b.box("KEYBOARD", "grey", (d - .200, d + .200), (y - .490, y - .380), (t + .017, t + .0205), .001, **put)
@@ -356,6 +357,10 @@ def sofa(b, d0, d1, deep=.62, mat="seat", back=True, wall=None, z=FLOOR):
         return
     b.box("BENCH BOX", "wood", (d0, d1), (y - deep + .03, y + .002), (z, z + .36), .004, both=True)
     b.box("BENCH CUSHION", mat, (d0 + .004, d1 - .004), (y - deep, y - .002), (z + .355, z + .47), .030, both=True, seg=b.v.pick(2, 0, 0))
+    if b.v.close:
+        b.rod("CUSHION SEAM", "dark", [(x,y-deep,z+.423) for x in (d0+.026,d1-.026)], .003, 5, both=True)
+        for x in np.arange(d0+.6,d1-.06,.6):
+            b.rod("CUSHION JOINT", "dark", [(x,y-deep+.03,z+.47),(x,y-.03,z+.47)], .003, 5, both=True)
     if back:
         b.box("BENCH CUSHION", mat, (d0 + .004, d1 - .004), (y - .13, y - .002), (z + .46, z + .86), .030, both=True, seg=b.v.pick(2, 0, 0))
 
@@ -389,6 +394,8 @@ def strap(b, d0, d1, z, deep, wall=None):
         b.box("LOAD STRAP", "strap", (d - .002, d + .002), (y - deep - .004, y - .010), (z - .025, z + .025), 0, both=True, seg=0)
         b.box("STRAP EYE", "galv", (d - .030, d + .030), (y - .014, y + .002), (z - .040, z + .040), .004, both=True)
     m = d0 + (d1 - d0) * .30
+    if b.v.close:
+        return wheels.ratchet(b, m, y - deep - .004, z, wall=True)
     b.box("STRAP RATCHET", "galv", (m - .055, m + .055), (y - deep - .030, y - deep - .003), (z - .032, z + .032), .006, both=True)
 
 
@@ -396,9 +403,7 @@ def outlets(b, ds, z, wall=None):
     """Pairs of covered sockets on a strip over a dry bench."""
     y = b.h - IN if wall is None else wall
     for d in ds if b.v.close else ():
-        b.box("SOCKET BOX", "dark", (d - .08, d + .08), (y - .036, y + .002), (z - .045, z + .045), .006, both=True)
-        for q in (-.038, .038):
-            b.box("SOCKET BOX", "black", (d + q - .032, d + q + .032), (y - .042, y - .034), (z - .034, z + .036), 0, both=True, seg=0)
+        fittings.sockets(b, d, y, z)
 
 
 def trunking(b, d0, d1, z=None, drops=(), wall=None, low=FLOOR + 1.35):
@@ -407,8 +412,9 @@ def trunking(b, d0, d1, z=None, drops=(), wall=None, low=FLOOR + 1.35):
     if not b.v.close or d1 - d0 < .3:
         return
     b.box("CABLE DUCT", "plate_white", (d0, d1), (y - .045, y + .002), (z - .032, z + .032), .004, both=True)
+    b.box("DUCT LID", "grey", (d0, d1), (y-.048, y-.045), (z-.027, z+.027), 0, both=True)
     for d in np.arange(d0 + .5, d1 - .1, 1.0):
-        b.box("CABLE DUCT", "grey", (d - .012, d + .012), (y - .0475, y - .044), (z - .034, z + .034), 0, both=True, seg=0)
+        b.box("CABLE DUCT", "grey", (d - .012, d + .012), (y - .051, y - .044), (z - .034, z + .034), 0, both=True, seg=0)
     for d in drops:
         b.rod("CABLE PIPE", "plate_white", [(d, y - .0135, z - .030), (d, y - .0135, low)], .0125, 10, both=True)
 
@@ -555,6 +561,7 @@ def tent(b, d0, d1, out, z, walls=False, floor=True, mat="tarp", bays=None):
         b.box("TENT FOOT", "galv", (d - .13, d + .13), (e - .14, e + .12), (low - .004, low + .024), .006, both=True)
         f.rod("TENT BRACE", "alu", [(d, e - .75, top + (z - top) * (.75 / (e - y)) - .055), (d, e - .02, top - .75)], .014, 8)
         if b.v.close:
+            fittings.canopy(b, d, y, e, z, top)
             b.box("TENT CLAMP", "black", (d - .044, d + .044), (e - .054, e + .034), (low + 1.05, low + 1.17), .006, both=True)
     b.box("TENT EDGE", mat, (d0, d1), (e + .018, e + .023), (top - .30, top), 0, both=True, seg=0)                       # the valance
     if walls:
@@ -646,6 +653,11 @@ def car(b, d0, z, y=0.0, long=CAR[0], high=CAR[2], wide=CAR[1], cover="plate_whi
         sec = [(-half * 1.0, foot), (-wide / 2, z + belt * .75)]
         arch = [(q * half, z + h - (abs(q) ** 5) * (h - belt) * .55 - (h - belt * 1.0) * .02) for q in qs]
         sec = [(-wide / 2 * .985, foot), (-wide / 2, z + min(belt, h) * .80), *arch, (wide / 2, z + min(belt, h) * .80), (wide / 2 * .985, foot)]
+        # Pull the hem above the wheel straps, with the centre of the underbody inboard of them.
+        arch_height = max(.0, min(1., (.56 - min(abs(d-d0-long*a) for a in (.185, .80))) / .17))
+        lip = foot + (.68 + z - foot)*arch_height
+        if b.v.close and arch_height:
+            sec = [(w, max(u, lip + max(.0, u-foot)*.15)) for w, u in sec]
         rows.append([(-d, y + w * end, u) for w, u in sec])
     R = np.array(rows)
     m, c = R.shape[0], R.shape[1]
@@ -665,12 +677,12 @@ def car(b, d0, z, y=0.0, long=CAR[0], high=CAR[2], wide=CAR[1], cover="plate_whi
     if vol < 0:
         T = T[:, ::-1]
     b.put(Part("COVERED CAR", cover, V, T, vertex_normals(V, T), node))
-    b.box("CAR UNDERSIDE", "black", (d0 + .25, d0 + long - .25), (y - wide / 2 + .28, y + wide / 2 - .28), (z + low + .03, z + low + .24), .02, node=node)
+    b.box("CAR UNDERSIDE", "black", (d0 + .25, d0 + long - .25), (y - wide / 2 + .28, y + wide / 2 - .28), (z + low + .03, z + (.62 if b.v.close else low + .24)), .02, node=node)
     r = .32
     for u in (.185, .80):
         for s in (1, -1):
             d, w = d0 + long * u, y + s * (wide / 2 - .115)
-            wheel(b, "CAR WHEEL", d, w, z + r, r, .20, node=node)
+            wheels.wheel(b, "CAR WHEEL", d, w, z + r, r, .20, node=node, face=s)
             if b.v.close:                                                    # a chock before the wheel, its foot in the track's holes
                 q = d - r - .015
                 b.across("WHEEL CHOCK", "yellow_hose", [(q - .045, z + .001), (q + .150, z + .001), (q + .110, z + .030), (q + .062, z + .092), (q + .035, z + .105), (q - .045, z + .02)], w - .165 if s > 0 else w + .035, w - .035 if s > 0 else w + .165, node=node)
@@ -679,8 +691,18 @@ def car(b, d0, z, y=0.0, long=CAR[0], high=CAR[2], wide=CAR[1], cover="plate_whi
                 pts = [(d - r - .10, z + .012), *((d - (r + .008) * math.cos(t), z + r + (r + .008) * math.sin(t)) for t in a), (d + r + .10, z + .012)]
                 o = [(q, h) for q, h in pts] + [(d + (q - d) * 1.018, z + r + (h - z - r) * 1.018 if h > z + .05 else h - .006) for q, h in pts[::-1]]
                 b.across("WHEEL STRAP", "strap", o, w - .025, w + .025, node=node)
-                b.box("STRAP RATCHET", "galv", (d + r + .05, d + r + .15), (w - .035, w + .035), (z + .004, z + .055), .006, node=node)
+                if b.v.close:
+                    for side in (-1,1):
+                        x = d + side*(r+.10)
+                        wheels.anchor(b, x, w, z, side, node)
+                    wheels.ratchet(b, d + r + .10, w, z + .009, node)
+                else:
+                    b.box("STRAP RATCHET", "galv", (d + r + .05, d + r + .15), (w - .035, w + .035), (z + .004, z + .055), .006, node=node)
             elif hold == "nets":
+                if b.v.close:
+                    for side in (-1, 1):
+                        x = d + side * (r + .06)
+                        b.box("NET ANCHOR", "steel", (x-.012, x+.012), (w-.092, w+.092), (z, z+.016), 0, node=node)
                 for q in (-.075, 0, .075):
                     a = np.linspace(.25, math.pi - .25, b.v.pick(10, 6, 3))
                     b.rod("WHEEL NET", "strap", [(d - r - .06, w + q, z + .01), *((d - (r + .006) * math.cos(t), w + q, z + r + (r + .006) * math.sin(t)) for t in a), (d + r + .06, w + q, z + .01)], .009, 5, node=node)
@@ -697,7 +719,7 @@ def track(b, d0, d1, z, y=.76, wide=.44, node="body", mat="alu"):
         b.box("TRACK EDGE", mat, (d0, d1), (w - .010, w + .010), (z - .002, z + .032), .003, both=True, node=node)
     if not b.v.close:
         return
-    step = .085
+    step = .12 if b.busy else .085
     f = H.Face(b, node)
     f.heads([(d, w, z + .010) for j, w in enumerate(np.arange(y - wide / 2 + .07, y + wide / 2 - .03, .10)) for d in np.arange(d0 + .06 + step / 2 * (j % 2), d1 - .04, step)], .021, "dark", "dot", "TRACK HOLE", "z")
 

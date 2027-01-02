@@ -758,6 +758,38 @@ def rest_work(parts: int, looks: int, size: int, frames: int, around: float) -> 
         + frames * (0.004 + 4e-6 * parts) + around
 
 
+def _time_slot(scene):
+    """Use the export panel's normal scene/frame/visibility invalidation, plus the inputs to time_of."""
+    from . import animation, web3d
+    w = web3d.settings(scene)
+    key = (scene.session_uid, w.texture_size, w.light, w.light_quality, w.light_texels,
+           scene.cycles.device if hasattr(scene, "cycles") else "", w.env_mode, w.env_sea, ticked(scene),
+           web3d.include_animation(scene), animation.has_keys(scene), scene.frame_start, scene.frame_end,
+           tuple(times().ratio.items()))
+    return web3d._kept(scene, "panel_time", key, dict)
+
+
+def panel_time(scene):
+    """Compute after drawing. A new file or settings change gets its own slot and timer."""
+    slot = _time_slot(scene)
+    if not slot:
+        uid = scene.session_uid
+        slot["pending"] = True
+        bpy.app.timers.register(lambda: _finish_time(uid, slot), first_interval=0.1)
+    return slot.get("value")
+
+
+def _finish_time(uid, slot):
+    scene = next((sc for sc in bpy.data.scenes if sc.session_uid == uid), None)
+    if scene is None or not hasattr(scene, "fresing") or _time_slot(scene) is not slot:
+        return                              # no stale result after an undo, edit or change of project
+    slot["value"] = time_of(scene)
+    for window in bpy.context.window_manager.windows:
+        if window.scene == scene:
+            for area in window.screen.areas:
+                area.tag_redraw()
+
+
 def time_of(scene) -> tuple[float, float, bool]:
     """(at least, at most, known) seconds the next export takes with the settings as they are."""
     from . import animation, web3d

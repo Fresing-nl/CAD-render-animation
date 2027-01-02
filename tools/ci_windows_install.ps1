@@ -26,7 +26,9 @@
     b    Install.bat once, files, PC check Heavy (scaled down) - with -PcCheckOnly only those Heavy lines (task 0583a)
   Task 0583a: part a cut into pieces that run at once, each on its own machine:
     u    the in-app update only (U1-U3 below)
-    i    Install.bat twice, then a repair stopped after each of its moves (task 0943, Check-StoppedRepair), the user's files in Windows PowerShell 5.1 (task 0960, Check-KeepsFiles), files, icons, Fresing Render.exe, toolbox W2/W3, self-test, render kit window (no PC check)
+    i    Install.bat twice, stopped repairs, kept files, then the separate -Uninstall check
+    repair    i followed by -Uninstall on the same runner (GitHub)
+    j    Install.bat once, render kit window, icons, Fresing Render.exe, toolbox W2/W3, render server, self-test
     p    Install.bat once (the pack from the zip next to it, as part a), files, the PC check Full's lines -PcCheckOnly
 
   In-app update (task 0020), before step 2 when -OldReleaseZip is given:
@@ -70,11 +72,14 @@ param(
     [string]$Expect = "",            # the version the update must bring (default: the one in -ReleaseZip)
     [switch]$OnlyUpdate,
     [string]$PcCheckOnly = "",       # run only these lines of the PC check (Full): comma-separated ids (task 0063)
-    [ValidateSet("all", "a", "b", "u", "i", "p")] [string]$Part = "all",  # task 0171 / 0583a: which part (see above)
+    [ValidateSet("all", "a", "b", "u", "i", "repair", "j", "p")] [string]$Part = "all",  # task 0171 / 0583a: which part (see above)
     [string]$AssetsZip = "",         # task 0358: FresingAssets-<version>.zip the pin below names
     [string]$AssetsPin = ""          # ...and its pin (assets_pin.json)
 )
 
+# The workflow's legacy i steps would ask the repair runner for the other runner's report.
+$uninstallAfterRepair = $Part -eq "repair"
+if ($uninstallAfterRepair) { $Part = "i" }
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 New-Item -ItemType Directory -Force -Path $WorkDir, $OutDir | Out-Null
@@ -252,7 +257,7 @@ function Check-Pack([string]$round, $r) {
     $script:Summary += "| Assets pack ($round): $what | $(if (-not $bad) { '✅ ' + $(if ($got) { $got } else { 'none' }) } else { '❌ ' + ($bad -join '; ') }) | |"
 }
 
-function Run-Bat([string]$Bat, [string]$LogName, [int]$Minutes = 10, [string]$Arguments = "", [string]$Answer = "") {   # measured: 3-21 s
+function Run-Bat([string]$Bat, [string]$LogName, [int]$Minutes = 10, [string]$Arguments = "", [string]$Answer = "") {
     # The .bat ends with "pause": an empty file as keyboard input ends the pause at once. $Answer: what is typed
     # (task 0339: the uninstaller's Y/N question reads the first line)
     $empty = Join-Path $WorkDir "no_keyboard.txt"
@@ -278,7 +283,7 @@ function Run-Bat([string]$Bat, [string]$LogName, [int]$Minutes = 10, [string]$Ar
         Problem "$LogName did not finish within $Minutes minutes (waiting for input?)"
     }
     $secs = [math]::Round(((Get-Date) - $t0).TotalSeconds)
-    Write-Host "----- $LogName output -----"
+    Write-Host "----- $LogName output ($secs s) -----"
     Get-Content -LiteralPath $log | ForEach-Object { Write-Host "   $_" }
     Get-Content -LiteralPath $err -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "   (stderr) $_" }
     return @{ Code = $p.ExitCode; Seconds = $secs; Text = (Get-Content -LiteralPath $log -Raw) }
@@ -429,7 +434,8 @@ New-Item -ItemType Directory -Force -Path $LocalAppData | Out-Null
 # it must parse there, and its expected-time loop must give the numbers of kit_run.wall_seconds (tests/test_kit_window.py).
 $KitWindow = Join-Path $PSScriptRoot "..\site\render_kit\kit_window.ps1"
 $KitLayoutRuns = @("1.0 1920x1080", "1.25 1920x1080", "1.5 1366x768", "1.5 1920x1080", "1.75 1920x1080", "2.0 1920x1080")
-if (-not $Uninstall -and $Part -in @("all", "a", "i") -and (Test-Path -LiteralPath $KitWindow)) {
+$testApp = $Part -in @("all", "a", "j")
+if (-not $Uninstall -and $testApp -and (Test-Path -LiteralPath $KitWindow)) {
     Note "Render kit window: parse and expected time in Windows PowerShell 5.1"
     $probe = Join-Path $WorkDir "kit_window_probe.ps1"
     $kitPath = (Resolve-Path -LiteralPath $KitWindow).Path
@@ -760,8 +766,8 @@ if ($Uninstall) {
         }
     }
     if (-not $OnlyUpdate -and $Part -ne "u") {        # task 0583a: part u is the in-app update alone
-        # ---- 2. install twice: fresh, then repair over it (parts b and p: once) ------------
-        foreach ($round in $(if ($Part -in @("b", "p")) { @("install") } else { @("install", "repair") })) {
+        # ---- 2. install twice: fresh, then repair over it (parts b, j and p: once) ------------
+        foreach ($round in $(if ($Part -in @("b", "j", "p")) { @("install") } else { @("install", "repair") })) {
             # task 0212: the repair runs over an older install's shortcuts, one of them someone else's
             if ($round -eq "repair") { Make-OldLayout -Foreign }
             Note "Install.bat ($round)"
@@ -854,7 +860,7 @@ if ($Uninstall) {
             # task 0217: the Toolbox folder and the app's manifest, and what only Windows shows (tools/ci_toolbox_windows.py)
             $checks["Toolbox folder and manifest under %USERPROFILE%"] = (Test-Path -LiteralPath (Join-Path $ToolboxHome "toolbox-folder.json")) -and
                 (Test-Path -LiteralPath (Join-Path $ToolboxHome "tools\nl.fresing.render\toolbox.json"))
-            if ($Part -notin @("b", "p")) {       # (parts all / a / i only: these run once, after the install and repair)
+            if ($testApp) {
                 $tbScript = Join-Path $PSScriptRoot "ci_toolbox_windows.py"
                 $oldEap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
                 $realProfile = $env:USERPROFILE
@@ -920,7 +926,7 @@ if ($Uninstall) {
             $Summary += "| $k | $(if ($checks[$k]) { '✅' } else { '❌' }) | |"
         }
 
-        if ($Part -notin @("b", "p")) {  # parts b / p: only what the PC check needs
+        if ($testApp) {
         # ---- 3b. the Fresing icon (task 0169) ------------------------------------------------
         $IconFile = Join-Path $InstallDir "fresing-render.ico"
         $sh = New-Object -ComObject WScript.Shell
@@ -1070,8 +1076,8 @@ if ($Uninstall) {
 
         # ---- 4. the self-test, started exactly like its shortcut in the Tools folder (task 0212) ---------
         $lnkPath = Join-Path $ToolsDir "Self test.lnk"
-        if ($Part -notin @("b", "p") -and -not (Test-Path -LiteralPath $lnkPath)) { Problem "no self-test shortcut in the Tools folder" }
-        if ($Part -notin @("b", "p") -and (Test-Path -LiteralPath $lnkPath)) {
+        if ($testApp -and -not (Test-Path -LiteralPath $lnkPath)) { Problem "no self-test shortcut in the Tools folder" }
+        if ($testApp -and (Test-Path -LiteralPath $lnkPath)) {
             $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut($lnkPath)
             Note "Self-test: `"$($lnk.TargetPath)`" $($lnk.Arguments)"
             $report = Join-Path $Desktop "Fresing Render self-test.txt"
@@ -1093,6 +1099,10 @@ if ($Uninstall) {
             } else {
                 Problem "the self-test wrote no report on the Desktop"
             }
+            if ($Part -eq "j") {
+                & python (Join-Path $PSScriptRoot "ci_check_selftest.py") (Join-Path $OutDir "Fresing Render self-test.txt") --title "Windows self-test" --strict
+                if ($LASTEXITCODE -ne 0) { Problem "Windows self-test failed the strict verdict" }
+            }
             $renders = Join-Path $Desktop "Fresing Render self-test"
             if (Test-Path -LiteralPath $renders) { Copy-Item -LiteralPath $renders -Destination (Join-Path $OutDir "renders") -Recurse }
             $Summary += "| Self-test (Tools-folder shortcut) | finished, judged below | $secs s |"
@@ -1100,7 +1110,7 @@ if ($Uninstall) {
 
         # ---- 6. the PC check (Full), then Heavy scaled down (task 0033), each started exactly like its
         #         shortcut in the Tools folder (task 0212) ----------------------------------------------
-        $pcModes = switch ($Part) { "a" { @("full") } "p" { @("full") } "b" { @("heavy") } "i" { @() } default { @("full", "heavy") } }
+        $pcModes = switch ($Part) { "a" { @("full") } "p" { @("full") } "b" { @("heavy") } "i" { @() } "j" { @() } default { @("full", "heavy") } }
         foreach ($pcMode in $pcModes) {
         $pcLnk = Join-Path $ToolsDir "PC check ($pcMode).lnk"
         if ($BlenderExe -and -not (Test-Path -LiteralPath $pcLnk)) { Problem "no PC check ($pcMode) shortcut in the Tools folder" }
@@ -1152,4 +1162,8 @@ if ($Problems) { $table += @("", "**Problems:**", "") + ($Problems | ForEach-Obj
 $text = ($table -join "`n") + "`n"
 Write-Host $text
 if ($env:GITHUB_STEP_SUMMARY) { Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value $text -Encoding utf8 }
+if ($uninstallAfterRepair) {
+    & pwsh -NoProfile -File $PSCommandPath -Uninstall -WorkDir $WorkDir -OutDir $OutDir
+    if ($LASTEXITCODE -ne 0) { exit 1 }
+}
 if ($Problems) { exit 1 }

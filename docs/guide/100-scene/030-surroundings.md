@@ -174,6 +174,7 @@ plates, gas bottles and workbenches. The big door at the end stands open to a ya
 
 Under the choice:
 
+- **Size**: **Crane hall** (above) or **Small workshop** ([below](#bg-workshop-size)).
 - **Detail**: **Detailed** puts more on the welding bays, racks and benches; the building itself stays the same.
 - **Floor**: **Used** (a workshop that is worked in) or **Clean** (as new).
 - A line says what stands now, for example "A 30 by 15 m hall, 10 t crane.", or that your own workshop or your
@@ -194,6 +195,28 @@ Overcast), **Sun height** and **Turn sun** are under **Light**, as on the sea.
   size again. A hall whose crane is used in an animation stays too.
 - **You already have a workshop of your own:** it stays. The background puts the welding bays, racks and benches in it
   where there is room, and a crane when the machine's room has none.
+
+<a id="bg-workshop-size"></a>
+##### Small workshop
+
+A machine on a bench or a small mill looks lost in a 30 m hall. Choose **Size: Small workshop** and a close room stands
+round it instead: 1.5 m to walk round the machine and a bench wall along one side, at least 5 × 4 m.
+
+<img src="img/scene_bg_workshop_small.jpg" alt="The test mill in the small workshop: a workbench with a tool board, a red cabinet, a shelf and a yellow light crane">
+
+- **In it:** a workbench with a vice and a tool board, a tool cabinet, a shelf, a personnel door, windows and one open
+  roller door.
+- **The crane** is a light one that hangs from the roof: 0.5, 1 or 2 t by the machine's size, a rule of thumb for the
+  picture, not a calculation. The walls are made just high enough for its hook to pass 0.5 m over the machine.
+- **Lift and move** ends over the machine's middle. The crane's push-button control hangs beside the hook and may hang through
+  a tall machine there: end the lift a little beside it.
+- **How big a machine:** up to 6 m² of floor and 3 m high. A bigger one gets the crane hall, and the line under the
+  choice says "Your machine needs the crane hall."
+- **Look in from outside:** put the camera in front of the open door. That wall stays whole; the other walls and the roof
+  open round the machine as in the hall.
+
+**Size** changes the room at once, there and back, and one Ctrl+Z takes it back. A workshop you changed in the maker stays as
+it is.
 
 <a id="showroom"></a>
 #### Exhibition stand
@@ -402,17 +425,21 @@ height – no grey band. This needs nothing from you and changes nothing in the 
 sea stays round the machine as before.
 
 <a id="sea-edge"></a>
-**Wet edges and foam.** A quay wall, a pile, a ship's hull or a machine's legs in the sea look wet: a shining film where
-the water just was, a darker band up to the highest wave of the last minute, and runs and drips under the edges. It follows
-the waves you see and dries slowly. In front of a long wall the waves reach higher. Round everything that goes down through
-the surface lies a torn lace of white foam, more of it in rougher weather and on the side the waves come from; a thin pile or
-a thing that only touches the water gets none. Patches of it let go, drift off and break up, and the white caps near the
-camera are torn foam too. A part that is lowered into the sea and lifted out again comes up dripping:
-press **Build & play** for that. When you move a prop by hand, the foam and wet band follow it.
-You can jump straight to any frame of a keyed move or a step. There is no need to fit the surroundings again.
+**Wet edges and foam.** When a wave falls away, the paint or concrete it touched shines. A darker patch
+remains up to the recent high water at that spot, with a little extra wash in waves. The shine goes first.
+The patch dries from the top down over a few minutes, faster in the sun. The wet marks travel with the hull.
+At the bow, spray can leave drops above them. Rust, old stains and the painted stripe stay where they were.
 
-It is on when you pick a sea. Untick **Wet edges and foam** for the plain edge; a project made before this keeps its picture
-until you tick it. It works on every look and needs **Detailed** and waves.
+Press **Build & play** to see a part come up wet after a dip. Play from the start to see the full wet trail.
+Only pictures played or rendered contribute to it. Going backwards starts a fresh trail.
+
+A broken lace of foam forms round the parts that go down through the surface. It is thickest on the side
+facing the waves. Patches drift away and break up. A thin pile or a part that only touches the surface gets no
+lace. White caps near the camera show the same broken foam. Move a prop by hand or jump to a keyed
+position and its foam follows without fitting the surroundings again.
+
+Pick a sea and **Detailed** for this effect. Untick **Wet edges and foam** to turn it off.
+A project from before keeps its picture until you tick it.
 
 <a id="sea-presets"></a>
 **Sea presets.** At the bottom of More: **Save as my preset…** keeps this sea – its type and every number – as a small

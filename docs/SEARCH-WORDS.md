@@ -17,6 +17,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | --- | --- |
 | 3d print, 3d printer, 3d printed, print the machine, printed model, scale model, maquette, slicer, Bambu, Bambu Studio, 3mf, filament, resin | #print-model |
 | gap test, which gap, gap of my printer, clearance, tolerance for printing, play in the joint | #print-gap |
+| place many, one after another, put down ten bolts one after another, ten times, repeat placing, again and again, several bolts, window stays open | #keep-open |
 | my own parts, own library, standard parts of our company, reuse a part, favourite part | #parts-own |
 | step export, export step, stp, part to Inventor, part to Fusion, solid for a supplier | #parts-step |
 | hinge in the print, pin, M2 screw, printed joint | #print-joints |
@@ -43,6 +44,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | heave compensation, active heave, AHC, passive heave, PHC, constant tension, hook moves with the waves, load goes up and down | #winch-at-sea |
 | offshore lift check, dynamic amplification factor, DAF, off-lead check, resonance of the load, pendulum period, splash zone, winch too slow for the waves | #ship-crane-checks |
 | two cranes of one ship lift together | #multi-crane-sea |
+| foundation tools, monopile, upend a monopile through a gripper, upending, pile hinge, flange head, transition piece, boat landing | #foundation-tools |
 | A-frame, stern frame, gantry over the stern, tilting frame, launch frame, load per tilt | #a-frame |
 | fixed hook, boom hook, hook without rope, second hook, two hooks on one crane, which hook | #lifting-two-hooks |
 | bevel, chamfer in the picture, sharp edges, razor sharp edges, edge highlight, line of light, rounding, looks like cg | #round-edges |
@@ -76,6 +78,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | parking, car park, parking lot, parking garage, multi-storey, parking bay, lorry yard, truck parking, carpark, parkeerplaats, parkeergarage, Parkplatz, Parkhaus | #car-parks |
 | railway, railroad, rails, rail track, train track, tram, tramway, light rail, metro, crane rail, narrow gauge, sleepers, ties, ballast, spoor, spoorlijn, rails in de straat, kraanbaan, Gleis, Schiene, Bahn, Straßenbahn | #railway-tracks |
 | turnout, American railway, switch stand, British track, Japanese track, desert railway, ore line, railway switch, points of a track, frog, railway crossing, diamond crossing, wissel, kruising van sporen, Weiche | #railway-turnouts |
+| which railway bridge over a river, kinds of railway bridge, viaduct, arch bridge for trains, truss bridge, lift bridge, swing bridge, trestle, tunnel portal, old stone tunnel entrance, spoorbrug, viaduct spoor, tunnelmond, Eisenbahnbrücke, Tunnelportal | #railway-bridge-kinds |
 | railway yard, shunting yard, marshalling yard, sidings, ladder of tracks, emplacement, rangeerterrein, Rangierbahnhof | #railway-yard |
 | industrial yard, factory yard, random yard, harbour, port, wharf, meadow, countryside, random surroundings, hafen, haven, kade, bedrijfsterrein | #outdoor-generate |
 | concrete slab, paving, asphalt, quay wall, bollard, fender, fence, gate, sheet piles, hek, zaun, kaai | #outdoor-surfaces |
@@ -143,6 +146,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | tutorial, tutorials, lesson, course, training, exercises, which lessons first, learn in order, where to start | #learn, #learn-basics, #learn-practice-path |
 | collision, collide, interference, overlap, crash into | #clash |
 | ship, boat, vessel, rolling, pitching | #vessel-motion, #vessel-work |
+| water jet, spray, sprayer, sprinkler, fire hose, fire monitor, water cannon, deluge gun, nozzle water, mist cannon, dust suppression, water truck, wet road, high pressure cleaner, pressure washer, burst pipe, leak, foam jet, waterstraal, spuiten, brandslang, waterkanon, Wasserstrahl, Wasserwerfer, spritzen | #sprays-water |
 | float, floating, buoy, bob, sink, sinks, afloat, buoyancy, thrown overboard, let go in the water, drijven, schwimmen | #let-it-float |
 | bump, bumps, hit, hits, push aside, pushed away, ship hits container, bow wave, wash, rocked, squeezed, float through each other | #float-hits |
 | current, sea current, tide, tidal stream, drift, drifting, lean, leaning cable | #sea-current, #vessel-work-current |
@@ -205,7 +209,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | wake, trail, water behind the ship, turquoise water, churned water, calm lane, length of the wake | #vessel-work-trail |
 | speedboat, planing, planes, bow up | #vessel-work-fast |
 | heavy lift ship, semi-submersible ship, float-on, float on float off, ship sinks, load floats in, tugs, car carrier ramp, roll on roll off, ro-ro, jack-up legs, gangway to a platform, hatch covers open | #big-ships |
-| wet hull, waterline, splash, foam round a pile | #sea-edge |
+| wet hull, waterline, splash, foam round a pile, wet band, quay wall | #sea-edge |
 | second end, other end, last end, end of the lay, cable end over the stern, quadrant, quadrant lowering, second end lay | #second-end |
 | kabel, kabels, slang, slangen, sleepketting, kabelrups, schlauch, schläuche, kette, schleppkette | #cables, #hoses, #draw-chain |
 | render is black, black render, black picture, picture is black, video is black, black screen | #render-problems |
@@ -224,6 +228,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | find joints, automatic joints, joints by itself, detect joints, recognise joints, gelenke finden, scharnieren zoeken, auto rig | #find-joints |
 | find limits, joint limits, min and max, end stop, how far, free way, travel of an axis, anschlag, eindstop, slaglengte | #joint-limits |
 | review, check my joints, does every joint move right, go through all joints, checked mark, tick off motions, test move, mark fell off, what did I check already, motions checklist | #review-motions |
+| leave a note on the film, film notes, comment on a frame, open notes, review the film, notes for a meeting | #review-film |
+| look through my film, check the film before sending, camera too fast, never say this, pause too long | #film-remarks |
 | try a limit, try another value, what if, test a limit without changing, put the old value back, apply or reset | #review-try |
 | accept a change, proposed by claude, what does the ai want to change, skip a proposal, accept all, ai changes my project | #review-proposed |
 | saw-tooth, sawtooth, north light roof, shed roof with glass, roof teeth, glazed roof, daylight through the roof | #workshop-sawtooth |
@@ -243,7 +249,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | disk full, no room, not enough space, hard drive full, video does not play, video broken, broken video, cut off frame, corrupt video | #queue |
 | pothole, potholes, hole in the road, rut, ruts, wheel tracks, muddy track, rough road, bumpy road, uneven ground, dirt road | #bumps-ruts |
 | speed bump, speed hump, sleeping policeman, drempel, kerbstone, curb stone, cable ramp | #speed-bumps |
-| follow the road, stay in lane, traffic, drive on the road, take the roundabout, turn left at the crossing, ford | #drive-road |
+| follow the road, stay in lane, traffic, drive on the road, take the roundabout, choose which way out of a roundabout, turn left at the crossing, ford | #drive-road |
 | path, route, drive over, let a truck drive, vehicle, forklift, moves along a line, follow a path, waypoints | #drive-path |
 | drive myself, arrow keys, keyboard, steer it, at the wheel, game, chase camera, drive with the keys, record a drive | #drive-live |
 | game controller, gamepad, joypad, joystick, xbox, stick, trigger, controller settings, dead zone, steering wheel, pedals, stick drift, turns by itself, the stick turns the car while I hold nothing | #drive-controller |
@@ -270,9 +276,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | free hdri | #poly-haven |
 | render the place before the machine is imported | #surroundings-first |
 | make hills | #terrain-brushes |
-| drive into the water | #drive-into-sea |
-| how deep can the machine go | #drive-into-sea |
-| wet tracks | #drive-into-sea |
+| drive into the water, how deep can the machine go, wet tracks | #drive-into-sea |
 | cable run | #cable-run |
 | landfall | #cable-run |
 | open pit | #cable-run |
@@ -308,12 +312,15 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | change the colours of the marks in the ground, ground mark colours, depth line colour, change ground mark colours, colours of the marks in the ground | #look-into-the-ground-marks |
 | dust, dust cloud, dust behind the machine, crumbs, clods, lumps, tread print, track print, ground water, wet ground, turbid water, murky water, cloud of sand, stirred up, visibility under water | #live-ground-look |
 | spmt, modular transporter, self-propelled, transporter, heavy haul, move a ship section, many wheels, axle lines, load-out, load onto a barge | #heavy-transporters |
+| put my machine on a transporter, stool, saddle, cradle, lashing, chain down, tie down, centre of gravity, tonnes per line, supports under a load, monopile, transformer transport | #carry-my-model |
+| supports by hand, stacked blocks, timber stack, crib, concrete block, HEB beam, size of a stool, material of a support, load on each support, automatic again | #supports-by-hand |
 | car, truck, lorry, van, trailer | #add-vehicles |
 | put a truck beside the machine | #add-vehicles |
 | side door, truck door, truck window, serving hatch, awning, market truck, sliding door of a truck | #truck-doors |
 | put a trailer behind my truck, how wide a road does a truck with a trailer need, truck with a trailer, truck and trailer, semi-trailer truck, articulated lorry, artic, tractor unit, change the trailer, hang a trailer on, combination, turning circle of a truck, oplegger, vrachtwagen met oplegger, Sattelzug, Auflieger | #truck-and-trailer |
 | put a train together, make a goods train, add a wagon to a train, random train, container train, ready-made train, put a train on the track, locomotive with wagons, railway wagons in a yard, freight train, passenger train, trein samenstellen, goederentrein, wagons, Zug zusammenstellen, Güterzug, Rangierbahnhof | #trains |
 | train, goods train, locomotive, animate a train, train animation, trein, Zug, bogies turn, set the points, turnout position | #train-drive |
+| shunt a wagon, couple, uncouple, train jobs, siding, load a wagon, open train doors, pantograph, rangeren, aankoppelen, Rangieren, Stromabnehmer | #train-work |
 | gantry crane on rails, portal crane on rails, rail crane, machine on rails, kraan op rails, Kran auf Schienen | #train-own |
 | save my own truck, my own vehicle, keep a vehicle, save as mine, vehicle library, ready-made truck, frvehicle | #own-vehicles |
 | traffic, traffic on the road, cars on the road, traffic jam, parked cars, car park, parking bays | #many-vehicles |

@@ -24,6 +24,7 @@ interface: ``tasks/0751/AUTO-JOINTS-API.md``.
 from __future__ import annotations
 
 import heapq
+import re
 from dataclasses import dataclass, field, replace
 
 import numpy as np
@@ -41,7 +42,7 @@ SCISSOR, FOURBAR, SLIDER, OTHER = "SCISSOR", "FOURBAR", "SLIDER", "OTHER"
 @dataclass
 class Body:
     """Parts that move as one (indices into the part list). ``volume``: m³; ``base``: the body everything else is
-    measured from (the biggest of its group)."""
+    measured from (a named base, otherwise the biggest of its group)."""
     index: int
     parts: tuple
     volume: float
@@ -799,6 +800,25 @@ def _proposals(work, bodies, edges, vol):
     return B, joints_ + rest
 
 
+def _evidence(work, e):
+    """Only names at the actual contact count. A distant rail on a large frame proves nothing."""
+    from . import auto_names
+
+    names = sorted({work[i].name for c in e.cs for i in (c.a, c.b)})
+    if e.how == "guide":
+        for name in names:
+            if auto_names.role(name) in ("rail", "carriage"):
+                return f"guided by the faces at '{name}'", ""
+        return "", "no guide or carriage is identified here. Check that the part can slide before ticking it"
+    if e.kind == TURN and e.cs and not any(c.kind == "round" and c.gap > 0.001 * MM for c in e.cs):
+        for name in names:
+            if auto_names.role(name) in ("hinge", "bearing", "slew", "swivel") or re.search(
+                    r"(?i)\b(pin|pivot|wheel|roller|hinge|crank)\b", name.replace("_", " ")):
+                return f"the name '{name}' suggests a pivot", ""
+        return "", "no clear play in the bore. Check for a tight fit before ticking it"
+    return "", ""
+
+
 def _proposals_main(work, bodies, edges, vol):
     bvol = np.array([vol[b].sum() for b in bodies])
     nb = len(bodies)
@@ -807,7 +827,11 @@ def _proposals_main(work, bodies, edges, vol):
         adj.setdefault(e.a, []).append((e.b, e_i))
         adj.setdefault(e.b, []).append((e.a, e_i))
     seen, parent, order, root_of = set(), {}, [], {}
-    for start in sorted(range(nb), key=lambda k: (-bvol[k], k)):
+    # A folding arm can outweigh the pedestal it turns on. Avoid treating "arm base pin" as ground.
+    ground = {k for k, body in enumerate(bodies) if any(re.fullmatch(
+        r"(?:fixed |ground )?(?:base|base plate|bed|pedestal|chassis|foundation|ground)(?:[ ._-]*[0-9]+)?",
+        work[i].name.strip(), re.I) for i in body)}
+    for start in sorted(range(nb), key=lambda k: (k not in ground, -bvol[k], k)):
         if start in seen:
             continue
         seen.add(start)
@@ -857,6 +881,11 @@ def _proposals_main(work, bodies, edges, vol):
         e = edges[e_i]
         why, doubts = _why(e.kind, None, e.cs, e.how) if e.how not in ("name", "guess") else (e.why, e.doubts)
         named = e.how == "name" or bool(e.named)
+        support, check = ("", "") if named else _evidence(work, e)
+        if support:
+            why += f" ({support})"
+        if check:
+            doubts = "; ".join(filter(None, (doubts, check)))
         if e.named:                                     # the shapes and the name agree: the name's words first
             why = f"{e.named[0]}; the shapes say so too ({why})"
             doubts = "; ".join(t for t in (e.named[1], doubts) if t)
@@ -871,7 +900,7 @@ def _proposals_main(work, bodies, edges, vol):
         if loop:
             doubts = "; ".join(t for t in (doubts, "it closes a loop: the parts are moved by the others") if t)
         P.append(Proposal(f"J{k + 1}", e.kind, o, d, tuple(bodies[y] if loop else subtree(y)), tuple(bodies[x]),
-                          rides, why, doubts, source="guess" if e.how == "guess" else "name" if named else "shape", bodies=(y, x)))
+                          rides, why, doubts, source="guess" if check or e.how == "guess" else "name" if named else "shape", bodies=(y, x)))
     jid = {e_i: P[by_edge[e_i]].id for e_i in by_edge}
     # cylinders: a chain of slides on one line whose two ends sit on pins across it
     cyls = _cylinders(edges, bodies, bvol, jid, P)

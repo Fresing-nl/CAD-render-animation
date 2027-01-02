@@ -56,9 +56,14 @@ def test_errors(scene, built: bool = True) -> list:
             out.append(f"the look of '{ob.name}' does not get wet")
     if built:
         rate = scene.render.fps
+        from . import water_contact
         lift = {}
         for name, sec in (("before", 0.2), ("up", UP + 1.6), ("later", UP + 6.0)):
+            if name == "up":
+                scene.frame_set(1 + int(UP * rate))       # include contact at the bottom of the dip
             scene.frame_set(1 + int(sec * rate))
+            if name == "up" and not water_contact.has_film(scene, box):
+                out.append("no wet film on the lifted crate")
             lift[name] = [float(box[k][3]) if k in box else 0.0 for k in (E.HIGH, E.LIFT)]
         if lift["before"][0] > 0.02 or not 0.5 < lift["up"][1] <= lift["up"][0] + 1e-3 or lift["later"][1] > lift["up"][1]:
             out.append(f"the crate does not come out wet and dry again: {lift}")

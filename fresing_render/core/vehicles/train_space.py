@@ -667,6 +667,9 @@ class Layout:
             m = self.mod[e]
             if m.make is not None:
                 out.append(Piece(m, values(m, {}, {**self.facts, "end": e, "end_z": m.height[2], "reach": m.reach}), (s * self.length / 2, 0.0, 0.0), (s, s), kind="end"))
+            if self.sp["kind"] == "rail_tram" and m.support in ("rests", "carries"):       # what one body of a tram stands on the other with
+                j = F.module("shape", "tram_joint")
+                out.append(Piece(j, values(j, {}, {**self.facts, "reach": m.reach, "carries": m.support == "carries"}), (s * self.length / 2, 0.0, 0.0), (s, s), kind="end"))
         wheels, beam = F.module("shape", "wheelset"), F.module("shape", "beam")
         for s in self.supports:
             turn = (-1, -1) if s.turned else (1, 1)
@@ -675,8 +678,9 @@ class Layout:
                 out.append(Piece(beam, values(beam, {}, {**self.facts, "spread": round(max(under) - min(under), 3)}), (s.x, 0.0, 0.0), turn, s.name, "beam"))
                 continue
             out.append(Piece(self.gear, self.val("gear", self.gear), (s.x, 0.0, 0.0), turn, s.name, "bogie" + many))
-            for k, (a, n) in enumerate(zip(s.axles, s.sets)):
-                out.append(Piece(wheels, values(wheels, {}, {**self.facts, "driven": bool(self.motor(s, k))}), (round(s.x + a, 4), 0.0, self.wheel_r), node=n, kind="set" + many))
+            for k, (a, n) in enumerate(zip(s.axles, s.sets)):               # (a metro's or tram's rear motor stands half a turn round: its axle with the gear wheel and disc too)
+                out.append(Piece(wheels, values(wheels, {}, {**self.facts, "driven": bool(self.motor(s, k))}), (round(s.x + a, 4), 0.0, self.wheel_r),
+                                 (-1, -1) if self.gear.full and a < 0 else (1, 1), node=n, kind="set" + many))
         for p in self.puts:
             s = -1 if p.field == "rear_on" else 1
             out.append(Piece(p.module, p.v, (p.x, 0.0, p.z), (s, s), kind="load" if p.field == "loads" else "thing",

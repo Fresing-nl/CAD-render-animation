@@ -144,6 +144,18 @@ class Supports:
         self.f_m = fl                                               # the file's length unit -> m
         self.problem = ""
         self.groups = []                                            # (name, kg, cog mm, moves_with)
+        # A crane recognised from joints has geometry even when it has no entered masses.
+        # The live checks still need the support fields to report what they cannot check.
+        role = rig.role
+        self.tele = role.get("tele")
+        self.tele_boom = rig.by[self.tele].get("rides_on") if self.tele else None
+        self.travel = None
+        tr = data.get("tracks")
+        if isinstance(tr, dict) and tr.get("joint") in rig.by:
+            self.travel = tr["joint"]
+        self.up = rig.up_axis
+        self.outr = data.get("outriggers") if isinstance(data.get("outriggers"), dict) else None
+        self.trk = tr if isinstance(tr, dict) else None
         m, cog = data.get("mass"), data.get("cog")
         grp = (data.get("rig") or {}).get("groups") or {}
         if not isinstance(m, dict) or not isinstance(cog, dict):
@@ -157,16 +169,6 @@ class Supports:
             self.groups.append((g, float(mg) * self.fm, c * self.to_rig, mw if mw in rig.by else None))
         if not self.groups:
             self.problem = "the crane's file has no masses with a centre of gravity"
-        role = rig.role
-        self.tele = role.get("tele")
-        self.tele_boom = rig.by[self.tele].get("rides_on") if self.tele else None
-        self.travel = None
-        tr = data.get("tracks")
-        if isinstance(tr, dict) and tr.get("joint") in rig.by:
-            self.travel = tr["joint"]
-        self.up = rig.up_axis
-        self.outr = data.get("outriggers") if isinstance(data.get("outriggers"), dict) else None
-        self.trk = tr if isinstance(tr, dict) else None
 
     def carrier_values(self, values: dict) -> dict:
         v = dict(values)

@@ -22,7 +22,7 @@ LIMITS = BUDGET                                 # triangles of a piece at Close-
 @contextlib.contextmanager
 def detail(v):
     """The machine kit makes its shapes for this level."""
-    was, M.DETAIL[0] = M.DETAIL[0], v.level
+    was, M.DETAIL[0] = M.DETAIL[0], "close" if v.level == "full" else v.level
     try:
         with flats_keep():
             yield
@@ -106,11 +106,11 @@ class Look(Bench):
             (self.both if both else self.put)(*ps)
 
     def ready(self) -> Model:
-        k = ("close", "near", "light").index(self.v.level)
+        most = next(BUDGET.full.get(k, t[0]) for k, t in BUDGET.items() if t is self.limits) if self.v.full else self.limits[("close", "near", "light").index(self.v.level)]
         if not self.v.near:                                                               # from further off a window is a dark, shining field
             for p in self.out:
                 p.mat = "gloss" if p.mat in ("pane", "frit") else p.mat
-        self.out = within(self.out, self.limits[k] * .985, self.drop[:0] if self.v.close else self.drop)
+        self.out = within(self.out, most * .985, self.drop[:0] if self.v.close else self.drop)
         return self.done(self.zone)
 
 

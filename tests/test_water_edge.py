@@ -21,29 +21,13 @@ def _sea(bft=5.0):
 ROWS = _sea()[1]
 
 
-def test_the_band_follows_the_drawn_water():
+def test_round_two_diagnostic_wave_rows():
     d, rows, hs = _sea()
     rng = np.random.default_rng(3)
     x, y, t = rng.uniform(-200, 200, 4000), rng.uniform(-200, 200, 4000), rng.uniform(0, 300, 4000)
     geo = C.as_drawn(C.geometry_rows(d.rows), d.lam).height(x, y, t)
     assert np.std(W.swing(x, y, t, rows)[0] - geo) < 0.05 * hs
-    assert np.std(W.swing(x, y, t, rows[:W.ROWS])[0] - geo) < 0.11 * hs           # what the shader sums
-
-
-def test_since_is_the_time_since_the_water_was_there():
-    """Against the water itself, looked at every 0.05 s."""
-    om = W.mean_omega(ROWS)
-    t = np.arange(0.0, 400.0, 0.05)
-    S, _c = W.swing(3.0, 4.0, t, ROWS)
-    z = 0.35 * W.reach(ROWS)
-    last = np.maximum.accumulate(np.where(S >= z, t, -np.inf))
-    true, now = t - last, t[::37]
-    s, c = W.swing(3.0, 4.0, now, ROWS)
-    E = np.sqrt(s * s + c * c)
-    got = W.since(z, s, c, om)
-    ok = (E > 1.25 * z) & np.isfinite(true[::37])
-    assert ok.sum() > 60
-    assert np.median(np.abs(got - true[::37])[ok]) < 0.6 and np.all(got[ok & (s >= z)] == 0.0)
+    assert np.std(W.swing(x, y, t, rows[:W.ROWS])[0] - geo) < 0.11 * hs           # round two comparison
 
 
 def test_the_highest_crest_of_a_minute():
@@ -53,24 +37,7 @@ def test_the_highest_crest_of_a_minute():
     assert abs(np.mean(tops) / W.reach(ROWS) - 1.0) < 0.12
 
 
-def test_it_dries_and_does_not_blink():
-    """The shine dies away slower than the waves come: from one picture to the next it changes little; the dark band stays."""
-    t = np.arange(0.0, 120.0, 0.04)
-    s, c = W.swing(0.0, 0.0, t, ROWS)
-    top = W.reach(ROWS)
-    for part in (0.2, 0.5):
-        film, damp = W.band(np.full(len(t), part * top), s, c, W.mean_omega(ROWS), top)
-        fall = np.diff(film)                                  # it goes slowly (it comes as fast as the water)
-        assert fall.min() > -0.2, part                        # (0.77 before the soft edge over the water)
-        assert damp.min() > 0.95
-    film, damp = W.band(np.full(len(t), 1.6 * top), s, c, W.mean_omega(ROWS), top)
-    assert film.max() < 0.35 and np.median(damp) < 0.05       # nothing far above the crests
-
-
-def test_walls_ships_and_piles():
-    assert W.wall_factor(200.0, ROWS) == pytest.approx(1.9) and W.wall_factor(1.0, ROWS) < 1.02
-    assert W.wall_factor(200.0, ROWS, ship=True) < 1.4
-    assert W.ship_factor(200.0, ROWS) > 0.85 > W.ship_factor(8.0, ROWS) >= 0.35
+def test_what_makes_foam():
     assert W.makes_foam(-9.0, 3.0, 120.0, 2.0)                # a quay wall
     assert W.makes_foam(-25.0, 14.0, 7.0, 2.0)                # a monopile
     assert not W.makes_foam(-25.0, 14.0, 0.8, 2.0)            # a slim pile (0578)
@@ -136,74 +103,83 @@ def test_slab():
     assert len(W.slab(P + [0, 0, 20], T, -1.0, 1.0)[1]) == 0
 
 
-# ---- the nodes are the formula ------------------------------------------------------------------------------------
-
-pytest.importorskip("bpy")
-from num_nodes import Num, _Node  # noqa: E402
-
-
-class _N(Num):
-    def __init__(self, props):
-        super().__init__({})
-        self.p = props
-
-    def new(self, kind, **props):
-        assert kind == "ShaderNodeAttribute" and props["attribute_type"] == "OBJECT", kind
-        v = [np.asarray(q, float) for q in self.p.get(props["attribute_name"], (0.0,) * 4)] + [np.asarray(0.0)] * 2
-        return _Node({"Vector": tuple(v[:3]), "Color": tuple(v[:3]), "Alpha": v[3]})
-
-    def math(self, op, a, b=None, c=None):
-        if op == "ARCSINE":
-            return np.arcsin(a)
-        if op == "ARCTAN2":
-            return np.arctan2(a, b)
-        if op == "FLOORED_MODULO":
-            return np.mod(a, b)
-        return super().math(op, a, b, c)
-
-    def vec(self, op, a, b=None, c=None, scale=None):
-        def each(f, *q):
-            return tuple(f(*(np.asarray(w[i], float) for w in q)) for i in range(3))
-        if op == "MULTIPLY_ADD":
-            return each(lambda p, q, r: p * q + r, a, b, c)
-        if op == "MULTIPLY":
-            return each(lambda p, q: p * q, a, b)
-        if op == "SINE":
-            return each(np.sin, a)
-        if op == "COSINE":
-            return each(np.cos, a)
-        if op == "DOT_PRODUCT":
-            return sum(np.asarray(a[i], float) * np.asarray(b[i], float) for i in range(3))
-        return super().vec(op, a, b, c, scale)
+def test_calm_contact_never_grows_a_band_of_its_own():
+    """The old shader's three soft widths gave a flat sea 9 cm of wet paint."""
+    tracker = W.Contact()
+    for _ in range(2):
+        now, top, film, _ = tracker.step(np.zeros(40), np.zeros(40), 0.04)
+        assert np.array_equal(now, top) and np.array_equal(now, film)
 
 
-@pytest.mark.parametrize("k, lift", [(1.0, (0.0, 0.0)), (1.9, (0.0, 0.0)), (1.0, (1.5, 0.8))])
-def test_the_nodes_are_the_formula(k, lift):
+@pytest.mark.parametrize("bft", [0, 3, 6])
+@pytest.mark.parametrize("motion", ["lying", "sailing", "rolling", "wall", "pile"])
+def test_wet_reach_in_part_coordinates(bft, motion):
+    """No wash from the ship's own roll. No borrowing a neighbouring column's crest."""
+    d, _, _ = _sea(bft)
+    x, y = np.linspace(-19.5, 19.5, 40), np.full(40, 4.)
+    if motion == "pile":
+        angle = np.arange(40) * (math.pi / 20)
+        x, y = 0.5 * np.cos(angle), 0.5 * np.sin(angle)
+    t = np.arange(0, 20, 0.1)[:, None]
+    roll = 0.15 * np.sin(2 * t) if motion == "rolling" else t * 0
+    heave = 0.5 * np.cos(t) if motion == "rolling" else t * 0
+    # Drawn surface at the moving probe, independent of the contact integrator.
+    sea = C.as_drawn(C.geometry_rows(d.rows), d.lam)
+    z = sea.height(x + t * (4 if motion == "sailing" else 0), y * np.cos(roll), t)
+    z = np.broadcast_to(z, (len(t), len(x)))
+    body = (z - heave - y * np.sin(roll)) / np.cos(roll)
+    contact = W.Contact()
+    readings = np.array([contact.step(a, b, 0.1) for a, b in zip(body, z)])
+    now, high, shine, spray = readings.transpose(1, 0, 2)
+    wave = np.maximum.accumulate(z) - np.minimum.accumulate(z)
+    assert np.array_equal(now, body)
+    assert np.all(high >= shine) and np.all(shine >= body)
+    assert np.all(high <= np.maximum.accumulate(body) + 0.03 * wave + 1e-10)
+    assert not spray.any()
+    if bft:
+        assert (high > body + 0.001).any()
+
+
+def test_trace_drains_and_dries_from_above():
+    def test_sun(sun):
+        c = W.Contact()
+        c.step([1, 0], [1, 0], 0)
+        return np.array([c.step([0, 0], [0, 0], 1, sun) for _ in range(301)])
+    bright, shade = test_sun(1), test_sun(0)
+    assert not bright[..., 1].any()                                # next door stays dry
+    assert np.all(np.diff(bright[:, 1, 0]) <= 0)
+    assert bright[10, 2, 0] < 0.25 < bright[10, 1, 0]
+    assert bright[119, 1, 0] == 0 < shade[119, 1, 0]
+    assert shade[299, 1, 0] == 0
+
+
+def test_spray_only_on_the_cells_touched():
+    c = W.Contact()
+    dry = np.zeros(4)
+    _, top, film, drops = c.step(dry, dry, 0.04, spray=np.array([0, 0, 2, 0]))
+    assert np.array_equal(drops, [0, 0, 2, 0])
+    assert not top.any() and not film.any()
+    assert not c.step(dry, dry, 0.04)[3].any()
+
+
+def test_shader_softens_inside_the_reach_only():
+    pytest.importorskip("bpy")
+    from num_nodes import Num
+
     from fresing_render.blender import water_edge as E
-    rng = np.random.default_rng(7)
-    n, top = 20000, W.reach(ROWS)
-    x, y, z = rng.uniform(-30, 30, n), rng.uniform(-30, 30, n), rng.uniform(-top, 3 * top, n)
-    for t in (0.0, 33.3):
-        b = _N({E.ON: (1.0, k, 1.0), E.HIGH: (0.0, 0.0, 0.0, lift[0]), E.LIFT: (0.0, 0.0, 0.0, lift[1])})
-        got = E.numbers(b, (x, y, z), (x, y, z), 0.0 * x, ROWS, t, 40.0, 0.0 * x, top, noise=False)
-        S, C_ = W.swing(x, y, t, ROWS)
-        film, damp = W.band(z, S, C_, W.mean_omega(ROWS), top, k, lift)
-        above = z > S * k + 1e-6
-        for name, want in (("film", film), ("damp", damp)):
-            d = np.abs(got[name] - want)[above]
-            assert np.quantile(d, 0.999) < 2e-3, (name, t)
-        assert np.all(got["film"][z < S * k] == 1.0)
-        assert np.all(got["here"][(damp > 0.01) & (z > -top)] == 1.0)              # nothing of the band is cut off
+    z = np.linspace(-1, 2, 301)
+    for noise in (0, 0.4, 1):
+        film, wet = E.numbers(Num({}), z, -0.5, 0.6, 0.3, 0, noise, noise)
+        assert np.all(wet[z < -0.5] == 1) and np.all(film[z < -0.5] == 1)
+        assert np.all(wet[z >= 0.6] == 0) and np.all(film[z >= 0.3] == 0)
+        assert np.all(film <= wet) and np.max(np.abs(np.diff(wet))) < 0.04
 
 
-def test_a_ship_takes_her_band_along():
-    """The hull 1.2 m up on a swell, the water with it: the band lies where it lay on the hull."""
-    from fresing_render.blender import water_edge as E
-    n, top = 4000, W.reach(ROWS)
-    rng = np.random.default_rng(2)
-    x, y, own = rng.uniform(-3, 3, n), rng.uniform(-3, 3, n), rng.uniform(1.0, 6.0, n)      # own = height on the hull
-    p = {E.ON: (2.0, 1.0, 0.0), E.ROW: (0.0, 0.0, 1.0, -3.0)}                               # 3 m of draught, C left out
-    a = E.numbers(_N(p), (x, y, own - 3.0 + 1.2), (x, y, own), 0 * x, ROWS, 5.0, 40.0, 0 * x, top, noise=False)
-    assert np.allclose(a["z"], own - 3.0)
-    S, _c = W.swing(x, y, 5.0, ROWS)
-    assert np.all(a["film"][(own - 3.0 + 1.2) < S] == 1.0) and np.all(a["film"][own - 3.0 > np.abs(S - 1.2) + 0.5] == 0.0)
+def test_repeated_frame_replaces_the_hit_and_rewind_forgets_it():
+    c = W.Contact()
+    c.step([0], [0], 0)
+    c.step([1], [1], 0.1)
+    first = c.step([0.3], [0.3], 0)
+    second = c.step([0.3], [0.3], 0)
+    assert np.array_equal(first, second) and 0.3 < second[1][0] <= 0.309
+    assert not np.any(c.step([0], [0], -0.1))

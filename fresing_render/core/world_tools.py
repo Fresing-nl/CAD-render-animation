@@ -88,8 +88,10 @@ TOOLS = (
        "Which styles, kinds, roofs, looks, plants, things … there are for a field, and which fit a piece. Use only these.",
        {"field": {"type": "string", "enum": [f for f in WE.FIELDS if f not in WE.HAND_ONLY]}, "piece": _PIECE}, ["field"]),
     _t("world_look", READ,
-       "A picture of the place as it stands now, from a point (x, y, height over the ground) towards a compass direction.",
-       {"x": _N, "y": _N, "height": _N, "direction": _N, "angle": _N, "width": {"type": "integer", "description": "pixels, 256 … 1600"}},
+       "A picture of the place as it stands now, from a point (x, y, height over the ground) towards a compass direction. "
+       "Use above for a plan or fronts for a straight elevation. Choose 512 or 1024 pixels.",
+       {"x": _N, "y": _N, "height": _N, "direction": _N, "angle": _N, "width": {"type": "integer", "description": "pixels, 256 … 1600"},
+        "view": {"type": "string", "enum": ["street", "above", "fronts"]}},
        ["x", "y", "direction"], level=PICTURES),
     _t("world_check", READ,
        "What the app's own check of the place finds: things that stand in each other, doors that cannot be reached, holes. Call it after "
@@ -191,6 +193,14 @@ def accept(layer: WE.Layer, proposals, run: str = "", about: dict | None = None)
     return out
 
 
+def cost(book, r) -> int:
+    """How many changes a row is: an area made again changes its houses too."""
+    p = book.pieces.get(r.piece)
+    if r.field != "number" or p is None or p.kind == "building":
+        return 1
+    return 1 + sum(WE._covers(p, q.at) for q in book.in_box(*p.bounds(), ("building",)))
+
+
 def _known(source: str) -> str:
     return "known" if source in WE.KNOWN else "guess"
 
@@ -209,6 +219,7 @@ class WorldSession(Session):
         self.rows_waiting: list = []                       # (card, row)
         self._same: dict = {}
         self._flips: dict = {}
+        self.guard = None  # optional local evidence check before making a card
         self._looked = True
         self._puts = 0                                     # things put so far, also on cards that were skipped
 
@@ -313,7 +324,7 @@ class WorldSession(Session):
         b, laid = self.book, self._laid()
         n = laid.count()
         x0, y0, x1, y1 = b.rect
-        left = {k: max(getattr(self.limits, k) - self.used[k], 0) for k in ("changes", "calls", "pictures")}
+        left = {k: max(getattr(self.limits, k) - self.used[k], 0) for k in ("changes", "calls", "pictures", "rounds")}
         return {"latitude": round(b.lat, 5), "longitude": round(b.lon, 5), "x": [x0, x1], "y": [y0, y1], "holds": WE.say(b),
                 "streets": [{"name": p.name, "is": p.words, "length_m": round(p.size[0])} for p in
                             sorted((p for p in b if p.kind == "street"), key=lambda p: -p.size[0])[:SHOWN]],
@@ -390,7 +401,7 @@ class WorldSession(Session):
             out["note"] = {"windows": "rows of letters", "gone": "world_take_away", "shop": "yes or no"}.get(field, "a number: the tool says its limits")
         return out
 
-    def t_world_look(self, x, y, direction, height=1.7, angle=60.0, width=800) -> dict:
+    def t_world_look(self, x, y, direction, height=1.7, angle=60.0, width=512, view="street") -> dict:
         if self.look is None:
             raise Refused("No picture of the place can be made here yet: go by world_in_view and world_near.")
         if self.used["pictures"] >= self.limits.pictures:
@@ -401,7 +412,7 @@ class WorldSession(Session):
         if not (x0 - 500 <= x <= x1 + 500 and y0 - 500 <= y <= y1 + 500):
             raise Refused("world_look: that point lies far outside the place.")
         self.used["pictures"] += 1
-        return self.look(x, y, height, direction % 360, angle, int(width))
+        return self.look(x, y, height, direction % 360, angle, int(width), *(() if view == "street" else (view,)))
 
     def _finding(self, laid, finding):
         from .world_check import Finding
@@ -471,7 +482,11 @@ class WorldSession(Session):
             raise Refused("That is how it is already: nothing to change.")
         if len(rows) > WE.CALL_MOST:
             raise Refused(f"These are {len(rows):,} changes: at most {WE.CALL_MOST} in one call. Take a smaller part (one street, a radius).")
-        many = sum(self._cost(laid, r) for r in rows)
+        if self.guard:
+            for row in rows:
+                if why_not := self.guard(row):
+                    raise Refused(f"{row.piece}: {why_not}")
+        many = sum(cost(self.book, r) for r in rows)
         if self.used["changes"] + many > self.limits.changes:
             raise Refused(f"This run may still make {plural(max(self.limits.changes - self.used['changes'], 0), 'change')} of {self.limits.changes}, and these are "
                           f"{many}{' (every house of an area counts)' if many > len(rows) else ''}: take the most important ones, or stop and tell the user.")
@@ -497,7 +512,7 @@ class WorldSession(Session):
             self._flips[k] = self._flips.get(k, 0) + 1
         props = [proposal(WE.title(r, trial.piece(r.piece)), r.piece, r.field, {"make": "world_edits", "rows": [r.to_data()]},
                           f"{WE.source_words(r)}: {r.why}") for r in good]
-        self.used["changes"] += sum(self._cost(laid, r) for r in good)
+        self.used["changes"] += sum(cost(self.book, r) for r in good)
         notes = [f"left out: {w}" for _r, w in bad[:6]] + ([f"… and {len(bad) - 6} more"] if len(bad) > 6 else [])
         if hand:
             notes.append(f"left out: {plural(len(hand), 'change')} to what the user set by hand")
@@ -508,13 +523,6 @@ class WorldSession(Session):
         out["proposed"] = out["proposed"][:SHOWN]
         out["left_in_this_run"] = self.limits.changes - self.used["changes"]
         return out
-
-    def _cost(self, laid, r) -> int:
-        """How many changes a row is: an area made again changes its houses too."""
-        p = self.book.pieces.get(r.piece)
-        if r.field != "number" or p is None or p.kind == "building":
-            return 1
-        return 1 + sum(WE._covers(p, q.at) for q in self.book.in_box(*p.bounds(), ("building",)))
 
     @property
     def _run(self) -> str:
@@ -652,6 +660,9 @@ class WorldSession(Session):
         mine = [r for r in rows if r.by == "ai"]
         if not mine:
             raise Refused("These are the user's own changes: only the user takes them back." if rows else "There is no change like that to take back (world_changes lists them).")
+        if self.used["changes"] + len(mine) > self.limits.changes:
+            raise Refused("Taking those changes back would exceed the limit of this run.")
+        self.used["changes"] += len(mine)
         what = f"{plural(len(mine), 'change')}" + (f" of run {run}" if run else "")
         return self._propose([proposal(f"Take back {what}", piece or "the place", "world_edits",
                                        {"make": "world_take_back", "numbers": [r.no for r in mine]}, WE.text(why) or "asked for")],

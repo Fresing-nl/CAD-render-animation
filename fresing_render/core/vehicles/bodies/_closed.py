@@ -14,6 +14,7 @@ import numpy as np
 
 from .. import contour, kit
 from ..chassis._kit import Bench, markers
+from .. import interior_cargo as gear
 from ..kit import FRONT, SIDE, TOP, Door, Part, plate, rbox, rect, revolve, tube, vertex_normals
 from ..parts import lamp_box, opened
 from ..truck_frame import Field, Number, Option
@@ -38,6 +39,7 @@ class Closed(Bench):
     def __init__(self, v, high, w=W):
         super().__init__(v)
         self.L, self.w, self.h, self.half, self.top = v.length, round(w - 2 * HARD, 4), w / 2 - HARD, w / 2, round(SUB + high, 4)
+        self.square_edges = v.close and getattr(v, "cargo", "") in ("cages", "crates") and self.L > 7.3
         self.sides, self.zone, self.shares = (1, -1), 1, {}
         self.tyres, self.steps = getattr(v, "tyres_up", ()), getattr(v, "side_steps", None)     # where a tyre reaches up beside its low edge; its doors' steps
         self.busy, self.few = False, not v.close and getattr(v, "cargo", "none") != "none" and getattr(v, "open", "closed") != "closed"       # its load is seen too: fewer small things
@@ -67,7 +69,7 @@ class Closed(Bench):
     def box(self, name, mat, d, y, z, r=.006, both=False, node="body", zone=None, seg=1):
         """A box from ``d[0]`` to ``d[1]`` … At Normal an edge under 12 mm is sharp: nobody sees it from 5 m, and it costs eight times as much."""
         s = (abs(d[1] - d[0]), abs(y[1] - y[0]), abs(z[1] - z[0]))
-        if not self.v.close and r < .012:
+        if (not self.v.close and r < .012) or (self.square_edges and r <= .004):
             seg = 0
         self.put(rbox(name, mat, s, (-(d[0] + d[1]) / 2, (y[0] + y[1]) / 2, (z[0] + z[1]) / 2), min(r, min(s) * .45), seg, node), both=both, zone=zone)
 
@@ -693,7 +695,7 @@ def pallets(b: Closed, d0, d1, high=1.75, kind="cartons", inside=2.40, rows=2):
                 cartons(b, d, y, high * (1, .82, .93, .70, .88)[pick], pick)
 
 
-def cages(b: Closed, d0, d1, high=1.70, inside=2.40, bars=True):
+def cages(b: Closed, d0, d1, high=1.70, inside=2.40, lining=None):
     """Roll cages (0.72 x 0.80 x 1.70 m) from front to rear, three beside each other: a base on four wheels, wire on three sides, cartons in them; a bar across now and then holds them."""
     n = int((d1 - d0) / .84)
     if not b.near:
@@ -709,8 +711,11 @@ def cages(b: Closed, d0, d1, high=1.70, inside=2.40, bars=True):
             b.box("CAGE BASE", "galv", (a, e), (p, q), (z - .03, z), 0, seg=0)
             for u in (a + .06, e - .06) if close else ():
                 for w in (p + .06, q - .06):
-                    b.rod("CAGE WHEEL", "rubber", [(u, w - .014, FLOOR + .060), (u, w + .014, FLOOR + .060)], .060, 10)
-                    b.box("CAGE WHEEL", "steel", (u - .02, u + .02), (w - .02, w + .02), (FLOOR + .055, z - .029), 0, seg=0)
+                    if k == n - 1 or abs(w) > inside / 2 - .2:
+                        gear.castor(b, u, w, FLOOR, .14)
+                    else:  # wheels inside a block of cages
+                        b.rod("CAGE WHEEL", "rubber", [(u, w - .014, FLOOR + .060), (u, w + .014, FLOOR + .060)], .060, 8)
+                        b.box("CAGE FORK", "steel", (u - .02, u + .02), (w - .02, w + .02), (FLOOR + .055, z - .029), 0)
             if not close:
                 b.box("CAGE WHEEL", "dark", (a + .02, e - .02), (p + .03, q - .03), (FLOOR, z - .029), 0, seg=0)
             out = (p, q) if close or k > n - 3 else (q,) if s > 0 else (p,) if s < 0 else ()       # (from further off: only what the open side shows)
@@ -749,26 +754,26 @@ def cages(b: Closed, d0, d1, high=1.70, inside=2.40, bars=True):
                         t = (.31, .22, .26)[(j + k + side_) % 3]
                         t = min(t, z + high - .20 - h)
                         o = .012 * ((j * 3 + k) % 4)
-                        b.box("CAGE LOAD", "plate_white" if (j + k + s + side_) % 5 == 3 else "carton", (a + .03 + o, e - .075 + o), (u0 + .004 * (j % 2), u0 + .300), (h, h + t - .003), 0, seg=0)
+                        b.box("CAGE LOAD", "plate_white" if (j + k + s + side_) % 5 == 3 else "carton", (a + .03 + o, e - .075 + o), (u0 + .004 * (j % 2), u0 + .300), (h, h + t), 0, seg=0)
                         b.box("CAGE LABEL", "plate_white", (e - .076 + o, e - .0735 + o), (u0 + .07, u0 + .17), (h + t * .35, h + t * .70), 0, seg=0) if (j + side_) % 2 == 0 else None
                         h, j = h + t, j + 1
-        if bars and (k % 4 == 3 or k == n - 1):
-            y = min(inside / 2, b.h - (.069 if inside > 2.41 else .047))
+        if lining is not None and (k % 4 == 3 or k == n - 1):
+            y = lining
             for h in (FLOOR + .62, FLOOR + 1.1):
+                if close:
+                    gear.load_bar(b, d + .420, y, h)
+                    continue
                 b.rod("CARGO BAR", "alu", [(d + .420, -y + .03, h), (d + .420, y - .03, h)], .015, 10 if close else 5)
                 for s in (1, -1):                                            # sprung feet in a track on the wall
                     b.box("CARGO BAR", "black", (d + .400, d + .440), (min(s * y, s * (y - .045)), max(s * y, s * (y - .045))), (h - .020, h + .020), 0, seg=0)
 
 
 def pallet(b, d, y, z=FLOOR):
-    for q in (-.34, 0, .34):
-        for w in (-.5275, 0, .5275) if b.v.close else ():
-            b.box("PALLET BLOCK", "wood", (d + q - .05, d + q + .05), (y + w - .0725, y + w + .0725), (z + .022, z + .100), 0, seg=0)
-        b.box("PALLET BOARD", "wood", (d + q - .05, d + q + .05), (y - .60, y + .60), (z, z + (.022 if b.v.close else .10)), 0, seg=0)
     if b.v.close:
-        for q in np.linspace(-.335, .335, 5):
-            b.box("PALLET BOARD", "wood", (d + q - .06, d + q + .06), (y - .60, y + .60), (z + .122, z + .144), 0, seg=0)
-    b.box("PALLET BOARD", "wood", (d - .40, d + .40), (y - .60, y + .60), (z + .100, z + .122), 0, seg=0)
+        return gear.pallet(b, d, y, z)
+    for q in (-.34, 0, .34):
+        b.box("PALLET BOARD", "wood", (d + q - .05, d + q + .05), (y - .60, y + .60), (z, z + .10), 0, seg=0)
+    b.box("PALLET BOARD", "wood", (d - .40, d + .40), (y - .60, y + .60), (z + .100, z + .144), 0, seg=0)
 
 
 def cartons(b, d, y, high, pick):
@@ -780,48 +785,53 @@ def cartons(b, d, y, high, pick):
             for q in range(1, n):
                 b.box("CARTON JOINT", "dark", (d - .392, d + .392), (y - .577, y + .577), (z + q * t - .004, z + q * t + .004), 0, seg=0)
         return
+    gear.bands(b, d, y, z, high, .572)
     for q in range(n):
+        if q:
+            b.box("CARTON JOINT", "dark", (d-.388, d+.388), (y-.573, y+.573),
+                  (z+t*q-.0015, z+t*q+.0015), 0)
         nx, ny = ((2, 3), (2, 2))[(q + pick) % 2]
         for i in range(nx):
             for j in range(ny):
                 a, w = .78 / nx, 1.15 / ny
-                b.box("CARTONS", "carton", (d - .39 + a * i + .003, d - .39 + a * (i + 1) - .003), (y - .575 + w * j + .003, y - .575 + w * (j + 1) - .003), (z + t * q + .002, z + t * (q + 1) - .002), 0, seg=0)
+                b.box("CARTONS", "carton", (d - .39 + a * i + .003, d - .39 + a * (i + 1) - .003), (y - .575 + w * j + .003, y - .575 + w * (j + 1) - .003), (z + t * q, z + t * (q + 1)), 0, seg=0)
+                if j in (0, ny-1) and (q + i + pick) % 3 == 0:
+                    u = d - .39 + a*i + .037
+                    edge = y + (.572 if j else -.572)
+                    b.box("SHIPPING LABEL", "plate_white", (u,u+.105), (edge-.001,edge+.001),
+                          (z+t*(q+.30),z+t*(q+.62)), 0)
                 b.box("CARTON TAPE", "tape", (d - .39 + a * (i + .5) - .025, d - .39 + a * (i + .5) + .025), (y - .575 + w * j + .002, y - .575 + w * (j + 1) - .002), (z + t * q + .004, z + t * (q + 1) - .0015), 0, seg=0)
 
 
-CRATES = ("lens_red", "mark_green", "yellow_hose", "grey", "tape")
+CRATES = ("case_red", "mark_green", "yellow_hose", "grey", "tape")
 
 
 def crates(b, d, y, layers, pick, last=True):
     """Bottle crates (0.40 x 0.30 x 0.29 m), eight to a layer."""
     z, mat = FLOOR + .144, CRATES[pick]
     seen = (1, -1) if abs(y) < .3 else (1,) if y > 0 else (-1,)              # (two rows: the inner sides look at the wall between them)
+    if b.v.close:
+        gear.crate_straps(b, d, y, z, .29 * layers)
     for q in range(layers):
         zz = z + .29 * q
         if not b.v.close:
-            b.box("CRATES", mat, (d - .395, d + .395), (y - .595, y + .595), (zz + .006, zz + .284), 0, seg=0)
+            b.box("CRATES", mat, (d - .395, d + .395), (y - .595, y + .595), (zz, zz + .29), 0, seg=0)
             continue
         for s in (1, -1):                                                    # what one sees: the two long faces and the ends
             for j in range(4):
                 a = y - .60 + .30 * j
-                b.box("CRATES", mat, (d + s * .20 - .197, d + s * .20 + .197), (a + .003, a + .297), (zz + .004, zz + .284), .004, seg=0)
+                b.box("CRATES", "dark" if (j == 0 and -1 in seen or j == 3 and 1 in seen) else mat, (d + s * .20 - .197, d + s * .20 + .197), (a + (.035 if j == 0 and -1 in seen else .003), a + (.265 if j == 3 and 1 in seen else .297)), (zz, zz + .29), .004, seg=0)
                 if s > 0 and last:                                           # (the others look at the next pallet)
                     b.box("CRATE GRIP", "dark", (d + s * .3905, d + s * .3985), (a + .09, a + .21), (zz + .205, zz + .245), 0, seg=0)
-        for i in range(2):
-            for s in seen:
-                q0 = d - .40 + .40 * i
-                b.box("CRATE GRIP", "dark", (q0 + .13, q0 + .27), (y + s * .5905, y + s * .5985), (zz + .205, zz + .245), 0, seg=0)
-        for s in seen:                                                       # the rim and the foot stand proud of the pierced walls, dark slots between
-            for u, w in ((.262, .286), (.004, .030)):
-                b.box("CRATE RIM", mat, (d - .3995, d + .3995), (y + s * .5985 - .0025, y + s * .5985 + .0010), (zz + u, zz + w), 0, seg=0)
-            for i in range(2):
-                b.box("CRATE SLOT", "dark", (d - .365 + .40 * i, d - .035 + .40 * i), (y + s * .5965, y + s * .5980), (zz + .085, zz + .170), 0, seg=0)
-                for u in (-.075, .035):
-                    b.box("CRATE SLOT", mat, (d - .18 + .40 * i + u, d - .14 + .40 * i + u), (y + s * .5965, y + s * .5984), (zz + .080, zz + .175), 0, seg=0)
+        for s in seen:
+            for h in (.014, .276):
+                b.box("CRATE RIM", mat, (d-.399, d+.399), (y+s*.564, y+s*.60), (zz+h-.014, zz+h+.014), 0)
+            for x in (d-.20,d+.20):
+                gear.crate_face(b, x, y+s*.590, zz, mat)
         if q == layers - 1:
             caps = []
             for i in range(8):
-                for j in range(12) if len(seen) > 1 else range(6, 12) if y > 0 else range(6):
+                for j in range(12) if len(seen) > 1 else range(10, 12) if y > 0 else range(2):
                     caps.append((-(d - .35 + .10 * i), y - .55 + .10 * j, zz + .289))
             b.put(H.heads("BOTTLE CAP", "steel", caps, (0, 0, 1), .0135, "cap"))
 
@@ -829,6 +839,6 @@ def crates(b, d, y, layers, pick, last=True):
 def loading(b: Closed, v, d0, d1, is_open, **kw):
     """The load, only where one can see it: a closed body has none, so all closed ones are one shape."""
     if is_open and v.cargo == "cages":
-        cages(b, d0, d1, inside=kw.get("inside", 2.40), bars=False)               # (between open sides nothing holds a bar)
+        cages(b, d0, d1, inside=kw.get("inside", 2.40))                           # (between open sides nothing holds a bar)
     elif is_open and v.cargo != "none":
         pallets(b, d0, d1, min(1.75, b.top - FLOOR - .45), **kw)
