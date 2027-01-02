@@ -65,7 +65,7 @@ def finish(mat, key):
     if key in ("sprat", "mackerel", "pouting", "cod", "wrasse"):
         b.inputs["Metallic"].default_value = .53 if key in ("sprat", "mackerel") else .23
         b.inputs["Roughness"].default_value = .285
-    elif key in ("sand", "jellyfish"):
+    elif key in ("sand", "jellyfish", "plaice"):
         a = next(n for n in mat.node_tree.nodes if n.type == 'ATTRIBUTE')
         mat.node_tree.links.new(a.outputs["Alpha"], b.inputs["Alpha"])
         b.inputs["Roughness"].default_value = .36

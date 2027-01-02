@@ -1,5 +1,9 @@
 # 1047c · Under water
 
+**16:46 UTC** · Added the seal, jellyfish, crab, starfish and weed. Eased the plaice landing and staggered the pouting turns. Next come the second check and cost figures.
+![Seal, jellyfish, crab, starfish and weed at different scales](animals.jpg)
+![Staggered turns](pile.jpg) ![Softer edges and shadow](cable.jpg)
+
 **16:42 UTC** · Two ten-second drafts ready for the first independent check against real film. Next come changes from the review.
 ![Shoal at the pile](pile.jpg) ![Plaice above the sand](cable.jpg)
 

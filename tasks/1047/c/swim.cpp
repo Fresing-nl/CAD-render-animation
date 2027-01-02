@@ -43,7 +43,8 @@ extern "C" void draw(int count, float *data, int faces, int *tri, float *m,
         float sun=max(0.f,.31f*nx-.43f*ny+.84f*nz);
         float spec=max(0.f,.16f*nx-.79f*ny+.59f*nz);
         float light=.29f+.64f*sun+.16f*nz;
-        float flash=kind==0 ? .66f*powf(spec,22) : .014f;
+        float flash=kind==0 ? 1.14f*powf(spec,14) : .025f;
+        if(kind==1)light=.64f+.37f*abs(nz);
         float fog=expf(-.137f*max(0.f,v.z-1.6f));
         auto channel=[&](float base, float tint, float water){
             float c=min(1.f,sqrtf(max(0.f,base*light+flash))*tint);
@@ -74,7 +75,8 @@ extern "C" void draw(int count, float *data, int faces, int *tri, float *m,
             if(z>=depth[k])continue;
             auto p=&img[k*3];
             if(kind==2){
-                for(int l=0;l<3;l++)p[l]*=.66f;
+                float shadow=.16f*expf(-m[11]*34.f);
+                for(int l=0;l<3;l++)p[l]*=1.f-shadow;
                 depth[k]=z-.0001f;
                 continue;
             }

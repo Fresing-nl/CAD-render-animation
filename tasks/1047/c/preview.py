@@ -24,7 +24,7 @@ def movie(scene, work, shot):
     if shot == "pile":
         dx, dy = rays[:, :, 0], rays[:, :, 1]
         a = dx*dx+dy*dy
-        d = (5*dy)**2-a*(25-.574**2)
+        d = (5*dy)**2-a*(25-.565**2)
         depth = np.where(d < 0, depth, (5*dy-np.sqrt(np.maximum(0, d)))/a)
     fog = np.exp(-.137*np.maximum(depth-1.6, 0))
     water = np.array([13, 79, 84])

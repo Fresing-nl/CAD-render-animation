@@ -199,3 +199,7 @@ def take(pile):
 
 if shot in ("pile", "cable"):
     take(shot == "pile")
+elif shot == "animals":
+    plate([("seal", -.151, .177, .623, .35), ("jellyfish", .47, .18, .94, .59),
+           ("crab", -.42, -.2, .95, .92), ("starfish", .02, -.22, 1.26, 1.3),
+           ("weed", .43, -.35, .76, .12)])

@@ -19,10 +19,10 @@ def test_each_fish_and_pose():
     from fresing_render.core.life_fish import FISH, STEPS
     for key in FISH:
         k = life.kinds()[key]
-        for pose in range(STEPS + (key == "plaice")):
+        for pose in range(STEPS + 9*(key == "plaice")):
             for far in [False, True]:
                 p, f, c = k.shape(pose, far)
-                assert p.shape == c.shape and len(p) > 10
+                assert len(p) == len(c) and len(p) > 10 and c.shape[1] in (3, 4)
                 assert life.distance(p).max() < k.radius
                 assert max(max(face) for face in f) < len(p)
                 assert np.isfinite(p).all()
@@ -60,3 +60,33 @@ def test_speed_and_replay():
         p = np.c_[w.t*v, w.t*0, w.t*0]
         return (np.diff(swim(p, w.fps, .3, 0.).pose) < 0).sum()
     assert beats(0) == 0 and beats(.5) >= 2*beats(.25)
+
+
+def test_other_animals_and_weed():
+    from fresing_render.core.life_marine import sand, sand_batch
+    w = water()
+    sea = w.extra["mackerel"]
+    sea.flow = lambda x, y, d, t: (.37*np.sin(t), np.zeros_like(t), np.zeros_like(t))
+    sea.ropes = [(1., 1., -5.85)]
+    for key, poses in (("seal", 37), ("crab", 16), ("starfish", 18), ("jellyfish", 24), ("weed", 33)):
+        k = life.kinds()[key]
+        for far in [True, False]:
+            for i in range(poses):
+                p, f, c = k.shape(i, far)
+                assert np.isfinite(p).all() and len(c) == len(p)
+                assert life.distance(p).max() < k.radius, (key, i, life.distance(p).max())
+        tracks = list(k.paths(w, 45, np.random.default_rng(7)))
+        assert tracks and np.ptp(tracks[0].pose) > 0
+        if key == "weed":
+            assert np.allclose(tracks[0].xyz, sea.ropes[0])
+            sea.flow = lambda x, y, d, t: (t*0, t*0, t*0)
+            assert np.ptp(next(k.paths(w, 45, np.random.default_rng(7))).pose) == 0
+        if key == "seal":
+            assert max(tracks[0].pose) >= 34
+    k = life.kinds()["plaice"]
+    fish = list(k.paths(w, 40, np.random.default_rng(1)))
+    dust = sand_batch(life.Batch(k, False, fish))
+    assert dust.tracks and len(dust.tracks) < len(fish)
+    assert np.ptp(dust.tracks[0].xyz, axis=0).max() == 0
+    assert np.allclose(sand(0, False)[0][:4], sand(0, False)[0][0])
+    assert not sand_batch(life.Batch(k, False, [])).tracks

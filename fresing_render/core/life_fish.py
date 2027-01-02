@@ -13,7 +13,7 @@ FISH = {
     "sprat": (.135, .094, .046, .078, (.024, .065, .087), (.62, .68, .69)),
     "cod": (.56, .112, .076, .008, (.095, .097, .043), (.32, .28, .14)),
     "wrasse": (.355, .154, .082, -.011, (.043, .092, .066), (.13, .26, .19)),
-    "plaice": (.37, .198, .039, -.012, (.15, .12, .074), (.32, .253, .146)),
+    "plaice": (.37, .198, .039, -.012, (.15, .12, .074), (.389, .342, .234)),
 }
 FINS = {
     "mackerel": ((.25, .44, .072), (.46, .855, .047)),
@@ -104,10 +104,13 @@ def shape(key, pose, far):
     faces = [tuple(reversed(f)) for f in _grid(len(s), n, True)]
     faces += [tuple(range(n)), tuple(range(x.size-1, x.size-1-n, -1))]
     b.add(np.stack((x, y, z), -1).reshape(-1, 3), faces, rgb.reshape(-1, 3))
-    fin = np.array(flank)*.56
+    fin = np.array(flank)*(.97 if flat else .56)
+    fringe = np.zeros(0, int)
+    tail_start = b.n
     v = np.linspace(-1, 1, 5 if far else 19)
     ribbon(b, np.c_[v*0-.378, v*0, v*d*.185],
            np.c_[v*0-.5+fork*(1-abs(v)**1.4), v*0, v*(.108 if fork > .04 else .084)], fin)
+    tail_end = b.n
     for side in (-1, 1):
         folds = FINS[key] if side > 0 or flat else ((.48 if key != "sprat" else .62, .84, .042),)
         for start, end, size in folds:
@@ -115,6 +118,7 @@ def shape(key, pose, far):
             r = start+(end-start)*u
             sweep = .026*np.sin(u*np.pi)
             lift = np.sin(u*np.pi)**.49 * size * (1 if flat else (1.36-u))
+            fringe = np.r_[fringe, np.arange(b.n, b.n+2*len(r))]
             ribbon(b, np.c_[.5-r, u*0, side*depth(r)*.89],
                    np.c_[.5-r-sweep, u*0, side*(depth(r)+lift)], fin)
         if flat and side < 0:
@@ -140,10 +144,16 @@ def shape(key, pose, far):
     if flat:
         # The eyed side faces up. At rest sink the pale side into the sand.
         pts[:, 1], pts[:, 2] = -pts[:, 2].copy(), pts[:, 1].copy()
-        if pose == STEPS:
-            pts[:, 2] *= .54
-        else:
-            pts[:, 2] += wave*.7
+        # After the fast strokes, damp the last phase over eight poses.
+        strength = 1. if pose < STEPS else (pose-STEPS)/8.
+        if pose >= STEPS:
+            wave = (.009-.036*u+.124*u*u)*np.sin(.84*TAU-TAU*u/.95)
+        pts[:, 2] *= .54+.46*strength
+        pts[:, 2] += wave*.7*strength
+        pts[fringe, 2] += strength*.009*np.sin(phase*2-17*u[fringe])
+        rgb = np.c_[rgb, np.ones(len(rgb))]
+        rgb[fringe, 3] = .57
+        rgb[tail_start:tail_end, 3] = .69
     else:
         pts[:, 1] += wave
     return pts*length, faces, rgb

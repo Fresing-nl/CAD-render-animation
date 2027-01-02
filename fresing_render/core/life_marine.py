@@ -103,19 +103,26 @@ def shoal(key, w, amount, rng):
     for i in range(7+round(amount*count)):
         scale = rng.uniform(.78, 1.13)
         phase = rng.random()
-        lag = rng.normal(0, .66)
+        lag = rng.normal(0, 1.38 if key == "pouting" else .66)
         clock = t - min(5., t[-1]/2) + lag
         # A rolling turn travels from the leaders to the stragglers.
         bend = np.tanh(clock*1.25)
-        a = bearing+turn + direction*((speed*clock+.34*length*bend)/radius + rng.normal(0, .32))
-        radial = radius + rng.uniform(-.6, .63) + .16*np.sin(1.16*clock+phase)
-        height = z+rng.normal(0, .225)+.13*np.sin(1.32*clock+phase*1.5)
+        holding = key == "pouting" and i % 4 == 0
+        course = speed*clock+.34*length*bend
+        if holding:
+            course = .067*clock+.038*np.sin(clock)
+        a = bearing+turn + direction*(course/radius + rng.normal(0, .32))
+        sway = .028 if holding else .094 if key == "pouting" else .16
+        radial = radius + rng.uniform(-.6, .63) + sway*np.sin(1.16*clock+TAU*phase)
+        height = z+rng.normal(0, .225)+.68*sway*np.sin(1.32*clock+TAU*phase)
+        if holding:
+            height = np.maximum(height-.59, sea.bed+.32)
         xyz = np.c_[radial*np.cos(a)+centre[0], radial*np.sin(a)+centre[1], height]
         r = length*.54*scale
         part(w, xyz, r, (-1)**i)
         if not in_water(w, xyz, r):
             continue
-        bank = direction*(.12 + .64*(1-bend*bend)) + .074*np.sin(t*2.7+TAU*phase)
+        bank = direction*(.09 + (.29 if key == "pouting" else .72)*(1-bend*bend)) + .074*np.sin(t*2.7+TAU*phase)
         track = swim(xyz, w.fps, length*scale, phase, bank)
         track.scale = scale
         yield track
@@ -185,7 +192,8 @@ def plaice(key, w, amount, rng):
         lift = .115*scale*ease(u/.32)*ease((2.3-u)/1.63)
         pos = xy+travel[:, None]*[np.cos(yaw), np.sin(yaw)]
         phase = travel/(.65*FISH[key][0]*scale)
-        pose = np.where((u > 0) & (u < 2.3), (phase*STEPS).astype(int) % STEPS, STEPS)
+        settling = STEPS+np.rint(8*ease((2.3-u)/.84)).astype(int)
+        pose = np.where(u <= 0, STEPS, np.where(u < 1.46, (phase*STEPS).astype(int) % STEPS, settling))
         track = bottom(w, pos, yaw, pose, scale, lift+.003*scale)
         if track is not None:
             track.rot[:, 1] -= .26*ease(u/.15)*ease((.42-u)/.26)

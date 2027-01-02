@@ -1,5 +1,5 @@
 <a id="life"></a>
-### Add life with birds
+### Add life with birds and fish
 
 <img class="panel" src="img/panel_5_life.png" alt="Life in Scene and Render with How much, Start number and the list of birds">
 
@@ -20,3 +20,7 @@ cover. Look for plaice on sand. A plaice may dart away and lift a little sand.
 
 **Leave life off for survey work.** Someone watching could take the fish for animals seen at the site.
 Click **Remove life** before making the survey picture or film. The same exclusions apply to fish and birds.
+
+You can also choose a harbour seal, moon jellyfish, brown crabs, common starfish and swaying weed.
+For moving weed choose a moving, detailed sea. A calm sea leaves the weed still. Use **Start number**
+to try other places. A tick gives a kind a chance to appear where it fits.
