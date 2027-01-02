@@ -980,7 +980,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1054c | **Every click and panel at once, in a real place** | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1054-smooth-in-the-hand.md |
 | 1054d | **What his recordings show** | second AI | GPT-6.3 Astra · High | open – after his first recording | tasks/1054-smooth-in-the-hand.md |
 | 1054e | **Start, open, first click, save** | second AI | GPT-6.3 Astra · High | open – after 1053a | tasks/1054-smooth-in-the-hand.md |
-| 1054f | **Pictures and films render quicker** | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1054-smooth-in-the-hand.md |
+| 1054f | **Pictures and films render quicker** | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/1054-smooth-in-the-hand.md |
 | 1054g | **Playing, scrubbing and Build in a real place** | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1054-smooth-in-the-hand.md |
 | 1054h | **Lighter models:** every truck, house, plant and machine | second AI | GPT-6.3 Astra · High | open – after 1052c | tasks/1054-smooth-in-the-hand.md |
 | 1054i | **Make a place in half the time** | second AI | GPT-6.3 Astra · High | open – after 1052b | tasks/1054-smooth-in-the-hand.md |
