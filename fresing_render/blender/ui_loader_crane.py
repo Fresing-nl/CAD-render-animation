@@ -32,7 +32,7 @@ class FRESING_PT_truck_crane(_Panel, bpy.types.Panel):
     def draw(self, context):
         layout, scene = self.layout, context.scene
         its = _steps(scene)
-        steps(layout, context, ["Click a truck that has a loader crane",
+        steps(layout, context, ["Click a truck that has a crane",
                                 "Lift something…: click the thing, then click where it goes – the ground, the bed, another truck, a floor",
                                 "Click the next thing, or Enter to end it",
                                 "Build & play in 6 Animation. Order, height, speed and side are in the steps there"],
@@ -41,8 +41,8 @@ class FRESING_PT_truck_crane(_Panel, bpy.types.Panel):
         big(layout, "fresing.crane_lift", "Lift something…", "TRIA_UP")
         root = O.first_truck(context)
         if root is None:
-            hint(layout, context, "Click a truck with a loader crane first." if LC.trucks(scene) else
-                 "No truck here has a loader crane yet. Add a vehicle…, or choose Crane > Loader crane in a truck's options.")
+            hint(layout, context, "Click a truck with a crane first." if LC.trucks(scene) else
+                 "Add a truck or choose a crane in the truck’s options.")
             return
         gap(layout)
         layout.label(text=LC.shown(root), icon="AUTO")
@@ -71,7 +71,9 @@ def draw_step(context, box, col, scene, a, b) -> None:
         col.prop(b, "crane_side", text="Goes round")
         col.prop(b, "crane_gear", text="Hangs in")
         col.prop(b, "crane_weight", text="Weight (t)")
-        col.prop(b, "crane_swing", text="Swings")
+        root = scene.objects.get(b.crane_truck)
+        if not LC.spec_of(root) or not LC.of(root).crane.winch:
+            col.prop(b, "crane_swing", text="Swings")
     col.prop(b, "crane_speed", text="Speed")
     why = LC.problem(scene, b)
     if why:

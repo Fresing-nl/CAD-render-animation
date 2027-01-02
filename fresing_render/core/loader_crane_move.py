@@ -244,6 +244,13 @@ class Motion:
     def last(self) -> M.State:
         return self.st.row(-1)
 
+    def finish_with(self, back: Motion) -> None:
+        """Fold in the same step. The released load and its gear stay put."""
+        self.st = M.State.joined([self.st, back.st])
+        for name in ("load", "ring", "held"):
+            values = getattr(self, name)
+            setattr(self, name, np.concatenate([values, np.repeat(values[-1:], len(back), axis=0)]))
+
 
 # ------------------------------------------------------------------------------------------------ the crane's reach
 def wrap(a):
@@ -712,11 +719,11 @@ def _outward(c, room, line: Line, load: Load) -> Line | None:
     return new if (new.z[3:] >= low[3:] + .02).all() else None
 
 
-def go(c, room, row, to, load: Load, way: Way, fps, what, base=-np.inf, side="AUTO") -> tuple:
+def go(c, room, row, to, load: Load, way: Way, fps, what, base=-np.inf, side="AUTO", pickup=-np.inf) -> tuple:
     """The hook from where it is to ``to`` = (x, y, z, yaw): (rows, the farthest it was). Tries higher and nearer to the crane before it says no."""
     if c.winch:
         from . import loader_crane_hoist
-        return loader_crane_hoist.travel(c, room, row, to, load, way, fps, base, side)
+        return loader_crane_hoist.travel(c, room, row, to, load, way, fps, base, side, pickup)
     A = seat_of(c, row)
     first = None
     for phi in turns(c, A[0], to[0], to[1], side):
@@ -981,7 +988,10 @@ def _by_slings(c, room, heights, row, t: Thing, to: Place, way, fps, parts, mark
     n0 = sum(map(len, parts))
     hook = _nearest(t.yaw, float(row.yaw[0]), 2 * math.pi if t.stiff else math.pi)
     ground = t.z
-    st, _r = go(c, room, row, (t.x, t.y, t.top + hover, hook), empty(c), way, fps, "the empty hook")
+    # Reach high enough to tension the slings and clear the bed without
+    # another arm stroke once the ring is in the hook.
+    pickup = max(t.z + max(OVER, way.height), to.z + OVER) + t.high + rig
+    st, _r = go(c, room, row, (t.x, t.y, t.top + hover, hook), empty(c), way, fps, "the empty hook", pickup=pickup)
     parts.append(st)
     row = st.row(-1)
     reach = [n0 + len(st)]                                              # frames: the hook has arrived

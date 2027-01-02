@@ -99,3 +99,17 @@ def test_reeling_across_layers_preserves_total_line():
     total = length + lead + st.ext + w.r*st.b + w.falls*st.drop
     assert np.ptp(total) < 1.e-6
     assert np.ptp(np.diff(angle) / np.diff(length)) > 1.
+
+
+@pytest.mark.parametrize("at", ["behind_cab", "rear"])
+def test_winch_reaches_high_enough_before_taking_the_load(at):
+    from test_loader_crane_move import values, yard
+    c = M.crane_of(values("xs", at, tool="winch"))
+    x = -3.4 if c.behind_cab else 3.4
+    t = L.Thing("Pump", x, -c.y_mid, .35, .4, .32, .82, .2, 150)
+    m = L.lift(c, yard(c), L.ready_row(c), t, L.Place(x*.3, 4.2, -1.03, 1.1))
+    i = m.marks["there"]
+    turn = np.flatnonzero(abs(np.diff(m.st.slew[m.marks["leaves"]:])) > 1.e-6)
+    j = m.marks["leaves"] + turn[0]
+    assert np.ptp(m.st.a[i:j]) < 1.e-7 and np.ptp(m.st.b[i:j]) < 1.e-7
+    assert m.st.drop[i] - m.st.drop[j] >= L.OVER

@@ -104,7 +104,7 @@ class Tool:
     # -- the three clicks
     def take_truck(self, root) -> None:
         if root is None:
-            raise ValueError("Click a truck with a loader crane. A truck gets one in its options: Crane > Loader crane")
+            raise ValueError("Click a truck with a crane. Choose one in the truck’s options.")
         self.root, self.truck, self.stage = root, LC.of(root), "THING"
         R = np.array(root.matrix_world, float)
         self.R = R / np.r_[np.linalg.norm(R[:3, :3], axis=0), 1.0]
@@ -277,7 +277,7 @@ class FRESING_OT_crane_lift(bpy.types.Operator):
                     raise ValueError(LC.problem(scene, b) if b is not None else "Pick the step first")
                 step, root = (a, b), scene.objects.get(b.crane_truck)
             if root is None and not LC.trucks(scene):
-                raise ValueError("There is no truck with a loader crane yet: put one in with Add a vehicle…, or choose Crane > Loader crane in a truck's options")
+                raise ValueError("Add a truck or choose a crane in the truck’s options.")
             self.tool = Tool(context, area, region, root, step)
         except (ValueError, L.No, RuntimeError) as exc:
             self.report({"WARNING"}, str(exc))
@@ -405,7 +405,7 @@ def lift(scene, root, ob, to, turn=0.0, step=None) -> tuple:
     """The lift as steps, tried out: (animation, step, "" or why not – then nothing has changed)."""
     from . import animation
     if step is None:
-        was, n = LC.spec_of(root).get("crane_pose"), len(scene.fresing.animations)
+        was, n = LC.spec_of(root), len(scene.fresing.animations)
         LC.make_ready(scene, root)
         a, b = LC.add_lift(scene, root, ob, to, turn)
         why = LC.try_out(scene, a, b)

@@ -1,5 +1,8 @@
 # 1048b – The hook by its rope
 
+**16:56 UTC** · One pair of clicks adds one winch step, including folding after the last load. Blender refused a short drum before Build, and Stop put the rope back. Next I’ll finish the 15 s film.
+![The straps tighten before lift-off](attached.jpg)
+
 **16:51 UTC** · The public STEP crane carried its skid with a turning winch and one plumb line. All eight model tests passed. Next I’ll check the truck film frame by frame.
 ![The model’s own block with its line and winch beneath the arm](model.jpg)
 

@@ -64,6 +64,10 @@ def vertical(c, row, z, way, fps, soft=False):
     want = at - z - c.seat
     if soft:
         want = max(c.winch.short, want)
+    # Refuse even a landing far below the ground before allocating its frames.
+    end = row.row(0)
+    end.drop = np.array([want])
+    hoist.check(c, end)
     st = transition(row, way, fps, drop=want)
     hoist.check(c, st)
     return st
@@ -83,7 +87,7 @@ def check_arm(c, room, st):
         raise L.No("The boom would hit something on this route. Move the truck or clear the way.")
 
 
-def travel(c, room, row, to, load, way, fps, base, side):
+def travel(c, room, row, to, load, way, fps, base, side, pickup):
     x, y, z, yaw = to
     w = c.winch
     radius = math.hypot(x, y)
@@ -96,7 +100,7 @@ def travel(c, room, row, to, load, way, fps, base, side):
             swing = transition(row, way, fps, slew=angle+lead, yaw=yaw)
             # Sample the turn and the actual change of radius. The path of the
             # load can differ from a straight line between the two clicks.
-            high = max(start[2] if loaded else -np.inf, z + .3, base + load.low)
+            high = max(start[2] if loaded else pickup, z + .3, base + load.low)
             for _ in range(4):
                 arm = transition(swing.row(-1), way, fps, **reach(c, row, radius, high))
                 st = M.State.joined([swing, arm])

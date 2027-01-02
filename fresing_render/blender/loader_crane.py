@@ -89,7 +89,7 @@ def spec_of(root) -> dict | None:
 
 
 def truck_of(ob):
-    """The truck with a loader crane an object belongs to, or None."""
+    """The truck with a crane an object belongs to, or None."""
     root = vehicles.of(ob)
     return root if root is not None and spec_of(root) is not None else None
 
@@ -384,6 +384,7 @@ class Job:
     box: L.Thing | None = None
     to: L.Place | None = None
     gear_shape: object = None
+    mount: np.ndarray | None = None
 
 
 _RUN: dict = {}                     # animation -> Run
@@ -407,7 +408,7 @@ def problem(scene, b) -> str:
     """Why a step cannot run, in words, or ""."""
     root = scene.objects.get(b.crane_truck)
     if root is None or spec_of(root) is None:
-        return f"the truck '{b.crane_truck}' is gone, or has no crane any more" if b.crane_truck else "pick a truck with a loader crane"
+        return f"the truck '{b.crane_truck}' is gone, or has no crane any more" if b.crane_truck else "pick a truck with a crane"
     if not is_ready(root):
         return f"the crane of '{shown(root)}' was given another way of standing: choose 'Folded, ready to lift something' again"
     if b.crane_job == "LIFT" and scene.objects.get(b.crane_thing) is None:
@@ -473,6 +474,10 @@ def work_out(scene, anim, b, fps: float, run: Run | None = None) -> Job:
     level = np.eye(4)
     level[:2, :2] = [[math.cos(head), -math.sin(head)], [math.sin(head), math.cos(head)]]
     level[:3, 3] = W[:3, 3]
+    # The legs level the working assembly. Leave the chassis where Drive put it.
+    mount = t.at @ np.linalg.inv(W) @ level if t.crane.winch else t.at
+    if t.crane.winch:
+        W = level
     got = run.grounds.get(root.name)
     if got is None or not np.allclose(got[0], W, atol=1e-4):
         got = run.grounds[root.name] = (W, places(scene, t, level, _moving_names(scene, anim, root), _names))
@@ -514,9 +519,16 @@ def work_out(scene, anim, b, fps: float, run: Run | None = None) -> Job:
         p = C @ np.array([*b.crane_to, 1.0])
         to = L.Place(float(p[0]), float(p[1]), float(p[2]), q.yaw + b.crane_turn)
         m = L.lift(t.crane, base, start, q, to, way, fps)
+        if t.crane.winch and b == next(x for x in reversed(steps_of(anim)) if x.crane_truck == root.name):
+            # One click pair, one step. A further pickup takes over this return
+            # to the road pose, so the legs stay out between loads.
+            room = L._with(t.crane, base, q, to)
+            back = L.fold(t.crane, room.h, m.last, way, fps)
+            m.finish_with(back)
         was = run.worlds.get(ob.name, np.array(ob.matrix_world, float))
         job = Job(root.name, W, m, ob.name, was, q, to, run.gears[key])
         run.worlds[ob.name] = W @ m.load[-1] @ np.linalg.inv(W) @ was
+    job.mount = mount
     run.states[root.name] = job.motion.last
     return job
 
@@ -575,7 +587,7 @@ def bake(k, b, f0, _f1) -> None:
         animation._write(animation._channelbag(coil, "OBJECT"), slot.path_from_id("value"), 0, rows)
     for body, P in bodies.items():
         if body in have:
-            _keys(k, have[body], f0, t.at @ P)
+            _keys(k, have[body], f0, job.mount @ P)
     if job.thing:
         ob = k.scene.objects.get(job.thing)
         if HOME not in ob:
@@ -659,7 +671,7 @@ def check_thing(scene, root, ob) -> str:
 
 
 def add_lift(scene, root, ob, to, turn: float = 0.0):
-    """The steps for one more thing: a Lift step before the crane folds, and a Fold step when there is none yet. (animation, step)"""
+    """The steps for one more thing: one Lift, with a separate Fold for a plain hook. (animation, step)"""
     from . import animation
     a = animation.active(scene)
     if a is None:
@@ -678,7 +690,7 @@ def add_lift(scene, root, ob, to, turn: float = 0.0):
     if folds:
         a.blocks.move(i, mine[-1])
         i = mine[-1]
-    else:
+    elif not of(root).crane.winch:
         _new(a, root, "FOLD")
     a.blocks_index = i
     animation.resolve_times(a)
@@ -694,7 +706,7 @@ def _new(a, root, job: str):
     return b
 
 
-def drop_lift(scene, a, b, pose: str, new: bool) -> None:
+def drop_lift(scene, a, b, was: dict, new: bool) -> None:
     """Takes back what ``add_lift`` did, and the way the crane stood before."""
     root = scene.objects.get(b.crane_truck)
     i = next(i for i, x in enumerate(a.blocks) if x.as_pointer() == b.as_pointer())
@@ -702,8 +714,8 @@ def drop_lift(scene, a, b, pose: str, new: bool) -> None:
     if not any(x.crane_job != "FOLD" for x in steps_of(a) if x.crane_truck == root.name):
         for k in reversed([k for k, x in enumerate(a.blocks) if x.kind == "TRUCK_CRANE" and x.crane_truck == root.name]):
             a.blocks.remove(k)
-        if pose != READY:
-            vehicles.change(scene, root, crane_pose=pose)
+        if was.get("crane_pose") != READY:
+            vehicles.change(scene, root, **{k: was[k] for k in ("crane_pose", "crane_legs") if k in was})
     if new and not len(a.blocks):
         scene.fresing.animations.remove(len(scene.fresing.animations) - 1)
         scene.fresing.animations_index = max(0, len(scene.fresing.animations) - 1)

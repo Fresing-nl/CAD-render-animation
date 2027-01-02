@@ -28,7 +28,9 @@ stands by then.
 nothing is changed. The weight is an estimate from the size of the thing, and what the crane lifts is an estimate from its class: this is
 a picture of a lift, **not a lifting plan**. For a checked plan see [Lifting](#lifting).
 
-**Change it later.** Every lift is a step in 6 Animation, and one step at the end folds the crane. The first lift sets it up. Click a step:
+**Change it later.** Every lift is a step in 6 Animation. The first lift sets up the crane.
+The last lift on a winch includes folding for the road. A plain hook has a separate folding step.
+Click a step to change it.
 
 - **Click another place…**, or type it in **To** and **Turned by**.
 - **At least so high**: how high its underside passes; it goes higher by itself where something stands in the way.
