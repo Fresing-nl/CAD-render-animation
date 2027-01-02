@@ -103,7 +103,7 @@ def sheet(tag, kind, choices, title, reference):
     label(-1.3, -2.65, "Views and green dimensions derived from the review mesh. See REF.md for sources and estimates.", 11)
     out = Path("tasks/1042_page/f/drawings")
     out.mkdir(exist_ok=True)
-    fig.savefig(out/f"{tag}.png", dpi=150)
+    fig.savefig(out/f"{tag}.jpg", dpi=112, pil_kwargs={"quality": 88, "optimize": True})
 
 
 if __name__ == "__main__":

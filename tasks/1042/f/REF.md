@@ -68,10 +68,10 @@ The drawings are orthogonal projections of the empty Full models. They are a way
 
 | Feature | Published | Revised model | Basis for the shape |
 | --- | ---: | ---: | --- |
-| [Harbour carrier](../../1042_page/f/drawings/port.png) length × width × height | 10,300 × 4,870 × 12,500 mm | 10,300 × 4,869 × 12,500 mm | N, measured over the empty machine with a 20 ft spreader |
+| [Harbour carrier](../../1042_page/f/drawings/port.jpg) length × width × height | 10,300 × 4,870 × 12,500 mm | 10,300 × 4,869 × 12,500 mm | N, measured over the empty machine with a 20 ft spreader |
 | Inside sill spacing | 3,470 mm | 3,470 mm | Inner flange to inner flange, excluding local fittings and the ladder |
 | Outer and inner wheel centres | 7,700 and 3,700 mm | 7,700 and 3,700 mm | N takes precedence over the public side sketch |
-| [Steelworks carrier](../../1042_page/f/drawings/pot.png) length × width × height | 11,000 × 7,200 × 3,850 mm | 11,208 × 7,296 × 3,850 mm | K compared with tow eye to rear guard, outside of guards, canopy lip |
+| [Steelworks carrier](../../1042_page/f/drawings/pot.jpg) length × width × height | 11,000 × 7,200 × 3,850 mm | 11,208 × 7,296 × 3,850 mm | K compared with tow eye to rear guard, outside of guards, canopy lip |
 | Cast pot to brim | 21 m³ nominal | 21.000 m³ | Geometry fitted to K's rating. Taper, dish and wall thickness are assumptions. The depicted fill is lower. |
 
 The steelworks dimensions differ by +1.89%, +1.33% and 0%. The 8,128 mm wheelbase, arm pivots and guard overhangs remain estimates. An actual dimensioned U-frame side elevation would resolve the wheel and guard positions. The slatted shield and raised lip follow TII’s description, with 40 mm taken from the related platform type. The cab and engine enclosures are working interpretations. The raised lid uses the stated 90° travel.

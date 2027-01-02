@@ -1,9 +1,12 @@
 # 1042f – Heavy carriers and straddling machines
 
-**02 Jan 00:08 UTC** · Measured the empty models and drew [side and front views of the portal](../../1042_page/f/drawings/port.png) and [the U-frame carrier](../../1042_page/f/drawings/pot.png). The portal width rounds to 4,869 mm, within 1 mm of the sheet. The U frame is 208 mm longer and 96 mm wider than published.<br>
-![Empty U frame](../../1042_page/f/drawings/pot.png)
+**02 Jan 00:11 UTC** · The [second comparison](../../1042_page/f/README.md) includes the first Full views, new views and dimensions. The independent reviewer spotted ropes beside the lower sheaves. I confirmed the offset and will correct their path.<br>
+![Portal running gear](../../1042_page/f/full/port-wheel.jpg)
 
-**02 Jan 00:06 UTC** · Moved the lower flight and deck opening above the steps between the wheels. The passage test clears both decks. The measured empty portal and sill dimensions now agree with the sheet to the nearest millimetre.
+**02 Jan 00:08 UTC** · Measured the empty models and drew [side and front views of the portal](../../1042_page/f/drawings/port.jpg) and [the U-frame carrier](../../1042_page/f/drawings/pot.jpg). The portal width rounds to 4,869 mm, within 1 mm of the sheet. The U frame is 208 mm longer and 96 mm wider than published.<br>
+![Empty U frame](../../1042_page/f/drawings/pot.jpg)
+
+**02 Jan 00:06 UTC** · Moved the lower flight and deck opening above the steps between the wheels. The passage test clears both decks. The measured empty portal and sill dimensions now agree with the sheet within a millimetre.
 
 **02 Jan 00:05 UTC** · The eight wheel forks now carry fenders, and the spring cylinders have protective boots. I corrected the width at the sills and rerouted the axle cables after the checker found them crossing a flange. All three portal checks passed.
 

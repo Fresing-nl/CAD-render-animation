@@ -1,7 +1,7 @@
 """The straddling machines in the project (task 0889e): their joints, the two ready moves, slings on a hull of the user's – measured on the objects."""
 from __future__ import annotations
 
-SECS = 106      # until a run has recorded it (task 1022)
+SECS = 56      # until a run has recorded it (task 1022)
 
 import math
 
