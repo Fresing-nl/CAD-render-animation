@@ -1,5 +1,7 @@
 # 1041d · One truck
 
+13:33 UTC · Round 2. Merged main. The old floor, frame and stays are back on saved trucks. Found the low stabiliser arm, the short bonnet’s two cooler elbows and contacts on 24 crane trucks. Checking the repairs on the complete trucks.
+
 00:03 UTC · Ready for the lead. The branch requests one full run. The [report](REPORT.md) lists the five included tasks, the remaining inherited findings and the checks to review.
 
 00:03 UTC · All 20 frame checks passed again. The [full truck comparison](REPORT.md) found no new rows in 25 states. All 14 new test files have individual timings. The local precheck passed. Next is the final push for the lead.

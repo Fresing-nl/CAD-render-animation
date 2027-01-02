@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import math
 
+from ..building import place_number
 from . import behind_glass as inside
 from .mesh import outline, rise, top_at
 
@@ -12,6 +13,121 @@ FRAME = ("frame", "{frame}")
 LEAD = ("frame", "iron black")
 SASH = 0.012            # m: how far a casement stands back behind its frame
 PANE = 0.045            # m: how far the glass stands back behind it
+
+
+def for_number(b):
+    """Choose the extended set for a newly numbered house, before growth.
+
+    The caller keeps the returned building. Never infer this choice from an
+    old house's number, age, or which camera is looking at it.
+    """
+    from dataclasses import replace
+
+    if "growth" in b.more:
+        from .. import building_grow
+
+        source, options = building_grow._source(b)
+        return building_grow._regrow(for_number(source), options)
+    return replace(b, more={**b.more, "opening_set": 1})
+
+
+def interior(number, slot):
+    """Separate streams. Only the small fitted choices go into the piece key."""
+
+    def pick(name, count):
+        return int(place_number(number, slot + "/" + name) * count)
+
+    return (
+        pick("blind", 20),
+        pick("furniture", 6),
+        -1 if pick("clear", 4) == 0 else pick("sill", 7),
+        pick("drop", 3),
+        pick("side", 2),
+    )
+
+
+def choose(house, holes):
+    """Decorate drawing words, never the source opening or the style."""
+    select(house.b, ((o.q, o.slot, o.words) for o in holes), house.close)
+
+
+def select(b, openings, close=False):
+    """The planner and drawing fit the same divisions to the same actual openings."""
+    from ..building import number_of
+    number = number_of(b)
+    options = {}
+    design = b.made.get("design", number)
+    british = b.style.startswith("gb_")
+    dutch = b.style.startswith("nl_")
+    repair = b.care in ("old", "lived in", "run down") and place_number(number, "reglazed") < 0.10
+    for q, slot, words in openings:
+        if slot in b.edits or any(path.startswith(f"openings/{q.letter}/") for path in b.edits):
+            continue
+        width, height = q.u1 - q.u0, q.z1 - q.z0
+        if q.kind == "door" and words.get("opens", "leaf") == "leaf":
+            choices = (
+                (2, 4, 7, 1)
+                if british
+                else (1, 3, 5, 2)
+                if dutch
+                else (2, 4, 6, 1)
+                if b.style == "it_old_town"
+                else (1, 2, 3, 4, 5, 6, 7)
+            )
+            roll = place_number(number, slot + "/leaf")
+            options[slot] = choices
+            if "joinery" not in words and roll < 0.65:
+                words["joinery"] = choices[int(roll / 0.65 * len(choices))]
+            continue
+        if q.kind != "window":
+            continue
+        if close and words.get("glass") not in ("stained", "frosted", "mirror"):
+            words["interior"] = interior(number, slot)
+        if close and words.get("shutters") == "roller" and height > 0.4:
+            words["guided"] = True
+        if words.get("shutters") in ("louvred", "board", "panel") and width >= 0.86 and height >= 1.24:
+            s = int(place_number(number, slot + "/boards") * 7)
+            if s < 4 and (s != 3 or width >= 1.0):
+                words["shutters"] = ("half vent", "brace", "split", "bifold")[s]
+        if "box" in words:
+            # One footprint from the foot to the top, even across a shared apron.
+            bay = words["box"]
+            roll = place_number(design, "projection")
+            if width >= 1.5 and bay.get("d", 0.7) >= 0.5 and roll < 0.57 and bay.get("roof") != "balcony":
+                form = ("splayed", "half cant", "nose")[int(roll / 0.19)]
+                words["box"] = {**bay, "form": form}
+            continue
+        if (
+            words.get("head", "flat") != "flat"
+            or words.get("glass") in ("stained", "frosted", "mirror")
+            or width < 0.86
+            or height < 1.04
+            or words.get("frame", 0.06) > 0.10
+        ):
+            continue
+        choices = (
+            (3, 5, 7, 8, 6)
+            if british
+            else (1, 2, 4, 6)
+            if dutch
+            else (1, 4, 6, 7)
+            if b.style == "it_old_town"
+            else (1, 2, 3, 4, 5, 6, 7, 8)
+        )
+        choices = [k for k in choices if (k != 8 or width >= 1.33) and (k != 2 or width >= 1.1)]
+        roll = place_number(design, f"window/{q.storey}/{q.letter}")
+        options[slot] = choices
+        forced = b.made.get("divisions", {}).get(f"{q.storey}/{q.letter}")
+        if repair and words.get("leaves", 1) >= 2:
+            words["division"] = 9
+            repair = False
+        elif roll < 0.64:
+            words["division"] = choices[int(roll / 0.64 * len(choices))]
+        if forced in choices:
+            words["division"] = forced
+        if close and words.get("division") in (1, 2, 4, 6, 9) and place_number(number, slot + "/open") < 0.15:
+            words["ajar"] = True
+    return options
 
 
 def between(pts, z: float) -> tuple:
@@ -121,6 +237,17 @@ def _unit(op, pts, y, old=False):
     pane(op, pts, y, glass)
     if not old:
         pane(op, pts, y+.020, glass)
+        if op.words.get("division") and len(pts) == 4:
+            # Glass edges 4 mm thick. The hollow aluminium frame sits in
+            # the cavity, slightly inboard of the edge seal.
+            a, z = pts[0]
+            b, t = pts[2]
+            op.tag("frame")
+            outer, inner = _rect(a,b,z,t,.008), _rect(a,b,z,t,.011)
+            op.shared.ring(outer, inner, y+.002, y+.018, METAL, out=True)
+            op.shared.ring(outer[::-1], inner[::-1], y+.018, y+.018, METAL)
+            for yy in (y-.002, y+.018):
+                op.shared.ring(pts, _rect(a,b,z,t,.002), yy, yy+.004, RUBBER, out=True)
         op.tag("frame")
         for (x, z), (u, t) in zip(pts, pts[1:] + pts[:1]):
             op.shared.face([(x, y, z), (u, y, t), (u, y+.020, t), (x, y+.020, z)], METAL)
@@ -150,11 +277,31 @@ def _ironwork(op, a, b, lo, hi, y, depth, right):
         m.box(x1-.014, x1+.014, back+.021, back+.043, lo, lo+.005, METAL)
 
 
-def _casement(op, a, b, lo, hi, y, bars, across, leaded, moving=False, right=False):
+def _section(m, material, a, b, lo, hi, y, s, depth):
+    """Exposed differences between extrusions, rolled sections and a timber rebate."""
+    if material == "plastic":
+        for x, dx in ((a, 1), (b, -1)):
+            for z, dz in ((lo, 1), (hi, -1)):
+                m.tube([(x + 0.003 * dx, y, z + 0.003 * dz), (x + 0.52 * s * dx, y + 0.001, z + 0.52 * s * dz)], 0.002, FRAME, n=5)
+    elif material == "aluminium":
+        m.ring(_rect(a, b, lo, hi, 0.004), _rect(a, b, lo, hi, 0.013), y - 0.003, y + 0.002, FRAME, out=True)
+        for x in (a + 0.067, b - 0.067):
+            m.box(x - 0.015, x + 0.015, y - 0.0035, y, lo + 0.006, lo + 0.011, RUBBER)
+    elif material == "steel":
+        m.ring(_rect(a, b, lo, hi), _rect(a, b, lo, hi, 0.004), y - 0.004, y + 0.003, FRAME, out=True)
+        m.ring(_rect(a - 0.013, b + 0.013, lo - 0.013, hi + 0.013), _rect(a, b, lo, hi), y + depth - 0.004, y + depth, FRAME, out=True)
+    else:
+        m.ring(_rect(a, b, lo, hi, 0.005), _rect(a, b, lo, hi, 0.017), y - 0.003, y + 0.002, FRAME, out=True)
+        m.ring(_rect(a, b, lo, hi, 0.017), _rect(a, b, lo, hi, 0.022), y - 0.001, y + 0.002, RUBBER)
+
+
+def _casement(op, a, b, lo, hi, y, bars, across, leaded, moving=False, right=False, renew=False):
     m = op.shared
     material = op.frame
     s, bead, depth, slope = SECTIONS.get(material, SECTIONS["timber"])
-    old = _old(op)
+    old = _old(op) and not renew
+    if renew:
+        s, bead, depth, slope = .065, .016, .070, .006
     if old:
         bead, slope = .012, .012
     s = min(s, .22*min(b-a, hi-lo))
@@ -173,7 +320,15 @@ def _casement(op, a, b, lo, hi, y, bars, across, leaded, moving=False, right=Fal
     m.ring(lip, seat, y, y+.014, FRAME, y_front_in=y+.002)
     repair = old and op.number%5 == 2
     putty = ("frame", "paint #cbc3a9") if old else FRAME
-    m.ring(seat, inner, y+.014, g-.003, inside.MILK if repair else putty, y_front_in=y+.014+slope)
+    if op.words.get("division") and repair:
+        m.ring(seat, inner, y+.014, g-.003, putty, open_=(0,), y_front_in=y+.014+slope)
+        m.ring(seat, inner, y+.014, g-.003, inside.MILK, open_=(1,2,3), y_front_in=y+.014+slope)
+        for x in (a+s+.021, b-s-.021):
+            m.tube([(x,y+.016,lo+s-.009),(x,y+.011,lo+s-.009)],.0015,METAL,n=6,caps=(False,True))
+    else:
+        m.ring(seat, inner, y+.014, g-.003, inside.MILK if repair else putty, y_front_in=y+.014+slope)
+    if op.words.get("division"):
+        _section(m, material, a,b,lo,hi,y,s,depth)
     m.ring(inner, aperture, g-.003, g, putty if old else RUBBER, y_front_in=g)
     m.ring(edge[::-1], aperture[::-1], y+depth, y+depth, FRAME)
     end = g if old else g+.020
@@ -219,6 +374,12 @@ def _rain(op, x0, x1, z0, z1, y, f):
         op.tag("vent")
         c, z = (a+b)/2, z1-.5*f
         m.box(c-.16, c+.16, y-.012, y, z-.012, z+.012, RUBBER, skip="b")
+        if op.words.get("division"):
+            for i in range(6):
+                a = c-.158+i*.057
+                m.box(a,a+.029,y-.020,y-.012,z-.006,z-.001,FRAME)
+            m.box(c-.158,c+.156,y-.020,y-.012,z-.012,z-.006,FRAME)
+            m.box(c-.158,c+.156,y-.020,y-.012,z-.001,z+.004,FRAME)
         m.box(c-.164, c+.164, y-.024, y, z+.004, z+.016, FRAME, skip="b")
         for x in (c-.16, c+.16):
             m.box(x-.004, x+.004, y-.021, y, z-.013, z+.004, FRAME, skip="b")
@@ -252,11 +413,192 @@ def _close(op, x0, x1, z0, z1, y, frame, f, cols, mull, zt, sash, bars, across, 
         inside.room(op, x0, x1-x0, y+(.16 if sash else .09), z0, z1)
 
 
+def _divided(op, kind, a, b, lo, hi, y, f):
+    """Same partition for street, full and close. A post ends at its owning rail."""
+    m, w, h = op.shared, b - a, hi - lo
+    op.tag("frame")
+    edge = _rect(a - f, b + f, lo - f, hi + f)
+    m.ring(edge, _rect(a, b, lo, hi), y, y + (0.127 if op.close else 0.05 if op.full else 0), FRAME)
+    if op.close:
+        _rain(op, a - f, b + f, lo - f, hi + f, y, f)
+
+    def bar(x, u, z, t):
+        op.tag("frame")
+        if op.full:
+            m.box(x, u, y + 0.003, y + (0.127 if op.close else 0.05), z, t, FRAME, skip="lr" if u - x > t - z else "ud")
+        else:
+            _bar(m, x, u, z, t, y - 0.002)
+
+    def light(x, u, z, t, bars=0, across=0, action="", depth=SASH, renew=False):
+        if not op.full:
+            return
+        moving = action in ("left", "right")
+        if moving:
+            # The meeting clearance is a property of the fitted leaf, in either pose.
+            if action == "left":
+                u -= 0.011
+            else:
+                x += 0.011
+            m.box(x - 0.011 if action == "right" else u, x if action == "right" else u + 0.011, y + 0.003, y + 0.01, z, t, RUBBER)
+        if not op.close:
+            leaf(op, x, u, z, t, y + depth, bars, across, s=0.065 if renew else 0.045)
+            pane(op, _rect(x, u, z, t, 0.02), y + depth + 0.04)
+            return
+        if moving and u - x > 0.25 and t - z > 0.4:
+            return _swing(op, x, u, z, t, y + depth, bars, across, action == "right")
+        _casement(op, x, u, z, t, y + depth, bars, across, False, moving, action == "right", renew)
+        if action == "hopper":
+            op.tag("hinge")
+            for c in (x + 0.075, u - 0.075):
+                m.tube([(c - 0.026, y + 0.008, z), (c + 0.026, y + 0.008, z)], 0.007, METAL, caps=(True, True))
+
+    def sash(x, u, queen):
+        mid = (lo + hi) / 2
+        if not op.full:
+            bar(x, u, mid - 0.022, mid + 0.022)
+            return
+        lift = (0.035, 0.18)[op.number % 2] if op.close and op.number % 4 in (1, 2) else 0
+        light(x, u, mid - 0.017, hi, 2 if queen else 0, int(queen))
+        light(x, u, lo + lift, mid + 0.017 + lift, depth=0.085)
+        if op.close and op.frame == "timber":
+            op.tag("frame")
+            for c in (x + 0.018, u - 0.018):
+                m.slab(
+                    [
+                        (c - 0.016, mid - 0.017),
+                        (c - 0.016, mid - 0.063),
+                        (c, mid - 0.065),
+                        (c + 0.016, mid - 0.035),
+                        (c + 0.016, mid - 0.017),
+                    ],
+                    y + 0.023,
+                    y + 0.068,
+                    FRAME,
+                    back=True,
+                )
+                if lift:
+                    op.tag("hinge")
+                    m.tube([(c, y + 0.09, lo + lift), (c, y + 0.09, lo + 0.018), (c, y + 0.104, lo + 0.01)], 0.003, inside.MILK, n=6)
+                    m.tube([(c, y + 0.08, lo + 0.019), (c, y + 0.1, lo + 0.019)], 0.019, METAL, n=10, caps=(True, True))
+                    op.tag("frame")
+
+    c = (a + b) / 2
+    if kind == 1:  # T, no post through the fan
+        t = hi - min(0.34, 0.32 * h)
+        bar(a, b, t - 0.066, t)
+        bar(c - 0.038, c + 0.038, lo, t - 0.066)
+        light(a, b, t, hi)
+        light(a, c - 0.038, lo, t - 0.066, action="left")
+        light(c + 0.038, b, lo, t - 0.066)
+    elif kind in (2, 5):
+        c = b - min(0.39 if kind == 2 else 0.33, 0.39 * w)
+        bar(c - 0.058, c, lo, hi)
+        light(a, c - 0.058, lo, hi)
+        if kind == 2:
+            t = hi - min(0.28, 0.29 * h)
+            bar(c, b, t - 0.044, t)
+            light(c, b, t, hi, action="hopper")
+            light(c, b, lo, t - 0.044, action="right")
+        else:
+            for i in range(3):
+                z, t = lo + i * h / 3, lo + (i + 1) * h / 3
+                if i:
+                    bar(c, b, z - 0.022, z + 0.022)
+                light(c, b, z + 0.022 * (i > 0), t - 0.022 * (i < 2), action="hopper")
+    elif kind == 3:
+        sash(a, b, True)
+    elif kind == 4:
+        c, t = a + min(0.42, 0.39 * w), hi - 0.29 * h
+        bar(c, c + 0.084, lo, hi)
+        for x, u in ((a, c), (c + 0.084, b)):
+            bar(x, u, t - 0.058, t)
+            light(x, u, t, hi)
+            light(x, u, lo, t - 0.058, across=2 if x == a else 0, action="left" if x == a else "")
+    elif kind in (6, 9):
+        bar(c - 0.027, c + 0.027, lo, hi)
+        light(a, c - 0.027, lo, hi, across=2, action="left")
+        if kind == 6:
+            bar(c + 0.027, b, lo + 0.50 * h - 0.0225, lo + 0.50 * h + 0.0225)
+            light(c + 0.027, b, lo, lo + 0.50 * h - 0.0225)
+            light(c + 0.027, b, lo + 0.50 * h + 0.0225, hi)
+        else:
+            light(c + 0.027, b, lo, hi, renew=True)
+    elif kind == 7:
+        light(a, b, lo, hi)
+        if op.full:
+            op.tag("frame")
+            for x in (a + 0.16, b - 0.16):
+                m.box(x - 0.0105, x + 0.0105, y + 0.018, y + 0.031, lo + 0.045, hi - 0.045, FRAME)
+            for z in (lo + 0.16, hi - 0.16):
+                m.box(a + 0.045, b - 0.045, y + 0.021, y + 0.032, z - 0.0105, z + 0.0105, FRAME)
+    elif kind == 8:
+        for x in (a + 0.33, b - 0.39):
+            bar(x, x + 0.06, lo, hi)
+        for x, u in ((a, a + 0.33), (b - 0.33, b)):
+            bar(x, u, lo + h / 2 - 0.022, lo + h / 2 + 0.022)
+            light(x, u, lo, lo + h / 2 - 0.022)
+            light(x, u, lo + h / 2 + 0.022, hi)
+        sash(a + 0.39, b - 0.39, False)
+    if op.close:
+        inside.room(op, a - f, w + 2 * f, y + 0.16, lo - f, hi + f)
+    elif not op.full:
+        pane(op, _rect(a, b, lo, hi), y)
+
+
+def _swing(op, a, b, lo, hi, y, bars, across, right):
+    """Inward swing about the back corner. Keep the handle short of the board.
+    Rotate glass and iron together. The stay runs back to a stationary pin.
+    """
+    from .mesh import Mesh
+
+    x, sign = (b, -1) if right else (a, 1)
+    back = y + SECTIONS.get(op.frame, SECTIONS["timber"])[2]
+    angle = sign * min(math.radians(8), math.asin(0.069 / (b - a)))
+    if not op.words.get("ajar"):
+        angle = 0.0
+    cs, sn = math.cos(angle), math.sin(angle)
+    m, body = op.shared, op.body
+    op.shared, op.body = Mesh(), Mesh()
+    _casement(op, a, b, lo, hi, y, bars, across, False)
+    op.tag("handle")
+    k, z = (a if right else b) - sign * 0.02, lo + min(0.46, (hi - lo) / 2)
+    op.shared.tube([(k, back, z), (k, back + 0.028, z)], 0.008, METAL)
+    op.shared.tube([(k - sign * 0.055, back + 0.028, z), (k + sign * 0.012, back + 0.028, z)], 0.008, METAL, caps=(True, True))
+    offset = (x - cs * x + sn * back, back - sn * x - cs * back, 0)
+    m.add(op.shared, offset, (cs, sn))
+    body.add(op.body, offset, (cs, sn))
+    op.shared, op.body = m, body
+    op.tag("hinge")
+    for t in (lo + 0.09, hi - 0.09):
+        m.lathe([(0.007, t - 0.034), (0.007, t + 0.034)], METAL, (x, back), caps=(True, True))
+    # A perforated stay, the fifth hole over the peg on the fixed frame.
+    start = (x + sign * 0.045 * cs, back + sign * 0.045 * sn)
+    peg = (x + sign * 0.188, back + 0.023)
+    span = math.dist(start, peg)
+
+    def pos(t):
+        return tuple(v + (u - v) * t / span for v, u in zip(start, peg))
+
+    for side in (-1, 1):
+        m.plank(pos(0), pos(span + 0.014), side * 0.006 - 0.002, side * 0.006 + 0.002, lo + 0.01, lo + 0.015, METAL)
+    here = 0.0
+    for i in range(4, -1, -1):
+        hole = span - 0.03 * i
+        m.plank(pos(here), pos(hole - 0.004), -0.004, 0.004, lo + 0.01, lo + 0.015, METAL)
+        here = hole + 0.004
+    m.plank(pos(here), pos(span + 0.014), -0.004, 0.004, lo + 0.01, lo + 0.015, METAL)
+    m.lathe([(0.006, lo + 0.007), (0.006, lo + 0.02)], METAL, start, caps=(True, True))
+    m.lathe([(0.0035, lo - 0.002), (0.0035, lo + 0.018)], METAL, peg, caps=(True, True))
+    m.box(peg[0] - 0.012, peg[0] + 0.012, peg[1] - 0.012, peg[1] + 0.012, lo, lo + 0.005, METAL)
+
+
 def glazing(op, x0=0.0, x1=None, z0=0.0, z1=None, y=None, frame=True) -> None:
     """The window itself in a right-angled hole: frame, mullions, the upper lights' rail, casements, bars, glass."""
     m, f = op.shared, op.f
     x1, z1, y = op.w if x1 is None else x1, op.h if z1 is None else z1, op.depth if y is None else y
     f = min(f, (x1 - x0) * 0.2, (z1 - z0) * 0.2)
+    if frame and op.words.get("division") and not op.words.get("bay_side"):
+        return _divided(op, op.words["division"], x0+f, x1-f, z0+f, z1-f, y, f)
     n = max(1, int(op.word("leaves", 1)))
     n = min(n, max(1, int((x1 - x0 - f) / 0.22)))
     top = float(op.word("top", 0.0))
@@ -433,4 +775,4 @@ def opening(op) -> None:
 
 PIECES = {"kind/window": window, "kind/louvre": louvre, "kind/blind": blind, "kind/open": opening}
 
-__all__ = ("PIECES", "glazing", "arched", "between", "pane", "leaf", "leads", "outline")
+__all__ = ("PIECES", "for_number", "glazing", "arched", "between", "pane", "leaf", "leads", "outline")

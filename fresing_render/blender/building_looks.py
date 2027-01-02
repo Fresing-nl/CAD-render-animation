@@ -40,6 +40,8 @@ class H(T):
 
     def __init__(self, mat, close=False):
         self.close = close
+        self.surface = ""
+        self.varied = True
         super().__init__(mat)
         self._kept: dict = {}
 
@@ -391,6 +393,11 @@ def r_sheet_seam(t: H, lk, c, p, age):
     wavy = t.m("MULTIPLY", t.cloud(1.6, 0.9, 0.0, 0.5, 14.0), 0.006)
     h = t.m("ADD", t.m("MULTIPLY", t.m("MAXIMUM", seam, t.m("MULTIPLY", welt, 0.25)), t.m("MULTIPLY", near, p["seam"])), wavy)
     if t.close:
+        if t.varied:
+            # Runoff follows the low side of the folded seam, ending at the cross welt.
+            wash = t.rng(d, p["width"]*.5, p["width"]*.5+.015, .35, 0)
+            trail = t.m("MULTIPLY", wash, t.rng(y, .0, .8, 1, 0))
+            col = t.mix(t.m("MULTIPLY", trail, _worn(t, age)), col, lin(DIRT))
         return _brushed(t, col, rough, 0.55, c == BL.colour_of("zinc", lk), age, h)
     return t.bsdf(col, rough, 0.55, t.bump(h))
 
@@ -426,8 +433,48 @@ def r_bitumen(t: H, lk, c, p, age):
     return t.bsdf(col, t.rng(pud, 0.0, 1.0, 0.86, 0.60), 0.0, t.bump(h))
 
 
+def _palette(t, key, colour, build):
+    """Share one graph across all the tints in a close palette.
+
+    Keep the colour input and the material itself distinct. UVs, face attributes
+    and view distance are evaluated in the calling mesh, including inside the group.
+    """
+    from types import SimpleNamespace
+    name = f"{PREFIX}finish {key} {t.surface} v1"
+    tree = bpy.data.node_groups.get(name)
+    if tree is None or tree.library or not tree.nodes.get("FR finish"):
+        tree = bpy.data.node_groups.new(name, "ShaderNodeTree")
+        tree.interface.new_socket(name="Tint", in_out="INPUT", socket_type="NodeSocketColor")
+        for label, kind in (("Colour", "Color"), ("Height", "Float"), ("Roughness", "Float")):
+            tree.interface.new_socket(name=label, in_out="OUTPUT", socket_type="NodeSocket" + kind)
+        writer = H(SimpleNamespace(node_tree=tree), close=True)
+        writer.surface = t.surface
+        inputs = writer.n("NodeGroupInput")
+        values = build(writer, inputs.outputs["Tint"])
+        outputs = writer.n("NodeGroupOutput")
+        for i, value in enumerate(values):
+            writer.put(outputs.inputs[i], value)
+        outputs.name = "FR finish"
+    node = t.n("ShaderNodeGroup", _node_tree=tree, Tint=lin(colour))
+    return node.outputs["Colour"], node.outputs["Height"], node.outputs["Roughness"]
+
+
+def _tile(t, base):
+    # These are physical courses. A ridge joint across them would be a second lap.
+    x, y, valid = t.three(BL.LOCAL)
+    grain = t.cloud(142, 145, 1, .52, 267)
+    repair = t.inside(x, y, -.0475, .0475, .025, .32)
+    fresh = t.m("MULTIPLY", valid, repair)
+    col = t.scale_col(base, t.rng(grain, .24, .73, .81, 1.16))
+    col = t.mix(fresh, col, t.scale_col(col, 1.19))
+    return col, t.m("MULTIPLY", grain, .00039), t.m("MULTIPLY_ADD", fresh, -.22, .71)
+
+
 def r_ridge(t: H, lk, c, p, age):
     """Ridge tiles one over the next, with their mortar (u = along the ridge)."""
+    if t.surface == "tile":
+        col, h, rough = _palette(t, "ceramic", c, _tile)
+        return t.bsdf(col, rough, 0, t.bump(h))
     u, _v, _ = t.uv()
     i, x = t.cells(u, p["length"])
     r, r2, r3 = t.draws(i, 0.0, 61.0)
@@ -444,6 +491,12 @@ def r_metal(t: H, lk, c, p, age):
     """Gutters, down pipes, caps, flashings."""
     col, _dirt, rough = _patina(t, c, age)
     if t.close:
+        if t.varied:
+            x, y, valid = t.three(BL.LOCAL)
+            tail = t.inside(x, y, -.0075, .0075, -.11, .04)
+            arc = t.rng(t.m("ABSOLUTE", x), .04, .081, 1, 0)
+            run = t.m("MULTIPLY", valid, t.m("MULTIPLY_ADD", tail, .45, t.m("MULTIPLY", arc, .26)))
+            col = t.mix(run, col, lin(DIRT))
         return _brushed(t, col, rough, 0.6, c == BL.colour_of("zinc", lk), age)
     return t.bsdf(col, rough, 0.6, None)
 
@@ -541,7 +594,13 @@ def _brickwork(t: H, c, p, salt=0.0, age=0.0):
             chipped = _arris(t, d, age, sand, spk)
             d = t.m("MULTIPLY_ADD", exposed, t.m("SUBTRACT", chipped, d), d)
         # A separate lip and a darker bed keep the relief readable under a diffuse sky.
-        mortar = t.scale_col(mortar, t.rng(d, 0.0, half, 0.57, 0.90))
+        flush = t.surface == "flush"
+        if flush:
+            half = .006
+            # Close pointing still has a broken, slightly dished edge.
+            d = t.m("MULTIPLY_ADD", sand, .003, t.m("SUBTRACT", d, .0015))
+            mortar = t.scale_col(mortar, t.rng(sand, .28, .71, .72, 1.14))
+        mortar = t.scale_col(mortar, t.rng(d, 0.0, half, .75 if flush else .57, .98 if flush else .90))
         col = t.scale_col(col, t.rng(d, half, half + 0.002, 0.65, 1.0))
     joint = t.rng(d, half * 0.7, half * 1.35, 1.0, 0.0)
     joint = t.m("ADD", t.m("MULTIPLY", joint, far), t.m("MULTIPLY", t.m("SUBTRACT", 1.0, far), 0.22))
@@ -551,7 +610,24 @@ def _brickwork(t: H, c, p, salt=0.0, age=0.0):
             col = _deposits(t, col, d, age, sand)
         col = t.scale_col(col, t.rng(sand, 0.26, 0.71, 0.74, 1.18))
         lip = t.rng(d, half * 0.42, half * 1.61)
-        h = t.m("MULTIPLY_ADD", lip, t.rng(r3, 0, 1, 0.0018, 0.0039), t.m("MULTIPLY", sand, 0.00052))
+        relief = .00085 if flush else t.rng(r3, 0, 1, .0018, .0039)
+        h = t.m("MULTIPLY_ADD", lip, relief, t.m("MULTIPLY", sand, .00052))
+        if t.surface == "struck":
+            # A weather-struck bed slopes out towards its lower lip.
+            dy = t.m("FLOORED_MODULO", t.m("ADD", v, half), p["course"])
+            face = t.rng(dy, 0, 2*half, 1, 0)
+            slope = t.m("MULTIPLY", face, joint)
+            h = t.m("MULTIPLY_ADD", slope, .0027, h)
+            col = t.scale_col(col, t.m("MULTIPLY_ADD", slope, .36, 1))
+        if t.varied and age >= .7:
+            # One failed joint within the damp area. Use a course-specific
+            # source, so fingers cannot line up down a dry wall.
+            below = t.m("SUBTRACT", p["course"], t.m("FLOORED_MODULO", v, p["course"]))
+            wet = t.m("MULTIPLY", exposed, t.rng(spk, .49, .69))
+            tip = t.rng(below, half, t.m("MULTIPLY_ADD", wet, .022, half+.003), 1, 0)
+            crust = t.m("MULTIPLY", wet, t.m("MULTIPLY", tip, t.rng(sand, .3, .61)))
+            col = t.mix(crust, col, lin((.84, .81, .73)))
+            h = t.m("MULTIPLY_ADD", crust, .003, h)
     else:
         h = t.m("MULTIPLY_ADD", t.m("SUBTRACT", 1.0, joint), 0.006, t.m("MULTIPLY", r3, 0.0016))
     return col, h, far
@@ -621,6 +697,30 @@ def r_render(t: H, lk, c, p, age):
     if t.close:
         h = t.m("MULTIPLY", h, t.rng(slow, 0.28, 0.73, 0.32, 0.79))
         col, h = _mineral(t, col, h, p["grain"] * 0.35)
+        if t.surface == "combed":
+            # 6 mm comb teeth at 10 mm centres. Let each pass wander a little.
+            phase = t.m("MULTIPLY_ADD", t.cloud(.9, 3, 1, .55, 262), .006, v)
+            tooth = t.rng(t.m("PINGPONG", phase, .005), .0018, .0042)
+            ridge = t.m("MULTIPLY", tooth, t.near(.018))
+            h = t.m("MULTIPLY_ADD", ridge, .00093, h)
+            col = t.scale_col(col, t.rng(ridge, 0, 1, .9, 1.04))
+        elif t.surface == "dash":
+            cell = t.n("ShaderNodeTexVoronoi", _voronoi_dimensions="2D",
+                       Vector=t.vec(t.m("ADD", u, t.shift(255)), v), Scale=111.)
+            stone = t.n("ShaderNodeSeparateColor", Color=cell.outputs["Color"]).outputs[0]
+            radius = t.rng(stone, 0, 1, .27, .58)
+            exposed = t.rng(cell.outputs["Distance"], .19, radius, 1, 0)
+            chip = t.m("MULTIPLY", exposed, t.near(.019))
+            lift = t.rng(stone, .04, .09, -.002, .0026)
+            h = t.m("MULTIPLY_ADD", chip, lift, h)
+            col = t.mix(chip, col, t.scale_col(col, t.rng(stone, .04, .93, .38, 1.28)))
+        elif t.surface == "trowelled":
+            # The curved end of the float leaves a lip on each overlapping pass.
+            sweep = t.cloud(8, 5, 1, .54, 256)
+            lip = t.rng(t.m("ABSOLUTE", t.m("SUBTRACT", sweep, .58)), 0, .041, 1, 0)
+            skip = t.m("MULTIPLY", lip, t.rng(slow, .32, .59))
+            h = t.m("MULTIPLY_ADD", skip, .002, h)
+            col = t.scale_col(col, t.m("MULTIPLY_ADD", skip, -.18, 1))
     return t.bsdf(col, _rough(t, 0.80, dirt, 0.12), 0.0, t.bump(h))
 
 
@@ -646,6 +746,12 @@ def r_limewash(t: H, lk, c, p, age):
         grit = t.cloud(265, 290, 0, 0.5, 201)
         col = t.scale_col(col, t.rng(grit, 0.23, 0.74, 0.83, 1.13))
         h = t.m("MULTIPLY", t.cloud(16, 20, 0, 0.6, 3.0), 0.0026)
+        if t.surface == "laps":
+            drift = t.m("MULTIPLY_ADD", wash, .035, v)
+            lap = t.rng(t.m("PINGPONG", drift, .09), 0, .028, 1, 0)
+            fibre = t.cloud(3, 270, 1, .54, 257)
+            col = t.mix(t.m("MULTIPLY", lap, t.rng(fibre, .25, .75, .12, .48)), col, pale)
+            h = t.m("MULTIPLY_ADD", lap, .0007, h)
     else:
         grain = t.cloud(14.0, 14.0, 1.0, 0.6, 3.0)
         h = t.m("MULTIPLY", grain, 0.0035)
@@ -683,6 +789,8 @@ def r_rubble(t: H, lk, c, p, age):
         shoulder = t.rng(d, 0.03, 0.14, 0.0, 1.0, smooth=True)
         h = t.m("MULTIPLY_ADD", shoulder, 0.0058, t.m("MULTIPLY", face, 0.005))
         col, h = _mineral(t, col, h, 0.0016, 1.6)
+        if t.surface == "tooled":
+            col, h = _tooled(t, col, h, u, v, shoulder)
     else:
         h = t.m("ADD", t.m("MULTIPLY", t.rng(d, 0.02, 0.30, 0.0, 1.0, smooth=True), 0.030), t.m("MULTIPLY", face, 0.010))
     return t.bsdf(col, _rough(t, 0.86, dirt, 0.1), 0.0, t.bump(h, strength=near))
@@ -723,6 +831,8 @@ def r_ashlar(t: H, lk, c, p, age):
     h = t.m("MULTIPLY", joint, -0.005)
     if t.close:
         col, h = _mineral(t, col, h, 0.0013, 2.2)
+        if t.surface == "tooled":
+            col, h = _tooled(t, col, h, u, v, t.m("SUBTRACT", 1, joint))
     return t.bsdf(col, _rough(t, t.rng(r2, 0.0, 1.0, 0.68, 0.84), dirt, 0.1), 0.0, t.bump(h, strength=near))
 
 
@@ -788,6 +898,22 @@ def r_wood_piece(t: H, lk, c, p, age):
     if t.close:
         rings = _rings(t, t.three(BL.SECTION)[2], g)
         col = t.scale_col(col, t.m("SUBTRACT", 1, rings))
+        if t.varied:
+            # One small plugged knot inside a short rectangular scarf, clear of the end grain.
+            x, y, _ = t.three(BL.LOCAL)
+            w, h, end = t.three(BL.SECTION)
+            a = t.m("SUBTRACT", x, t.m("MULTIPLY", w, .46))
+            b = t.m("SUBTRACT", y, t.m("MULTIPLY", h, .55))
+            along, across = t.m("ABSOLUTE", a), t.m("ABSOLUTE", b)
+            splice = t.inside(along, across, -.001, .04, -.001, .021)
+            fit = t.m("MULTIPLY", t.m("GREATER_THAN", w, .16), t.m("GREATER_THAN", h, .052))
+            repair = t.m("MULTIPLY", fit, t.m("LESS_THAN", t.draws(r, t.attr(BL.MEMBER).outputs['Fac'], 264)[0], .32))
+            splice = t.m("MULTIPLY", splice, t.m("MULTIPLY", repair, t.m("SUBTRACT", 1, end)))
+            radius = t.m("MULTIPLY_ADD", a, a, t.m("MULTIPLY", b, b))
+            knot = t.rng(t.m("MULTIPLY", radius, t.rng(g, .2, .8, .72, 1.24)), .00018, .00026, 1, 0)
+            plug = t.rng(knot, 0, 1, 1.09, .54)
+            col = t.mix(splice, col, t.scale_col(col, plug))
+            hew = t.m("MULTIPLY_ADD", splice, .00055, hew)
         hew = t.m("MULTIPLY_ADD", rings, -0.0008, hew)
     return t.bsdf(col, 0.74, 0.0, t.bump(hew))
 
@@ -821,10 +947,29 @@ def r_half_timber(t: H, lk, c, p, age):
     return t.bsdf(col, _rough(t, 0.80, dirt, 0.1), 0.0, t.bump(h))
 
 
+def _tooled(t, col, h, x, y, face):
+    """Pecked high spots and short mineral veins, never another course of joints."""
+    pits = t.cloud(238, 210, 0, .5, 258, x, y)
+    cuts = t.m("MULTIPLY", t.rng(pits, .49, .72), face)
+    h = t.m("MULTIPLY_ADD", cuts, -.0021, h)
+    vein = t.cloud(3.2, 13, 2, .5, 259, x, y)
+    line = t.rng(t.m("ABSOLUTE", t.m("SUBTRACT", vein, .54)), 0, .028, .23, 0)
+    col = t.mix(t.m("MULTIPLY", face, line), col, lin((.72, .62, .46)))
+    return t.scale_col(col, t.m("MULTIPLY_ADD", cuts, -.28, 1)), h
+
+
 def r_cast(t: H, lk, c, p, age):
     """Stone or concrete in one piece: sills, steps, copings, plinths, lintels."""
+    if t.close and t.varied and t.surface:
+        col, h, rough = _palette(t, f"{lk.id} {age}", c, lambda g, base: _cast(g, base, p, age))
+    else:
+        col, h, rough = _cast(t, lin(c), p, age)
+    return t.bsdf(col, rough, 0.0, t.bump(h, strength=t.near(0.05)))
+
+
+def _cast(t, base, p, age):
     n = t.cloud(7.0, 7.0, 2.0, 0.65, 2.0)
-    col = t.scale_col(lin(c), t.rng(n, 0.3, 0.7, 0.84, 1.10))
+    col = t.scale_col(base, t.rng(n, 0.3, 0.7, 0.84, 1.10))
     if t.close:
         if t.surface == "sill":
             # Honed stone. No dark aggregate on the polished surface.
@@ -835,12 +980,23 @@ def r_cast(t: H, lk, c, p, age):
             col = t.scale_col(col, t.rng(grain, .24, .75, .88, 1.07))
         else:
             col, h = _mineral(t, col, 0., .0011, 1.25 if p.get("concrete") else 2.4)
+            if t.surface == "tooled":
+                x, y, _ = t.three(BL.LOCAL)
+                col, h = _tooled(t, col, h, x, y, t.three(BL.SECTION)[2])
+            elif t.surface == "formwork":
+                u, v, _ = t.uv()
+                board, _ = t.cells(v, .14)
+                seam = t.rng(t.m("PINGPONG", v, .07), .0005, .0025, 1, 0)
+                offset = t.m("MULTIPLY_ADD", board, 1.83, u)
+                fibres = t.cloud(3, 166, 1, .55, 260, offset, v)
+                h = t.m("MULTIPLY_ADD", fibres, .0014, t.m("MULTIPLY_ADD", seam, .002, h))
+                col = t.scale_col(col, t.rng(fibres, .26, .71, .8, 1.14))
     else:
         pores = t.cloud(70.0, 70.0, 0.0, 0.6, 3.0)
-        col = t.mix(t.m("MULTIPLY", t.rng(pores, 0.66, 0.74), 0.35), col, t.scale_col(lin(c), 0.4))
+        col = t.mix(t.m("MULTIPLY", t.rng(pores, 0.66, 0.74), 0.35), col, t.scale_col(base, 0.4))
         h = t.m("MULTIPLY", t.rng(pores, 0.55, 0.74), -0.002 if p.get("concrete") else -0.001)
     col, dirt = wall_age(t, col, age, bleach=0.1, shade=0.06)
-    return t.bsdf(col, _rough(t, 0.74, dirt, 0.12), 0.0, t.bump(h, strength=t.near(0.05)))
+    return col, h, _rough(t, 0.74, dirt, 0.12)
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -855,10 +1011,13 @@ def _member(t):
     valid = t.m("GREATER_THAN", t.m("MINIMUM", w, h), 0.0001)
     rim = t.m("MULTIPLY", valid, t.rng(d, 0.0004, 0.006, 1.0, 0.0))
     # A horizontal glazing bar is not a whole window foot. Restrict its weathering to its top.
-    foot = t.m("MULTIPLY", valid, t.rng(z, 0.0, 0.072, 1.0, 0.0))
+    foot = t.m("MULTIPLY", valid, t.rng(t.m("ABSOLUTE", z) if t.varied else z, 0.0, 0.072, 1.0, 0.0))
     top = t.rng(t.split(t.geo().outputs["Normal"])[2], 0.1, 0.9)
     wet = t.m("MAXIMUM", foot, top)
-    return rim, wet, end
+    if not t.varied:
+        return rim, wet, end
+    # Negative codes identify door panels registered to a handle.
+    return t.m("MULTIPLY", rim, t.m("GREATER_THAN", end, -.5)), wet, t.m("MODULO", t.m("MAXIMUM", end, 0), 2)
 
 
 def _rings(t, end, grain):
@@ -878,7 +1037,7 @@ def _rings(t, end, grain):
     return t.m("MULTIPLY", end, t.rng(rings, -0.3, 0.92, 0.10, 0.55))
 
 
-def _coat(t, c, age, grain, salt, low):
+def _coat(t, base, age, grain, salt, low):
     rim, wet, end = _member(t)
     if low is not None:
         wet = t.m("MAXIMUM", wet, t.rng(low, 0, 0.095, 1, 0))
@@ -888,8 +1047,11 @@ def _coat(t, c, age, grain, salt, low):
     u = t.m("MULTIPLY_ADD", member, 3.298, t.uv()[0])
     film = t.cloud(7, 6, 2, 0.6, 8 + salt, u)
     repair = t.rng(t.draws(seed, member, 211.0)[0], 0.85, 0.91, 1, 0.16)
+    # A whole replaced leaf retains its grain and has a fresh coat.
+    if t.varied:
+        repair = t.m("MULTIPLY", repair, t.rng(t.three(BL.SECTION)[2], 1, 2, 1, .12))
     a = t.m("MULTIPLY", _worn(t, age), repair)
-    col = _bleach(t, lin(c), a, 0.64)
+    col = _bleach(t, base, a, 0.64)
     brush = t.cloud(9, 420, 1.0, 0.55, 222.0)
     height = t.m("MULTIPLY", brush, 0.00014)
     rough = t.rng(brush, 0.25, 0.75, 0.24 + 0.14 * age, 0.36 + 0.2 * age)
@@ -913,6 +1075,24 @@ def _coat(t, c, age, grain, salt, low):
         wood = t.scale_col(lin((0.48, 0.35, 0.24)), t.rng(grain, 0.28, 0.71, 0.45, 1.25))
         col = t.mix(bare, col, t.scale_col(wood, t.m("SUBTRACT", 1, _rings(t, end, flakes))))
         height = t.m("MULTIPLY_ADD", bare, -0.00045, height)
+    if t.varied and salt in (0, 2, 3):
+        # Putty scraped back beside glazing and abrasion about a real handle.
+        x, y, _ = t.three(BL.LOCAL)
+        w, h, end = t.three(BL.SECTION)
+        narrow = t.m("MINIMUM", w, h)
+        long = t.m("MAXIMUM", w, h)
+        edge = t.m("MINIMUM", _from_edge(t, x, w), _from_edge(t, y, h))
+        strip = t.m("MULTIPLY", t.inside(narrow, long, .036, .107, .24, 4.), t.m("GREATER_THAN", end, -.5))
+        scrape = t.m("MULTIPLY", strip, t.rng(edge, .017, .022, 1, 0))
+        scrape = t.m("MULTIPLY", scrape, t.rng(brush, .46, .71, 0, .39))
+        col = t.mix(t.m("MULTIPLY", a, scrape), col, lin((.72, .68, .59)))
+        dist = t.m("SQRT", t.m("MULTIPLY_ADD", x, x, t.m("MULTIPLY", y, y)))
+        arc = t.m("MULTIPLY", t.rng(dist, .046, .063), t.rng(dist, .063, .083, 1, 0))
+        rub = t.m("MULTIPLY", t.m("LESS_THAN", end, 0), t.rng(y, -.021, .023))
+        rub = t.m("MULTIPLY", t.m("MULTIPLY", rub, arc), t.rng(brush, .36, .69, .03, .81))
+        rub = t.m("MULTIPLY", rub, t.rng(flakes, .31, .65, .34, 1))
+        col = t.mix(t.m("MULTIPLY", rub, a), col, lin((.55, .4, .26)))
+        rough = t.m("MULTIPLY_ADD", rub, -.18, rough)
     return col, height, t.m("MULTIPLY_ADD", primer, 0.28, rough)
 
 
@@ -921,7 +1101,7 @@ def _paint(t: H, c, age, along, across, salt=0.0, low=None):
     r = t.three(BL.HOUSE)[2]
     g = _grain(t, along, across, r, salt, 60.0)
     if t.close:
-        return _coat(t, c, age, g, salt, low)
+        return _coat(t, lin(c), age, g, salt, low)
     a = _worn(t, age)
     col = _bleach(t, t.scale_col(lin(c), t.rng(r, 0.0, 1.0, 0.94, 1.05)), a, 0.32)
     film = t.cloud(6.0, 6.0, 2.0, 0.65, 8.0 + salt)
@@ -940,8 +1120,16 @@ def _paint(t: H, c, age, along, across, salt=0.0, low=None):
 
 
 def r_painted_wood(t: H, lk, c, p, age):
-    u, v, _ = t.uv()
-    col, h, rough = _paint(t, c, age, u, v)
+    if t.close and t.varied:
+        def finish(g, base):
+            u, v, _ = g.uv()
+            grain = _grain(g, u, v, g.three(BL.HOUSE)[2], 0, 60.)
+            return _coat(g, base, age, grain, 0, None)
+
+        col, h, rough = _palette(t, f"paint {age}", c, finish)
+    else:
+        u, v, _ = t.uv()
+        col, h, rough = _paint(t, c, age, u, v)
     return t.bsdf(col, rough, 0.0, t.bump(h) if t.close or age > 0.6 else None)
 
 
@@ -951,7 +1139,13 @@ def r_plastic(t: H, lk, c, p, age):
     film = t.cloud(5.0, 5.0, 2.0, 0.6, 8.0)
     col = t.mix(t.m("MULTIPLY", a, 0.20, clamp=True), lin(c), t.tint(lin(c), (0.97, 0.90, 0.72)))
     col = t.mix(t.m("MULTIPLY", t.rng(film, 0.4, 0.7), t.m("MULTIPLY", a, 0.3), clamp=True), col, lin(DIRT))
-    return t.bsdf(col, t.rng(film, 0.3, 0.7, 0.20 + 0.2 * age, 0.28 + 0.3 * age), 0.0)
+    rough = t.rng(film, .3, .7, .20 + .2 * age, .28 + .3 * age)
+    if t.close:
+        lines = t.cloud(8, 950, 1, .52, 261)
+        cluster = t.m("MULTIPLY", t.rng(film, .52, .66), t.rng(lines, .54, .7))
+        scratch = t.m("MULTIPLY", cluster, t.m("MULTIPLY", a, t.near(.007)))
+        return t.bsdf(col, t.m("MULTIPLY_ADD", scratch, .32, rough), 0, t.bump(t.m("MULTIPLY", scratch, -.00018)))
+    return t.bsdf(col, rough, 0.0)
 
 
 def r_steel(t: H, lk, c, p, age):
@@ -964,8 +1158,17 @@ def r_steel(t: H, lk, c, p, age):
         rim, wet, _ = _member(t)
         rust = t.m("MULTIPLY", t.m("MAXIMUM", rim, wet), t.rng(t.cloud(47, 42, 2, 0.68, 208), 0.43, 0.66)) if age > 0.6 else 0
         col = t.scale_col(col, t.rng(n, .3, .7, .87, 1.08))
+        if t.varied:
+            contact = t.three(BL.LOCAL)[2]
+            rub = t.rng(contact, -.022, -.001, 0, 1)  # negative only on touched fittings
+            rub = t.m("MULTIPLY", rub, t.m("LESS_THAN", contact, 0))
+            rust = t.m("MULTIPLY", rust, t.m("SUBTRACT", 1, rub))
+            col = t.mix(rub, col, t.scale_col(col, 1.6))
+            if c == BL.colour_of(BL.BRASS, lk):
+                rust = 0  # brass furniture shares the steel slot
     col = t.mix(rust, col, t.scale_col(lin((0.42, 0.22, 0.12)), t.rng(n, 0.55, 0.8, 1.2, 0.6)))
-    return t.bsdf(col, t.m("MULTIPLY_ADD", rust, 0.45, 0.36), 0.0)
+    gloss = t.m("MULTIPLY_ADD", rub, -.21, .36) if t.close and t.varied else .36
+    return t.bsdf(col, t.m("MULTIPLY_ADD", rust, .45, gloss), Metallic=rub if t.close and t.varied else 0.)
 
 
 def r_alu(t: H, lk, c, p, age):
@@ -1324,11 +1527,52 @@ def _glass_out(t: H, seen, light, flat, normal, rough):
     return out
 
 
+def _clear(t, age):
+    """The actual glass in front of stock or a furnished recess. No room image or extra bow."""
+    x, y, _ = t.three(BL.LOCAL)
+    w, h, _ = t.three(BL.SECTION)
+    foot = t.rng(y, .004, .09, 1, 0)
+    d = t.m("MINIMUM", _from_edge(t, x, w), _from_edge(t, y, h))
+    film = t.cloud(9, 3, 1, .6, 250, x, y)
+    if t.surface == "guard":
+        # Open edges, splashes concentrated near the deck.
+        dirt = t.m("MULTIPLY", foot, t.rng(film, .3, .7, .04, .23))
+    else:
+        edge = t.m("MAXIMUM", t.rng(d, .002, .018, 1, 0), foot)
+        dirt = t.m("MULTIPLY_ADD", edge, .16, t.rng(film, .39, .75, .0, .055))
+        # Residual adhesive on an occasional large pane, registered to one light.
+        key = t.attr(BL.MEMBER).outputs['Fac']
+        q, a, b = t.draws(key, t.three(BL.HOUSE)[2], 252)
+        valid = t.m("GREATER_THAN", t.m("MINIMUM", w, h), .55)
+        dx = t.m("ABSOLUTE", t.m("SUBTRACT", x, t.m("MULTIPLY", w, t.rng(a, 0, 1, .21, .71))))
+        dy = t.m("ABSOLUTE", t.m("SUBTRACT", y, t.m("MULTIPLY", h, t.rng(b, 0, 1, .37, .7))))
+        dist = t.m("MAXIMUM", t.m("SUBTRACT", dx, .0475), t.m("SUBTRACT", dy, .075))
+        patch = t.m("MULTIPLY", valid, t.m("LESS_THAN", q, .18))
+        glue = t.rng(t.m("ABSOLUTE", dist), .001, .002, .43, 0)
+        clean = t.m("MULTIPLY", t.rng(dist, -.001, 0, 1, 0), -.8)
+        dirt = t.m("MULTIPLY_ADD", patch, t.m("MULTIPLY_ADD", clean, dirt, glue), dirt)
+    trail = t.cloud(168, 4, 1, .63, 251, x, y)
+    dust = t.cloud(490, 460, 0, .5, 253, x, y)
+    dirt = t.m("MULTIPLY_ADD", t.rng(trail, .56, .73), .09, dirt)
+    dirt = t.m("MULTIPLY_ADD", t.rng(dust, .65, .78), .23, dirt)
+    dirt = t.m("MULTIPLY", dirt, _worn(t, age), clamp=True)
+    through = t.mix(dirt, (.82, .9, .88), (.52, .47, .39))
+    clear = t.n("ShaderNodeBsdfTransparent", Color=through).outputs[0]
+    gloss = t.n("ShaderNodeBsdfGlossy", Color=(.9, .95, .95, 1), Roughness=t.m("MULTIPLY_ADD", dirt, .76, .03))
+    return t.mix_shader(t.n("ShaderNodeFresnel", IOR=1.45).outputs[0], clear, gloss.outputs[0])
+
+
 def r_glass_room(t: H, lk, c, p, age):
     x, y, _ = t.three(BL.PANE)
     w, h, num = t.three(BL.WINDOW)
     num = t.m("FRACT", t.m("ADD", num, t.m("MULTIPLY", t.number, 3.7)))
     seen, light, flat, right, up = _room(t, x, y, w, h, num, p["use"])
+    if t.surface == 'interior':
+        # The clear pane already has the glint and the rain. This is the back of the recess.
+        diffuse = t.bsdf(seen, .88, Specular_IOR_Level=0, Emission_Color=light, Emission_Strength=1.)
+        gate = t.mix_shader(t.n("ShaderNodeLightPath").outputs["Is Camera Ray"], t.bsdf(flat, .9), diffuse)
+        gate.node.name = GATE_NODE
+        return gate
     seen, rough = _pane_dirt(t, seen, y, age)
     return _glass_out(t, seen, light, flat, _tilted(t, x, y, w, h, num, right, up), rough)
 
@@ -1395,6 +1639,26 @@ def r_canvas(t, lk, c, p, age):
         col = t.mix(stripe, col, lin(BL.colour_of("cream", lk)))
     bow = t.cloud(6.7, 0.72, 2.0, 0.57, 224.0)
     crest = t.rng(bow, 0.32, 0.66)
+    if t.surface == "awning":
+        edge, drop, fold = t.three(BL.LOCAL)
+        width, depth, _ = t.three(BL.SECTION)
+        crest = t.m("MULTIPLY_ADD", fold, .7, t.m("MULTIPLY", crest, .3))
+        # One patch on the slope, clipped away from sleeves and tiny scraps.
+        a, b, q = t.draws(t.three(BL.HOUSE)[2], 0, 265)
+        x = t.m("SUBTRACT", edge, t.m("MULTIPLY", width, t.rng(a, 0, 1, .24, .76)))
+        y = t.m("SUBTRACT", drop, t.rng(b, 0, 1, .17, .32))
+        dx = t.m("SUBTRACT", .09, t.m("ABSOLUTE", x))
+        dy = t.m("SUBTRACT", .115, t.m("ABSOLUTE", y))
+        d = t.m("MINIMUM", dx, dy)
+        sewn = t.m("MULTIPLY", t.m("GREATER_THAN", d, 0), t.m("LESS_THAN", q, .55 if age > .6 else 0))
+        sewn = t.m("MULTIPLY", sewn, t.m("GREATER_THAN", depth, .45))
+        seam = t.rng(t.m("ABSOLUTE", t.m("SUBTRACT", d, .007)), .0006, .002, 1, 0)
+        thread = t.m("GREATER_THAN", t.m("PINGPONG", t.m("ADD", x, y), .004), .0015)
+        fresh = t.mix(t.m("MULTIPLY", seam, thread), lin(c), lin((.85, .79, .63)))
+        col = t.mix(sewn, col, fresh)
+        border = _from_edge(t, edge, width)
+        bound = t.m("MULTIPLY", t.m("GREATER_THAN", width, .42), t.rng(border, .007, .009, .7, 0))
+        col = t.mix(bound, col, lin((.91, .84, .71)))
     col = t.scale_col(col, t.rng(crest, 0, 1, 0.73, 1.07))
     if age > 0.3:
         faded = t.n("ShaderNodeHueSaturation", Color=col, Saturation=0.46, Value=1.38)
@@ -1410,13 +1674,23 @@ def r_canvas(t, lk, c, p, age):
     col = t.scale_col(col, t.m("MULTIPLY_ADD", weave, 0.22, 1.0))
     h = t.m("MULTIPLY_ADD", weave, 0.00015, t.m("MULTIPLY", bow, 0.011))
     h = t.m("MULTIPLY_ADD", bundles, 0.00023, h)
+    if t.surface == "awning":
+        h = t.m("MULTIPLY_ADD", sewn, .00085, h)
+        h = t.m("MULTIPLY_ADD", t.m("MULTIPLY", sewn, seam), -.00052, h)
     fabric = t.bsdf(col, 0.86, 0.0, t.bump(h), Sheen_Weight=0.22)
     return t.mix_shader(0.3, fabric, t.n("ShaderNodeBsdfTranslucent", Color=col).outputs[0])
 
 
 def _brushed(t, col, rough, metallic, zinc=False, age=0.0, height=0.0):
     # Narrow scratches parallel to the rolling direction, wider bands on oxidised zinc.
-    brush = t.cloud(9, 570, 1, 0.58, 232.0)
+    if t.varied:
+        u, v, _ = t.uv()
+        w, h, _ = t.three(BL.SECTION)
+        turned = t.m("MULTIPLY", t.m("GREATER_THAN", h, w), t.m("LESS_THAN", w, .021))
+        turn = t.m("MULTIPLY", turned, t.m("SUBTRACT", v, u))
+        brush = t.cloud(9, 570, 1, .58, 232., t.m("ADD", u, turn), t.m("SUBTRACT", v, turn))
+    else:
+        brush = t.cloud(9, 570, 1, .58, 232.)
     col = t.scale_col(col, t.rng(brush, 0.25, 0.75, 0.94, 1.05))
     rough = t.m("ADD", rough, t.rng(brush, 0.25, 0.75, -0.023, 0.023), clamp=True)
     if zinc and age > 0.3:
@@ -1426,7 +1700,11 @@ def _brushed(t, col, rough, metallic, zinc=False, age=0.0, height=0.0):
         facet = t.n("ShaderNodeSeparateColor", Color=cells.outputs["Color"]).outputs[0]
         col = t.scale_col(col, t.rng(facet, 0, 1, 0.91, 1.08))
         cloud = t.m("MULTIPLY_ADD", facet, 0.18, t.cloud(24, 16, 3, 0.7, 233.0))
-        bloom = t.m("MULTIPLY", t.rng(cloud, 0.62, 0.81), _worn(t, age), clamp=True)
+        bloom = t.m("MULTIPLY", t.rng(cloud, .62, .81), _worn(t, age), clamp=True)
+        if t.varied:
+            wipe = t.rng(t.m("ABSOLUTE", t.m("SUBTRACT", u, .13)), .012, .018, 1, 0)
+            bloom = t.m("MULTIPLY", bloom, t.m("SUBTRACT", 1, wipe))
+            col = t.mix(wipe, col, t.scale_col(lin(BL.colour_of("zinc", BL.LOOK["gutter"])), 1.07))
         col = t.mix(bloom, col, lin((0.71, 0.75, 0.76)))
         rough = t.m("MULTIPLY_ADD", bloom, 0.26, rough, clamp=True)
     height = t.m("MULTIPLY_ADD", brush, 0.000018, height)
@@ -1466,13 +1744,19 @@ LIT_RECIPES = ("glass_room", "curtain", "glass_frosted", "glass_dark")       # t
 # materials and what a mesh carries
 # ----------------------------------------------------------------------------------------------------------------------
 
-def material(field_name: str, choice: str = "", age: str = "lived", *, close=False, surface=""):
+def material(field_name: str, choice: str = "", age: str = "lived", *, close=False, surface="", varied=True):
     """The material of a look, made once per look, colour and age and then kept as it is."""
-    res = BL.canvas(choice) if close and field_name == "cloth" else BL.resolve(field_name, choice)
+    if close and field_name == "panel" and choice == "glass":
+        res = BL.Resolved(BL.CLEAR, (), "clear")
+    else:
+        res = BL.canvas(choice) if close and field_name == "cloth" else BL.resolve(field_name, choice)
     if age not in BL.AGES:
         age = "lived"
-    close = close and res.recipe in BL.CLOSE_RECIPES
-    name = f"{PREFIX}{res.key} {age}" + (" close" if close else "")
+    close = close and (res.recipe in BL.CLOSE_RECIPES or surface == "tile")
+    name = f"{PREFIX}{res.key} {age}"
+    if close:
+        # Keep the original cache names for unmarked houses, even in a mixed street.
+        name += " numbered close" if varied else " close"
     if close and surface:
         name += " " + surface
     mat = bpy.data.materials.get(name)
@@ -1481,11 +1765,14 @@ def material(field_name: str, choice: str = "", age: str = "lived", *, close=Fal
     mat = bpy.data.materials.new(name)
     t = H(mat, close)
     t.surface = surface
-    if res.recipe == "canvas":
+    t.varied = varied
+    if res.recipe == "clear":
+        shader = _clear(t, BL.AGES[age])
+    elif res.recipe == "canvas":
         shader = r_canvas(t, res.look, res.colour, dict(res.look.numbers, striped=res.key.startswith("striped")), BL.AGES[age])
     else:
         shader = RECIPES[res.recipe](t, res.look, res.colour, dict(res.look.numbers), BL.AGES[age])
-    if res.recipe not in LIT_RECIPES:
+    if res.recipe not in LIT_RECIPES and res.recipe != "clear":
         flat = t.bsdf(lin(res.colour), 0.7)
         shader = t.mix_shader(t.n("ShaderNodeLightPath").outputs["Is Camera Ray"], flat, shader)
         shader.node.name = shader.node.label = GATE_NODE
@@ -1528,7 +1815,7 @@ def put(me, house, drip=None, pane=None, window=None) -> None:
         _write(me, BL.PANE, "CORNER", pane, len(me.loops))
 
 
-def _sections(me, members):
+def _sections(me, members, *, varied=True):
     """Distances inside real quadrilateral faces. A saw cut shares short edges with long sides.
     Non-quads get no invented square outline. All measurements are in local metres before placement.
     """
@@ -1569,66 +1856,319 @@ def _sections(me, members):
     # Break up repeated rails inside one opening without depending on polygon order.
     anchors = np.zeros(len(counts), np.float32)
     anchors[quad] = q.min(axis=1) @ np.array((0.79, 0.41, 1), np.float32)
+    if varied:
+        _register(me, xyz, vi, counts, slots, local, section, anchors)
     attr = me.attributes.get(BL.MEMBER) or me.attributes.new(BL.MEMBER, "FLOAT", "FACE")
     attr.data.foreach_set("value", anchors)
     _write(me, BL.LOCAL, "CORNER", local, n)
     _write(me, BL.SECTION, "FACE", section, len(counts))
 
 
-def close_mesh(me, age="lived"):
-    """Dress a *close copy* of a 1018c mesh. Never call on the original shared piece library.
-    For the nearest houses use buildings.add(b, "close", joined=True), then close_mesh on its mesh.
-    Joined pieces carry both the building number and their own number. Other levels keep their slots.
+def _panes(me, faces, starts, counts, xyz, vi, local, section, slots, tags, anchors):
+    """Project onto each light. A bowed sheet is a connected fan of triangles.
+    Match paired sheets by projection along the outward normal, never by order.
     """
-    # Most faces belong to walls, plant leaves and roofs. Only joinery and steel need a section.
-    members = np.zeros(len(me.materials), bool)
-    for i, old in enumerate(me.materials):
-        if old is None:
+    groups, vertices = [], {}
+    remaining = set()
+    for f in faces:
+        if counts[f] != 3:
+            groups.append([f])
             continue
-        key = old.get("fr_house_key", "")
-        lid, _, rgb = key.partition(":")
-        look = BL.LOOK.get(lid)
-        if look and look.recipe in BL.CLOSE_RECIPES:
-            members[i] = look.recipe in {"wood_piece", "painted_wood", "louvre", "door_panel", "board_leaf", "steel"}
-            if old.get("fr_house_close"):
-                continue
-            choice = lid + (" #" + rgb if rgb else "")
-            me.materials[i] = material(look.fits[0], choice, old.get("fr_house_age", age), close=True)
-        elif old.name.startswith("FR building cloth "):
-            me.materials[i] = material("cloth", old.name.removeprefix("FR building cloth "), age, close=True)
-    if members.any():
-        _sections(me, members)
-    _stone_surfaces(me, age)
+        remaining.add(f)
+        for v in vi[starts[f]:starts[f]+3]:
+            vertices.setdefault((tags[f], v), []).append(f)
+    while remaining:
+        group = [remaining.pop()]
+        for f in group:
+            for v in vi[starts[f]:starts[f]+3]:
+                for neighbour in vertices.pop((tags[f], v), ()):
+                    if neighbour in remaining:
+                        group.append(neighbour)
+                        remaining.remove(neighbour)
+        groups.append(sorted(group))
+    centres, sheets = {}, []
+    for group in groups:
+        f = group[0]
+        corners = np.concatenate([np.arange(starts[g], starts[g]+counts[g]) for g in group])
+        p = xyz[vi[corners]]
+        if len(group) == 1:
+            normal = np.asarray(me.polygons[int(f)].normal)
+        else:
+            triangles = p.reshape(-1, 3, 3)
+            a, b, c = triangles.transpose(1, 0, 2)
+            normal = np.cross(b-a, c-a).sum(0)
+            normal /= max(np.linalg.norm(normal), 1.e-10)
+        along = np.cross((0, 0, 1), normal)
+        if np.linalg.norm(along) < .001:
+            along = np.array((1., 0., 0.))
+        along /= np.linalg.norm(along)
+        uv = p @ np.array([along, np.cross(normal, along)]).T
+        local[corners, :2] = uv - uv.min(0)
+        section[group, :2] = np.ptp(uv, axis=0)
+        centre = p.mean(0)
+        anchors[group] = centre @ (.79, .41, 1)
+        centres[tags[f], *np.round(centre*1000).astype(int)] = group
+        sheets.append((f, centre, normal))
+    clean = me.materials.find('FR building panel glass')
+    for f, centre, normal in sheets:
+        behind = centres.get((tags[f], *np.round((centre-.020*normal)*1000).astype(int)))
+        if behind and clean >= 0:
+            slots[behind] = clean
+    me.polygons.foreach_set('material_index', slots)
 
 
-def _stone_surfaces(me, age):
-    """Split only cast faces on the close copy. Colour alone cannot tell a step from a sill."""
+def _recipe(mat):
+    """Read the existing look key. Special glass and cloth have no joinery sections."""
+    if mat and mat.get("fr_house_close"):
+        look = BL.LOOK.get(mat.get("fr_house_key", "").partition(":")[0])
+        if look:
+            return look.recipe
+    return ""
+
+
+def _surface(mat):
+    """The variant is already part of the cache name, after the close marker."""
+    if mat and mat.get("fr_house_close"):
+        return mat.name.partition(" close ")[2].partition(".")[0]
+    return ""
+
+
+def _register(me, xyz, vi, counts, slots, local, section, anchors):
+    """Use the existing close fields for each trade's own measurements, in object metres."""
     from .buildings import SLOT
     from ..core.building_pieces import STEP, WHAT
-    tags = me.attributes.get(SLOT)
-    if tags is None:
+    if SLOT not in me.attributes:
         return
-    what = np.empty(len(me.polygons), np.int32)
-    slots = np.empty_like(what)
-    tags.data.foreach_get("value", what)
-    what %= STEP
-    me.polygons.foreach_get("material_index", slots)
-    for word, surface in (("step", "step"), ("ledge", "sill")):
-        selected = what == WHAT[word]
-        for index in np.unique(slots[selected]):
-            mat = me.materials[int(index)]
-            key = mat.get("fr_house_key", "") if mat else ""
-            lid, _, rgb = key.partition(":")
-            if lid not in ("sill_stone", "concrete"):
+    tags = np.empty_like(counts)
+    me.attributes[SLOT].data.foreach_get('value', tags)
+    what, place = tags % STEP, tags // STEP
+    starts = counts.cumsum() - counts
+    surfaces = [_surface(mat) for mat in me.materials]
+    panes = np.flatnonzero(np.isin(slots, [i for i, s in enumerate(surfaces) if s in ('pane', 'guard')]))
+    if len(panes):
+        _panes(me, panes, starts, counts, xyz, vi, local, section, slots, tags, anchors)
+
+    def loops(faces):
+        return np.repeat(starts[faces] - np.cumsum(counts[faces]) + counts[faces],
+                         counts[faces]) + np.arange(counts[faces].sum())
+
+    metal = [i for i, mat in enumerate(me.materials) if _recipe(mat) == 'metal']
+    local[loops(np.isin(slots, metal)), 2] = 0
+    _drainage(what, place, loops, xyz, vi, local)
+    _fittings(what, place, loops, xyz, vi, local, section, starts, counts)
+    _awnings(me, what, place, loops, counts, slots, surfaces, local, section)
+    _replacement(me, what, place, loops, xyz, vi, counts, section)
+
+    # One physical block, one mineral face. No second procedural bond across it.
+    dressed = np.isin(slots, [i for i, s in enumerate(surfaces) if s == 'tooled'])
+    blocks = dressed & np.isin(what, [WHAT['wall'], WHAT['plinth']])
+    if blocks.any():
+        ids = loops(blocks)
+        p = xyz[vi[ids]]
+        # Continue across the facets of a fractured face and around its bevel.
+        local[ids, 0] = p[:, 0] + p[:, 1]
+        local[ids, 1] = p[:, 2]
+        section[blocks, 2] = 1
+
+
+def _drainage(what, place, loops, xyz, vi, local):
+    from ..core.building_pieces import WHAT
+    # The upper ring of a pipe marks the outlet. Project one replacement
+    # strip and its tail in the same frame on both sides of the gap.
+    drained = np.isin(what, [WHAT['tiles'], WHAT['gutter'], WHAT['downpipe']])
+    if drained.any():
+        ids = loops(drained)
+        p = xyz[vi[ids]]
+        local[ids] = 0
+        for slot in np.unique(place[what == WHAT['downpipe']]):
+            pipe = xyz[vi[loops((what == WHAT['downpipe']) & (place == slot))]]
+            z = pipe[:, 2].max()
+            centre = pipe[pipe[:, 2] > z-.001, :2].mean(axis=0)
+            below = pipe[pipe[:, 2] < z-.6, :2]
+            if not len(below):
                 continue
-            choice = lid + (" #" + rgb if rgb else "")
-            replacement = material("sill", choice, mat.get("fr_house_age", age), close=True, surface=surface)
-            k = me.materials.find(replacement.name)
-            if k < 0:
-                k = len(me.materials)
-                me.materials.append(replacement)
-            slots[selected & (slots == index)] = k
+            outward = centre - below.mean(axis=0)
+            length = np.linalg.norm(outward)
+            if length < .03:
+                continue
+            dx, dy = outward/length
+            delta = p[:, :2] - centre
+            across = delta @ (dy, -dx)
+            inside = delta @ (dx, dy)
+            height = p[:, 2] - z
+            hit = (np.abs(across) < 1.) & (np.abs(inside) < .75) & (height > -.55) & (height < .8)
+            local[ids[hit]] = np.column_stack((across[hit], height[hit], np.ones(hit.sum())))
+
+
+def _fittings(what, place, loops, xyz, vi, local, section, starts, counts):
+    from ..core.building_pieces import WHAT
+    # Anchor the rub to the outside of the actual 40 x 202 mm lock plate.
+    # A missing plate (e.g. a sliding leaf) means no rub.
+    grips = (what == WHAT['handle']) & (counts == 4)
+    plate = np.flatnonzero(grips)
+    corners = starts[plate, None] + np.arange(4)
+    tall = np.ptp(xyz[vi[corners], 2], axis=1)
+    for f in plate[(tall > .18) & (tall < .22)]:
+        p = xyz[vi[starts[f]:starts[f]+4]]
+        side = p[np.argmax(np.linalg.norm(p[:, :2]-p[0, :2], axis=1)), :2] - p[0, :2]
+        if not .035 < np.linalg.norm(side) < .045:
+            continue
+        sel = (place == place[f]) & (what == WHAT['door']) & (counts == 4)
+        ids = loops(sel)
+        rel = xyz[vi[ids]] - p.mean(0)
+        local[ids, 0] = rel[:, :2] @ (side/np.linalg.norm(side))
+        local[ids, 1] = rel[:, 2] - .037
+        # The bottom of a raised panel is not the bottom of the leaf.
+        local[ids, 2] = np.maximum(0, rel[:, 2] + 1.011)
+        section[sel, 2] = -1
+        ids = loops((place == place[f]) & (what == WHAT['handle']))
+        # The lever is 1048 mm above threshold. A kick plate remains untouched.
+        centre = p[:, 2].mean() + .037
+        tz = np.abs(xyz[vi[ids], 2] - centre)
+        local[ids, 2] = -np.minimum(.1, tz + .001)
+    ids = loops(what == WHAT['bell'])
+    if len(ids):
+        local[ids, 2] = -.007
+
+
+def _awnings(me, what, place, loops, counts, slots, surfaces, local, section):
+    from ..core.building_pieces import WHAT
+    # A continuous cut across the hanging skirt. The skin uses nine rows,
+    # eight spans per panel. A hood uses seventeen rows and 1.35 times u.
+    canvas = (what == WHAT['awning']) & np.isin(slots, [i for i, s in enumerate(surfaces) if s == 'awning'])
+    if canvas.any() and me.uv_layers.active:
+        uv = np.empty((len(local), 2), np.float32)
+        me.uv_layers.active.uv.foreach_get('vector', uv.ravel())
+        for slot in np.unique(place[canvas]):
+            faces = canvas & (place == slot) & (counts == 4)
+            ids = loops(faces)
+            if not len(ids):
+                continue
+            coords = uv[ids].reshape(-1, 4, 2)
+            spans = np.ptp(coords, axis=1)
+            cloth = (spans[:, 0] > .01) & (spans[:, 1] > .006)
+            if not cloth.any():
+                continue
+            faces = np.flatnonzero(faces)[cloth]
+            ids = ids.reshape(-1, 4)[cloth].ravel()
+            u, v = uv[ids].T
+            width = np.ptp(u)
+            if width < .42:
+                continue
+            # The skirt is mapped with vertical height, unlike the slope.
+            hood = np.isclose(v, 1.28).sum() >= 16
+            pitch = .32 if hood else width / max(1, round(width/1.16))
+            phase = v if hood else u-u.min()
+            local[ids, 0] = u-u.min()
+            local[ids, 1] = v
+            local[ids, 2] = .5+.5*np.cos(2*np.pi*phase/pitch)
+            section[faces, 0] = width
+            section[faces, 1] = v.max()
+
+
+def _replacement(me, what, place, loops, xyz, vi, counts, section):
+    from ..core.building_pieces import WHAT
+    # Do not halve a single leaf. Use a real gap between two banks of
+    # boards. Keep the per-member anchor for grain and local paint loss.
+    shutters = what == WHAT["shutter"]
+    house = me.attributes.get(BL.HOUSE)
+    for slot in np.unique(place[shutters]):
+        faces = shutters & (place == slot)
+        f = int(np.argmax(faces))
+        if house is None or house.data[f].vector[2] > .18:
+            continue
+        ids = loops(faces)
+        p = xyz[vi[ids], :2]
+        axis = np.ptp(p, axis=0).argmax()
+        u = np.sort(p[:, axis])
+        split = np.diff(u).argmax()
+        if u[split+1]-u[split] < .009 or min(u[split]-u[0], u[-1]-u[split+1]) < .16:
+            continue
+        mid = np.maximum.reduceat(p[:, axis], counts[faces].cumsum()-counts[faces])
+        section[np.flatnonzero(faces)[mid <= u[split]], 2] += 2
+        break
+
+
+def close_mesh(me, age="lived", *, varied=True):
+    """Dress a joined close copy, never the shared library or a saved material."""
+    from .buildings import SLOT
+    from ..core.building_pieces import STEP, WHAT
+    if not len(me.polygons) or not len(me.materials):
+        return
+    house = me.attributes.get(BL.HOUSE)
+    number = house.data[0].vector[0] if house else 0
+    slots = np.empty(len(me.polygons), np.int32)
+    me.polygons.foreach_get("material_index", slots)
+    what = np.full_like(slots, -1)
+    if SLOT in me.attributes:
+        me.attributes[SLOT].data.foreach_get("value", what)
+        what %= STEP
+    # Resolve each used combination once. Reuse the old index where possible.
+    # The unmodified clear material stays available for the inward sheet.
+    for i, old in enumerate(list(me.materials)):
+        if old is None or old.get("fr_house_close"):
+            continue
+        lid, _, rgb = old.get("fr_house_key", "").partition(":")
+        look = BL.LOOK.get(lid)
+        surface = BL.finish(lid, number) if varied else ""
+        by_tag = {}
+        clear = old.name == "FR building panel glass"
+        if not varied and (clear or look and look.recipe == "plastic"):
+            continue
+        if clear:
+            field, choice = "panel", "glass"
+            surface = "pane"
+            by_tag = {WHAT["rail"]: "guard", WHAT["balcony"]: "guard"}
+        elif old.name.startswith("FR building cloth "):
+            field, choice = "cloth", old.name.removeprefix("FR building cloth ")
+            if varied:
+                by_tag = {WHAT["awning"]: "awning"}
+        elif varied and lid == "ridge_tiles":
+            field, choice = "ridge", lid + (" #" + rgb if rgb else "")
+            by_tag = {WHAT["tiles"]: "tile"}
+        elif look and look.recipe in BL.CLOSE_RECIPES:
+            field, choice = look.fits[0], lid + (" #" + rgb if rgb else "")
+            if look.recipe == "cast":
+                by_tag = {WHAT["step"]: "step", WHAT["ledge"]: "sill"}
+                if varied and lid == "sill_stone":
+                    # The exposed bed stays granular. The blocks share their
+                    # shading graph even though the cutter supplied six tints.
+                    surface = "block" if rgb == "797268" else surface or "block"
+            elif varied and look.recipe == "glass_room":
+                by_tag = {WHAT['box']: 'interior'}
+        else:
+            continue
+        indices = np.flatnonzero(slots == i)
+        first = not clear
+        if not varied and by_tag:
+            # 1018u kept this slot even if every face was a step or sill.
+            me.materials[i] = material(field, choice, old.get("fr_house_age", age), close=True, varied=False)
+            first = False
+        for tag, finish in [*by_tag.items(), (None, surface)]:
+            hit = indices[what[indices] == tag] if tag is not None else indices
+            if tag is not None:
+                indices = indices[what[indices] != tag]
+            # Older callers supply a palette, including spare slots.
+            if not len(hit) and (not first or tag is not None):
+                continue
+            replacement = material(field, choice, old.get("fr_house_age", age), close=True, surface=finish, varied=varied)
+            if first:
+                me.materials[i] = replacement
+                first = False
+            else:
+                k = me.materials.find(replacement.name)
+                if k < 0:
+                    k = len(me.materials)
+                    me.materials.append(replacement)
+                slots[hit] = k
     me.polygons.foreach_set("material_index", slots)
+    recipes = {"wood_piece", "painted_wood", "louvre", "door_panel", "board_leaf", "steel", "plastic", "alu", "metal"}
+    if not varied:
+        recipes -= {"plastic", "alu", "metal"}
+    members = np.array([_recipe(m) in recipes for m in me.materials])
+    measured = {"pane", "guard", "tile", "awning", "tooled"}
+    if members.any() or any(_surface(m) in measured for m in me.materials):
+        _sections(me, members, varied=varied)
 
 
 def set_hour(scene, hour: float, sun_el: float | None = None) -> tuple:
@@ -1651,5 +2191,5 @@ def add_close(b, name="", collection=None):
     """
     from . import buildings
     obs = buildings._add(b, "close", name, collection, joined=True)
-    close_mesh(obs[0].data, buildings.AGE.get(b.care, "lived"))
+    close_mesh(obs[0].data, buildings.AGE.get(b.care, "lived"), varied=b.made.get("varied", False))
     return obs

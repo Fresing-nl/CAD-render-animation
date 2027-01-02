@@ -76,6 +76,9 @@ class _Face:
 
 
 def _window(w, width):
+    if w.get("division"):
+        # The fitted post and rail pattern replaces the style's leaves and bars.
+        return ("division", w["division"], w.get("lintel", "none"), w.get("surround", "none"))
     head = w.get("head", "flat")
     flat = head == "flat"
     limit = int((width-min(w.get("frame", .06), width*.2))/.22) if flat else int(width/.3)
@@ -95,6 +98,12 @@ def _entry(w, width, height):
     if arch and over == "fanlight":
         over = "none"
     tall = panel == "panelled" and height >= 2.4 and not arch and over != "fanlight"
+    if w.get("joinery"):
+        from .building_pieces import doors
+        frame = min(w.get("frame", .06), .08)
+        leaf = doors.fitted(w["joinery"], (width-2*frame)/n-.003, height-frame)
+        if leaf:
+            panel, tall = ("joinery", leaf), False
     return head, n, panel, w.get("beside", "none"), over, tall
 
 
@@ -121,6 +130,11 @@ def _faces(b, groups, fixed, shared, pinned=()):
     awning = L.WHAT["awning"][2][care]*life.get("awning", 1) if spec["use"] in ("home", "shop") else 0
     close = L.WHAT["shutters closed"][2][care]*life.get("shutters closed", 1)
     number = B.number_of(b)
+    extended = b.made.get("varied")
+    if extended:
+        from .building_pieces import life, roof_parts, shell, shops, windows
+        sections = shell.constructions(b)
+        facade = None
     for p in b.parts:
         for i, wall in enumerate(p.walls):
             if wall.role != "front":
@@ -137,15 +151,23 @@ def _faces(b, groups, fixed, shared, pinned=()):
             f.put("outline", (len(p.heights), det.get("form"), det.get("ground"), det.get("bands")))
             outline = f.layers.setdefault("layout", [])
             slots = B.openings(b, p, i)
+            fitted, options = {}, {}
+            if extended and spec["use"] in ("home", "farm", "shop"):
+                holes = [(q, q.slot(p.id, i), ST.piece(b, q.letter)) for q in slots]
+                options = windows.select(b, holes)
+                fitted = {key: w for q, key, w in holes}
             if b.edits:
                 edited.update(q.letter for q in slots if q.slot(p.id, i) in b.edits)
             for q in slots:
                 ch, kind = q.letter, q.kind
                 slot = q.slot(p.id, i)
                 o = b.openings[ch]
-                if ch not in words:
-                    words[ch] = ST.piece(b, ch)
-                w = words[ch]
+                if slot in fitted:
+                    w = fitted[slot]
+                else:
+                    if ch not in words:
+                        words[ch] = ST.piece(b, ch)
+                    w = words[ch]
                 width, height = round((q.u1-q.u0)/.05)*.05, o.h
                 outline.append((q.storey, q.bay, kind))
                 src = spec["openings"].get(ch, {})
@@ -155,6 +177,8 @@ def _faces(b, groups, fixed, shared, pinned=()):
                     name = (ch, layer)
                     if name not in choices:
                         opts = [] if fixed or ch in edited else G.shape_choices(src, w, keys)
+                        if layer == "entrance" and slot in options and not fixed and ch not in edited:
+                            opts = (opts or [{}]) + [{"joinery": k} for k in options[slot]]
                         move = None
                         if opts:
                             group = groups.get(layer)
@@ -164,7 +188,8 @@ def _faces(b, groups, fixed, shared, pinned=()):
                                 # Different shapes, e.g. a later replacement, never take one another's choices.
                                 key = (group, name, tuple(tuple(opt.items()) for opt in opts))
                                 move = shared.setdefault(key, _Choice(opts))
-                            move.targets.append(o.words)
+                            if move:
+                                move.targets.append(o.words)
                         choices[name] = move
                     move = choices[name]
                     if move:
@@ -177,6 +202,28 @@ def _faces(b, groups, fixed, shared, pinned=()):
                         box = w["box"]
                         add("bay", ("glass", "apron"), lambda v: (box.get("form"), box.get("roof"),
                                                                   v.get("apron"), _window(v, width)))
+                    elif slot in options and ch not in edited:
+                        # Keep a storey's windows together, including both halves of a shared design.
+                        layer = f"window {q.storey}"
+                        key = f"{q.storey}/{ch}"
+                        group = groups.get("window")
+                        name = (key, tuple(options[slot]))
+                        if name not in choices:
+                            move = None
+                            if not fixed and (group, "window") not in pinned:
+                                opts = [{}] + [{key: k} for k in options[slot]]
+                                move = _Choice(opts)
+                                if group is not None:
+                                    move = shared.setdefault((group, "division", name), move)
+                                move.targets.append(b.made["divisions"])
+                            choices[name] = move
+                        move = choices[name]
+                        current = _window(w, width)
+                        if move:
+                            shapes = [_window({**w, "division": k}, width) for k in options[slot]]
+                            f.put(layer, [current, *shapes], move)
+                        else:
+                            f.put(layer, current)
                     else:
                         add(f"window {q.storey}", ("leaves", "bars", "bars_across", "glass", "head", "lintel", "surround"),
                             lambda v: _window(v, width))
@@ -184,11 +231,21 @@ def _faces(b, groups, fixed, shared, pinned=()):
                     add("entrance", ("head", "over", "panel", "beside", "leaves"),
                         lambda v: (kind, _entry(v, width, height)))
                 elif kind == "balcony":
+                    if extended and p.id == "main":
+                        # Use the same support clearance and joined-deck rules as the drawing.
+                        if facade is None:
+                            from . import building_draw
+                            facade = building_draw._House(b, building_draw.LIGHT)
+                            shell.Shell(facade, p)
+                        w = facade.words(ch)
                     balcony = w.get("balcony", {})
-                    f.put("balcony", balcony.get("form", "French"))
+                    form = balcony.get("form", "French")
+                    support = w.get("_support") if balcony.get("d", 0) >= .52 and width >= 1 else None
+                    f.put("balcony", (form, support) if support else form)
                     rail = balcony.get("rail", w.get("rail", "none"))
                     if rail != "none":
-                        f.put("rail", rail)
+                        guard = w.get("_guard") if rail in ("bars", "ornate") else None
+                        f.put("rail", (rail, guard) if guard else rail)
                 shutter = w.get("shutters", "none")
                 thing = b.things.get(slot)
                 if shutter != "none" and kind in ("window", "balcony"):
@@ -214,17 +271,28 @@ def _faces(b, groups, fixed, shared, pinned=()):
                     if kind == "shop":
                         hand = q.bay*2 + 1 - len(wall.rows[q.storey]) if 0 <= q.storey < len(wall.rows) else 0
                         hand = (hand > 0) - (hand < 0)
+                        floor = life.shop_floor(w, q.z0) if extended else 0
+
                         def shop(v):
                             head = v.get("head", "flat")
                             entry = v.get("opens") == "leaf" or head != "flat" and q.z0 < .35
+                            if extended:
+                                if shops.entry(v, floor):
+                                    return hand, True, head, v.get("leaves", 1)
+                                return hand, False, head, shops.section(v, width, floor), v.get("stock")
                             return hand, entry, head, v.get("leaves", 1), q.z0 < .2, q.z0 < .4, None if entry else seed % 2
                         add("shop", ("head", "leaves"), shop)
                         a, c = B.wall_edges(p)[i]
                         if (q.storey == 0 and p is b.parts[0] and len(b.parts) == 1 and
                                 w.get("opens") != "leaf" and q.u1-q.u0 >= 2.4 and b.plot.get("front", 0) >= 4.3
                                 and c[0]-a[0] > .95*math.dist(a, c)):
-                            which = (seed*7+3) % 10
-                            f.put("terrace", (hand, "stacked" if not which % 5 else 1 + (round(q.u1-q.u0, 2) >= 4.12), which % 2))
+                            if extended:
+                                if (not shops.entry(w, floor) and shops.section(w, width, floor) not in ("centre", "lobby")
+                                        and b.plot.get("fence", "none") == "none" and w.get("stock") != "paper"):
+                                    f.put("terrace", (hand, life.terrace_choice(w["frontage"], slot, w)))
+                            else:
+                                which = (seed*7+3) % 10
+                                f.put("terrace", (hand, "stacked" if not which % 5 else 1 + (round(q.u1-q.u0, 2) >= 4.12), which % 2))
                     if shade:
                         form, reach = _shade(w, width, kind, seed)
                         if b.style == "nl_thirties" and seed % 3 == 0:
@@ -240,7 +308,7 @@ def _faces(b, groups, fixed, shared, pinned=()):
                                 kinds.append("hood")
                             opts = [{}] + [{"shade": x} for x in kinds]
                             move = None
-                            if not (fixed or ch in edited or "shade" in groups or slot in b.things):
+                            if not (fixed or ch in edited or "shade" in groups or slot in b.things or extended and "shade" in w):
                                 move = _Choice(opts)
                                 move.targets.append(o.words)
                             choices[name] = move
@@ -253,14 +321,28 @@ def _faces(b, groups, fixed, shared, pinned=()):
             if p is b.parts[0] and i == 0 and b.plot.get("front", 0) >= .8 and b.plot.get("fence", "none") != "none":
                 word = b.plot["fence"]
                 others = [x for x, share in spec["fence"].items() if share and x not in ("none", word)]
+
+                def boundary(word):
+                    if extended and word in ("timber", "hedge", "low wall", "iron"):
+                        return word, sections.get("boundary")
+                    return word
+
                 if others and not fixed and "plot/fence" not in b.edits and "fence" not in groups:
                     move = _Choice([{"fence": x} for x in [word, *others]])
                     move.targets.append(b.plot)
-                    f.put("fence", [word, *others], move)
+                    f.put("fence", [boundary(v) for v in (word, *others)], move)
                 else:
-                    f.put("fence", word)
+                    f.put("fence", boundary(word))
             base = (roof.type, i in roof.ends, tuple(d["form"] for d in roof.dormers if d["wall"] == i),
                     len(roof.chimneys), det.get("chimney_top") if roof.chimneys else None)
+            if extended and p.id == "main":
+                fittings = tuple(roof_parts.terminal(b, f"{p.id}/chimney/{k}") for k in range(len(roof.chimneys)))
+                dormers = tuple(roof_parts.brow(b, d, k) for k, d in enumerate(roof.dormers) if d["wall"] == i)
+                covering = p.looks.get("roof") or b.looks.get("roof", "")
+                base += (fittings, dormers, roof_parts.covering(b, covering.partition(" ")[0]))
+                if i not in roof.ends and det.get("eaves") != "none":
+                    pipe = det.get("downpipes") != "none" and not p.on and p.body == "walls" and math.dist(a, c) >= 2.2
+                    base += (roof_parts.trough(b), roof_parts.drop(b, i) if pipe else None)
             if "roof" not in choices:
                 opts = [] if fixed or "details/eaves" in b.edits else G.shape_choices(spec["details"], det, ("eaves",))
                 choices["roof"] = _Choice(opts) if opts and "roof" not in groups else None
@@ -497,7 +579,7 @@ def plan(buildings, *, runs=(), fixed=(), groups=(), audit=False):
     if not audit and any("shop" in f.layers for f in faces):
         _shop_fronts(faces, links)
     edges = []
-    matches = []
+    intentional = []
     for (a, b), side in sorted(links.items(), key=lambda item: (item[0][1].place, item[0][0].place)):
         d = math.dist(a.xy, b.xy)
         keys = []
@@ -506,8 +588,7 @@ def plan(buildings, *, runs=(), fixed=(), groups=(), audit=False):
                 if k not in b.layers or k in ("outline", "layout"):
                     continue
                 if _common(a, b, k.split()[0]):
-                    if a.layers[k] == b.layers[k]:
-                        matches.append(Repeat(k, b.place, a.place, d, "shared construction", True))
+                    intentional.append((a, b, d, k))
                 else:
                     keys.append(k)
         near = (d < RADIUS and a.layers["layout"] == b.layers["layout"]
@@ -519,6 +600,9 @@ def plan(buildings, *, runs=(), fixed=(), groups=(), audit=False):
         for f in faces:
             if any(move.index for options in f.moves.values() for move in options):
                 f.b.made["planned"] = True
+    # A shared choice may have moved to avoid a match at either end of the run.
+    matches = [Repeat(k, b.place, a.place, d, "shared construction", True)
+               for a, b, d, k in intentional if a.layers[k] == b.layers[k]]
     for a, b, keys, near in edges:
         for k in keys:
             if a.layers[k] == b.layers[k]:

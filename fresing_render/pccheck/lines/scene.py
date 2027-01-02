@@ -287,6 +287,10 @@ def view_print_model(ctx):
     crane = print_model.set_up_test_model(scene)
     s = scene.fresing.printing
     s.folder = os.path.join(ctx.work, "print model é")
+    s.scale_pick, s.scale_own = "OWN", 700.0
+    reading = ops_print_model.reading(bpy.context, again=True)
+    words = ops_print_model.before_words(scene, reading)
+    _check(any("eye" in w and "available" in w for w in words["joints"]), "Check the hinge dimensions at 1 in 700")
     s.title, s.scale_pick = "Test crane é", "150"
     words = ops_print_model.before_words(scene, ops_print_model.reading(bpy.context, again=True))
     _check(any("DECK PLATE" in t for t in words["thick"]), "the window does not say that the deck gets thicker")

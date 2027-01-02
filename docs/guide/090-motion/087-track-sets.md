@@ -16,7 +16,7 @@ pivots, and every track runs as far as the ground passes under it.
    adds another machine if one is set up already). The [Set-up window](#setup-window) opens.
 3. **The frame:** click any part of the frame in the main window – not a track set – and press **Use clicked**. The app proposes the sets from
    the tracks. Front and rear mixed up? Press **Front is the other end** in step 2.
-4. **The sets:** each line is a set with its tracks. A set is missing? Click its parts (Ctrl+click for more) and press **Add clicked as a set**. The
+4. **The sets:** each line is a set with its tracks. A set is missing? Click its parts (Ctrl+click for more) and press **Add clicked as a set**. Selecting a track and its links together counts the track once. The
    minus takes a set out.
 5. **The pivots:** the app looks for a pin through the frame and the set. Another place? Click the pin or a round hole, then press the pipette
    of that set. No pin in the model: the pivot is the middle of the set.

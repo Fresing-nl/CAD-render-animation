@@ -415,3 +415,28 @@ def test_joints_taken_away_by_hand_can_be_mended():
     TR.set_up(sc, TR.active(sc))
     words, slid = drive_it()
     assert not words and slid < 0.002, (words, slid)
+
+
+def test_add_clicked_includes_a_selected_subtree_once():
+    scene = fresh()
+    op = bpy.ops.fresing
+    assert op.trackset_frame(names=uid(scene, f"{U}/FRAME.ASM#1/CABIN#1").name) == {"FINISHED"}
+    roots = [uid(scene, f"{U}/TRACK SET.ASM#1/TRACK.ASM#{q}") for q in (1, 2)]
+    selected = [o for root in roots for o in logic.subtree(root)]
+    assert op.trackset_add(names=";".join(o.name for o in selected)) == {"FINISHED"}
+    tracks_ = TR.draft(TR.active(scene))["sets"][0]["tracks"]
+    assert len(tracks_) == 2
+
+
+def test_more_wheel_pairs_preview_first():
+    from fresing_render.blender import chain_make
+    scene = fresh()
+    wheels = [uid(scene, f"{U}/TRACK SET.ASM#1/TRACK.ASM#1/TRACK {what} WHEEL#1") for what in ("DRIVE", "IDLER")]
+    assert bpy.ops.fresing.track_make(wheels=";".join(o.name for o in wheels)) == {"FINISHED"}
+    pairs = chain_make.more_pairs(scene, tracks.active(scene))
+    assert len(pairs) == 7 and len(scene.fresing.tracks) == 1
+    assert all(build.logical_parent(a) == build.logical_parent(b) for a, b in pairs)
+    assert bpy.ops.fresing.track_more_pairs() == {"FINISHED"}
+    assert len(scene.fresing.tracks) == 8
+    assert not chain_make.more_pairs(scene, tracks.active(scene))
+    assert len({w.part.name for t in scene.fresing.tracks for w in t.wheels}) == 16

@@ -15,6 +15,13 @@ ZINC = ("gutter", "zinc grey")
 
 def plan(form: str, w: float, d: float, full: bool, n_round: int = 5) -> list:
     """The corners seen from above, from the wall on the left round to the wall on the right."""
+    if form == "splayed":
+        cut = min(.32, w*.24, d-.23)
+        return [(0,0), (0,-.23), (cut,-d), (w-cut,-d), (w,-.23), (w,0)]
+    if form == "half cant":
+        return [(0,0), (min(.45, w*.29),-d), (w,-d), (w,0)]
+    if form == "nose":
+        return [(0,0), (w/2,-d), (w,0)]
     if form == "slant":
         s = min(d * .85, w * .28)
         return [(0, 0), (s, -d), (w - s, -d), (w, 0)]
@@ -97,7 +104,7 @@ def box(op) -> None:
     # the glazed sides
     total = sum(math.dist(p, q) for p, q in zip(pts, pts[1:]))
     share = [math.dist(p, q) for p, q in zip(pts, pts[1:])]
-    if form == "round":
+    if form in ("nose", "splayed", "round"):
         count = [1] * len(share)
     else:
         side = max(1, round(leaves * share[0] / total)) if share[0] > .3 else 1
@@ -126,12 +133,14 @@ def box(op) -> None:
         behind_glass.bay_curtains(op, pts)
         op.tag("box")
         for p in pts[1:-1]:
-            for z in (0, op.h-.025):
+            if form in ("nose", "splayed", "half cant"):
+                m.lathe([(.067,0),(.067,.036),(.057,.046)],FRAME,p,n=4)
+            for z in ((op.h-.025,) if form in ("nose", "splayed", "half cant") else (0, op.h-.025)):
                 m.lathe([(.048, z), (.048, z+.018), (.042, z+.025)], FRAME, p, n=10)
     op.tag("box")
     if op.full:                                                          # corner posts close the joints of the frames
         for p in pts[1:-1]:
-            m.tube([(*p, 0.0), (*p, op.h)], .042, FRAME, n=6, smooth=True)
+            m.tube([(*p, 0.0), (*p, op.h)], .055 if form == "nose" else .042, FRAME, n=6, smooth=True)
         for x, sgn in ((pts[0], 1), (pts[-1], -1)):
             m.box(min(x[0], x[0] + sgn * .012), max(x[0], x[0] + sgn * .012), -.02, 0, 0, op.h, FRAME, skip="b")
     # the head
@@ -142,7 +151,12 @@ def box(op) -> None:
             up = op.words.get("spandrel", "wall")
             _skirt(own, pts, h + .06, hi, (up, "{" + up + "}"), wall=True)
         return
-    _ledge(m, pts, h, h + .10, .05, FRAME)
+    if op.close and form in ("nose", "splayed", "half cant"):
+        _ledge(m, pts, h, h+.055, .05, FRAME)
+        _ledge(m, pts, h+.055, h+.069, .03, FRAME)
+        _ledge(m, pts, h+.069, h+.10, .072, FRAME)
+    else:
+        _ledge(m, pts, h, h + .10, .05, FRAME)
     op.draw("boxroof", roof)
 
 
@@ -231,7 +245,15 @@ def r_gable(op) -> None:
     _little_roof(op, x0, x1, d + .12, z + .08, pitch, ("gable", "{gable}"))
 
 
-PIECES = {"box/square": box, "box/slant": box, "box/round": box, "boxroof/flat": r_flat, "boxroof/pitched": r_pitched, "boxroof/balcony": r_balcony,
+def _project(op):
+    # Keep the existing British apron between stacked storeys.
+    from .gb import _bay as dressed
+
+    dressed(op.words["box"]["form"])(op)
+
+
+PIECES = {"box/splayed": _project, "box/half cant": _project, "box/nose": _project,
+          "box/square": box, "box/slant": box, "box/round": box, "boxroof/flat": r_flat, "boxroof/pitched": r_pitched, "boxroof/balcony": r_balcony,
           "boxroof/gable": r_gable}
 
 __all__ = ("PIECES", "plan", "PANE")

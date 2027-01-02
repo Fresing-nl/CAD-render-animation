@@ -82,6 +82,8 @@ def _made(layout, context, it) -> None:
     col = layout.column(align=True)
     col.label(text=f"{plural(it.links, 'link')} of {ut.mm(it.pitch, 1 if it.pitch < 0.1 else 0)}, "
                    f"{mk.teeth} round the sprocket")
+    if len(it.wheels) == 2:
+        col.operator("fresing.track_more_pairs", icon="DUPLICATE")
     if mk.boom:
         text, open_ = chain_make.boom_text(scene, it)
         wrap(col, context, text, icon="INFO" if open_ else "CHECKMARK")

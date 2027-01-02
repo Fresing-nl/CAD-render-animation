@@ -311,3 +311,25 @@ def test_a_crane_for_the_ground_is_as_it_was():
     assert LDK.on(sc, c).key == LDK.GROUND and LDK.state(sc, c) == "" and LDK.view(sc, c) is None
     assert not c.hold and not c.winch.speed and "hs" not in lifting.setup(sc, c)
     assert "moving" not in lifting.setup(sc, c)
+
+
+def test_cable_lift_picks_one_hook_on_a_shared_model(workboat, tmp_path):
+    from fresing_render.blender import cable_lift as CB, lifting_path
+    sc = reopen(workboat)
+    for i in range(2):
+        c = crane(sc, i)
+        picked = lifting_path._hook_part(sc, c)
+        assert CB.crane_at(sc, picked) == c
+        assert CB.lifting_root(sc, picked)
+        item = CB.sets(sc).add()
+        item.name = f"Hook {i}"
+        item.crane = CB.crane_reference(sc, c)
+        assert CB.crane_of(sc, item) == c
+    assert not CB.lifting_root(sc, c.root)
+    with pytest.raises(CB.CableLiftError):
+        CB.crane_at(sc, c.root)
+    path = str(tmp_path / "hooks.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    sc = reopen(path)
+    for i in range(2):
+        assert CB.crane_of(sc, CB.get(sc, f"Hook {i}")) == crane(sc, i)

@@ -1905,7 +1905,7 @@ def motion_big_ships(ctx):
 
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",
       what="A trolley carries a block with a sheave aft over the stern, its hanger tilts and the block is lowered: the "
-           "lift wire's winch keeps the wire tight (it pays out what the moving sheaves need), the cable end on the "
+           "lift wire stays tight over one sheave and shows the length change, the cable end on the "
            "block leaves the stern horn and hangs from the block's sheave, and is let go near the seabed – its start "
            "and its turn round the sheave stay behind while the block is lifted away and settle onto the seabed in "
            "2 s (task 0125)", order=690)
@@ -1917,6 +1917,9 @@ def motion_moving_cable(ctx):
     s.sea_depth = 15.0
     t0 = time.time()
     made = paths.set_up_moving_model(scene)
+    wire = paths.find(scene, made["wire"])
+    _check(paths.tight_label(scene, wire) == "Keep it tight" and "Length change" in paths.tight_words(scene, wire),
+           "A rope from a fairlead over one wheel should show the length change without a winch")
     ctx.metric("set up the cable on a moving part", time.time() - t0, "s")
     for name in (made["cable"], made["wire"]):
         item = paths.find(scene, name)
@@ -4271,3 +4274,37 @@ def motion_cable_run(ctx):
     bpy.context.view_layer.update()
     return (f"{w.run.length:.0f} m of line, {r['pieces']} pieces of film, {info['frames']} pictures; pit {r['pit']:.1f} m deep with "
             f"{r['ends']} cable ends, {r['turf']} pieces of torn grass")
+
+
+@line("joints.fit", "Find joints on the gantry", "0.2.758",
+      what="The three slides on rails start ticked, the tight spindle mount waits for a decision.", order=526)
+def joints_fit(ctx):
+    from ...blender import auto_joints
+    scene = ctx.fresh(GANTRY)
+    try:
+        auto_joints.look(scene)
+        rows = auto_joints.rows()
+        _check([r.kind for r in rows if r.ticked] == ["slide"] * 3 and
+               any(r.kind == "turn" and not r.ticked and "tight fit" in r.doubts for r in rows),
+               "Check the slides and the spindle mount in Find joints on the gantry")
+        return "3 slides, spindle left unticked"
+    finally:
+        auto_joints.forget()
+
+
+@line("motion.track_pairs", "More wheel pairs like these two", "0.2.758",
+      what="Make one track. Look at the other seven pairs before making them and check that every wheel runs in just one loop.",
+      order=529)
+def motion_track_pairs(ctx):
+    import bpy
+    from ...blender import build, chain_make, tracks
+    scene = ctx.fresh(os.path.join(DATA, "test_tracksets.step"))
+    first = "TEST.TRACKSETS#1/TRACK SET.ASM#1/TRACK.ASM#1/"
+    by = {o.get(build.PROP_UID): o for o in scene.objects}
+    wheels = [by[first + "TRACK " + what + " WHEEL#1"] for what in ("DRIVE", "IDLER")]
+    bpy.ops.fresing.track_make(wheels=";".join(o.name for o in wheels))
+    pairs = chain_make.more_pairs(scene, tracks.active(scene))
+    _check(len(pairs) == 7, "Choose the first track and check the seven free wheel pairs")
+    bpy.ops.fresing.track_more_pairs()
+    _check(len({w.part.name for t in scene.fresing.tracks for w in t.wheels}) == 16, "Check the wheels on the eight loops")
+    return "7 more loops, 16 wheels"

@@ -81,6 +81,7 @@ class Link:
     hi: float | None = None
     style: str = "AUTO"            # AUTO, HINGE, LOOSE, TURNTABLE, SLIDE, THREAD, AXLE
     side: float = 0.0              # rad: how far a loose one tilts sideways
+    thicken: bool = False          # allow a wider eye on the print, never shorten the attachment
 
 
 @dataclass
@@ -497,7 +498,9 @@ def hinge(link: Link, parent, child, sz: Sizes, loose: bool = False) -> Made:
     re = d / 2 + g + sz.eye                                    # the eye
     grow = re * math.tan(side)
     rs = re + g + 1.2                                          # the cheeks and the stop between them
-    _fits(parent, child, 2 * re)
+    # The full eye, tongue and cheeks below add their own material. Relax only
+    # the width check on request. Length, attachment, clearances and movement still have to pass.
+    _fits(parent, child, 2 * re, factor=0.0 if link.thicken else 0.62)
     # which body has its material between the other one's? It gets the tongue. Looked at as close to the axis as there is
     # material of both, or what lies further off would hide the CAD's own eyes
     near = 0.6 * re
