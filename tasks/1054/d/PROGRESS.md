@@ -1,5 +1,8 @@
 # 1054d – What the owner’s PC shows, worst first
 
+**21:33 UTC** · The first picture matched pixel for pixel. Fresing callbacks took 7.3 ms inside the render. The new check reads the actual size and sample limit. Next I’ll check both window sizes.
+![Where the first Draft picture took time](live.jpg) ![Same Draft picture before and after](draft.jpg)
+
 **21:27 UTC** · The wet paint clock also marks dry parts using the same paint. A new test failed before and now still catches a real move. Next I’ll time the first Draft picture.
 ![What changed as the water moved?](sea.jpg)
 

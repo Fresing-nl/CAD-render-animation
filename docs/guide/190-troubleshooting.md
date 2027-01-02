@@ -142,6 +142,13 @@ rendered is finished first. The report then opens with the steps that were done,
    A switch marked **on** was already off. A difference smaller than the gap between the two unchanged turns may be noise.
 5. Choose **For the lead chat > Copy** and paste the text into the lead chat. Nothing is sent automatically.
 
+**Stress** gives more detail on three waits. For a large machine, it lists the time spent
+preparing its feet separately from the time to take hold. In your project, select the whole
+machine and pause before dragging it. Moving a part or changing the ground can mean a fresh calculation.
+The sea test counts parts that share wet paint even when they stand still. The first Live picture
+in this check is a Draft still. Setup comes before the clock starts. The clock includes drawing,
+saving the file and finishing. The time until a picture appears on your screen can differ.
+
 **Stress: where the app slows down on a very big model (10 to 20 minutes).** Not for every update: run it
 when a version changes import, the side panel, joints or saving, or when you want to know how far your PC
 goes. It makes a made-up offshore substation topside of about 11,000 parts (2,000 unique, 44 % bolts, nuts and
