@@ -22,9 +22,6 @@ CARRY = {20: 5.853, 30: 8.918, 40: 11.985}                       # corner castin
 def _ropes(v, d):
     """``p`` = ((x, y at the top, x, y at the bottom), …); its zero at the top, ``long`` metres down."""
     b = Bench(v)
-    if v.full and getattr(d, "supply", False):
-        # The same Z scale as the falls keeps the take-up reel above the inlet.
-        b.add(tube("SPREADER SUPPLY", "black", [(-.80, 0, 0), (-.80, 0, -d.long)], .024, 12))
     ropes(b, [(x, y, 0) for x, y, _p, _q in d.p], [(p, q, -d.long) for _x, _y, p, q in d.p], d.r)
     return b.done()
 
@@ -103,7 +100,8 @@ def _spreader(v, d):
     b.block("SPREADER HYDRAULICS", "panel_grey", (.95, .40, .34), (.72, 0, z + .28), .03 if v.close else 0, 1)
     b.block("SPREADER CABLE BASKET", "galv", (.70, .52, .30), (-.80, 0, z + .26), .02 if v.close else 0, 1)
     if v.full:
-        b.add(tube("CABLE INLET", GREY, [(-.80, 0, h) for h in (.82, 1.17)], .051, 14))
+        from ._pantograph import inlet
+        inlet(b)
         for s in (-1, 1):
             b.block("YOKE", BED, (.19, 3.32, .15), (s*2.85, 0, .83))
             for side in (-1, 1):
@@ -392,4 +390,4 @@ def _legs(v, d):
 
 for _i, _l, _m in (("ropes", "Hoist ropes", _ropes), ("block", "Rope block", _block), ("sling", "Sling", _sling), ("spreader", "Spreader", _spreader), ("yard_hook", "Hook", _yard_hook), ("boat", "Boat", _boat),
                    ("box", "Container", _box), ("girder", "Concrete girder", _girder), ("legs", "Slings", _legs)):
-    shape(_i, _l, _m, full=_i in ("spreader", "ropes"))
+    shape(_i, _l, _m, full=_i == "spreader")

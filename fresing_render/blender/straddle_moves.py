@@ -108,9 +108,36 @@ def set_up(scene, root) -> dict:
             limits(w, *ways[w][1:])
     if "rope" in obs:                                              # the ropes grow shorter as it lifts: a plain driver, no script
         _rope(obs["rope"], mot["hoist"], lay.rope_long)
+    if "fold0" in obs:
+        _folds(obs, mot["hoist"], lay)
     root[JOINTS] = json.dumps(made)
     bpy.context.view_layer.update()
     return made
+
+
+def _folds(obs, hoist, lay):
+    """The hoist moves in metres. Only the odd pins travel sideways."""
+    from ..core.vehicles.heavy_kinds._pantograph import COUNT, reach
+    span = reach(lay.lifts)
+    drop = lay.rope_long
+    angle = math.asin(drop/span)
+    run = math.sqrt(span*span-drop*drop)/COUNT
+
+    def drive(ob, path, index, expression):
+        d = ob.driver_add(path, index).driver
+        d.type = "SCRIPTED"
+        v = d.variables.new()
+        v.name = "h"
+        v.targets[0].id, v.targets[0].data_path = hoist, joints.COUPLING_PATH
+        d.expression = expression
+
+    for i in range(COUNT):
+        ob = obs[f"fold{i}"]
+        if i:
+            drive(ob, "delta_location", 2, f"h*{i}/{COUNT}")
+        if i % 2:
+            drive(ob, "delta_location", 0, f"sqrt({span**2}-({drop}-h)**2)/{COUNT}-{run}")
+        drive(ob, "delta_rotation_euler", 1, f"{(-1)**i}*(asin(({drop}-h)/{span})-{angle})")
 
 
 def _rope(ob, hoist, long: float) -> None:

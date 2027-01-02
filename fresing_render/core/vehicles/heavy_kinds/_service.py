@@ -140,7 +140,6 @@ def switchboard(b, z):
 
 def reeving(b, z):
     """Fixed drum leads above the variable length falls. Power pays out alongside them."""
-    from ._steel import revolve
     for s in (-1, 1):
         cx, y = -3.85+s*.55, s*.38
         b.add(tube("DRUM BRAKE", STEEL, [(cx-offset, y, z+.52) for offset in (.72, .76)], .241, 32))
@@ -155,13 +154,5 @@ def reeving(b, z):
                     (x, yy, z+.44), (x, yy, z-.24)], .012, 10))
                 b.add(tube("FAIRLEAD", GREY, [(x, yy+v, z+.43) for v in (-.051, .051)], .102, 20))
                 b.block("FAIRLEAD FOOT", GREY, (.10, .06, .48), (x, yy+.073, z+.21))
-    # Reel fixed below the deck, directly over the spreader's inlet.
-    x = -4.85
-    b.add(revolve("SUPPLY REEL", "black", [(0, -.17), (.22, -.17), (.22, -.15), (.195, -.15),
-          (.195, .15), (.22, .15), (.22, .17), (0, .17)], 30).moved(t=(x, 0, z-.46)))
-    for s in (-1, 1):
-        b.block("REEL BRACKET", GREY, (.10, .04, .53), (x, s*.186, z-.235))
     line(b, "GENERATOR LINE", "black", [(-5.65, .71, z+.31), (-5.35, 1.18, z+.16),
          (-1.31, 1.18, z+.16), (-.80, .81, z+.28)], .028)
-    line(b, "REEL FEED", "black", [(x, .158, z-.46), (x, .24, z-.43),
-         (x, 1.18, z-.34), (x, 1.18, z+.16)], .019)

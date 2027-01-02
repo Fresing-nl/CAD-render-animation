@@ -1,5 +1,8 @@
 # 1042f – Heavy carriers and straddling machines
 
+**02 Jan 00:03 UTC** · The service arm folds with the hoist. I checked both ends of all six links at 25 heights in Blender. The steelworks pictures now show the revised machine.<br>
+![Heat shield and roof](../../1042_page/f/full/pot-cab.jpg)
+
 **01 Jan 23:58 UTC** · The 80 t pot now has a complete inner wall and rounded floor. Measuring the triangle mesh to the brim gives 21.000 m³. The pot still clears the frame at all 625 tested lift and pour positions.
 
 **01 Jan 23:57 UTC** · The steelworks cab now has a raised splash rim, slatted rear screen and reverse operating panel. The engine lid opens 90°. The first three geometry and motion checks passed. Next I’ll measure what the pot actually holds.

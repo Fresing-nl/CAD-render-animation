@@ -68,7 +68,7 @@ def draw(out, choice, old):
                 if p.module.id not in ("straddle_frame", "straddle_cab", "head"):
                     continue
                 m = modular.model_of(p, level, False, V.design_of(sp).frame.limits[0])
-                m.parts = parts.opened(m.parts, m.doors, dict.fromkeys(m.doors, 1.))
+                m.parts = parts.opened(m.parts, m.doors, {k: 1. for k in m.doors if not k.startswith("fold")})
                 arrays, names = bake._arrays(m.parts, m, {})
                 ob = next(o for o in root.children if o.data.name.split(".")[0] == f"full {p.module.id}")
                 ob.data = B._mesh(p.module.label, arrays, names, m.lamps)

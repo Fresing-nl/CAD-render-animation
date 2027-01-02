@@ -200,3 +200,19 @@ def test_slings_on_a_hull_of_the_users(scene):
         straddle.carry(scene, root, [far])
     with pytest.raises(ValueError, match="boat lift"):
         straddle.carry(scene, B.add(scene, V.new("yard_gantry")), [boat])
+
+
+def test_full_service_links_follow_the_hoist(scene):
+    from fresing_render.core.vehicles.heavy_kinds import _pantograph as feed
+
+    root, _ = machine(scene, "straddle_container", load="box20", over="two", lift=1.6, quality="full")
+    obs, lay = parts(root), M._layout(root)[1]
+    initial = feed.pins(lay.lifts, lay.zt-.42, lay.rope_long)
+    lo, hi = lay.ways()["hoist"][1:]
+    for dz in np.linspace(lo, hi, 25):
+        joints.set_value(M.joint(scene, root, "hoist"), float(dz))
+        expected = feed.pins(lay.lifts, lay.zt-.42, lay.rope_long-dz)
+        for i in range(feed.COUNT):
+            m = at(root, obs[f"fold{i}"])
+            assert (m.translation-Vector(expected[i])).length < .002
+            assert (m @ Vector(initial[i+1]-initial[i])-Vector(expected[i+1])).length < .002

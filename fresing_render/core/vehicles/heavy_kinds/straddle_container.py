@@ -31,7 +31,6 @@ class Layout(Straddle):
             for s in (1, -1):
                 self.corners.append(Corner(f"corner_{i + 1}{'l' if s > 0 else 'r'}", x, s * y, s))
         self.stand(got, dict(r=R, w=TW, n=1, gap=0.0, ring=2 * R + .36, rr=.30, solid=0, guard=0), driven=lambda c: c.x in XS[1:3])
-        self.put("straddle_frame", "frame", (0, 0, 0), y=y, zt=zt, lifts=lifts, over={"one": 1, "two": 2, "three": 3}[got["over"]])
         self.put("straddle_cab", "cab", (.52, -(y + .02), zt - 2.75))
         box, high_ = got["load"], BOX[got.get("box_high", "normal")]
         ft = {"box20": 20, "box40": 40}.get(box, round(got.get("spreader") or 40) if got.get("spreader") in (20, 30, 40) else 40)
@@ -52,7 +51,8 @@ class Layout(Straddle):
         zs = z + .42 + .75
         P = [(x, y_ + e, x, y_ + e) for x in (REEVE[0], -REEVE[0]) for y_ in (REEVE[1], -REEVE[1]) for e in (-.24, -.14, .14, .24)]
         P = [(a, b_, c, y0 + np.sign(b_ - y0) * .19) for (a, b_, c, _d), y0 in zip(P, [q for x in (1, 1) for q in (REEVE[1],) * 4 + (-REEVE[1],) * 4])]
-        self.put("ropes", "rope", (mid, 0, zu), node="rope", p=tuple(tuple(map(float, q)) for q in P), long=round(zu - zs, 4), r=.012, supply=True)
+        self.put("straddle_frame", "frame", (0, 0, 0), y=y, zt=zt, drop=round(zu-zs, 4), lifts=lifts, over={"one": 1, "two": 2, "three": 3}[got["over"]])
+        self.put("ropes", "rope", (mid, 0, zu), node="rope", p=tuple(tuple(map(float, q)) for q in P), long=round(zu - zs, 4), r=.012)
         if box != "none":
             self.put("box", "load", (mid, 0, lift), node="hoist", ft=ft, high=high_, mat={"red": "red_hose", "green": "mark_green", "grey": "panel_grey"}[got.get("box_look", "red")])
             self.size_box = FT[ft], high_
@@ -119,7 +119,9 @@ def frame(v, d):
         engine_house(b, -8.35, -5.65, -1.15, 1.15, z + .02, z + 1.40, doors=4)
     if v.full:
         from ._service import reeving, switchboard
+        from ._pantograph import supply
         reeving(b, z)
+        supply(b, d)
         switchboard(b, z)
     else:
         b.block("CABINET", "panel_grey", (.95, 1.9, 1.15), (-.35, .12, z + .60), .02 if v.close else 0, 1)
