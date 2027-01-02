@@ -1,5 +1,8 @@
 # 1054c – Every click and panel at once
 
+**20:52 UTC** · The header shows progress during a split. The 10,000-object click test passed. Next is the second coast run.
+![The window opening bar in the ship’s header](opening.jpg)
+
 **20:48 UTC** · The ship’s section tabs took 2.00 ms at the median. Web 3D was slower in this run. Next are both sets of window times.
 ![Section tab times on the ship](13.jpg)
 
