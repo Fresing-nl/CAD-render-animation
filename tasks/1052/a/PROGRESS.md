@@ -1,5 +1,8 @@
 # 1052a · The map in the app
 
+**21:56 UTC** · Both PC check tests passed. [Report](REPORT.md) and [the new run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53364035097). Next, watch the verdict.
+![Map test](hand.jpg)
+
 **21:55 UTC** · Packaged guidance and reference lists updated. The app and all three readers agree on 492 Full PC checks. 18/18 in the window with the independent tile writer. Next, check the fresh run.
 ![A circle by the waterfront](circle.jpg)
 
