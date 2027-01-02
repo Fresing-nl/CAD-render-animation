@@ -220,10 +220,19 @@ def _row_key(scene):
     return scene.session_uid, logic._TREE["gen"], len(scene.fresing.tree)
 
 
+def forget_rows():
+    """Load or undo can replace the rows without rebuilding them or changing their count."""
+    _REVISION[0] += 1
+    _COLUMNS.clear()
+    _INDEX.clear()
+
+
 def _column_key(s):
     # Labels and parent rows only change on rebuild, removal, undo or load.
     # Expansion can change on each click and must always be read live.
-    return (s.id_data.session_uid, s.as_pointer(), len(s.tree), _REVISION[0], logic._TREE["gen"])
+    # A move (including the place settling on first draw) bumps the logic
+    # generation but leaves both columns alone.
+    return (s.id_data.session_uid, s.as_pointer(), len(s.tree), _REVISION[0])
 
 
 def _shared_rows(rows, kids, shared):

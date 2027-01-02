@@ -303,6 +303,8 @@ def test_find_and_draw_share_the_rows_after_a_click():
             dst[:] = [row.expanded for row in rows]
 
     proxy = SimpleNamespace(tree=Guard(), id_data=sc, as_pointer=s.as_pointer)
+    # A farm's first view update after the pick also flags objects as moved.
+    logic._TREE["gen"] += 1
     for word in ("P", "", "P 110"):
         assert tree.visible_rows(proxy, word) == _old_mask(rows, word)
     tree.open_all(s, True)
@@ -310,3 +312,10 @@ def test_find_and_draw_share_the_rows_after_a_click():
     parts[5][build.PROP_NAME] = "Changed"
     tree.rebuild(sc)
     assert sum(tree.visible_rows(s, "Changed")) == 3
+    # Undo can replace the rows in place and keep the count.
+    from fresing_render.blender import handlers
+    row = next(r for r in s.tree if r.label == "Changed")
+    row.label = "Restored"
+    handlers._after_undo()
+    assert not any(tree.visible_rows(s, "Changed"))
+    assert sum(tree.visible_rows(s, "Restored")) == 3

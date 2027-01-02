@@ -1,5 +1,8 @@
 # 1050e – The joined app measured
 
+2 Jan, 17:49 UTC · On the farm, a view update threw out the names saved by a click. Keeping them until the rows change passed 30 checks. Next, time the farm again and reach 100,000 parts.
+![Calls made by a search after a click](settle.jpg)
+
 2 Jan, 17:27 UTC · At 25,000 parts alone, exact search took 27.1 ms before, 31.2 ms joined and 1.1 ms after the repair. Next, the same comparison on the farm.
 ![25,000 parts with no place](machine25.jpg)
 

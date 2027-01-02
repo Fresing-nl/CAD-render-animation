@@ -208,7 +208,8 @@ def _on_load(_dummy=None):
     from . import queue
     queue.loaded()
     models_listing.forget()
-    from . import tagged
+    from . import tagged, tree
+    tree.forget_rows()
     tagged.bump()                            # task 0555: a loaded file may hold other stamped objects
     logic.drop_tree_cache()
     logic.drop_driven()
@@ -261,7 +262,8 @@ def _on_load(_dummy=None):
 @persistent
 def _after_undo(_dummy=None):
     models_listing.forget()
-    from . import tagged
+    from . import tagged, tree
+    tree.forget_rows()
     tagged.bump()                            # task 0555
     logic.drop_tree_cache()
     logic.drop_driven()
