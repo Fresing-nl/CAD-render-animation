@@ -1,5 +1,8 @@
 # 1043d · Canals and waterways
 
+**2 Jan 16:28 UTC** · Both lifts now carry level water. The weights travel the other way and the track stays dry. The plain field and black horizon in these first views still need work. Next is the bridge.
+![counter](../../1043_page/d/counter.jpg) ![slope](../../1043_page/d/slope.jpg)
+
 **2 Jan 16:22 UTC** · Round 2 starts with [photos, drawings and three films](REF.md). Below are the old views. Next I’ll fix the weights and the dry part of the track.
 ![lift](../../1043_page/d/lift.jpg) ![incline](../../1043_page/d/incline.jpg) ![swing_bridge](../../1043_page/d/swing_bridge.jpg)
 

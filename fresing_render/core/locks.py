@@ -2,6 +2,7 @@
 import math
 from dataclasses import dataclass
 
+from .waterway_things import lifts
 from .waterway_things.quays import ring
 from .waterway_things.details import bollard, house, weir
 
@@ -28,7 +29,7 @@ def configure(item):
     item['travel'] = item['drop']*(3+item['setup']) if layout == 'incline' else 0
     item['span'] = item['length']*item['stages']+item['travel']
     if layout in ('lift', 'incline'):
-        item['gate'] = 'guillotine'
+        return item['span']/2+max(14., item['width']*.65)
     if item['ponds']:
         item['weir'] = False
     if layout != 'single':
@@ -205,60 +206,6 @@ def _gate(make, name, x, half, base, top, opening, paddle, item, detail, centre=
             sill.turned('iron', u, y, [(top+.91+stroke,.08),(top+.99+stroke,.08)])
 
 
-def _tray(make, item, state, a, b, half, base, free, detail):
-    travel = item['travel']
-    progress = (state.high-state.level)/(state.high-state.low)
-    start = a+travel*progress
-    end = start+item['length']
-    z = state.level
-    bottom = z-(state.low-base)
-    m = make('tray')
-    m.box('iron', (start+end)/2, 0, bottom-.36, end-start, half*2, .36)
-    track = make('guides')
-    track.box('concrete', (a+b)/2, 0, base-1.42, b-a, 2*half, .31)
-    for sign in (-1, 1):
-        track.box('concrete', (a+b)/2, sign*(half+.64), base-1.42, b-a, 1.28, state.low+free-base+1.42)
-        y = sign*(half-.13)
-        m.box('steel', (start+end)/2, y, bottom, end-start, .26, z-bottom+free)
-        m.box('yellow', (start+end)/2, y, z+free, end-start, .3, .11)
-        if detail != 'far':
-            for j in range(13):
-                u = start+.12+(end-start-.24)*j/12
-                m.turned('zinc', u, y, [(z+free,.027), (z+free+1,.027)], 6)
-            for h in (.56, 1.):
-                m.rod('zinc', (start,y,z+free+h), (end,y,z+free+h), .028)
-        if travel:
-            for j in range(item['setup']+1):
-                u = a+item['length']*(.15+.7*j/item['setup'])
-                v = sign*half*.72
-                track.rod('steel', (u,v,base+item['drop']-.72),
-                          (u+travel,v,base-.72), .085, 8)
-                x = u+travel*progress
-                m.box('yellow', x, v, bottom-.46, .74, .44, .14, bevel=.05)
-                m.rod('iron', (x,v-.12,bottom-.49), (x,v+.12,bottom-.49), .19, 12)
-        else:
-            for j in range(2+item['setup']):
-                x = a+(b-a)*(.1+.8*j/(item['setup']+1))
-                v = sign*(half+.64)
-                h = state.high+free+5.4
-                track.box('concrete', x, v, base-1, .84, 1.24, h-base+1, bevel=.085)
-                track.rod('iron', (x,y,z+free), (x,y,h), .069)
-                m.box('yellow', x, y, z+free-.54, .58, .48, .64, bevel=.055)
-                track.box('iron', x, v+sign*.85, base, .39, .38, h-base)
-                track.box('steel', x, v+sign*.85, h-2.7-state.high+z, .72, .61, 2.56, bevel=.09)
-                if detail != 'far':
-                    track.rod('iron', (x,v-sign*.56,base), (x,v-sign*.56,h), .113, 8)
-                    track.box('steel', x, v, h-.56, 1.21, 1.57, .61, bevel=.09)
-                    track.box('yellow', x, v, h-.57, 1.23, 1.59, .09)
-                if sign > 0:
-                    track.box('steel', x, 0, h, 1.04, 2*half+2.6, .76, bevel=.08)
-                if detail != 'far':
-                    track.rod('iron', (x-.52,y,h+.38), (x+.52,y,h+.38), .36, 16)
-    for x, opening in ((start, state.upper), (end, state.lower)):
-        m.box('steel', x, 0, bottom+opening*(free+z-bottom+3), .16, 2*half, free+z-bottom)
-    return start, end
-
-
 def _ponds(make, item, state, half, base, top):
     count = item['ponds']
     x, length = item['s'], item['span']*.72
@@ -279,7 +226,8 @@ def draw(make, item, section, state, detail, reaches):
     x = item['s']
     lane = item['width']/2
     double = item['layout'] == 'double'
-    moving = item['layout'] in ('incline', 'lift')
+    if item['layout'] in ('incline', 'lift'):
+        return lifts.draw(make, item, section, state, detail, reaches)
     half = 2*lane+1.5 if double else lane
     a, b = x-item['span']/2, x+item['span']/2
     first, last = item['start'], item['end']
@@ -301,46 +249,38 @@ def draw(make, item, section, state, detail, reaches):
         start = a+j*item['length']
         stop = start+item['length']
         cap = st.high+section.freeboard
-        if moving:
-            start, stop = _tray(make, item, st, a, b, lane, base, section.freeboard, detail)
-            if start > a:
-                reaches.append((a, start, st.high, st.high))
-        else:
-            wall.box('concrete', (start+stop)/2, 0, base-.34, stop-start, 2*half, .34)
+        wall.box('concrete', (start+stop)/2, 0, base-.34, stop-start, 2*half, .34)
         reaches.append((start, stop, st.level, st.level))
-        if moving and stop < b:
-            reaches.append((stop, b, st.low, st.low))
         for index, centre in enumerate((-(lane+1.5), lane+1.5) if double else (0.,)):
             prefix = 'parallel/' if index else f'step/{j}/' if j else ''
             def part(name):
                 return make(prefix+name)
             for sign in (-1, 1):
                 y = centre+sign*(lane+.64)
-                if not moving:
-                    wall.box('brick' if lane < 3 else 'concrete', (start+stop)/2, y,
-                             base, stop-start, 1.28, cap-base-.14)
-                    wall.box('algae', (start+stop)/2, centre+sign*lane, st.low-.1, stop-start, .016, .21)
-                    n = math.ceil((stop-start)/1.2) if fine else 1
-                    length = (stop-start)/n
-                    for i in range(n):
-                        wall.box('stone' if i % 11 == 2 else 'coping', start+(i+.5)*length,
-                                 y, cap-.14, length-.006, 1.36, .14, bevel=.009)
-                    for t in (.24, .5, .82):
-                        bollard(wall, start+t*(stop-start), y, cap, fine)
-                    if detail != 'far':
-                        ladder = part('ladder'+str(sign))
-                        u, v = (start+stop)/2+1.38, centre+sign*(lane-.13)
-                        for i in (-.21, .21):
-                            ladder.turned('zinc', u+i, v, [(base,.027),(cap+.63,.027)])
-                            ladder.rod('zinc', (u+i,v,cap+.61), (u+i,y,cap+.61), .027)
-                            ladder.turned('zinc', u+i, y, [(cap,.027),(cap+.61,.027)])
-                        for i in range(int((cap-base)/.29)):
-                            h = cap-.12-i*.29
-                            ladder.rod('zinc', (u-.21,v,h), (u+.21,v,h), .018)
+                wall.box('brick' if lane < 3 else 'concrete', (start+stop)/2, y,
+                         base, stop-start, 1.28, cap-base-.14)
+                wall.box('algae', (start+stop)/2, centre+sign*lane, st.low-.1, stop-start, .016, .21)
+                n = math.ceil((stop-start)/1.2) if fine else 1
+                length = (stop-start)/n
+                for i in range(n):
+                    wall.box('stone' if i % 11 == 2 else 'coping', start+(i+.5)*length,
+                             y, cap-.14, length-.006, 1.36, .14, bevel=.009)
+                for t in (.24, .5, .82):
+                    bollard(wall, start+t*(stop-start), y, cap, fine)
+                if detail != 'far':
+                    ladder = part('ladder'+str(sign))
+                    u, v = (start+stop)/2+1.38, centre+sign*(lane-.13)
+                    for i in (-.21, .21):
+                        ladder.turned('zinc', u+i, v, [(base,.027),(cap+.63,.027)])
+                        ladder.rod('zinc', (u+i,v,cap+.61), (u+i,y,cap+.61), .027)
+                        ladder.turned('zinc', u+i, y, [(cap,.027),(cap+.61,.027)])
+                    for i in range(int((cap-base)/.29)):
+                        h = cap-.12-i*.29
+                        ladder.rod('zinc', (u-.21,v,h), (u+.21,v,h), .018)
             if not j:
                 _gate(part, 'upper', a, lane, base, cap, st.upper, 0., item, detail, centre)
             opening = st.lower if j+1 == stages else min(st.lower, states[j+1].upper)
-            _gate(part, 'lower', b if moving else stop, lane, base, cap, opening,
+            _gate(part, 'lower', stop, lane, base, cap, opening,
                   st.paddle, item, detail, centre)
             pool = part('pool')
             for sign in (-1, 1):
@@ -380,7 +320,7 @@ def draw(make, item, section, state, detail, reaches):
         u = a-1.6 if side == 1 else b+1.6
         t = 1.6/(a-first)
         y = side*(half+1.01+((bank if side == 1 else mouth-.64)-half)*t)
-        lower = (state.low if moving else states[-1].high)+section.freeboard
+        lower = (states[-1].high)+section.freeboard
         foot = top if side == 1 else lower-t*(lower-state.low-section.freeboard)
         light_top = top if side == 1 else lower
         light.turned('iron', u, y, [(foot, .068), (light_top+1.93, .068)])
@@ -391,7 +331,7 @@ def draw(make, item, section, state, detail, reaches):
             light.rod(colour, (u, y, light_top+1.56+j*.38), (u-side*.2, y, light_top+1.56+j*.38), .13, 12)
         for u, v, h in ((a, first, state.high), (b, last, state.low)):
             split = side == -1 and bypass
-            cap = top if u == a else (state.low if moving else states[-1].high)+section.freeboard
+            cap = top if u == a else (states[-1].high)+section.freeboard
             sections = ((u, half, 1.28, cap), (v, mouth if split else bank, .06 if split else 1.28, h+section.freeboard))
             if split:
                 wall.turned('wood', v, -mouth, [(base,.16),(h+section.freeboard+.12,.14)], 16)
@@ -421,19 +361,16 @@ def draw(make, item, section, state, detail, reaches):
             for j, st in enumerate(states):
                 u, v = a+j*(b-a)/stages, a+(j+1)*(b-a)/stages
                 h = st.high+section.freeboard-.013
-                h2 = st.low+section.freeboard-.013 if moving else h
+                h2 = h
                 earth.face('grass', (u,sign*inside,h), (v,sign*inside,h2),
                            (v,sign*outside,h2), (u,sign*outside,h))
                 if outside == outer:
                     earth.face('stone', (u,sign*outside,h), (v,sign*outside,h2),
                                (v,sign*outside,base-1.42), (u,sign*outside,base-1.42))
-                if moving and inside == edge:
-                    earth.face('concrete', (u,sign*inside,h), (v,sign*inside,h2),
-                               (v,sign*inside,base-1.42), (u,sign*inside,base-1.42))
                 if j+1 < stages:
                     earth.face('stone', (v,sign*inside,h), (v,sign*outside,h),
                                (v,sign*outside,h-step), (v,sign*inside,h-step))
-        end_top = (state.low if moving else states[-1].high)+section.freeboard
+        end_top = (states[-1].high)+section.freeboard
         for u, v, z in ((first, a, top), (last, b, state.low+section.freeboard)):
             cap = top if v == a else end_top
             earth.face('stone', (u,sign*outer,z-.013), (v,sign*outer,cap-.013),
@@ -461,7 +398,7 @@ def draw(make, item, section, state, detail, reaches):
                     r,s,z = pts[1]
                     jetty.turned('wood', r, s, [(base,.088), (z+.32,.076)])
                     jetty.turned('white', r, s, [(z+.32,.078), (z+.42,.075)])
-    x_house = a+item['length']*.5 if not moving else a+4
+    x_house = a+item['length']*.5
     if detail != 'far':
         path = make('path')
         path.box('gravel', x_house, half+2.15, top-.023, 1.42, 1.89, .03)

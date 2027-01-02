@@ -340,3 +340,41 @@ def test_gate_axes_and_class_envelopes():
                 assert np.abs(v[:, 1]).min() > 1.8
         assert all(np.allclose(m['L/pool'].vertices[:, 2], h)
                    for m, h in zip((high, mid, low), (3, 2, 1)))
+
+
+def transport(layout, slider, **kw):
+    site = dict(id='L', s=100, kind='lock', length=28, width=5.3, drop=6,
+                layout=layout, slider=slider, **kw)
+    plan = banks.build('c', [(0, 0), (200, 0)], {'width': 14}, level=8,
+                       style='narrow', items=[site])
+    assert not plan.notes
+    validate(plan)
+    return plan, meshes(plan)
+
+
+def test_weight_runs_against_the_trough():
+    for layout in ('lift', 'incline'):
+        high, low = [transport(layout, t)[1] for t in (0, 100)]
+        assert np.allclose(low['L/tray'].vertices[:, 2]-high['L/tray'].vertices[:, 2], -6)
+        delta = low['L/weights'].vertices-high['L/weights'].vertices
+        assert np.allclose(delta[:, 2], 6)
+        assert np.allclose(delta[:, 0], -30 if layout == 'incline' else 0)
+        for key in ('guides', 'hall', 'aqueduct'):
+            np.testing.assert_array_equal(low['L/'+key].vertices, high['L/'+key].vertices)
+
+
+def test_dry_incline_and_level_at_both_doors():
+    for t in (0, 10, 30, 42, 50, 62, 70, 90, 100):
+        p, parts = transport('incline', t)
+        pool = parts['L/pool'].vertices
+        st = p.states['L']
+        a, b = min(pool[:, 0]), max(pool[:, 0])
+        assert b-a == pytest.approx(28)
+        assert p.level((a+b)/2) == st.level
+        assert np.allclose(pool[:, 2], st.level)
+        for end, lip, z in ((a, 71, 8), (b, 129, 2)):
+            assert p.level(lip) == z
+            if abs(end-lip) > .001:
+                with pytest.raises(ValueError):
+                    p.level((lip+end)/2)
+        assert p.level(0) == 8 and p.level(200) == 2

@@ -92,6 +92,9 @@ or **Make it again**. Changing a tick leaves the place on screen alone.
 - **Rivers and falls**, **Canals and locks** and **Local water colours** work separately.
   The water colour and clarity are estimates. A missing lock or waterfall may mean
   the map gives no position, or there is too little room for it.
+  At a ship lift the trough and its water move together, vertically or on a slope.
+  The water in the canals above and below stays level. The gates open only at the
+  matching end. These details show the position at Make. They have no playback control here.
 - **Mountain rock and snow**, **Mountain roads**, **Inside tunnels** and **Long bridges**
   use the heights and crossings the map gives. **Detailed joins** fits the ends to
   the ground. A long bridge can have supports in water. These are pictures for the scene.
