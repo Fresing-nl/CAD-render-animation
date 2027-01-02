@@ -1,5 +1,8 @@
 # 1021f · The tools the AI missed
 
+**17:43 UTC** · All five maps passed the replay after the fixes. I corrected the reference lists, check order and car palette found by CI. All 13 related tests pass here. Waiting for the remaining jobs.
+![The same requests on the five maps, in order](replay.jpg)
+
 **16:59 UTC** · The first full run asked for timings. Both new test files passed again and the full-push timing check now passes. Below is the farm replay with the final code.
 ![French farm before and after the same list](final-farm.jpg)
 

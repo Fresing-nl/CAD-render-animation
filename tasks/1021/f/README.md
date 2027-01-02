@@ -54,3 +54,9 @@ The left side now shows the first edit, the right side the fix. The ballots abov
 **Town, view 1.** The helper now centres each patch of ground on the sample that supplied its colour. The drive under the hotel car at the upper left is easier to distinguish from the verge. Narrow edges still follow the grid.
 
 ![Town drive beside the junction, first and revised preview](drive.jpg)
+
+## Same changes on the final code
+
+The five original lists ran again after the fixes. All 101 changes still held. Each row starts with the original on the left. From the top, the rows show village view 2, town 7, harbour 3, canal 2 and farm 7. These views had no new vote.
+
+![Five places before and after the same requests on the final code](replay.jpg)

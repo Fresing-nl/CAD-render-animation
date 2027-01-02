@@ -62,3 +62,11 @@ The task started at `3c7e87b13` on `origin/lead/join-b`. The branch took main at
 - The wider world run initially had 75 passes and four failures. The change-limit wording was mine and passed after correction. The two wall tests in test_world_ai and the missing brown-brick example in test_world_handoff are the existing [1041f round 3 cases](../../1041-his-yes-of-1-january.md#1041f-round-3--the-world-and-the-ai-layer-in-one-place). The brief reserves those fixes for 1041f.
 
 The brief names GPT-6.3 Astra · High. This session identifies itself as Codex in the GPT-6 family. The exact picker label and effort are unavailable here. High was appropriate for the fitting, replay and visual checks.
+
+## Final verification
+
+[Replay on the final code](README.md#same-changes-on-the-final-code) used the same five inputs without revision. The same 101 rows held with no waiting or set-aside changes. All 50 views had the original cameras and changed pixels. The remaining checker messages concerned right-angled grids, empty street edges and few street items. In the scored harbour pair, one reported empty stretch increased from 55.8 to 99.0 m even though the total finding count stayed the same.
+
+Five more invented layouts checked a garage, both shed finishes, a forward move, fences on three sides, right and rear hedges and zero, one and six cars. All 24 requested fields held and the Workshop read the saved rooms back.
+
+[Run 53327992524](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53327992524) stopped before the test jobs. The full-push check needed timings for the two new files. I ran both through the repository timing tool, recorded 6 and 66 s, and ran the same push-specific check successfully. The replacement [full run on 23ea47831](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53328491953) uses the same application code.
