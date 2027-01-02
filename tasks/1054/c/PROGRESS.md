@@ -1,5 +1,8 @@
 # 1054c – Every click and panel at once
 
+**20:32 UTC** · Share the project count with the section tabs. The tabs and What’s next now use the same count as the other panels. Next is the first pick.
+![Share the project count with the section tabs](10.jpg)
+
 **20:31 UTC** · Stop counting the whole change list. The Web 3D estimate skips the list on a move. Next is the first click after a change.
 ![Stop counting the whole change list](09.jpg)
 

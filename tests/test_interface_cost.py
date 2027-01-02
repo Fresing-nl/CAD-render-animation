@@ -190,3 +190,30 @@ def test_selection_probes_never_count_the_graph():
     dg.id_type_updated = lambda kind: kind == "SCENE"
     dg.updates = [u]
     assert web3d._only_selection(dg) and handlers._only_selection(dg)
+
+
+def test_plain_panel_counts_once_per_project_change(monkeypatch):
+    from fresing_render.blender import panel_cache as cache, panels
+    reads = []
+
+    class Objects:
+        def __len__(self):
+            reads.append(1)
+            return len(reads)
+
+    ctx = NS(region=True, scene=NS(session_uid=-1))
+    monkeypatch.setattr(cache, "bpy", NS(data=NS(objects=Objects())))
+    monkeypatch.setattr(cache, "_N", {"key": None})
+    monkeypatch.setattr(cache, "_CHANGED", [0])
+    monkeypatch.setattr(cache, "STATS", cache.STATS.copy())
+
+    def draw(self, context):
+        return [cache.state_key(context.scene)[1] for _ in range(5)]
+
+    call = panels._plain_draw(draw)
+    for n in (1, 2):
+        assert call(None, ctx) == [n] * 5
+        assert call(None, ctx) == [n] * 5
+        cache.changed()
+    assert len(reads) == 2
+    assert cache.state_key(ctx.scene)[1] == 3

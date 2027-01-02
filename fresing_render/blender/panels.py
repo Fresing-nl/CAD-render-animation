@@ -501,11 +501,17 @@ def _frames(name: str) -> bool:
     return role(name) == "fn" and is_open(name)
 
 
-def _make_draw(cls, body):
+def _plain_draw(body):
+    """Panels with their own heading (including the section tabs) share the same count."""
     def draw(self, context):
         with panel_cache.drawing(context):
-            return _draw(self, context)
+            return body(self, context)
+    draw.__doc__ = body.__doc__
+    draw._fr_body = body
+    return draw
 
+
+def _make_draw(cls, body):
     def _draw(self, context):
         if getattr(self, "is_popover", True):          # no such attribute: a stand-in, not Blender's panel
             return body(self, context)                 # a test's stand-in, or a popover: the body only
@@ -536,6 +542,7 @@ def _make_draw(cls, body):
             finally:
                 side_look.close_folds(start)           # each open fold's end marker, after the body
         return None
+    draw = _plain_draw(_draw)
     draw.__doc__ = body.__doc__
     draw._fr_body = body
     return draw
@@ -805,8 +812,7 @@ def install(classes) -> None:
         cls.bl_options = (opts - {"DEFAULT_CLOSED"}) | {"HIDE_HEADER"}
         own = getattr(cls, "poll", None)
         cls.poll = _make_poll(cls, own)
-        if not plain:
-            cls.draw = _make_draw(cls, cls.draw)
+        cls.draw = _plain_draw(cls.draw) if plain else _make_draw(cls, cls.draw)
     lock.collect()                                     # task 0585c: the Client view's set, from the classes
     for cls in classes:
         if not (isinstance(cls, type) and issubclass(cls, bpy.types.Operator)):
