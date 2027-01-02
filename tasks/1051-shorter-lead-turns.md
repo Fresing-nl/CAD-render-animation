@@ -1,6 +1,7 @@
 # 1051 – Shorter lead turns (lead, 2 Jan 2027, 17:30)
 
 **Why:** a turn of the lead takes 45 minutes to well over two hours. The owner wants that shorter with the same checks. This file says where the time went, as far as it can be measured, and holds the briefs that follow from it.
+**Exception to `tasks/SECOND-AI.md`, for these parts alone:** that file keeps the second AI away from the merge tools. 1051a may change `tools/merge_train.py`, 1051c the merge driver in it, 1051b may add one job started by hand in the private clips repository: only on their own branch, and only when the owner's prompt names the part. **A Claude session that did not build it checks 1051a and 1051c before the lead queues them.** Everything else in that file holds.
 **Who:** second AI, one new chat a part · **Lead review before merge, every part** · do not queue, do not merge into `main` · end with "READY FOR THE LEAD: <number>"
 
 ## Measured
@@ -38,7 +39,7 @@ Four lead turns of 1 and 2 January. Source: the list of every tool call the chat
 | 4 | **1051c** Two entries at one place settle themselves | joining rounds | after 1051a |
 | 5 | **1051e** Review rows from the task's own file | rows typed by hand | after 1051d |
 
-**Left out on purpose:** several cloud environments (the owner wants one for everything) · a second review system · a new set of skills beside CLAUDE.md, `notes.py` and the briefs · a page to preview running work.
+**Left out on purpose:** several cloud environments (the owner wants one for everything) · a second review system · a change to `AGENTS.md` (the second AI's part as a builder stands in `tasks/SECOND-AI.md`) · a new set of skills beside CLAUDE.md, `notes.py` and the briefs · a page to preview running work.
 
 ---
 
