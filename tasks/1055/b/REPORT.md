@@ -1,6 +1,6 @@
 # 1055b – A whole working day without a fault
 
-**In progress on `task/1055b-long-day` from `338712384`.** No completed hour to count yet. The ten fixes, the verification hour under the 300 MB limit and the green full run are outstanding. Nothing queued or merged.
+**Waiting for the lead on `task/1055b-long-day` from `338712384`.** No completed hour to count yet. The ten fixes, the verification hour under the 300 MB limit and the green full run are outstanding. Nothing queued or merged.
 
 ## How to repeat it
 
@@ -48,3 +48,7 @@ The short line in PC check > Full ran 19 actions in 3.2 s, slowest import 1.85 s
 3. Trial requested at `bd412fb81` after the import fix. This workspace can fetch the results branch over Git. It cannot read the Actions log directly.
 
 The brief requests **GPT-6.3 Astra · High**. This session identifies itself as Codex based on GPT-6. The exact picker label and effort are unavailable here. High is appropriate for checking undo and saved work. No other agents used.
+
+## Handoff at the ten-minute check
+
+At 22:47 Amsterdam the results branch still pointed to `c1718e0f2`, the previous trial. The trial push `bd412fb81` was at 22:37. Only the last job writes results, so this does not establish whether the run started. The lead can check [Long day](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/long-day.yml) for that commit. Check the trial before starting the twenty hours. The later commits add the action trace, per-shift fallback and crane change. No campaign, verification hour or full run requested yet.
