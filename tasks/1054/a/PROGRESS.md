@@ -1,5 +1,8 @@
 # 1054a – The speed recorder
 
+**20:52 UTC** · GitHub stopped at the missing test time. All eleven recorder tests passed again and the timing check now accepts the file. I’ll check the new run.
+![The test planner recorded four seconds](tests.jpg)
+
 **20:47 UTC** · The separate 4K check drew both scenes, measured all five panels and closed cleanly. The times below come from software drawing on Linux. Next I’ll check the full run and finish the report.
 ![The final 4K run in a separate window](window.jpg)
 

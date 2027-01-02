@@ -1,4 +1,6 @@
 """1054a. No project data crosses the recorder boundary."""
+
+SECS = 4      # until a run has recorded it (task 1022)
 import json
 import subprocess
 import sys
