@@ -11,7 +11,22 @@ from .van_full import dial, pedals_at
 
 def diesel(d):
     """Transverse four, transaxle on the left. The cooler stands ahead of the belt run."""
-    d.m.parts = [p for p in d.m.parts if p.name not in ("ENGINE", "UNDERSIDE", "GRILLE FLOOR", "INTAKE FLOOR")]
+    d.m.parts = [p for p in d.m.parts if p.name not in ("ENGINE", "ENGINE TRAY", "SUBFRAME", "UNDERSIDE", "GRILLE FLOOR", "INTAKE FLOOR")]
+    for sign in (-1, 1):
+        d.box("CRADLE RAIL", "chassis", (.111, .479 * sign, .258), (1.176, .081, .089), .014)
+        d.box("CAB RAIL", "chassis", (-.975, .383 * sign, .494), (1.21, .075, .093), .012)
+        d.pipe("CRADLE LINK", "chassis", [(-.434, .479 * sign, .258), (-.434, .383 * sign, .494)], .039)
+        d.disc("CRADLE BOLT", "galv", (-.434, .479 * sign, .207), .019, .017, 2, n=6)
+    d.box("RADIATOR BRIDGE", "chassis", (.691, 0., .261), (.071, 1.046, .075), .012)
+    d.box("CRADLE REAR", "chassis", (-.257, 0., .241), (.079, 1.046, .072), .009)
+    for x in np.linspace(-1.47, -.55, 9):
+        d.box("FLOOR SWAGE", "chassis", (x, 0, .642), (.025, 1.395, .016), .004)
+    d.box("PARKING BRAKE", "chassis", (-.80, .05, .483), (.114, .064, .101), .012)
+    d.box("CABLE EQUALISER", "steel", (-1.573, .051, .443), (.094, .171, .038), .004)
+    d.disc("FUEL FILTER", "alu", (.101, .401, .791), .059, .168, 2)
+    d.wire("FILTER FEED", [(-1.59, .277, .519), (-.53, .277, .52), (.039, .287, .568),
+                          (.052, .367, .735), (.101, .401, .743)], .007)
+    d.wire("FUEL SUPPLY", [(.101, .401, .879), (.1, .225, .942), (.243, .135, .961), (.477, .12, .957)], .006)
     d.box("BLOCK", "castiron", (.335, -.116, .67), (.34, .476, .41), .046)
     d.box("SUMP", "black", (.33, -.116, .416), (.29, .45, .116), .023)
     d.box("CYLINDER HEAD", "alu", (.343, -.116, .885), (.359, .488, .10), .021)

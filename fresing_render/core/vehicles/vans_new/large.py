@@ -182,6 +182,10 @@ def make(v):
     s = Sheet(v, f, pressed(q, van.form), end)
     near, out, t, wb = v.near, v.out, q.tail, q.wb
     full = lambda o: Cut(cutter(np.asarray(o, float), SIDE, -1.7, 1.7))                                               # noqa: E731
+    if v.full:
+        # Open the bottom of the pressed shell between the sills. The cradle, crossmembers
+        # and ribbed floor carry the cab, with space for the exhaust alongside the sump.
+        s.gone(Cut(cutter(rect(-1.565, -.701, .787, .701, .085, 6), TOP, -1., .383)))
     # ---- the wheels' room
     for x in (0, -wb)[:1 if open_ else 2]:
         v.arch(s, opening(x), x, .356, .445, (.52, .93), trim=0)

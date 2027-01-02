@@ -88,6 +88,19 @@ def rails(v):
                 path = [(x, y, z) for y, z in ((.38, -.10), (.795, -.10), (.818, -.14), (.818, -.345),
                                                 (.787, -.379), (.413, -.379), (.383, -.34), (.383, -.14))]
                 b.add(bar("TANK STRAP", "steel", path, [(-.017, -.003), (.017, -.003), (.017, .003), (-.017, .003)], [1., 0, 0]))
+    if v.full and v._got.get("press") is not None:
+        # Cab equaliser, paired cables and loops to the wheel ends. The last bend takes axle travel.
+        rear = -v.wheelbase - v.cab_back
+        for sign in (-1, 1):
+            path = [(0., .051 + sign * .052, -.257), (-.245, sign * .165, -.241),
+                    (rear + .47, sign * .178, -.238), (rear + .188, sign * .321, -.29),
+                    (rear + .106, sign * .59, -.325), (rear, sign * .808, -.35)]
+            b.add(tube("PARK CABLE", "black", path, .006, 8))
+            for x, y, z in path[1:-2]:
+                b.block("CABLE CLIP", "steel", (.013, .023, .026), (x, y, z), .003, 1)
+        if tank(v):
+            b.add(tube("TANK FEED", "black", [(centre, .397, -.219), (centre, .318, -.207),
+                                              (-.166, .277, -.181), (0., .277, -.181)], .007, 8))
     b.boxes = [((L, .90, .16), (-L / 2, 0, -h))]
     return b.done()
 
