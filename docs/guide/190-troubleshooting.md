@@ -106,6 +106,12 @@ render queue, the time test and the update check. It runs in the background; you
 2. A black window shows the steps as they run. Leave it open; it closes by itself.
 3. At the end "Fresing Render PC check.html" opens in your web browser (it is on the Desktop too).
 
+In **Full**, look for **A short working day with the test crane**. It changes the paint, adds a joint,
+a step, a camera and copies, then tries Undo, Redo and a model update. It saves the test project, opens
+another and comes back. The line checks what was kept and shows the slowest action and the change in
+memory back at the small crane. The test uses its own files. A rise on one return can include things the
+app keeps ready for next time.
+
 **Heavy: a real load test (10 to 20 minutes).** **PC check (heavy)** in the app's Tools folder, or
 **Fresing > Tools and checks > PC check…** and pick **Heavy**, makes an invented machine of about
 3,000 parts (it is deleted afterwards), imports it on all cores, works with it (structure list, search,

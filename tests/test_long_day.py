@@ -1,0 +1,54 @@
+"""1055b. The order can be replayed and the comparison must catch a plausible wrong result."""
+import pytest
+
+from fresing_render.pccheck.long_day import compare, plan
+
+
+def test_replay():
+    orders = set()
+    for seed in range(50):
+        steps = plan(seed)
+        assert steps == plan(seed)
+        assert steps.index("joint") < steps.index("steps") < steps.index("update")
+        assert steps.index("camera") < steps.index("make")
+        assert steps[-4:] == ["save", "other", "back", "small"]
+        pos = steps.index("undo")
+        n = steps.count("undo")
+        assert 2 <= n <= 4 and steps[pos:pos + 2*n] == ["undo"] * n + ["redo"] * n
+        assert steps.count("redo") == n
+        assert {"ground", "looks", "truck", "copies", "sea", "click"} <= set(steps)
+        for a, b in [("window", "close"), ("live", "solid"), ("client", "leave"), ("make", "cancel")]:
+            assert steps[steps.index(a)+1] == b
+        orders.add(tuple(steps))
+    assert len(orders) > 40
+    assert "ground" not in plan(1, "place")
+
+
+@pytest.mark.parametrize("change", [{"objects": {"wrong": 1}}, {"objects": {"part": 2}},
+                                    {"steps": []}, {"joints": ["different"]}, {"looks": ["blue"]}])
+def test_equal_counts_are_not_enough(change):
+    original = dict(objects={"part": 1}, steps=["lift"], joints=["boom"], looks=["red"])
+    compare(original, dict(original))
+    with pytest.raises(RuntimeError):
+        compare(original, {**original, **change})
+
+
+def test_pc_line(tmp_path, monkeypatch):
+    bpy = pytest.importorskip("bpy")
+    import addon_utils
+    import fresing_render
+    from fresing_render.pccheck import runner
+    monkeypatch.setenv("FRESING_PCCHECK_DIR", str(tmp_path / "history"))
+    monkeypatch.setenv("FRESING_SELFTEST_NO_GPU", "1")
+    monkeypatch.setenv("FRESING_PCCHECK_ONLY", "project.long_day")
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    fresing_render.register()
+    try:
+        run = runner.run("full", str(tmp_path), open_report=False)
+        assert len(run.results) == 1
+        result = run.results[0]
+        assert result.status == "OK", result.reason
+        assert "19 actions" in result.note and "memory change" in result.metrics
+    finally:
+        fresing_render.unregister()

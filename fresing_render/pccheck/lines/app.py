@@ -68,6 +68,15 @@ def project_reopen(ctx):
     return f"{size:.1f} MB"
 
 
+@line("project.long_day", "A short working day with the test crane", "next",
+      what="Change the look, add a joint, a step, a camera and copies. Undo and redo twice, update the model, "
+           "enter and leave Client view, save, change projects and come back. Check the objects and settings "
+           "after each undo, redo and reopen. Measure the slowest action and memory back at the small project.", order=1065)
+def project_long_day(ctx):
+    from ..long_day import short
+    return short(ctx)
+
+
 @line("project.in_use_save", "Never save over a colleague's open project", "0.2.299",
       what="A project with a colleague's fresh in-use file: the app's Save is refused with the colleague's name, "
            "Blender's own save fails and leaves the file as it was, Save As works", order=1070)
