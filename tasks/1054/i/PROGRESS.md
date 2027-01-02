@@ -1,5 +1,8 @@
 # 1054i · A quicker Make
 
+**21:45 UTC** · The district took 238 s. Ten Make checks passed, including Cancel and recovery. I brought in the final 1052b report with no further code changes. Next I am finishing the measurements and disk check.
+![Five stages for one square kilometre](district.jpg)
+
 **21:42 UTC** · Stress now times the maker view itself. Under load it took 3.70 s to appear. Undo took 0.22 s beforehand. Next I am comparing the district and the town, and checking recovery with unknown disk space.
 ![Seconds around the completion message](heartbeat.jpg)
 

@@ -1,5 +1,8 @@
 # 1052b · Make a place in any shape
 
+**21:38 UTC** · The full run passed. All three Blender checks also passed with the map setting from 1052a. The circle still costs nearly as much time as the square. [Report for the lead](REPORT.md).<br>
+![Isolated measurements](cost.jpg) ![Shore](shore.jpg)
+
 **20:43 UTC** · All 12 outline tests and the local precheck passed. Each of the 20,572 pairs hit one surface on each side in both modes. Next I’ll check the GitHub run and finish the report.<br>
 ![Maximum height differences](join.jpg)
 
