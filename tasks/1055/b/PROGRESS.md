@@ -1,5 +1,8 @@
 # 1055b – A whole working day without a fault
 
+**2 Jan, 22:39 Amsterdam** · Six switches alone left 564 MiB extra. Linux could release 552 MiB of that. The [report](REPORT.md) has the details. New runs keep a compact action log.
+![Six switches without edits](switches.jpg)
+
 **2 Jan, 22:37 Amsterdam** · Starting the ten-minute window trial after the import fix.
 
 **2 Jan, 22:37 Amsterdam** · The app reads STEP in the background. The robot now waits for it. Three local visits to the place left 925, 1,070 and 1,078 MiB extra.

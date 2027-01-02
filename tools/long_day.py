@@ -159,6 +159,21 @@ def window_run(config):
     bpy.app.timers.register(tick, first_interval=2, persistent=True)
 
 
+def trace(rows):
+    """Leave room for crash examples and the runner's output in the text-only result."""
+    lines = ["seed action seconds gap before_MiB after_MiB objects failed"]
+    budget = 75000
+    for row in rows:
+        fields = ("seed", "begin", "seconds", "gap", "before", "after", "objects")
+        failed = "end" not in row or bool(row["error"])
+        line = " ".join(str(row.get(k, "-")) for k in fields) + f" {int(failed)}"
+        budget -= len(line) + 2
+        if budget < 0:
+            break
+        lines.append(line)
+    return "\n".join(lines), len(rows) - len(lines) + 1
+
+
 def report(lines, code, config):
     """Each flushed begin survives a crash. Console messages include asynchronous draw errors."""
     rows, faults, complete, elapsed = [], [], False, 0
@@ -179,7 +194,9 @@ def report(lines, code, config):
     growth = round(readings[-1] - first, 1) if first and readings else None
     worst = sorted((r for r in rows if r["begin"] != "generate" and r.get("gap", 0) > 2), key=lambda r: -r["gap"])
     errors = [r for r in rows if r.get("error") or "end" not in r]
-    return dict(seed=config["seed"], model=config["model"], minutes=config["minutes"], exit=code, elapsed=elapsed,
+    text, omitted = trace(rows)
+    return dict(trace=text, omitted=omitted, seed=config["seed"], model=config["model"], minutes=config["minutes"],
+                exit=code, elapsed=elapsed,
                 complete=complete and code == 0 and elapsed >= config["minutes"] * 60, actions=len(rows),
                 small_mb=readings, growth_mb=growth, freezes=len(worst), worst=worst[:10], errors=len(errors),
                 examples=errors[:12], console_count=len(faults), console=faults[:10], last=rows[-1:] or [],

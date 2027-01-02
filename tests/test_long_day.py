@@ -86,3 +86,21 @@ def test_modal_reader_does_not_finish_before_the_event_loop():
     job.done = False
     with pytest.raises(RuntimeError, match="did not finish"):
         list(wait_import(job, timeout=0))
+
+
+def test_action_trace_survives_summary_and_fits_results_branch():
+    import json
+    from tools.long_day import report
+    config = dict(seed=1055, model="small", minutes=60)
+    action = ['LONG_DAY {"begin":"truck","before":1000,"seed":1055}',
+              'LONG_DAY {"end":"truck","seconds":3.2,"gap":2.1,"after":1100,"objects":54,"error":""}']
+    result = report(action * 5000, 0, config)
+    trace = result["trace"].splitlines()
+    assert trace[0] == "seed action seconds gap before_MiB after_MiB objects failed"
+    assert trace[1] == "1055 truck 3.2 2.1 1000 1100 54 0"
+    assert 0 < result["omitted"] == 5000 - len(trace) + 1
+    assert result["counts"]["truck"] == result["freezes"] == 5000
+    assert len(json.dumps(result)) < 110000
+    crash = report(action[:1], -11, config)
+    assert crash["trace"].endswith("1055 truck - - 1000 - - 1")
+    assert crash["omitted"] == 0
