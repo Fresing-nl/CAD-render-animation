@@ -1,5 +1,8 @@
 # 1047b · Life and birds
 
+**13:51 UTC** · Three crows keep clear of the tracks. Two walk at different times and the third looks round. [Watch the yard](../../1047_page/b/yard.mp4). Next is the landing on the quay.
+![Crows beside the excavator](yard.jpg)
+
 **13:48 UTC** · Add life now reads the scene and checks the film when you build. The geese make small corrections to their spacing. [Watch them at dusk](../../1047_page/b/geese.mp4). Next are the crows and the lorry.
 ![Geese at dusk](geese.jpg)
 

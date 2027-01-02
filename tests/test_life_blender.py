@@ -4,11 +4,20 @@ import pytest
 bpy = pytest.importorskip("bpy")
 import fresing_render
 from fresing_render.blender import build, clash, last_picture, life, lifting_plan
+from fresing_render.core.life import plan
 
 
-def test_replay(tmp_path):
-    if not hasattr(bpy.types.Scene, "fresing"):
+@pytest.fixture(scope="module")
+def registered():
+    owned = not hasattr(bpy.types.Scene, "fresing")
+    if owned:
         fresing_render.register()
+    yield
+    if owned:
+        fresing_render.unregister()
+
+
+def test_replay(tmp_path, registered):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.frame_start, sc.frame_end = 12, 72
@@ -52,3 +61,21 @@ def test_replay(tmp_path):
     assert op(remove=True) == {"FINISHED"}
     assert not sc.fresing.life_on and not any(o.get("fr_life") for o in sc.objects)
     assert "Life" in lifting_plan.picture(sc)[1]
+
+
+def test_merged_quay_and_rail(registered):
+    from fresing_render.blender import surroundings
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.frame_end = 48
+    for z, size in ((-.1, (10, 4, .1)), (1., (4, .025, .04))):
+        bpy.ops.mesh.primitive_cube_add(location=(0, 0, z), scale=size)
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.join()
+    quay = bpy.context.object
+    quay[surroundings.TAG] = "structure"
+    w = life.read(sc)
+    assert w.extra["clearance"]
+    assert any(p[2] == pytest.approx(0.) for p, *_ in w.perches)
+    assert any(p[2] == pytest.approx(1.04) and room == 0 for p, _, room, _ in w.perches)
+    assert plan(w, 60, 2)

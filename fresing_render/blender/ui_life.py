@@ -38,7 +38,7 @@ class FRESING_PT_life(_Panel, bpy.types.Panel):
         row = layout.row()
         row.enabled = s.life_on
         row.operator("fresing.life", text="Remove life", icon="X").remove = True
-        hint(layout, "Left out of the 3D web page")
+        hint(layout, context, "Left out of the 3D web page")
 
 
 PANELS = (FRESING_PT_life,)
