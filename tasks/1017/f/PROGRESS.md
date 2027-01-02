@@ -1,5 +1,9 @@
 # 1017f – Accessories fixed for real
 
+**16:36 UTC** · Added eleven lights, rails and aerials plus the guarded mirrors. After the first independent check I recessed the lamp cells, darkened the horn throats and shaped the feet to the roof. Next I’ll check the sets and front cleats.
+
+![Rail foot](foot.jpg) ![Lamp saddle](lamp.jpg) ![Horn flanges](horn.jpg)
+
 **16:29 UTC** · The lamp rail now clears the roof opening on all 19 sizes. Feet, screws, seals, leads and air pipes are in place. Next come the new fittings.
 
 ![Rail ahead of hatch and horns either side](after.jpg)

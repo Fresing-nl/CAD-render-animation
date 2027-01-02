@@ -959,7 +959,7 @@ class Layout:
                 continue
             M = self.seam.mounts.get(p.thing.mount)
             v = values(p.thing, p.own, self.facts(length=round(p.length, 3), **({"half": M.half, "deep": M.deep} if M else {})))
-            if M and p.thing.mount in ("roof_front", "roof_rear", "door"):
+            if M and (p.field in ("roof", "side") or p.thing.id in ("boards_front", "bull_bar", "blue_grille", "low_spots", "pin_lights")):
                 from .extras._mounts import measured
                 v = measured(self, p.thing.mount, v)
             out.append(P(p.thing, v, p.at, (1, p.side), kind="thing", node=cab_move.of_thing(self.cab, p.thing.mount)))

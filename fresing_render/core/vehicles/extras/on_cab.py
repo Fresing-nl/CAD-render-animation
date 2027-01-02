@@ -13,9 +13,9 @@ from ..truck_frame import Number, Thing
 from ...lamps import Lamp
 
 
-def beacons(v):
+def beacons(v, y=.82):
     b = Bench(v)
-    n, y = 20 if v.near else 8, .82
+    n = 20 if v.near else 8
     parts = [revolve("BEACON", "black", [(0, 0), (.075, 0), (.075, .035), (0, .035)][::-1], n, "z").moved(t=(0, y, 0)),
              tagged(revolve("BEACON", "lens_amber", [(0, .15), (.05, .145), (.066, .12), (.07, .035)], n, "z").moved(t=(0, y, 0)), "beacon.L", "lens" if v.near else "face")]
     if v.near:
@@ -37,6 +37,12 @@ def bar(v):
         b.block("WORK LAMP", "black", (.085, .15, .12), (x, y, .21), .018)
         b.lamp("WORK LAMP", f"bar_{k + 1}", "work", (.015, .126, .096), (x+.045, y, .21), (1, 0, 0), .004, "lens_white")
         if v.close:
+            b.block("LAMP BEZEL", "chrome", (.012, .145, .114), (x+.042, y, .21), .005)
+            b.block("LENS SEAL", "rubber", (.010, .136, .106), (x+.045, y, .21), .004)
+            for u in (-.04, 0., .04):
+                for w in (-.022, .022):
+                    cup = revolve("LAMP CELL", "reflector", [(.019, .054), (.018, .054), (.011, .051)], 12, "x")
+                    b.add(cup.moved(t=(x, y+u, .21+w)))
             for dy in np.linspace(-.055, .055, 9):
                 b.block("COOLING FIN", "black", (.015, .005, .092), (x-.048, y+dy, .21), .002, 1)
     return b.done()
@@ -44,9 +50,11 @@ def bar(v):
 
 def horns(v):
     b = Bench(v)
-    prof = [(0, -.21), (.016, -.21), (.018, .02), (.030, .134), (.062, .21), (.055, .21), (.0, .126)]
+    prof = [(0, -.21), (.016, -.21), (.018, .02), (.030, .134), (.062, .21), (.055, .21), (.020, .114), (.0, .110)]
     for y in (-.52, .52):
         b.add(revolve("AIR HORN", "chrome", prof, 24 if v.near else 8, "x").moved(t=(0, y, .093)))
+        if v.near:
+            b.add(revolve("HORN THROAT", "dark", [(.053, .207), (.019, .138), (0, .138)], 20, "x").moved(t=(0, y, .093)))
         for x in (-.105, .094):
             fix.shoe(b, y, .081, x=x, pipe=True, powered=x < 0)
             if v.close:
@@ -83,8 +91,8 @@ def bull(v):
         b.rail("BULL BAR", "stainless", [(.10, -.95, z), (.16, -.6, z), (.16, .6, z), (.10, .95, z)], .032, 12)
     b.pair([rbox("BULL BAR STAY", "stainless", (.14, .03, .40), (.07, .45, .12), .008, 1)])
     for y in (-.45, .45):
-        for z in (-.032, .265):
-            fix.plate(b, y, z, .16)
+        fix.plate(b, y, -.032, .16)
+        b.rail("BULL BAR BRACE", "stainless", [(.055, y, -.032), (.16, y, .30)], .016)
     return b.done()
 
 
