@@ -133,7 +133,7 @@ Built on `task/1051d-lead-status`. The command reads remote tips twice. A change
 
 **Time.** On this four-core cloud checkout with 1,836 live branches, the example command took 48.6 s for 49 lines, including a second tip check (four moved, shown as unknown). An earlier run took 95.4 s opening old failures. Rows quiet since before the window now get their age without reopening those runs. With activity denied, time depends on how many tip commits the checkout already holds and on GitHub response times.
 
-**Full run.** One requested with the final code push. Check the branch run for the result. No queue or merge.
+**Full run.** Two requested. Run 53328040021 stopped in precheck for the new test file’s missing timing. The timing command passed all 14 tests and recorded 2 seconds. Check the latest branch run for its result. No queue or merge.
 
 # 1051e – Review rows from the task's own file
 

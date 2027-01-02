@@ -1,4 +1,6 @@
 """Read-only lead snapshot (1051d)."""
+
+SECS = 2      # until a run has recorded it (task 1022)
 import sys
 from pathlib import Path
 
