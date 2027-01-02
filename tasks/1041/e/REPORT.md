@@ -48,9 +48,16 @@ Neither trial reproduced the earlier slowdown from 9.4 s to 12.8 s. Left loading
 | Separate CPU for the two readers | 8.79, 7.55, 6.75, 7.82, 5.43, 6.56, 5.95, 7.16, 7.85, 7.82 | 8.31, 6.12, 7.66, 6.02, 6.08, 8.16, 6.39, 5.41, 6.14, 7.72 |
 | **Median** | **7.36** | **6.26** |
 
+## GitHub checks
+
+- [First full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53217846179) at `466ede6a6` passed precheck. Linux real app r20 stopped on the crane after the seventeenth step. The desktop script checked for the end before acknowledging Film notes.
+- Reproduced that same waiting state locally by replaying the desktop script’s last steps with Blender’s lesson operator. Added step 18 to `tools/ui_test_lesson.py` and kept its end assertion. The replay, lesson links and the crane comparison across View, Show me and Build it yourself all passed.
+- Linux suite 88 failed at both 119 s and 121 s in the 3D export warning test. The test intercepted the label but returned no column for the reserved lines. It also read the estimate before the timer ran. Reproduced both errors locally. The test now uses the real wrapping function, checks the waiting message, runs the timer and checks the warning colour on redraw. All 19 default light and quick panel tests passed.
+- All five follow-up jobs for tests left over on slower runners passed. Windows install i and j passed in 9 min 20 s and 7 min 39 s. The two corrections above change only the tests. The last push requests a fresh [full run on this branch](https://github.com/Fresing-nl/CAD-render-animation/actions?query=branch%3Atask%2F1041e-speed-and-review).
+
 ## Handoff
 
 - `python3 tools/ci_precheck.py` passed again with 1040e included. The local plan has 177 jobs, with Windows install i and j separate. The release lookup was unavailable, so the version comparison was against main. Version and tour stamps remain for the lead.
 - 1040e is already on main and does not belong in the extra task list. The local checks for the Windows job split and workflow both passed.
-- Tested with Linux bpy 5.2.3. No Windows, GPU or installed 5.2.3 desktop session here. Git access worked. The environment restricts the GitHub API, so I cannot see the earlier run logs or confirm the [Actions run](https://github.com/Fresing-nl/CAD-render-animation/actions?query=branch%3Atask%2F1041e-speed-and-review). The last push requests one full run. No queue or merge into main.
+- Tested with Linux bpy 5.2.3. No Windows, GPU or installed 5.2.3 desktop session here. GitHub run status and annotations were readable. Downloading the old job logs was blocked. No queue or merge into main.
 - Codex, GPT-6 family. The brief requested GPT-6.3 Astra · High. The exact model picker label and effort are unavailable here. High was appropriate for the saved links, undo and performance checks.
