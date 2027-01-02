@@ -20,6 +20,7 @@ else the next train takes half. The train holds the version claim (tasks/MERGING
 (``ci_status.py --claim``) stays the fallback and both never merge at once.
     python3 tools/merge_train.py --queue [--no-version]   # a session, after its green [full run] AND its report push
                                                           # (then end the turn: nothing pushed after it rides along)
+    python3 tools/merge_train.py --queue --when-green    # after the report, while [full run] is still going
     python3 tools/merge_train.py --queued                 # the train's waiting list, the train on its way, the log
     python3 tools/merge_train.py --step                   # one step of the train (the workflow runs it)
     python3 tools/merge_train.py --red RUN_ID             # the failing tests of a red run, as the train reads them
@@ -388,11 +389,15 @@ WAKES = 5                                         # the train starts its own nex
 AGAIN, LATER = 2, 3                               # a step's inner answers (task 0835j): lost to main's next push / GitHub
                                                   # could not be asked – nothing outside will wake the train for either
 STOP_READ = 8                                     # the logs of so many stopped pieces are read (a cancelled run has 150)
+RUN_WAIT_MIN = 24 * 60                            # a task's run still unfinished after a day: send it back
+ACTIVE_RUN = {"queued", "in_progress", "pending", "requested", "waiting"}
 NO_RUN_MIN = 20                                   # a train pushed this long ago with no run: something is wrong
 TASK_NO = r"\d{4}(?:[a-z][a-z0-9]*)?"             # = ci_status.TASK_NO (task 0654)
 WHEN = r"\d{1,2} \w{3} \d{1,2}:\d{2}"
 WAIT_LINE = re.compile(rf"^task (?P<task>{TASK_NO}) · (?P<branch>\S+) · (?P<sha>[0-9a-f]{{40}}) · run (?P<run>\d+)"
-                       rf"(?P<nv> · no version)? · queued (?P<when>{WHEN})\s*$")
+                       rf"(?P<nv> · no version)? · queued (?P<when>{WHEN})"
+                       rf"(?: · waits for its run since (?P<since>{WHEN}) · head (?P<queued_head>[0-9a-f]{{40}})"
+                       rf"(?: · retry (?P<retry>{WHEN}))?)?\s*$")
 RIDE_LINE = re.compile(rf"^train (?P<version>\d+\.\d+\.\d+|no version) · (?P<branch>train/\S+) · (?P<sha>[0-9a-f]{{40}})"
                        rf" · tasks (?P<tasks>{TASK_NO}(?:, {TASK_NO})*) · started (?P<when>{WHEN})"
                        rf"(?: · re-runs (?P<reruns>\d+))?\s*$")
@@ -402,13 +407,13 @@ MAIN_RED_LINE = re.compile(rf"^main red: run (?P<run>\d+) · since (?P<when>{WHE
 WAIT_HEAD, RIDE_HEAD, LOG_HEAD = "## Waiting", "## On the train", "## Left the train"
 LOG_KEEP = 30
 TRAIN_HEAD = (
-    "# Merge train – green tasks waiting to merge (task 0584d)\n\n"
-    "A task whose `[full run]` is green runs `python3 tools/merge_train.py --queue` and ends its turn. The workflow\n"
+    "# Merge train – tasks waiting to merge (task 0584d)\n\n"
+    "Run `python3 tools/merge_train.py --queue` when green or add `--when-green` during `[full run]`. The workflow\n"
     "\"Merge train\" (`.github/workflows/merge-train.yml`) takes up to 6 waiting tasks at a time, merges them onto main,\n"
     "writes ONE version for them, tests that on `train/<version>` and fast-forwards main when it is green. A task that\n"
     "does not merge or turns the train red is sent back: its line leaves, the log at the bottom says why.\n"
     "`tools/merge_train.py` writes this file – never edit it by hand. A `tasks/`-only push starts no test run.\n"
-    "Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon HH:MM>` (Amsterdam time).\n")
+    "Waiting: `task NNNN · <branch> · <tested commit> · run <id> · queued <dd Mon HH:MM>` (Amsterdam time).\n")
 #: every failing test here is known to fail now and then on a slow runner (memory of tasks 0579c – 0695): a train whose
 #: failures are all among them gets a second re-run before anyone is sent back. Task 0745 made the drag, drum, lead bars,
 #: liftdrawing and lessoni checks steady and took them out; left: a segfault at teardown (project files) and two
@@ -443,6 +448,7 @@ def read_train(text: str) -> dict:
         if m and part != LOG_HEAD:
             e = m.groupdict()
             e["no_version"] = bool(e.pop("nv"))
+            e = {k: v for k, v in e.items() if v is not None}
             out["riding" if part == RIDE_HEAD else "waiting"].append(e)
             continue
         m = RIDE_LINE.match(s_)
@@ -467,7 +473,9 @@ def read_train(text: str) -> dict:
 
 def format_wait(e: dict) -> str:
     return (f"task {e['task']} · {e['branch']} · {e['sha']} · run {e['run']}"
-            + (" · no version" if e.get("no_version") else "") + f" · queued {e['when']}")
+            + (" · no version" if e.get("no_version") else "") + f" · queued {e['when']}"
+            + (f" · waits for its run since {e['since']} · head {e['queued_head']}" if e.get("queued_head") else "")
+            + (f" · retry {e['retry']}" if e.get("retry") else ""))
 
 
 def format_ride(t: dict) -> str:
@@ -506,6 +514,13 @@ def train_enqueue(state: dict, entry: dict) -> dict:
     """A task queued again (a new green commit) keeps its place; a new one goes to the end. A task on the train now
     is refused by the caller, not here."""
     w = list(state["waiting"])
+    if entry.get("queued_head"):
+        # Re-queueing the same run (even for another task) cannot reset its clock or spend another retry.
+        old = next((e for e in w if e["run"] == entry["run"] and e.get("queued_head")), None)
+        if old:
+            entry = dict(entry, since=old["since"])
+            if old.get("retry"):
+                entry["retry"] = old["retry"]
     for i, e in enumerate(w):
         if e["task"] == entry["task"]:
             w[i] = dict(entry, when=e["when"])
@@ -1503,7 +1518,11 @@ class Env:
 
     def diff_files(self, a: str, b: str) -> list[str]:
         """Every file that differs; a moved one under both names (task 0914: a move into tasks/ is no task-list change)."""
-        return git("diff", "--name-only", "--no-renames", a, b, cwd=self.cwd, check=False).stdout.split()
+        # A single "TASKS.md tasks/extra.py" must never look like two report paths.
+        result = git("diff", "--name-only", "--no-renames", "-z", a, b, cwd=self.cwd, check=False)
+        if result.returncode:
+            raise Later(f"git could not compare {a[:7]} with {b[:7]}")
+        return result.stdout.rstrip("\0").split("\0") if result.stdout else []
 
     def merge_base(self, a: str, b: str) -> str:
         return git("merge-base", a, b, cwd=self.cwd, check=False).stdout.strip()
@@ -1523,7 +1542,7 @@ class Env:
         try:
             return self.cs.gh(f"repos/{self.cs.REPO}/actions/runs/{run_id}")
         except RuntimeError as exc:
-            if "404" in str(exc) or "Not Found" in str(exc):
+            if "HTTP 404" in str(exc) or "Not Found" in str(exc):
                 return None
             raise Later(str(exc)[:200]) from None
 
@@ -1797,14 +1816,46 @@ def _holds_claim(env, t: dict) -> str:
     return ""
 
 
-def _ready(env, e: dict, main_sha: str) -> tuple[str, str]:
-    """(the commit the train takes – the branch's head –, '') or ('', why the task goes back). The queued commit must
-    have a green run that proves it (not a lane run); the branch may have moved since only by task-list commits (the
-    report push). Raises ``Later`` when GitHub could not be asked: the task keeps its place."""
+def _waiting_problem(env, e, run, retries) -> str | None:
+    """For --when-green only. None keeps the place, a reason sends it back. Success still needs proven()."""
+    rid = e["run"]
+    age = env.minutes_since(e["since"])
+    if run.get("status") != "completed":
+        if age is None or age >= RUN_WAIT_MIN:
+            return f"run {rid} has not finished within a day – check it and queue again"
+        if run.get("status") not in ACTIVE_RUN or run.get("conclusion") is not None:
+            raise Later(f"GitHub gave no clear state for run {rid}")
+        return None
+    result = run.get("conclusion")
+    if not result:
+        raise Later(f"GitHub gave no result for run {rid}")
+    if result not in ("failure", "timed_out"):
+        return f"run {rid} ended with {result} – check it and queue again"
+    if run.get("run_attempt") == 1 and e.get("retry"):
+        # GitHub can still show the first red attempt after accepting the request.
+        elapsed = env.minutes_since(e["retry"])
+        if elapsed is not None and elapsed < NO_RUN_MIN:
+            return None
+        return f"the retry of run {rid} never started – check it and queue again"
+    text = env.failed_logs(run)
+    if (retries is not None and run.get("run_attempt") == 1 and age is not None and age < RUN_WAIT_MIN
+            and (only_stopped(text) or only_github(text))):
+        retries[rid] = run
+        return None
+    failing = {("realapp:" + _realapp_key(f[8:])) if f.startswith("realapp:") else f for f in failing_names(text)}
+    return f"run {rid} failed ({shown(failing, text)}) – fix it and queue again"
+
+
+def _ready(env, e: dict, main_sha: str, retries=None) -> tuple[str | None, str]:
+    """(head to merge, ''), ('', reason to go back) or (None, '') while the task waits for its run.
+    The queued commit must have a green run that proves it. A normal line allows later report pushes.
+    Only _take collects retry requests. GitHub could not be asked: Later, the task keeps its place."""
     try:
         head = env.fetch_branch(e["branch"])
         if not head:
             return "", f"its branch {e['branch']} is gone"
+        if e.get("queued_head") and head != e["queued_head"]:
+            return "", "its branch changed after it queued – check the newer push and queue again"
         if env.is_ancestor(head, main_sha):
             return "", "main has its branch's head already"
         if head != e["sha"]:
@@ -1817,8 +1868,16 @@ def _ready(env, e: dict, main_sha: str) -> tuple[str, str]:
         run = env.run(e["run"]) or env.run(e["run"])          # one "not found" is no answer yet
         if run is None:
             return "", f"its run {e['run']} is no longer on GitHub – push [full run] again, wait for green, queue again"
+        if e.get("queued_head") and (not run.get("head_sha") or not run.get("id") or not run.get("head_branch")):
+            raise Later(f"GitHub gave an incomplete answer for run {e['run']}")
         if run.get("head_sha") != e["sha"]:
             return "", f"run {e['run']} is not the run of its queued commit"
+        if e.get("queued_head"):
+            if str(run.get("id")) != e["run"] or run.get("head_branch") != e["branch"]:
+                return "", f"run {e['run']} does not match the queued branch"
+            if run.get("status") != "completed" or run.get("conclusion") != "success":
+                why = _waiting_problem(env, e, run, retries)
+                return ("", why) if why else (None, "")
         ok, why = env.proven(run)
     except RuntimeError as exc:
         raise Later(str(exc)[:200]) from None
@@ -2213,21 +2272,42 @@ def _main_check(env, state: dict, main_sha: str, now: str, log) -> int | None:
 
 
 def _take(env, state: dict, main_sha: str, k: int) -> tuple[list[dict], dict]:
-    """The first ``k`` (or the hold) waiting tasks that are ready, and the ones that go back (task -> why). A task
-    GitHub could not be asked about ends the take (the order of the queue is kept)."""
+    """Ready tasks in order, and the ones that go back (task -> why). Pass a task waiting for its own run.
+    Failure to reach GitHub for a normal line still ends the take."""
     limit = min(k, state.get("hold") or k)
-    take, back = [], {}
+    take, back, retries = [], {}, {}
+    unavailable = None
     for e in state["waiting"]:
         if len(take) >= limit:
             break
         try:
-            sha, why = _ready(env, e, main_sha)
-        except Later:
-            break
+            sha, why = _ready(env, e, main_sha, retries) if e.get("queued_head") else _ready(env, e, main_sha)
+        except Later as exc:
+            if not e.get("queued_head"):
+                unavailable = exc
+                break
+            age = env.minutes_since(e["since"])
+            if age is None or age >= RUN_WAIT_MIN:
+                back[e["task"]] = f"run {e['run']} could not be checked within a day – check it and queue again"
+            else:
+                unavailable = exc
+            continue
         if why:
             back[e["task"]] = why
-        else:
+        elif sha:
             take.append(dict(e, head=sha))        # sha stays the green commit (its run); head = what is merged
+    if retries:
+        # Record the one request per run before posting. A lost race writes nothing and starts no jobs.
+        waiting = [dict(e, retry=env.now()) if e.get("queued_head") and e["run"] in retries else e
+                   for e in state["waiting"]]
+        ok, err = env.push_main({TRAIN: write_train(dict(state, waiting=waiting))}, "Merge train: retry failed jobs")
+        if not ok:
+            raise Moved(err)
+        for run in retries.values():
+            env.rerun_failed(run)
+        raise GoOn("Requested a retry of the failed jobs. Checking the other tasks now.")
+    if unavailable and not (take or back):
+        raise unavailable
     return take, back
 
 
@@ -2285,7 +2365,7 @@ def _take_claim(env, state, main_sha, ride, riding, back, lines, drop, note) -> 
         # a task sent back that queued a newer commit meanwhile keeps that line
         left = {e["task"] for e in riding} | {t_ for t_ in back if said(state, t_) == said(first, t_)}
         new = dict(state, waiting=[e for e in state["waiting"] if e["task"] not in left], train=ride, hold=None,
-                   riding=riding)
+                   riding=[{k: v for k, v in e.items() if k not in ("since", "queued_head", "retry")} for e in riding])
         text = env.cs.remove_claims(merging, list(drop)) if drop else merging
         text = env.cs.write_claim(text, _claim_line(ride["version"], ride["tasks"][0], ride["branch"], ride["when"]),
                                   note if note.startswith(("took over from task ", "task ")) else "")
@@ -2327,6 +2407,9 @@ def _build_fitting(env, main_sha: str, take: list[dict], wt: str, trailer: str, 
 
 def _start(env, state, main_sha, now, k, trailer, log, drop=(), note="") -> int:
     take, back = _take(env, state, main_sha, k)
+    if not take and not back:
+        log("The waiting tasks still need their runs. The end of a Tests run wakes the train.")
+        return 0
     hold, told, others = state.get("hold"), [], 0
     with env.worktree() as wt:
         got = None
@@ -2718,6 +2801,8 @@ def _dry_step(env, main_sha, entries, k, trailer, log) -> int:
             continue
         if why:
             back[e["task"]] = why
+        elif not sha:
+            back[e["task"]] = "waits for its run"
         else:
             take.append(dict(e, head=sha))
     for t_, why in back.items():
@@ -2828,9 +2913,10 @@ def also_problems(env, task: str, also: list[str], sha: str, head: str, main_sha
     return list(dict.fromkeys(out))
 
 
-def queue(task: str, branch: str, no_version: bool, env=None, log=print, as_merged: bool = False, also=()) -> int:
-    """``--queue``: this branch's head must have a green run that proves it; then one line in tasks/TRAIN.md on
-    main. ``also``: other finished tasks this branch holds. 0 = queued (end the turn), 1 = not (it says why)."""
+def queue(task: str, branch: str, no_version: bool, env=None, log=print, as_merged: bool = False, also=(),
+          when_green: bool = False) -> int:
+    """``--queue``: a proven run, or with --when-green a full run in progress, gets one line on main.
+    ``also``: other finished tasks this branch holds. 0 = queued (end the turn), 1 = not (it says why)."""
     env = env or Env()
     try:
         main_sha = env.fetch_main()
@@ -2843,12 +2929,18 @@ def queue(task: str, branch: str, no_version: bool, env=None, log=print, as_merg
         if not run:
             log(f"No test run for {sha[:7]} on {branch}: push with [full run] and wait for green first.")
             return 1
-        ok, why = env.proven(run)
+        waiting = when_green and run.get("status") in ACTIVE_RUN and run.get("conclusion") is None
+        if waiting:
+            if "[full run]" not in git("log", "-1", "--format=%B", sha, cwd=env.cwd).stdout:
+                log("Not queued: --when-green needs [full run] in the tested commit's message.")
+                return 1
+        else:
+            ok, why = env.proven(run)
+            if not ok:
+                log(f"Not queued: {why}. The train takes a green [full run] (or catch-up) only.")
+                return 1
     except (Later, RuntimeError) as exc:
         log(f"GitHub could not be asked just now ({str(exc)[:200]}): run --queue again in a minute.")
-        return 1
-    if not ok:
-        log(f"Not queued: {why}. The train takes a green [full run] (or catch-up) only.")
         return 1
     import stamps
     if no_version:
@@ -2860,7 +2952,8 @@ def queue(task: str, branch: str, no_version: bool, env=None, log=print, as_merg
     else:
         files = env.diff_files(env.merge_base(main_sha, sha), sha)
         if f"{stamps.CHANGES}/{task}.md" not in files:
-            log(f"Not queued: no changes/{task}.md in the green commit – write What's new there "
+            kind = "tested" if waiting else "green"
+            log(f"Not queued: no changes/{task}.md in the {kind} commit – write What's new there "
                 "(changes/README.md), or queue with --no-version when nothing the owner sees changed.")
             return 1
         bad = fragment_problem(env, sha, task)
@@ -2883,6 +2976,8 @@ def queue(task: str, branch: str, no_version: bool, env=None, log=print, as_merg
             return 1
     entry = {"task": task, "branch": branch, "sha": sha, "run": str(run["id"]), "no_version": no_version,
              "when": env.now()}
+    if waiting:
+        entry.update(queued_head=head, since=entry["when"])
     said = []
 
     def change(st):
@@ -2905,7 +3000,10 @@ def queue(task: str, branch: str, no_version: bool, env=None, log=print, as_merg
     st = read_train(env.main_text(TRAIN))
     pos = [e["task"] for e in st["waiting"]].index(task) + 1
     extra = (" It rides now with an older commit; this one waits for the next train." if said == ["newer"] else "")
-    report = "" if head != sha else (" (No report push after the green run: the train takes the branch as it is "
+    if waiting:
+        extra += " The task waits for its run."
+    tested = "tested commit" if waiting else "green run"
+    report = "" if head != sha else (f" (No report push after the {tested}: the train takes the branch as it is "
                                      "– the report push comes BEFORE --queue.)")
     log(f"QUEUED for the merge train: task {task}{' with ' + ', '.join(also) if also else ''} ({sha[:7]}, run {run['id']}), place {pos}.{extra}{report} End the "
         "turn: nothing pushed after this rides along – the train merges the branch as it is now, or sends it back "
@@ -2970,7 +3068,23 @@ def main_lost_line(env) -> str:
             f"and the train goes on by itself then ({MEANT_SO}).") if lost else ""
 
 
-def describe_train(text: str, merging: str = "", queue_text: str = "", now=None, lost: str = "") -> list[str]:
+def _progress(env, e):
+    if not e.get("queued_head"):
+        return ""
+    words = " · waits for its run"
+    if env is None:
+        return words
+    try:
+        jobs = env.cs._jobs(env.cs.gh, e["run"], latest=True)
+        if jobs:
+            left = sum(j["status"] != "completed" for j in jobs)
+            return f"{words}, {left} of {len(jobs)} jobs open"
+    except (Later, RuntimeError, KeyError, OSError, ValueError):
+        pass
+    return words + ", job count unknown"
+
+
+def describe_train(text: str, merging: str = "", queue_text: str = "", now=None, lost: str = "", env=None) -> list[str]:
     """``lost``: ``main_lost_line`` – it stands first."""
     st = read_train(text)
     out = [lost] if lost else []
@@ -2994,7 +3108,7 @@ def describe_train(text: str, merging: str = "", queue_text: str = "", now=None,
     out.append(f"Waiting ({len(st['waiting'])}):" if st["waiting"] else "Nothing waits for the train.")
     for i, e in enumerate(st["waiting"], 1):
         out.append(f"  {i}. task {e['task']} · {e['branch']} · {e['sha'][:7]} · run {e['run']} · queued {e['when']}"
-                   + (" · no version" if e["no_version"] else ""))
+                   + (" · no version" if e["no_version"] else "") + _progress(env, e))
     if st["log"]:
         out.append("Last left:")
         out += ["  " + x[2:] for x in st["log"][-5:]]
@@ -3009,6 +3123,7 @@ def main(argv=None) -> int:
     ap.add_argument("--settle", action="store_true",
                     help="in a merge git stopped: settle the lists every task writes again (tools/shared_lists.py)")
     ap.add_argument("--queue", action="store_true", help="queue this branch for the merge train (after a green run)")
+    ap.add_argument("--when-green", action="store_true", help="--queue: wait in line during a [full run]")
     ap.add_argument("--queued", action="store_true", help="show tasks/TRAIN.md on main")
     ap.add_argument("--red", metavar="RUN_ID", help="what the train reads from a red run: its failing tests (read only)")
     ap.add_argument("--waits", action="store_true", help="exit 0 when a task waits for the train in this checkout's "
@@ -3027,6 +3142,8 @@ def main(argv=None) -> int:
                     "the lists (tools/shared_lists.py) was left out on purpose")
     ap.add_argument("--trailer", action="append", default=[], help="a line for the train's commit message")
     a = ap.parse_args(argv)
+    if a.when_green and not a.queue:
+        ap.error("--when-green needs --queue")
     if a.merge_driver:
         return merge_driver(*a.merge_driver)
     if a.install_driver:
@@ -3056,7 +3173,7 @@ def main(argv=None) -> int:
     if a.queued:
         git("fetch", "-q", "origin", "main:refs/remotes/origin/main", check=False)
         env = Env()
-        print("\n".join(describe_train(*map(env.main_text, (TRAIN, MERGING, env.cs.QUEUE)), lost=main_lost_line(env))))
+        print("\n".join(describe_train(*map(env.main_text, (TRAIN, MERGING, env.cs.QUEUE)), lost=main_lost_line(env), env=env)))
         return 0
     if a.queue:
         sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -3066,7 +3183,7 @@ def main(argv=None) -> int:
         if not task:
             print("On a branch not named task/NNNN-…: give --task NNNN.")
             return 1
-        return queue(task, branch, a.no_version, as_merged=a.as_merged,
+        return queue(task, branch, a.no_version, as_merged=a.as_merged, when_green=a.when_green,
                      also=[x.strip() for x in a.also.split(",") if x.strip()])
     if a.step:
         env = Env()

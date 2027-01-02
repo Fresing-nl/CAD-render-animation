@@ -13,7 +13,7 @@ every time here; never edit it by hand) – but a session no longer takes it: th
 (`tools/merge_train.py`, the workflow "Merge train" `.github/workflows/merge-train.yml`, run with the owner's GitHub
 App "Fresing merge train"). A session queues and ends its turn. The order:
 1. **Build** with lane runs; when the task is done, push once with **`[full run]`** (`"next"` stamps,
-   `changes/<task>.md`, no version) and wait for green (`ci_status.py --wait`).
+   `changes/<task>.md`, no version). Wait for green (`ci_status.py --wait`) or queue during the run as described below.
 2. **Report push, to your own branch** (`tasks/` and `TASKS.md` only): the report filled in, the row under Done, its
    version column "train" (the train puts the number there when it lands). `main` shows it when the train lands it – so "Done"
    on `main` always means merged.
@@ -26,7 +26,27 @@ App "Fresing merge train"). A session queues and ends its turn. The order:
    0891a)") – that heading is where the train finds its version. Each has one row under Done, version "train", and none left in
    the open lists; `--queue` checks all of it, and names a `changes/` file that rides along for a task nobody named.
 4. **End the turn.** Nothing in the background, nothing pushed after the queue line: the train takes the branch as
-   it is when it starts (seconds after the queue line), so a later push does not ride along.
+   it is when it starts. A later push can send the task back.
+
+### Queue while the branch runs (1051a)
+
+Push the report first. Once GitHub lists the branch’s `[full run]`, use
+`python3 tools/merge_train.py --queue --when-green --task NNNN`. The usual checks on What’s new,
+`--also`, lost lines and `--no-version` run immediately. Plain `--queue` still needs green.
+
+**Use an updated copy of the tool for every queue write.** A checkout from before 1051a drops the new lines
+when it rewrites the list. The updated tool reads both formats.
+
+- `--queued` shows “waits for its run, 12 of 168 jobs open” or says the count is unknown. That task holds its
+  place while ready tasks behind it ride. The end of a Tests run wakes the train.
+- The line records the tested commit, the run and the branch head including the report. Any further push,
+  a deleted branch, a cancelled run or a missing run sends the task back. A green run still has to prove
+  the tested commit with the usual build and verdict checks. A lane run cannot ride.
+- On red, look under “Left the train” for the failing tests. Only if every failure was a timeout or GitHub’s
+  own trouble does the train request one retry of the failed jobs. If GitHub still shows the first failed
+  attempt after 20 minutes, the task goes back.
+- A temporary error asking GitHub keeps the line. If the run still hasn’t finished or cannot be checked
+  after a day, the next check sends it back. Check the branch and queue again when it is ready.
 
 ## What the train does, and a task it sent back
 
