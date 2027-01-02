@@ -5,7 +5,9 @@ META = {"secs": 72, "key": "place_map", "checks": 18, "run": "app",
 import json
 import math
 import os
+import struct
 import sys
+import zlib
 from pathlib import Path
 
 import bpy
@@ -52,6 +54,18 @@ def stroke(points):
     t.ev("LEFTMOUSE", "RELEASE", *at(*points[-1]))
 
 
+def tile_png(pixels):
+    """Loopback fixture, RGB from the test harbour. No app exporter involved."""
+    def block(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag+data))
+
+    h, w, channels = pixels.shape
+    header = struct.pack(">IIBBBBB", w, h, 8, {3: 2, 4: 6}[channels], 0, 0, 0)
+    rows = b"".join(b"\0" + row.tobytes() for row in pixels)
+    return (b"\x89PNG\r\n\x1a\n" + block(b"IHDR", header) +
+            block(b"IDAT", zlib.compress(rows)) + block(b"IEND", b""))
+
+
 def server():
     from dataclasses import replace
     srv = t.S["srv"]
@@ -60,8 +74,7 @@ def server():
         store.BY_KEY[k] = replace(store.BY_KEY[k], base=f"{srv.url}/{k}/")
     image = t.mod("core.geotiff")._png((Path(__file__).resolve().parents[1] / "tests/data/place/harbour.png").read_bytes(),
                                        indexed=True)
-    png = t.mod("core.web3d").png
-    tiles = {(i, j): png(image[j*256:(j+1)*256, i*256:(i+1)*256]) for i in range(4) for j in range(4)}
+    tiles = {(i, j): tile_png(image[j*256:(j+1)*256, i*256:(i+1)*256]) for i in range(4) for j in range(4)}
     handler = srv.http.RequestHandlerClass
     original = handler.do_GET
 

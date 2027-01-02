@@ -7214,6 +7214,22 @@
    "code": "2a1bc86e0f470d45"
   },
   {
+   "id": "maker.place_map",
+   "title": "Draw a circle on the map and set its radius",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Real place > Open the map. Draw around a spot, type 150 m and check the area and undo. No network.",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_place_map",
+   "code": "8f22a24f4458820b"
+  },
+  {
    "id": "maker.real_place",
    "title": "Real place: a village made from a map file, the machine on its meadow",
    "since": "0.2.747",
@@ -9804,6 +9820,7 @@
   "maker_kept",
   "maker_looks",
   "maker_mezzanine",
+  "maker_place_map",
   "maker_place_pieces",
   "maker_place_things",
   "maker_plan",
@@ -10534,6 +10551,7 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "maker.place_map",
    "maker.real_place",
    "maker.world_ai",
    "scene.falling_water",
@@ -11266,6 +11284,7 @@
     "scene.water",
     "maker.generate",
     "maker.beach",
+    "maker.place_map",
     "maker.real_place",
     "maker.world_ai",
     "scene.falling_water",
@@ -11434,6 +11453,7 @@
     "tour.outdoor_buildings",
     "tour.road_interchange",
     "tour.water_edge",
+    "tour.place_map",
     "tour.falling_water",
     "tour.moving_water",
     "tour.outdoor_beach",
@@ -12225,6 +12245,7 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "maker.place_map",
    "maker.real_place",
    "maker.world_ai",
    "scene.falling_water",

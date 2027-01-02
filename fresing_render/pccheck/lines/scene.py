@@ -3727,7 +3727,7 @@ def _move_store(scene, M, V, bid):
 
 @line("maker.place_map", "Draw a circle on the map and set its radius", "next",
       what="Real place > Open the map. Draw around a spot, type 150 m and check the area and undo. No network.",
-      order=2596.9)
+      order=2597)
 def maker_place_map(ctx):
     import bpy
     from ...core.place_map import Editor

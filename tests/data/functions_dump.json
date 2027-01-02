@@ -9598,6 +9598,40 @@
 "short": "Wet tracks"
 },
 {
+"id": "scene.place_map",
+"title": "Search for a town or street and draw an area on the map",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.place_map",
+"text": "",
+"prop": "",
+"guide": "place-map",
+"tour": [
+"place_map"
+],
+"pccheck": [
+"maker.place_map"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+180,
+"find the site and measure the boundary on a separate map"
+],
+"headline": false,
+"short": "Open the map"
+},
+{
 "id": "scene.real_place",
 "title": "Real place: a spot on the map made as ground, streets, water, plants and buildings",
 "family": "scene",

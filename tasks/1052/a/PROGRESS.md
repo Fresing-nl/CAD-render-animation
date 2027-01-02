@@ -1,5 +1,8 @@
 # 1052a · The map in the app
 
+**21:55 UTC** · Packaged guidance and reference lists updated. The app and all three readers agree on 492 Full PC checks. 18/18 in the window with the independent tile writer. Next, check the fresh run.
+![A circle by the waterfront](circle.jpg)
+
 **21:49 UTC** · GitHub passed the app window tests. Other groups flagged the packaged company guide, three reference lists and an unrelated web test selection. The fixes are running locally. Next, push them together.
 ![Map test](corners.jpg)
 
