@@ -175,26 +175,44 @@ def _as_fine(new: dict, sp: dict) -> dict:
     return {**new, "quality": sp["quality"]} if sp.get("quality") and spec.can_be_full(new) else new
 
 
+class Locked(ValueError):
+    """No draw was compatible with the choices on the page."""
+
+
+def _check_locks(sp, new, locks):
+    """Check after fitting, including choices that disappeared with a design or body."""
+    if not locks:
+        return
+    for key, word in (("design", "Design"), ("paint", PAINT), ("dirt", DIRT)):
+        if key in locks and sp.get(key) != new.get(key):
+            raise Locked(f"{word} is locked. No other vehicle fits that choice")
+    if "group" in locks and spec.get(sp["kind"]).group != spec.get(new["kind"]).group:
+        raise Locked("Type is locked. No other vehicle fits that choice")
+    for f in spec.fields(sp):
+        if f.id in locks and (spec.field_of(new, f.id) is None or new.get(f.id) != sp.get(f.id)):
+            raise Locked(f"{f.label} is locked. No other vehicle fits that choice")
+
+
 def _kept(new: dict, sp: dict, locks) -> dict:
-    """``new`` with what is locked on ``sp``: all of it at once, else one after the other as far as this vehicle has it."""
-    kept = {f.id: sp.get(f.id) for f in spec.fields(sp) if f.id in locks and spec.field_of(new, f.id) is not None}
-    try:
-        new = spec.change(new, **kept) if kept else dict(new)
-    except ValueError:
-        for i, v in kept.items():
-            try:
-                new = spec.change(new, **{i: v})
-            except ValueError:                                          # (this one does not have that choice)
-                pass
+    """Apply the locks together. Reject the draw if fitting it cost a locked choice."""
+    new = _as_fine(dict(new), sp)
+    kept = {f.id: sp.get(f.id) for f in spec.fields(sp) if f.id in locks and new.get(f.id) != sp.get(f.id)}
+    if kept:
+        try:
+            new = spec.change(new, **kept)
+        except ValueError as exc:
+            _check_locks(sp, new, locks)
+            raise Locked(str(exc)) from exc
     if "paint" in locks:
         new["paint"] = dict(sp["paint"])
     if "dirt" in locks:
         new["dirt"] = sp["dirt"]
-    new = _as_fine(new, sp)
+    new = settled(new)[0]
+    _check_locks(sp, new, locks)
     if new.get("cab_plates"):                                         # even when the plate is locked, a random vehicle gets an invented name
         from . import cab_things
         new = cab_things.without_names(new)
-    return settled(new)[0]
+    return new
 
 
 def another_of(mine: list, sp: dict, seed: int, locks=()) -> dict | None:
@@ -204,11 +222,16 @@ def another_of(mine: list, sp: dict, seed: int, locks=()) -> dict | None:
     others = [m for m in ok if spec.write({**m, "seed": 0, "plate": ""}) != spec.write({**sp, "seed": 0, "plate": ""})] or ok
     if not others:
         return None
-    new = dict(others[int(spec.draw(seed, "mine", len(others)) * len(others))])
-    new["seed"] = seed
-    if spec.get(new["kind"]).plates:
-        new["plate"] = paint.plate_text(seed)
-    return _kept(new, sp, locks)
+    start = int(spec.draw(seed, "mine", len(others)) * len(others))
+    for candidate in others[start:] + others[:start] + [m for m in ok if m not in others]:
+        new = {**candidate, "seed": seed}
+        if spec.get(new["kind"]).plates:
+            new["plate"] = paint.plate_text(seed)
+        try:
+            return _kept(new, sp, locks)
+        except Locked:
+            continue
+    return None
 
 
 def _number(seed, *more) -> int:
@@ -236,17 +259,22 @@ def another(sp: dict, seed: int, locks=(), use: str = "", place: str = "", more:
         hold["scheme"] = sp["paint"].get("scheme", "white")
     kept = {f.id: sp.get(f.id) for f in spec.fields(sp) if f.id in locks}
     hold.update({i: v for i, v in kept.items() if spec.field_of(sp, i).sort == "one" and v is not None})
-    new = None
-    for h in (hold, {n: v for n, v in hold.items() if n in ("group", "design", "dirt", "use", "place")}, {n: v for n, v in hold.items() if n in ("group", "design", "dirt")},
-              {"group": k.group}, {"design": sp["design"]}):
-        try:                                                           # nothing has all of it: the type and the design first
-            new = spec.random_spec(seed, h)
-            break
+    # Try the requested use first. A design fallback still has to pass every lock.
+    failure = None
+    attempts = [hold, {n: v for n, v in hold.items() if n in ("group", "design", "dirt", "use", "place")},
+                {n: v for n, v in hold.items() if n in ("group", "design", "dirt")}, {"design": sp["design"]}]
+    for i, h in enumerate(attempts):
+        if h in attempts[:i]:
+            continue
+        try:
+            return _kept(spec.random_spec(seed, h), sp, locks)
+        except Locked as exc:
+            failure = exc
         except ValueError:
             continue
-    if new is None:
-        raise ValueError(spec.problems(sp)[0] if spec.problems(sp) else "There is no other vehicle to choose from")
-    return _kept(new, sp, locks)
+    if failure:
+        raise failure
+    raise ValueError(spec.problems(sp)[0] if spec.problems(sp) else "There is no other vehicle to choose from")
 
 
 def another_group(sp: dict, heading: str, seed: int, locks=()) -> dict:
@@ -795,6 +823,12 @@ class Page:
     def random(self, seed: int, heading: str = "", mine=(), all_: bool = False) -> None:
         """Another one at random, but for what is locked. ``heading``: only this group. ``mine``: the user's own vehicles, for ``self.mine``. ``all_``: every
         vehicle of the row; else the one that is changed, and the others stay."""
+        try:
+            self._random(seed, heading, mine, all_)
+        except Locked as exc:
+            self.said = [str(exc)]
+
+    def _random(self, seed, heading, mine, all_):
         if self.train and not heading and not self.one:
             return self._random_train(seed, mine)
         if all_ and len(self.row) > 1:
@@ -813,6 +847,7 @@ class Page:
                 return
             ids, was = self.ids_of(heading), self.whole
             try:
+                _check_locks(sp, new, self.locks)
                 self.sp = new
             except ValueError as exc:                                    # (a train would not hold together any more)
                 self.said = [str(exc)]
@@ -838,8 +873,19 @@ class Page:
                 raise ValueError("None of your own vehicles is a train: save one first with Save as mine…")
         state = self.whole.get("state", "AUTO")
         new = new or train_uses.random_train(seed, self.use if train_uses.use(self.use) else "")
-        self._train_is(combo.mapped(new, lambda q: {**q, "state": state}), 0)
+        new = combo.mapped(new, lambda q: {**q, "state": state})
+        self._check_row(new)
+        self._train_is(new, 0)
         self.own = ""
+
+    def _check_row(self, whole):
+        row = combo.row(whole)
+        for i, (sp, locks) in enumerate(zip(self.row, self._locks)):
+            if not locks - {"group"}:
+                continue
+            if i >= len(row) or ALL in locks and combo.alone(row[i]) != combo.alone(sp):
+                raise Locked("A vehicle in this row is locked. Leave it in place")
+            _check_locks(sp, row[i], locks)
 
     def _random_row(self, seed: int, mine) -> None:
         if all(self.held(i) for i in range(len(self.row))):
@@ -879,7 +925,9 @@ class Page:
                 got = combo.alone(got)
             bad = spec.problems(got)
             if not bad:
-                return combo.settled(got), was
+                got = combo.settled(got)
+                self._check_row(got)
+                return got, was
             why = why or bad[0]
         raise ValueError(f"Nothing else at random fits the others now: {why[:1].lower() + why[1:]}")
 
