@@ -1085,7 +1085,7 @@ def scene_float(ctx):
     return f"{said}; {moved}"
 
 
-@line("scene.jets", "Sprays water: a monitor, a spray bar, a cone, a burst pipe", "next",
+@line("scene.jets", "Sprays water: a monitor, a spray bar, a cone, a burst pipe", "0.2.759",
       what="A water truck (test model) drives, its spray bar wets the road, the monitor on its tank swings over a container and "
            "shuts; the same picture comes from playing and from a jump. One small picture in the swing (processor, draft): judge "
            "a white, ragged arc of water that breaks up into drops and mist, and a dark, wet lane behind the truck", order=1442)
@@ -1443,7 +1443,7 @@ def scene_bg_workshop(ctx):
     return f"{told}; rendered in {info['seconds']} s"
 
 
-@line("scene.bg_workshop_small", "Surroundings: small workshop", "next",
+@line("scene.bg_workshop_small", "Surroundings: small workshop", "0.2.759",
       what="Task 0639d: the test mill, Background on Workshop with overhead crane, Size on Small workshop: a close room "
            "with a bench wall and a light crane whose hook comes 0.5 m over the mill, the door open; rendered small "
            "(processor, draft); then Size: Crane hall and back: the same number of joints and objects as before; the mill "
@@ -3763,7 +3763,7 @@ def maker_real_place(ctx):
     return f"{note}; made in {MP.TIMES['all']:.1f} s, longest step {MP.TIMES['longest']:.1f} s; render {info['seconds']} s"
 
 
-@line("maker.world_ai", "Improve the place: review one house and take the change back", "next",
+@line("maker.world_ai", "Improve the place: review one house and take the change back", "0.2.759",
       what="Make a village from its local map, open an example .frworld list as a card in Review, compare the pictures, "
            "accept the wall colour and take the whole run back. No AI link or network connection is used.", order=2597)
 def maker_world_ai(ctx):
@@ -5291,7 +5291,7 @@ def scene_rail_works(ctx):
     return f"{note}; another kind in {took:.2f} s; render {info['seconds']} s"
 
 
-@line("scene.rail_work_kinds", "Railway bridges and tunnels: every kind of bridge and tunnel mouth, the one that fits, amount and age", "next",
+@line("scene.rail_work_kinds", "Railway bridges and tunnels: every kind of bridge and tunnel mouth, the one that fits, amount and age", "0.2.759",
       what="Fresing > Surroundings maker…, Outdoor > 10 Railway tracks, on the bridges' example: the bridge over the street taken away and put again with The one "
            "that fits; the steel one made every kind that can stand there (the slowest one's time), the others refused with a sentence; the tunnel with all eight "
            "mouths; Few and Many; Old; saved and opened again; rendered small (processor, draft): judge the bridge that was proposed and what stands round it",
@@ -5466,7 +5466,7 @@ def scene_vehicles_bus(ctx):
     _cpu_still(ctx, scene, "vehicles_bus", "City bus and coach (processor, draft)", False)
     return f"two put down, {len(U.uses())} sorts of work and {len(U.PLACES)} places at random"
 
-@line("scene.keep_open", "Keep open: ten props one after another", "next",
+@line("scene.keep_open", "Keep open: ten props one after another", "0.2.759",
       what="Ten pallets are put down one after another, each at the place given for it, none beside it; every tool that Keep open starts again is "
            "there; the time of one. The mouse and the window that stays are tried by hand (Test tour > Keep open)", order=2649)
 def scene_keep_open(ctx):
@@ -5479,7 +5479,7 @@ def scene_keep_open(ctx):
     return said
 
 
-@line("scene.vehicles_inside", "A camera inside a tram: its inside made, back to Automatic, the tram beside it unchanged", "next",
+@line("scene.vehicles_inside", "A camera inside a tram: its inside made, back to Automatic, the tram beside it unchanged", "0.2.759",
       what="One of two equal trams gets its inside, goes back to Automatic and gets it again with a camera on a seat, with the time; floor, ceiling and both walls are round the "
            "camera; rendered small (processor, draft): judge the seats' cloth, the posts, the doors and the lamps, no hole to the outside", order=2650.81)
 def scene_vehicles_inside(ctx):                                          # task 0905h
@@ -5573,7 +5573,7 @@ def maker_area_line(ctx):
     return f"{words}; made in {', '.join(f'{k} {v:.1f} s' for k, v in made.items())}; {down}; render {info['seconds']} s"
 
 
-@line("maker.world_handoff", "Improve with AI · copy a village and read an answer", "next",
+@line("maker.world_handoff", "Improve with AI · copy a village and read an answer", "0.2.759",
       what="Use Text only on a test village, copy the wish and list, paste a wall colour, then skip the card. "
            "Check that no picture went into the folder and no change was made. No AI app is needed.", order=2597)
 def maker_world_handoff(ctx):
@@ -5600,7 +5600,7 @@ def maker_world_handoff(ctx):
     return "Two text files, one skipped card, no change to the village"
 
 
-@line("scene.moving_water_ford", "Through a ford on wheels and tracks", "next",
+@line("scene.moving_water_ford", "Through a ford on wheels and tracks", "0.2.759",
       what="Build the crossing, check the van's four wheels, both tracks and the wet prints. Jump back to check "
            "that the drops return to the same places.", order=2647)
 def scene_moving_water_ford(ctx):

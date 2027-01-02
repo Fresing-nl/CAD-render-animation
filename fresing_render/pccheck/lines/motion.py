@@ -1903,7 +1903,7 @@ def motion_big_ships(ctx):
     return f"she went {-low:.1f} m deeper and came up with the pontoon standing on its timber"
 
 
-@line("motion.carry_model", "Your model on a heavy transporter, on stools and tied down", "next",
+@line("motion.carry_model", "Your model on a heavy transporter, on stools and tied down", "0.2.759",
       what="The test crane is put on a transporter by the button's own function: it is only lifted, every stool ends under a face of it, chains "
            "hold it, the tonnes on a line are said; one stool is moved by hand and made of blocks and keeps both; it rides 20 m along with its supports, and Take it off puts it back to the millimetre", order=721)
 def motion_carry_model(ctx):
@@ -4363,7 +4363,7 @@ def motion_track_pairs(ctx):
     return "7 more loops, 16 wheels"
 
 
-@line("motion.cable_list", "Several cables in one list through one guide", "next", (F,),
+@line("motion.cable_list", "Several cables in one list through one guide", "0.2.759", (F,),
       what="Five wheels picked in order, the guide's top and foot once, five sizes and kinds pasted together. "
            "Each cable has its own wheel, kind and thickness", order=939)
 def motion_cable_list(ctx):
@@ -4393,7 +4393,7 @@ def motion_cable_list(ctx):
     return "Five cables through one guide in wheel order"
 
 
-@line("motion.film_notes", "Film notes follow the boom", "next", (F,),
+@line("motion.film_notes", "Film notes follow the boom", "0.2.759", (F,),
       what="Leave a note halfway through the lift, lengthen the step, find the note and answer it", order=926)
 def film_notes(ctx):
     import tempfile
@@ -4427,7 +4427,7 @@ def film_notes(ctx):
     return "Note moved from frame 26 to 51 and closed"
 
 
-@line("motion.changes", "Review changes on the crane", "next", (F,), order=928,
+@line("motion.changes", "Review changes on the crane", "0.2.759", (F,), order=928,
       what="Accept a limit, try the old value, take the change back and put it back again")
 def changes(ctx):
     import tempfile
@@ -4462,7 +4462,7 @@ def changes(ctx):
     return "The old and new trolley limits both came back"
 
 
-@line("motion.film_remarks", "Look through my film", "next", (F,),
+@line("motion.film_remarks", "Look through my film", "0.2.759", (F,),
       what="Check a crane film twice and make sure its long pause gets just one note", order=928)
 def film_remarks(ctx):
     import tempfile
@@ -4490,7 +4490,7 @@ def film_remarks(ctx):
     return "One pause, one note in two passes"
 
 
-@line("motion.train_work", "Leave two wagons, draw clear and couple again", "next", (F,),
+@line("motion.train_work", "Leave two wagons, draw clear and couple again", "0.2.759", (F,),
       what="Check that the wagons stay put, the locomotive comes back to the buffers and Stop removes the moving parts", order=939)
 def motion_train_work(ctx):
     import bpy

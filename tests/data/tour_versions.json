@@ -31,6 +31,11 @@
    "changed": "",
    "fp": "5b1f70a7a463017e"
   },
+  "bg_workshop_small": {
+   "added": "0.2.759",
+   "changed": "",
+   "fp": "33392c4267872797"
+  },
   "big_ships": {
    "added": "0.2.756",
    "changed": "",
@@ -66,6 +71,11 @@
    "changed": "",
    "fp": "40b16cc78f1974c6"
   },
+  "carried": {
+   "added": "0.2.759",
+   "changed": "",
+   "fp": "35885a4b2f5b790e"
+  },
   "chains": {
    "added": "0.2.78",
    "changed": "0.2.215",
@@ -93,8 +103,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.741",
-   "fp": "5b38c3744243d1c5"
+   "changed": "0.2.759",
+   "fp": "35498b1dd1fa6e7e"
   },
   "crane_arrival": {
    "added": "0.2.753",
@@ -201,6 +211,11 @@
    "changed": "0.2.688",
    "fp": "0c963f5a9435fa98"
   },
+  "foundation": {
+   "added": "0.2.759",
+   "changed": "",
+   "fp": "ec6af02674762c95"
+  },
   "free_way": {
    "added": "0.2.662",
    "changed": "",
@@ -250,6 +265,11 @@
    "added": "0.2.603",
    "changed": "0.2.683",
    "fp": "9fb3fca87c1436ed"
+  },
+  "jets": {
+   "added": "0.2.759",
+   "changed": "",
+   "fp": "934968426cedfcb6"
   },
   "lamps": {
    "added": "0.2.653",
@@ -421,6 +441,11 @@
    "changed": "0.2.727",
    "fp": "2200c6a488a22678"
   },
+  "moving_water_ford": {
+   "added": "0.2.759",
+   "changed": "",
+   "fp": "032f57aeff419009"
+  },
   "moving_water_harbour": {
    "added": "0.2.756",
    "changed": "",
@@ -468,8 +493,8 @@
   },
   "parts": {
    "added": "0.2.669",
-   "changed": "0.2.707",
-   "fp": "fd7f62e76829cf3a"
+   "changed": "0.2.759",
+   "fp": "2c8bdaea6bbb4589"
   },
   "paste_across": {
    "added": "0.2.391",
@@ -508,13 +533,13 @@
   },
   "props": {
    "added": "0.2.124",
-   "changed": "0.2.755",
-   "fp": "f7ab72fc3148931a"
+   "changed": "0.2.759",
+   "fp": "6f30f9ea2f76fc25"
   },
   "rail_drive": {
    "added": "0.2.757",
-   "changed": "",
-   "fp": "39d231859bf66d29"
+   "changed": "0.2.759",
+   "fp": "d92b60f4d8f5e27f"
   },
   "rail_tracks": {
    "added": "0.2.737",
@@ -523,8 +548,8 @@
   },
   "rail_works": {
    "added": "0.2.741",
-   "changed": "",
-   "fp": "78f019816ecd3b88"
+   "changed": "0.2.759",
+   "fp": "d93e22a8632c0fc4"
   },
   "ready_joints": {
    "added": "0.2.688",
@@ -533,8 +558,8 @@
   },
   "real_place": {
    "added": "0.2.747",
-   "changed": "0.2.756",
-   "fp": "8902912ef0fd60b0"
+   "changed": "0.2.759",
+   "fp": "876998f90c566989"
   },
   "ring_lift": {
    "added": "0.2.665",
@@ -558,8 +583,8 @@
   },
   "road_vehicles": {
    "added": "0.2.705",
-   "changed": "0.2.757",
-   "fp": "cff466645cc6521c"
+   "changed": "0.2.759",
+   "fp": "a47e75bd8ccf9710"
   },
   "rotary4": {
    "added": "0.2.52",

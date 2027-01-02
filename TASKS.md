@@ -1051,33 +1051,33 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
-| 1041c | **His yes, joined: older ones** (0887b2, 0908b, 0639d, 0927, 0894g, 0889d); tasks/1041-his-yes-of-1-january.md | train |
-| 0889d | **Between bed and load: beams, stools, saddles, lashing; "carry my model"** (owner 25 Dec); tasks/0889-heavy-transporters-you-put-together.md | train |
-| 0894g | **Special trucks: workshop, cable drums, winch, the other new kinds** (owner 25 Dec); tasks/0894-special-trucks-made-again.md | train |
-| 0927 | **Keep open: place many things without opening the window again** (owner 28 Dec) – one tick for every window things are placed from; clip for his OK; tasks/0927-keep-the-placing-window-open.md | train |
-| 0639d | **The small workshop** (owner 22 Dec) – a row Size: Crane hall · Small workshop; a close room with a light crane; pictures for his OK; tasks/0639-workshop-with-crane.md | train |
-| 0908b | **The look of excavators, proven on two: 22 t on tracks, then the walking excavator** – pictures for his OK (owner 25 Dec); tasks/0908-excavators-you-put-together.md | train |
-| 0887b2 | **The small city van, after the Caddy Cargo** (0887b, part 3; a row of its own, as 0887b's goes when the large van lands) – with 0903a's slots, handles and arches as mended on the large van; stops for his OK on the pictures; tasks/0887-vans-you-put-together.md | train |
-| 1041b | **His yes, joined: rescue trucks, insides of bodies, railways** · tasks/1041/b/REPORT.md | train |
-| 0904f2 | **Masts in more detail (his words 30 Dec); beside the track: signals, platforms, buffer stops, fences** · tasks/0904-railway-tracks.md | train |
-| 0905h | **Metro and trams: an inside to render in, and what drives them** · tasks/0905-trains-you-put-together.md | train |
-| 0904i | **Railway bridges and tunnels of many kinds, with what stands on and round them** · tasks/0904-railway-tracks.md | train |
-| 0905f | **Couple, shunt, load and unload, doors, pantograph** · tasks/1039-new-year-next.md | train |
-| 1037e | **Inside the truck bodies: wheels, shelves, tools, lashing** · tasks/1037-his-remarks-of-31-december.md | train |
-| 1037d | **Fire and rescue trucks: the outside in detail, engineering checked** · tasks/1037-his-remarks-of-31-december.md | train |
-| 1041e | **Speed, review and AI on the place, joined** · tasks/1041/e/REPORT.md | train |
-| 1044c | **The cable run and the cut: picks, warnings and depths that are right** · tasks/1044/c/REPORT.md | train |
-| 1021d | **The page “Improve with AI” in Real place** – wish, permission, copy for an AI app, cards · tasks/1040-his-priorities-of-1-january.md | train |
-| 1021c | **… the workbench, and the proof with a real model on five places** – page for his OK · tasks/1040-his-priorities-of-1-january.md | train |
-| 1021b | **Improve a made place in Blender** – linked tools, private views, Review cards on the map and undo by run · tasks/1039-new-year-next.md | train |
-| 1040b | **The change list** – Review by run or thing, try a previous value, take changes back and put them back. tasks/1040-his-priorities-of-1-january.md | train |
-| 1040a | **Notes on the film** – mark a moment or stretch, find linked rows and check a fix. See tasks/1040-his-priorities-of-1-january.md | train |
-| 1040d | **Look through my film** – offline checks leave notes at the moments worth reviewing. See tasks/1040/d/REPORT.md | train |
-| 1006f | **Panels, search and clicks on a large model** (0997b, d) – tasks/1006-what-the-night-of-29-dec-found.md | train |
-| 0955 | **Build measures a machine's height once** (0950b) · tasks/0951-what-the-film-from-nothing-found.md | train |
-| 1006g | **Build on a large model** (0997c, 0955) · tasks/1006-what-the-night-of-29-dec-found.md | train |
-| 1006h | **A picture with live ground, rain or water costs less** (0997f) · tasks/1006-what-the-night-of-29-dec-found.md | train |
-| 1040c | **Quicker repeat Builds and pictures** – 1006g (including 0955) and 1006h on current main. tasks/1040-his-priorities-of-1-january.md | train |
+| 1041c | **His yes, joined: older ones** (0887b2, 0908b, 0639d, 0927, 0894g, 0889d); tasks/1041-his-yes-of-1-january.md | 0.2.759 |
+| 0889d | **Between bed and load: beams, stools, saddles, lashing; "carry my model"** (owner 25 Dec); tasks/0889-heavy-transporters-you-put-together.md | 0.2.759 |
+| 0894g | **Special trucks: workshop, cable drums, winch, the other new kinds** (owner 25 Dec); tasks/0894-special-trucks-made-again.md | 0.2.759 |
+| 0927 | **Keep open: place many things without opening the window again** (owner 28 Dec) – one tick for every window things are placed from; clip for his OK; tasks/0927-keep-the-placing-window-open.md | 0.2.759 |
+| 0639d | **The small workshop** (owner 22 Dec) – a row Size: Crane hall · Small workshop; a close room with a light crane; pictures for his OK; tasks/0639-workshop-with-crane.md | 0.2.759 |
+| 0908b | **The look of excavators, proven on two: 22 t on tracks, then the walking excavator** – pictures for his OK (owner 25 Dec); tasks/0908-excavators-you-put-together.md | 0.2.759 |
+| 0887b2 | **The small city van, after the Caddy Cargo** (0887b, part 3; a row of its own, as 0887b's goes when the large van lands) – with 0903a's slots, handles and arches as mended on the large van; stops for his OK on the pictures; tasks/0887-vans-you-put-together.md | 0.2.759 |
+| 1041b | **His yes, joined: rescue trucks, insides of bodies, railways** · tasks/1041/b/REPORT.md | 0.2.759 |
+| 0904f2 | **Masts in more detail (his words 30 Dec); beside the track: signals, platforms, buffer stops, fences** · tasks/0904-railway-tracks.md | 0.2.759 |
+| 0905h | **Metro and trams: an inside to render in, and what drives them** · tasks/0905-trains-you-put-together.md | 0.2.759 |
+| 0904i | **Railway bridges and tunnels of many kinds, with what stands on and round them** · tasks/0904-railway-tracks.md | 0.2.759 |
+| 0905f | **Couple, shunt, load and unload, doors, pantograph** · tasks/1039-new-year-next.md | 0.2.759 |
+| 1037e | **Inside the truck bodies: wheels, shelves, tools, lashing** · tasks/1037-his-remarks-of-31-december.md | 0.2.759 |
+| 1037d | **Fire and rescue trucks: the outside in detail, engineering checked** · tasks/1037-his-remarks-of-31-december.md | 0.2.759 |
+| 1041e | **Speed, review and AI on the place, joined** · tasks/1041/e/REPORT.md | 0.2.759 |
+| 1044c | **The cable run and the cut: picks, warnings and depths that are right** · tasks/1044/c/REPORT.md | 0.2.759 |
+| 1021d | **The page “Improve with AI” in Real place** – wish, permission, copy for an AI app, cards · tasks/1040-his-priorities-of-1-january.md | 0.2.759 |
+| 1021c | **… the workbench, and the proof with a real model on five places** – page for his OK · tasks/1040-his-priorities-of-1-january.md | 0.2.759 |
+| 1021b | **Improve a made place in Blender** – linked tools, private views, Review cards on the map and undo by run · tasks/1039-new-year-next.md | 0.2.759 |
+| 1040b | **The change list** – Review by run or thing, try a previous value, take changes back and put them back. tasks/1040-his-priorities-of-1-january.md | 0.2.759 |
+| 1040a | **Notes on the film** – mark a moment or stretch, find linked rows and check a fix. See tasks/1040-his-priorities-of-1-january.md | 0.2.759 |
+| 1040d | **Look through my film** – offline checks leave notes at the moments worth reviewing. See tasks/1040/d/REPORT.md | 0.2.759 |
+| 1006f | **Panels, search and clicks on a large model** (0997b, d) – tasks/1006-what-the-night-of-29-dec-found.md | 0.2.759 |
+| 0955 | **Build measures a machine's height once** (0950b) · tasks/0951-what-the-film-from-nothing-found.md | 0.2.759 |
+| 1006g | **Build on a large model** (0997c, 0955) · tasks/1006-what-the-night-of-29-dec-found.md | 0.2.759 |
+| 1006h | **A picture with live ground, rain or water costs less** (0997f) · tasks/1006-what-the-night-of-29-dec-found.md | 0.2.759 |
+| 1040c | **Quicker repeat Builds and pictures** – 1006g (including 0955) and 1006h on current main. tasks/1040-his-priorities-of-1-january.md | 0.2.759 |
 | 1044a | **A changed model keeps its joints, axes, chains and routes, or says what it lost** (dry run of his January job; first of all); tasks/1044-what-a-dry-run-found.md | 0.2.758 |
 | 1036g | **The five house catalogues together with street planning** · tasks/1036-his-yes-of-31-december.md | no version |
 | 1018w1 | **Windows and doors** · tasks/1018-buildings-of-every-kind.md | train |
@@ -1086,14 +1086,14 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1018w4 | **Shops, awnings and terraces** · tasks/1018-buildings-of-every-kind.md | train |
 | 1018w5 | **Close finishes** · tasks/1018-buildings-of-every-kind.md | train |
 | 1044b | **Find joints and a built-in crane** · tasks/1044/b/REPORT.md | 0.2.758 |
-| 1041a | **His yes, joined: water, sea, lifting tools** (1037a, 1037b, 1037m, 0862d, 0858h) · tasks/1041-his-yes-of-1-january.md | train |
-| 0858h | **Cranes on a ship's deck: Foundation tools** · tasks/1039-new-year-next.md | train |
-| 1037m | **Jets and sprays, round 2** (0898c; owner 31 Dec) – clip for his OK · tasks/1037-his-remarks-of-31-december.md | train |
-| 0898c | **Jets and sprays of water: fire monitor, hose, spray bar, mist** – clip for his OK (owner 25 Dec) · tasks/0898-vehicles-that-work-with-material.md | train |
-| 0862f | **Water that moves round things: Hook, pipe, cable; dripping** · tasks/1039-new-year-next.md | train |
-| 0862d | **Water that moves round things: Wheels and tracks, wet tyres** · tasks/1039-new-year-next.md | train |
-| 1037b | **The wet at the hull, round 3** (0864a; owner 31 Dec) – clip for his OK · tasks/1037-his-remarks-of-31-december.md | train |
-| 1037a | **The wake when a ship slows down; a faster wake** (owner 31 Dec) – clip for his OK · tasks/1037-his-remarks-of-31-december.md | train |
+| 1041a | **His yes, joined: water, sea, lifting tools** (1037a, 1037b, 1037m, 0862d, 0858h) · tasks/1041-his-yes-of-1-january.md | 0.2.759 |
+| 0858h | **Cranes on a ship's deck: Foundation tools** · tasks/1039-new-year-next.md | 0.2.759 |
+| 1037m | **Jets and sprays, round 2** (0898c; owner 31 Dec) – clip for his OK · tasks/1037-his-remarks-of-31-december.md | 0.2.759 |
+| 0898c | **Jets and sprays of water: fire monitor, hose, spray bar, mist** – clip for his OK (owner 25 Dec) · tasks/0898-vehicles-that-work-with-material.md | 0.2.759 |
+| 0862f | **Water that moves round things: Hook, pipe, cable; dripping** · tasks/1039-new-year-next.md | 0.2.759 |
+| 0862d | **Water that moves round things: Wheels and tracks, wet tyres** · tasks/1039-new-year-next.md | 0.2.759 |
+| 1037b | **The wet at the hull, round 3** (0864a; owner 31 Dec) – clip for his OK · tasks/1037-his-remarks-of-31-december.md | 0.2.759 |
+| 1037a | **The wake when a ship slows down; a faster wake** (owner 31 Dec) – clip for his OK · tasks/1037-his-remarks-of-31-december.md | 0.2.759 |
 | 1038c | **Five finished tasks in one (1017j, 1036b, 1036a, 1036d, 1036f)** – cable dragging, Heavy timing and towing checks · tasks/1039-new-year-next.md | 0.2.757 |
 | 1017j | **The cab's six parts made one** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
 | 1017b1 | **Inside the cab: dashboard, instruments, screens, wheel** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |

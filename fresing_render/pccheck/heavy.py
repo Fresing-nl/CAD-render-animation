@@ -2859,7 +2859,7 @@ def heavy_train(ctx):
     return f"{wagons} wagons over {far / 1000:g} km: put down in {put:.1f} s, Build {made:.1f} s with {keys:,} keys, a picture {np.median(out):.0f} ms"
 
 
-@line("heavy.film_remarks", "Big machine: look through the film", "next", (H,), requires=("heavy.import",), expected=60,
+@line("heavy.film_remarks", "Big machine: look through the film", "0.2.759", (H,), requires=("heavy.import",), expected=60,
       what="Read the camera and moving parts twice a second on the big machine",
       shows="Time to check the film and return to the original frame",
       not_shown="Exposure on rendered pictures, writing notes and running the separate clash check")

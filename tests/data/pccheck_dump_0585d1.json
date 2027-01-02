@@ -617,7 +617,7 @@
   {
    "id": "lifting.foundation",
    "title": "Lifting plan: upend a pile on deck",
-   "since": "next",
+   "since": "0.2.759",
    "modes": [
     "full"
    ],
@@ -2124,7 +2124,7 @@
   {
    "id": "motion.carry_model",
    "title": "Your model on a heavy transporter, on stools and tied down",
-   "since": "next",
+   "since": "0.2.759",
    "modes": [
     "full"
    ],
@@ -2540,7 +2540,7 @@
   {
    "id": "motion.film_notes",
    "title": "Film notes follow the boom",
-   "since": "next",
+   "since": "0.2.759",
    "modes": [
     "full"
    ],
@@ -2572,7 +2572,7 @@
   {
    "id": "motion.changes",
    "title": "Review changes on the crane",
-   "since": "next",
+   "since": "0.2.759",
    "modes": [
     "full"
    ],
@@ -2588,7 +2588,7 @@
   {
    "id": "motion.film_remarks",
    "title": "Look through my film",
-   "since": "next",
+   "since": "0.2.759",
    "modes": [
     "full"
    ],
@@ -2820,7 +2820,7 @@
   {
    "id": "motion.cable_list",
    "title": "Several cables in one list through one guide",
-   "since": "next",
+   "since": "0.2.759",
    "modes": [
     "full"
    ],
@@ -2836,7 +2836,7 @@
   {
    "id": "motion.train_work",
    "title": "Leave two wagons, draw clear and couple again",
-   "since": "next",
+   "since": "0.2.759",
    "modes": [
     "full"
    ],
@@ -3988,7 +3988,7 @@
   {
    "id": "scene.jets",
    "title": "Sprays water: a monitor, a spray bar, a cone, a burst pipe",
-   "since": "next",
+   "since": "0.2.759",
    "modes": [
     "full"
    ],
@@ -4100,7 +4100,7 @@
   {
    "id": "scene.bg_workshop_small",
    "title": "Surroundings: small workshop",
-   "since": "next",
+   "since": "0.2.759",
    "modes": [
     "full"
    ],
@@ -7232,7 +7232,7 @@
   {
    "id": "maker.world_ai",
    "title": "Improve the place: review one house and take the change back",
-   "since": "next",
+   "since": "0.2.759",
    "modes": [
     "full"
    ],
@@ -7280,7 +7280,7 @@
   {
    "id": "maker.world_handoff",
    "title": "Improve with AI · copy a village and read an answer",
-   "since": "next",
+   "since": "0.2.759",
    "modes": [
     "full"
    ],
@@ -7472,7 +7472,7 @@
   {
    "id": "scene.rail_work_kinds",
    "title": "Railway bridges and tunnels: every kind of bridge and tunnel mouth, the one that fits, amount and age",
-   "since": "next",
+   "since": "0.2.759",
    "modes": [
     "full"
    ],
@@ -7840,7 +7840,7 @@
   {
    "id": "scene.moving_water_ford",
    "title": "Through a ford on wheels and tracks",
-   "since": "next",
+   "since": "0.2.759",
    "modes": [
     "full"
    ],
@@ -7856,7 +7856,7 @@
   {
    "id": "scene.keep_open",
    "title": "Keep open: ten props one after another",
-   "since": "next",
+   "since": "0.2.759",
    "modes": [
     "full"
    ],
@@ -7968,7 +7968,7 @@
   {
    "id": "scene.vehicles_inside",
    "title": "A camera inside a tram: its inside made, back to Automatic, the tram beside it unchanged",
-   "since": "next",
+   "since": "0.2.759",
    "modes": [
     "full"
    ],
@@ -8836,7 +8836,7 @@
   {
    "id": "heavy.film_remarks",
    "title": "Big machine: look through the film",
-   "since": "next",
+   "since": "0.2.759",
    "modes": [
     "heavy"
    ],

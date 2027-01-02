@@ -6,7 +6,7 @@ from ...core import places
 from ..tour import Build, LOOK, _check, _shot, stop, tour_set
 
 
-@tour_set("road_vehicles", "Vehicles of the app", added="0.2.705", changed="0.2.757", order=490.5)
+@tour_set("road_vehicles", "Vehicles of the app", added="0.2.705", changed="0.2.759", order=490.5)
 def build_road_vehicles(b: Build):
     """Task 0836g: a queue made in one go, one of it changed by hand, and one that was put down alone."""
     from .. import ops_vehicles
@@ -137,4 +137,4 @@ stop("vehicle_inside", LOOK, "road_vehicles", "Vehicles: camera inside a tram",
      "Try it: press Add vehicle…, then Trains, pick a tram and Place it. Click the tram, then choose Camera inside > From a seat; the first time takes 10 seconds to 3 minutes. Press 0 on the number "
      "pad: you sit in it, with seats, posts, doors and lamps round you and the street outside. For people in it press Change… and choose them under Inside. Only this tram has its inside; "
      "Automatic beside Quality takes it away. The check asks four cars for their places, without the scene.",
-     where=places.where("FRESING_PT_road_vehicles") + " > Camera inside", since="next", shot="Vehicles: pick, change, many", check=_check_inside, order=291.86)
+     where=places.where("FRESING_PT_road_vehicles") + " > Camera inside", since="0.2.759", shot="Vehicles: pick, change, many", check=_check_inside, order=291.86)

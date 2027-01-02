@@ -21,7 +21,7 @@ def example(scene, anim=None):
     return B.create(scene, move, [crane], anim=anim)
 
 
-@tour_set("foundation", "Upend a pile", added="next", order=613)
+@tour_set("foundation", "Upend a pile", added="0.2.759", order=613)
 def build_foundation(b: Build):
     from mathutils import Matrix, Vector
     _look("PRODUCT")
@@ -49,5 +49,5 @@ stop("foundation", MOTION, "foundation", "Upend a pile",
      "The CC-1600 turns a 30 m pile upright and lowers it through the gripper. Watch the gates close around "
      "the pile and the rollers follow its taper. The tool’s own weight counts on the hook. When the hinge reaction "
      "reaches zero, the hook carries the 84.512 t pile and its 9 t flange head. These are dry sample figures.",
-     where="8 Lifting plan > Equipment > Foundation tools…", animation=ANIM, play=True, since="next",
+     where="8 Lifting plan > Equipment > Foundation tools…", animation=ANIM, play=True, since="0.2.759",
      check=check_foundation, auto="clip", setup=None, models=ALL, order=819)

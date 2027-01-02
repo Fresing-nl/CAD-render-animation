@@ -5,6 +5,216 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.759 – 2 Jan 2027 – The small workshop (0639d) · Upend a pile and set a transition piece (0858h) · Through a ford (0862d) · Water dripping from lifted parts (0862f) · The small city van, drawn again (0887b2) · Carry my model on a heavy transporter (0889d) · Winch, cable-drum truck and workshop made again (0894g) · Sprays water (0898c) · A closer look at the railway (0904f2) · Railway bridges and tunnels of many kinds (0904i) · Trains at work (0905f) · Metro cars and trams with an inside for your camera (0905h) · The 22 t excavator drawn after real ones (0908b) · Keep open: place one thing after another (0927) · Quicker panels on large models (1006f) · Improve a real place with your AI app (1021b) · Five places seen through the AI’s eyes (1021c) · Improve with AI in Real place (1021d) · When a boat slows down (1037a) · Wet paint follows the water along the hull (1037b) · Fire and rescue trucks up close (1037d) · Inside the truck bodies (1037e) · Jets and sprays (1037m) · Notes on the film (1040a) · The change list in Review (1040b) · Quicker repeat Builds and lighter Preview rain (1040c) · Look through my film (1040d) · A 30 m pile on the big crane (1041a) · Watch the train doors open from inside (1041b) · Turning props and seeing the workshop door (1041c) · Review and Build on large projects (0955, 1006g, 1006h) (1041e) · Check the cable run before Build (1044c)
+
+### The small workshop (task 0639d)
+
+- **5 Scene & Render → Background: Workshop with overhead crane** has a new row **Size**: **Crane hall** (as before) or
+  **Small workshop**, a close room round a small machine: at least 5 × 4 m, with a workbench, vice and tool board, a
+  cabinet, a shelf and an open roller door.
+- A light crane (0.5, 1 or 2 t) hangs from its roof; the walls are just high enough for the hook to pass 0.5 m over the machine.
+- For machines up to 6 m² of floor and 3 m high. A bigger one gets the crane hall, and a line says so.
+- Switch between the two as often as you like: the room is made again, one Ctrl+Z takes it back.
+
+### Upend a pile and set a transition piece (task 0858h)
+
+In **8 Lifting plan > Equipment > Foundation tools…**, enter the pile dimensions and choose a flange head or an internal grip. Play the lift from the cradle through the roller ring to the seabed. A second move centres the yoke and sets the transition piece on top. The sample sheet shows dry hook and hinge reactions and names the checks left open.
+
+### Through a ford (task 0862d)
+
+- Pick a part of a rigged vehicle or its trailer and tick **Moves the water**. The panel shows the water depth and hub height.
+- A tyre throws a fan of spray in the shallows. The links of a track carry water over the top. They leave wet prints on the bank.
+- Try **Wheels and tracks in water** in the tour with a van and a box on two tracks.
+
+### Water dripping from lifted parts (task 0862f)
+
+- Lower a hook block into water and lift it out. A fast entry raises a crown. On the way up a sheet breaks into strings and drops. A thin cable leaves ripples as you pull it through the surface.
+
+### The small city van, drawn again (task 0887b2)
+
+- The small city van is a new model after a small van of today: real windscreen, door windows and pillars, folded sides, lamps in a black post at the rear, a bonnet that stands over the foot of the windscreen.
+- Two lengths: 4.50 and 4.85 m, each closed, with two rows of seats or with windows all round, a sliding door on one or both sides, two doors or one flap at the rear.
+- Its bumper, lamps, grille, mirrors, handles, steps and wheel arches can be changed one by one, as on the large van.
+
+### Carry my model on a heavy transporter (task 0889d)
+
+- **4 Motion > Carry my model**: select your machine or part and press the button. A heavy transporter with enough lines for the weight comes under it, with
+  steel beams, stools with timber or rubber (saddles under a tube) that end right under its strong low faces, and chains with tensioners.
+- The panel shows the load from above with its centre of gravity and says about how many tonnes each line carries. An estimate that looks right; it is no transport plan.
+- **Change every support by hand**: click it, press G and move the mouse; its height follows the load. Turn it, copy it, take it away, or add one with a click on the part it is to hold.
+- **Sizes and materials for each one**: stool, beam, saddle, cradle, trestle or tower, of steel, hardwood, softwood, timber mats, stacked blocks, concrete or rubber, with timber, rubber, plywood, felt or
+  nothing under the load. **All supports** changes them all at once, also their condition.
+- **Your changes stay** when the weight, the lines or the model change; **Automatic again** brings the app's proposal back, for one or for all.
+- Beside every support stands how many tonnes are on it, and how many it may carry in the list. Too weak or too short is allowed, with a sentence that says so.
+- **Take it off** puts your model back.
+- **Stands to leave it on**: steel stands for the end of the way, so the transporter can set the model down and drive out.
+- **A load of our own**: ship section, monopile, transition piece, jacket foot, transformer, refinery column, bridge beam, tunnel machine head and separator, with sizes you type.
+- Test tour: three new stops in "Your model on a heavy transporter". PC check: one new line.
+
+### Winch, cable-drum truck and workshop made again (task 0894g)
+
+- **Mobile winch:** two capstans with a real way of the rope round them, a drum that is as full as the metres of rope aboard, a guide that lays it, spade or legs, cover or open, one or two rope drums. Pull from 30 to 200 kN. What cannot work is refused with a sentence, for example a bed too short for that much rope.
+- **Cable-drum truck:** drums of boards or steel with the cable turn beside turn, four ways to hold them. The arms take a drum from the ground and swing it in; they get as long as that needs. The machine can have a colour of its own, on the winch too.
+- **Workshop:** lockers, shutters, flaps or a room to stand in, fitted out for repairs, oil and grease or tyres. Everything opens and shows what is inside.
+
+### Sprays water (task 0898c)
+
+- **5 Scene & Render > Sprays water** (or right-click a part): water comes out of any part. Eleven kinds: fire monitor, hand hose,
+  cone, mist, water curtain, spray bar, high-pressure lance, dust-binding mist, cooling and washing, burst pipe, and foam.
+- Drag the dot in the view: the water lands there. Parts and vehicles stop it, wind carries it off, the ground gets wet and dark.
+- **6 Animation > Add step > Spray water**: turn a nozzle on or off, or let it swing. Water in the air flies on where it was sent.
+
+### A closer look at the railway (task 0904f2)
+
+- Up close you can see the mast bolts, earth cables, warning signs and the clamps that hold the overhead line.
+- The railway drawing tools can place platforms, signals, signs, cabinets and cable troughs beside the track. They have no buttons in the app yet.
+
+### Railway bridges and tunnels of many kinds (task 0904i)
+
+- **Surroundings maker, Outdoor, 10 Railway tracks**: 17 kinds of bridge (concrete, steel, lattice, arches of stone and brick, a viaduct, stay ropes, a lift and a swing bridge,
+  a timber trestle, a pipe under the dam) and 8 kinds of tunnel mouth.
+- **The one that fits**: click on the track and the app picks the bridge or tunnel from what lies there, and says why. A bridge that cannot carry the distance is refused with a reason.
+- **Few · Usual · Many**: bushes, stairs, fences, signs and stones stand round a bridge by themselves, never in the way of a train, a road or water.
+- Fresh, used or old: rust, soot, moss, patches and paint by others (can be switched off).
+- The overhead line no longer goes through a tunnel's roof or its posts into the walls; on a lattice bridge it hangs from the frame.
+- The ground no longer lies on the street beside a bridge.
+
+### Trains at work (task 0905f)
+
+- In **4 Motion > Drive along a path > Trains on tracks**, press **Shunt a wagon…**, click a wagon and click its siding.
+  The moves, stops and turnouts are worked out for you. Change each job in **6 Animation**.
+- Couple and uncouple, move either half and bring the train back together. If trains would meet, Build tells you where and when.
+- Hand a loose box or steel coil between a tool and a wagon, empty a hopper or tip a load beside the track.
+- Open doors and steps on the platform side. The pantograph follows the wire and the lights change ends.
+
+### Metro cars and trams with an inside for your camera (task 0905h)
+
+- **Camera inside**, in the panel Vehicles, puts a camera in a metro car or a tram: on a seat, at a door, or looking along the whole car. It rides along when the train drives.
+- The car then has its full inside: seats with cloth or shells, posts and straps, doors with their buttons, lamps, signs, the passage to the next car and the driver's cab. People sit and hold on where people do.
+- New to worn: the wear you choose shows on the cloth, the floor, the steel and the windows.
+- Under the floor in full detail: motors, gearboxes, springs, brakes, cables and hoses, each fixed to something, and they move when the train drives.
+- The metro for round tunnels has boxes over its wheels, and no wheel stands in a doorway any more. The old tram's steps lie open. A tram's ticket box hangs on its post.
+- Only the car you choose carries all this; the rest of the train stays light.
+
+### The 22 t excavator drawn after real ones (task 0908b)
+
+- **Digger on tracks, 22 t**: drawn new after real machines, down to welds, pins with their locking plates, pipes, hoses, track shoes, doors with hinges and a cab with everything in it. Its hoses and cylinders follow every move and nothing cuts through anything from one end of the travel to the other.
+- Black spots at some corners of the forklift and other machines are gone.
+- Seen from close by it has weld beads, bolted covers, grease lines, taps for a hammer, bolts on every shoe, a cooler behind its grille, a lit screen, belt and wiper motor; new, used and worn paint.
+- **Walking excavator, 14 t**: drawn new as well: four legs with their cylinders, feet, lugged tyres, a cab with everything in it and a stick that slides out. Its lift cylinders lie on top of the legs, out of the way of stones; the legs are closed underneath.
+- The 22 t's right side is one body with narrow gaps, an open step and handrails that stand on bolted plates; the handrails on the deck can be chosen: both sides, right side, none.
+
+### Keep open: place one thing after another (task 0927)
+
+- **Keep open** is a new tick wherever you choose something to place: the page of the vehicles, the Assets window (Props and Parts), Props for
+  scale, the Parts library, People, ready-made screens and stickers. With it on, the same thing hangs on your mouse again after each click, and
+  the window stays open beside the 3D view. One tick for all, and it stays as you left it. Off: everything works as before.
+- Pick another picture in the open window and that one hangs on the mouse.
+- **Ctrl+Z** takes the last one back and you go on placing. **Esc** stops, **Esc** once more closes the window.
+- A **prop** hangs on the mouse with the tick on: click where it goes, **R** turns it.
+- Vehicles: **Each next one at random** makes every next one another one. What you locked stays.
+- In a big project (more than 3,000 objects) you click on without waiting: what you clicked is drawn at its place and goes into the project when
+  the mouse rests for a second.
+
+### Quicker panels on large models (task 1006f)
+
+- **2 Structure** searches and opens long lists faster. The app prepares the rows and the whole machine for picking while you work.
+- **Cables and paths** keeps the count of cables found by name between edits. **Web 3D model** opens while the app estimates the export time.
+- **3 Looks** applies a paint scheme in one pass over the parts.
+
+### Improve a real place with your AI app (task 1021b)
+
+- On **Real place…**, let a linked AI suggest changes to the village or open a **.frworld** list offline. **Try one house** gives you a sample.
+- Point to a number in the view to find its card in **Review**. Compare the pictures, accept or skip each change, or take the whole run back.
+- **Hide my model** starts on. AI pictures of the place need the project's **Text and pictures** level.
+
+### Five places seen through the AI’s eyes (task 1021c)
+
+- Compare ten views before and after each round in a village, town, harbour, canal district and farm.
+- The workbench repeats each round from the saved list. The pages also show where matching a reference made a view worse.
+
+### Improve with AI in Real place (task 1021d)
+
+- Type a wish or choose **Make it look real**. Use a linked AI app or give your AI a folder with the list and, if allowed, seven small pictures. Paste the answer or open a **.frworld** file.
+- Compare each proposal, accept a street at once, or take the run back. **More like this** and **Never here** guide the next round.
+- Map values need a separate yes. The app leaves unseen trees alone and asks for a second view before changing heights and roofs.
+
+### When a boat slows down (task 1037a)
+
+- In **Vessel at work** videos the old waves keep moving as the boat slows. A quick stop can send the stern wave past the bow. With the engines astern, watch the white water spread along the sides. The wake calculation skips clear water and old trails.
+
+### Wet paint follows the water along the hull (task 1037b)
+
+- **Wet edges and foam** uses the waves beside each part of a ship, quay or pile. The shine fades first and the paint dries from the top down. Bow spray can leave drops higher up.
+
+### Fire and rescue trucks up close (task 1037d)
+
+- **Vehicles > Body** – five fire and rescue bodies have finer shutters, fittings, lights and steps. Open the rear shutter to see the pump controls, hose and couplings.
+- The turntable ladder rests on pads and checks the reach of the cage. A tank engine allows for crew, foam and equipment when finding a chassis.
+
+### Inside the truck bodies (task 1037e)
+
+- Look into a race team truck to see the tread and fittings on its spare wheels, the tools on their hooks and a drawer on its runners. A long workshop has room for a jack and fuel can beside the rack.
+- Open a loaded truck to see how the goods are held. Parcel shelves have folded edges and straps, crates have handholds, and cartons stand on banded wooden pallets. In boxes and refrigerated trucks the load leaves an aisle at the side door.
+
+### Jets and sprays (task 1037m)
+
+- A jet striking a wall splashes back and sideways. Trails run down the face and feed a puddle at its foot.
+- Steady jets break into overlapping strands. A moving spray bar leaves a softer, uneven edge where the outer drops land.
+- Mist is easier to follow from the nozzle as the wind carries it away.
+
+### Notes on the film (task 1040a)
+
+- Press **N** during playback to leave a note at a moment or across a stretch. Click a link in **Review > Film** to find the step, joint or part.
+- Assign a fix, compare the old and new pictures, and close the note. **Make** counts open notes and lets you continue. **Copy list** prepares the meeting notes.
+
+### The change list in Review (task 1040b)
+
+- **Review > Changes** groups changes by run or by thing. See the old and new values, try an earlier motion setting, and take back one change or several together. Read what else will change before you confirm.
+- Helper cards and **Accept all** are here too. If you have changed a value, you can keep yours or choose the proposal.
+
+### Quicker repeat Builds and lighter Preview rain (task 1040c)
+
+- **Build & play** reuses joint curves, the paths read for short movements and the floor height of an unchanged machine. Changing a step still triggers a fresh clash check before rendering.
+- **Live ground** leaves unchanged tiles alone. Rendering skips searches for water and trail lines when there are none.
+- **Preview** draws about a quarter of the raindrops and splashes. **Final** and **Best** keep the full amount.
+
+### Look through my film (task 1040d)
+
+- In **Review > Film**, click **Look through my film**. The app leaves up to twelve notes at moments worth checking. It works offline.
+- **Ignore** keeps a deliberate choice quiet at that spot. **Never say this** turns the check off for all films. Adjust the limits in **Film checks**.
+
+### A 30 m pile on the big crane (task 1041a)
+
+Open **Upend a pile** in the tour to see the CC-1600 lift a 30 m pile. The tool’s own weight counts on the hook. The 84.512 t pile and its 9 t flange head hang together once the heel lifts clear.
+
+A wet hull now shows one wet band when the boat slows and water drains from a hook alongside.
+
+Click a nozzle in **Sprays water** to highlight the part it sprays from.
+
+### Watch the train doors open from inside (task 1041b)
+
+- Choose **Camera inside** at a door in a metro car or tram. When the doors open in the film, the inner panels, glass and grips move with them.
+- Overhead wires continue across bridges and through tunnels. The masts stand on the bridge, and hangers carry the wire inside the tunnel.
+
+### Turning props and seeing the workshop door (task 1041c)
+
+- With **Keep open** on, press **R** to turn the prop on the mouse before each click.
+- The end wall of the **Small workshop** stays visible when you cut away the other walls.
+
+### Review and Build on large projects (0955, 1006g, 1006h) (task 1041e)
+
+- Build and the crane drag check look up the joint again after a change to the list of joints.
+- **Review** has Motions, Film and Changes together. Accept a proposed fix in Changes to mark its film note **Fixed, look again**. Undo or take back that fix and the note returns to **Being fixed**.
+- Open a numbered map proposal in **Review > Changes**. For an accepted change, the list points you to **Improve the place**, where you can take back that run.
+
+### Check the cable run before Build (task 1044c)
+
+- **Check bends** shows where a slot is too narrow, a bend is too tight or the tool meets earlier cables. Red also shows how much of the line stays uncut. A wheel pick tells you to choose the digging arm.
+- **Several cables** takes one wheel per cable and one guide. Paste the diameters and kinds in wheel order.
+- **Look into the ground** measures from the old ground to the cable top. Move the mark without rebuilding the cut. In the light, damp soil shows where the slot closed.
+- **Drive** reuses the check while the drive and ground stay the same. Changing machine tells you which speed counts.
+
 ## 0.2.758 – 2 Jan 2027 – A changed model keeps its motion (1044a) · Find joints and use a crane on the machine (1044b)
 
 ### A changed model keeps its motion (task 1044a)

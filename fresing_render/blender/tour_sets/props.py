@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _look, _shot, _surround, stop, tour_set
 
 
-@tour_set("props", "Props for scale and people", "test_crane_a.step", added="0.2.124", changed="0.2.755", order=490)
+@tour_set("props", "Props for scale and people", "test_crane_a.step", added="0.2.124", changed="0.2.759", order=490)
 def build_props(b: Build):
     import bpy
     from mathutils import Vector
@@ -74,4 +74,4 @@ stop("keep_open", LOOK, "props", "Keep open: one after another",
      "The same row of props. Try it: tick Keep open above the props and click Euro pallet. It hangs on your mouse; click a few places on "
      "the floor: each click puts one there and the next one follows. Ctrl+Z takes the last one back, Esc stops. The same tick stands in "
      "the Assets window, on the page of the vehicles, and at people, ready-made screens and stickers: there the window stays open too.",
-     where="5 Scene & Render > Props for scale > Keep open", since="next", check=_check_keep_open, order=290.5)
+     where="5 Scene & Render > Props for scale > Keep open", since="0.2.759", check=_check_keep_open, order=290.5)
