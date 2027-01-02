@@ -842,6 +842,13 @@ class Scrub:
                 pass
         self.muted = []
 
+    def request(self, frame: int) -> None:
+        """A mouse move. The held curves are already muted at the first pose. Like Blender's playhead,
+        ask for the last frame at redraw instead of evaluating every pixel crossed before it."""
+        frame = min(max(int(frame), self.first), self.last)
+        if self.scene.frame_current != frame:
+            self.scene.frame_current = frame
+
     def show(self, frame: int) -> None:
         from . import joints
         frame = min(max(int(frame), self.first), self.last)
@@ -865,10 +872,7 @@ class Scrub:
         sc = self.scene
         f = sc.frame_current if keep else self.was
         self._unmute()
-        if self.mode == "motion":
-            sc.frame_set(f)
-        else:
-            sc.frame_current = f
+        sc.frame_set(f)                            # even if the last request has not been drawn yet
 
 
 # ---------------------------------------------------------------------------

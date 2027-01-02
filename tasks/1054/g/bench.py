@@ -166,8 +166,11 @@ def run(label):
     base.with_suffix(".json").write_text(json.dumps(result))
 
 
-if len(sys.argv) == 3:
-    setup(case.split("_")[0], case.endswith("_place"))
-else:
-    run(sys.argv[3])
+for case in sys.argv[2].split(","):
+    if len(sys.argv) == 3:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        addon_utils.enable("cycles", default_set=True)
+        setup(case.split("_")[0], case.endswith("_place"))
+    else:
+        run(sys.argv[3])
 fresing_render.unregister()

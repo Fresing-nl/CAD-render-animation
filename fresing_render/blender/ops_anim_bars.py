@@ -103,7 +103,7 @@ class Drag:
         delta = dx_px / self.px_per_s
         if self.part == core.SCRUB:
             if self.scrub is not None and frame is not None:
-                self.scrub.show(round(frame))
+                self.scrub.request(round(frame))
             return
         if self.part == core.BODY:
             new = core.moved(start, delta, self.fps, self.targets, shift, self.px_per_s, self.scale,
@@ -561,7 +561,7 @@ class FRESING_OT_anim_bar_drag(bpy.types.Operator):
             f = view.frame_of_x(x)
             if isinstance(self.drag, KeyDrag):
                 if self.drag.scrub is not None:
-                    self.drag.scrub.show(round(f))
+                    self.drag.scrub.request(round(f))
             else:
                 self.drag.moved = True
                 self.drag.to(x - self.x0, frame=f)
