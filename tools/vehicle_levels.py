@@ -111,6 +111,16 @@ def check(s, d, folder):
     return dict(near=near, distant=distant, lamps=lamps, mm=1000 * max(off), bottom=1000 * bottom, wheels=contact)
 
 
+def validate(result):
+    """Report a failure even when two matching meshes both miss the road."""
+    assert result["mm"] <= 50, "outline more than 5 cm from Near"
+    assert result["bottom"] < .01, "bottom moved"
+    wheels = result["wheels"]
+    if wheels:
+        assert wheels["near"] == wheels["distant"], "wheel contact changed"
+        assert all(h is not None and h <= 0 for h in wheels["near"]), "wheel off the road"
+
+
 def main():
     root = Path(sys.argv[1])
     root.mkdir(exist_ok=True, parents=True)
@@ -122,6 +132,7 @@ def main():
             print(d.id, flush=True)
             result = check(s, d, str(root / "cache"))
             path.write_text(json.dumps(result), encoding="utf-8")
+            validate(result)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,8 @@
 # 1048a · The level for far away
 
+17:25 UTC · All 188 designs passed. Biggest change 24.78 mm, all 359 road contacts match. The full run is requested. Next, the lead checks the report and run.
+![Near and Distant from 25 to 400 metres](strip.jpg)
+
 17:24 UTC · Build picked 140 Near and 1,860 Distant. The paired run used less CPU time but more elapsed time per frame. Next, finish the last van and request the full run.
 ![2,000 parked vans after Build](after.jpg)
 

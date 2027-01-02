@@ -1,6 +1,6 @@
 # 1048a · Near and Distant by design
 
-187 of 188 default designs measured on Linux, Intel Xeon Platinum 8573C, four CPU cores, Blender 5.2.3. The list includes hidden designs. Cars have a category but no design in this checkout.
+188 of 188 default designs measured on Linux, Intel Xeon Platinum 8573C, four CPU cores, Blender 5.2.3. The list includes hidden designs. Cars have a category but no design in this checkout.
 
 * Near and Distant count triangles, including repeated parts. **mm** rounds up the largest distance a corner moves in the bake. A point between corners moves by at most that much. A face that shrinks to a line or point must still lie on a remaining edge or vertex. The same 3D bound applies from every direction.
 * The five columns give the equivalent size of that bound in **pixels** at the indicated depth, rounded up. The scale is 1,920 pixels across a 36 mm sensor with a 35 mm lens. These are geometric comparisons at five scales. The strip shows the perspective views of one example. Build can keep Near at any distance, depending on the closest approach, picture size and lens.
@@ -164,7 +164,7 @@
 | truck_site | 56577 | 53854 | 21.8 | 1.63 | 0.82 | 0.41 | 0.21 | 0.11 | -11.8 to -11.75 | 2348 |
 | truck_town | 51078 | 48721 | 21.1 | 1.58 | 0.79 | 0.4 | 0.2 | 0.1 | -8.7 to -7.6 | 2344 |
 | van_city | 57485 | 53337 | 20.0 | 1.49 | 0.75 | 0.38 | 0.19 | 0.1 | -7.2 | 1552 |
-| van_electric | pending | | | | | | | | | |
+| van_electric | 54438 | 50828 | 18.9 | 1.41 | 0.71 | 0.36 | 0.18 | 0.09 | -7.5 | 1613 |
 | van_large | 58350 | 55032 | 20.0 | 1.5 | 0.75 | 0.38 | 0.19 | 0.1 | -7.8 | 1028 |
 | van_large_old | 58140 | 52790 | 20.7 | 1.55 | 0.78 | 0.39 | 0.2 | 0.1 | -7.6 | 5737 |
 | van_medium | 54435 | 51513 | 20.8 | 1.55 | 0.78 | 0.39 | 0.2 | 0.1 | -7.4 | 1577 |
