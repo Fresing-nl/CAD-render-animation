@@ -1,5 +1,9 @@
 # 1045 – Rail by country
 
+**16:57 UTC** · All checks that failed during development passed on rerun. [Report](REPORT.md) and [pictures for approval](REVIEW.md) are ready. The lead has the branch, with the full run on hold until your answer.
+
+![Petal with running strips](petal.jpg) ![Inside, Fern and cream](fern_seat.jpg) ![A station in France](FR.jpg)
+
 **16:56 UTC** · The [picture page](REVIEW.md) is complete. Kiln and Ripple have continuous glazing now. The independent check confirmed the clear windows, the Japanese board and the two US signal heads. Next I’ll close the checks and report to the lead.
 
 ![Kiln](kiln.jpg) ![Ripple](ripple.jpg) ![Skein](skein.jpg) ![Petal without paint](petal_grey.jpg)

@@ -4,7 +4,7 @@
 
 **Reached** — Eight metros, eight trams, six interiors, ten station approaches and five bridges are ready to compare. You can change one line or all lines.
 
-**Not part of it** — These are invented trains. The crossings have fixed lights, and the scenes leave out the city and a few windows show grain.
+**Not part of it** — These are invented trains. The crossings have fixed lights. The scenes omit the surrounding city, and some windows show grain.
 
 **Next** — Please flag any car or country that looks out of place. After your OK the lead handles the full run and integration.
 
