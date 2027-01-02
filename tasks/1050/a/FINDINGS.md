@@ -12,4 +12,10 @@ The following controls use a square 120 m wide, one ground point per metre. The 
 
 The airport's [roadside](airport-1-all-eye.jpg) has a garden board fence and grass over the outer edge of the gravel. Even with all details the three paved areas lack runway or taxi markings. No connecting taxiway is in this map.
 
-The [yard](rail-1-defaults-drone.jpg) has eight tracks on the map. Real place makes gravel for all eight on top of a gravel polygon. The result is a single patch. The message says “Not made: 8 the rails themselves (their gravel bed is drawn)”. The warehouse centred on the crossing road at (0, 92) is a deliberate input clash for the checker. It reports one building in a street there.
+The [yard](rail-1-defaults-drone.jpg) has eight tracks on the map. Real place makes gravel for all eight on top of a gravel polygon. The result is a single patch. The message says “Not made: 8 the rails themselves (their gravel bed is drawn)”. The warehouse centred on the crossing road at (0, 92) is an input clash, useful as a control for the checker. It reports one building in a street there.
+
+
+* A 94 m footbridge referred to the long span pass returned a reason. The receiver tried to read a different field and lost the whole Make. A second path on the same square also needs its own ground restored.
+* At a 10 × 9 m home centred at (1, 16), the path met the opening but the garden still put its door 1.5 m to the side. The centre of the adjacent drive at (4.55, 8.02) had full grass density. The plan had reserved only its worn marks.
+* At a 7.5 m road with 1.5 m gravel shoulders the last quarter metre blends with a grass-bearing vertex. Test both vertices of that last metre. Keep the verge past it.
+* The [polder](polder-1-defaults-drone.jpg) now carries the tagged bridge. The snow mountains in its [eye view](polder-1-defaults-eye.jpg) come from the invented horizon used in the test. The square end of the broad river still shows where the supplied river ends.

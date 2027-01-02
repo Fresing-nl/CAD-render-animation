@@ -111,3 +111,27 @@ def test_the_rail_note_counts_lines_not_rails():
     for y in (0, 7):
         m.way([(-70, y), (70, y)], railway="rail")
     assert any("2 railway lines" in s and "gravel" in s for s in fit(m).notes)
+
+
+@pytest.mark.parametrize("angle", [0.0, .6, 1.57, 2.4])
+def test_runway_ink_follows_a_clipped_paved_strip(angle):
+    m = sample._new(1)
+    m.area(m.box(0, 0, 800, 36, angle), aeroway="runway", surface="asphalt")
+    rd = fit(m, False)
+    ink, = [p for p in rd.details.meshes if p.kind == "runway"]
+    co = np.asarray(ink.vertices)
+    assert ink.finishes == "white" and ink.faces
+    assert np.abs(co[:, :2]).max() <= rd.place.terrain.rect[2]
+    u, v = co[:, :2] @ (np.cos(angle), np.sin(angle)), co[:, :2] @ (-np.sin(angle), np.cos(angle))
+    assert 16 < max(v) < 18 and -18 < min(v) < -16
+    assert (np.abs(v) < .5).any()
+    assert np.diff(np.sort(u[np.abs(v) < .5])).max() > 20  # centre dashes have gaps
+    assert np.all((co[:, 2] > 0) & (co[:, 2] < .05))
+    assert any("guess" in note and "runway" in note for note in rd.notes)
+
+
+def test_no_stripes_guessed_over_grass_or_explicitly_unmarked_paving():
+    m = sample._new(1)
+    m.area(m.box(0, -20, 800, 30), aeroway="runway", surface="grass")
+    m.area(m.box(0, 20, 800, 30), aeroway="runway", surface="concrete", markings="no")
+    assert not fit(m).details.meshes

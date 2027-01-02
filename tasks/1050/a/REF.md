@@ -20,3 +20,5 @@ Photos and drawings opened before making the maps. Follow the links to the origi
 | Drawing | [Parts of a truss bridge](https://commons.wikimedia.org/wiki/File:Parts_of_a_truss_bridge.svg) | Stringers below the deck, floor beams across it, portal and wind bracing above. |
 | Drawing | [Runway plan](https://commons.wikimedia.org/wiki/File:Runway_diagram.svg) | Chevrons, displaced threshold, number, centre and touchdown stripes occupy different zones. |
 | Drawing | [Runway numerals](https://commons.wikimedia.org/wiki/File:Runway_landing_designator_marking-Numbers.svg) | Distinctive angular lettering, separate side designators. |
+
+For the runway drawing I estimated a 0.9 m centre stripe in 30 m lengths, a 30 m gap and 0.45 m side lines a metre inside the edge. The test only uses them on nearly rectangular asphalt and concrete strips 300–6,500 m long and 18–85 m wide. A two-metre mesh perimeter is a guess, using the existing industrial fence. No threshold position or runway designation inferred.

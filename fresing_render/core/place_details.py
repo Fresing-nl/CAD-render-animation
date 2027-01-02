@@ -415,8 +415,46 @@ class Drawing:
         hide = inside[:-1,:-1] & inside[:-1,1:] & inside[1:,:-1] & inside[1:,1:]
         t.channel("fr_road_openings")[win][:-1,:-1][hide] = 1
 
+    def runway_lines(self):
+        """Scenery only. Never infer numbers, thresholds or a taxi route."""
+        for th in self.map.of("land"):
+            if th.what != "runway" or len(th.rings) != 1 or th.tags.get("markings") == "no":
+                continue
+            if th.tags.get("surface") not in {"asphalt", "concrete"}:
+                continue
+            ring = np.column_stack(self.local.xy(*np.asarray(th.rings[0]).T))
+            c, s, a, b, d, e = P.box_of(ring)
+            if d - a < e - b:
+                c, s, a, b, d, e = -s, c, b, -d, e, -a
+            length, width = d - a, e - b
+            if not (18 <= width <= 85 and 300 <= length <= 6500 and length >= 8 * width):
+                continue
+            if abs(P.area(ring)) < .995 * length * width:
+                continue
+            # Space stations from the mapped midpoint so cropping the place
+            # does not restart the dashes. Test complete quads at the edge.
+            mid = (a + d) / 2
+            u = np.arange(math.ceil(a - mid) + 1, math.floor(d - mid))
+            lo, hi = self.t.rect[:2], self.t.rect[2:]
+            vertices, faces = [], []
+            for v, half, centre in ((b + 1, .225, False), (e - 1, .225, False), ((b + e)/2, .45, True)):
+                stations = u[(u + 15) % 60 < 30] if centre else u
+                x = mid + stations[:, None] + np.array([0, 1, 1, 0])
+                y = v + np.array([-half, -half, half, half])
+                xy = np.stack((c*x - s*y, s*x + c*y), axis=2)
+                keep = ((xy >= lo) & (xy <= hi)).all(axis=(1, 2)) & P.inside(ring, *xy.transpose(2, 0, 1)).all(axis=1)
+                points = xy[keep].reshape(-1, 2)
+                if len(points):
+                    faces.extend((len(vertices) + np.arange(len(points))).reshape(-1, 4))
+                    vertices.extend(np.column_stack((points, self.t.height(*points.T) + .025)))
+            if faces:
+                self.meshes.append(Mesh(th.id + "/lines", "runway", vertices, faces, "white"))
+                self.note(th.id, "The runway edge lines and centre dashes are a guess")
+
     def roads(self):
         from . import road_edges, road_mountain, ways_small
+        if "wear" in self.on:
+            self.runway_lines()
         t = self.t
         rows = []
         sections = {}

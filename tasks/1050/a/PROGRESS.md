@@ -1,5 +1,8 @@
 # 1050a · Twelve places
 
+**2 Jan · 16:35 UTC** · The 250 m crossing has a truss, piers and a clear channel. The river stops at the square. Runway line checks passed for four directions. Next, compare the airfield in the app.
+![bridge 1 defaults drone](bridge-1-defaults-drone.jpg) ![bridge 1 defaults eye](bridge-1-defaults-eye.jpg)
+
 **2 Jan · 16:33 UTC** · Ten controls failed on the joined world and pass with the repairs. Drives now keep grass off their paving. The same airport at 4 km² took 142 seconds to make. Next, check the repairs in pictures.
 ![airport 2 defaults drone](airport-2-defaults-drone.jpg) ![airport 2 defaults far](airport-2-defaults-far.jpg)
 
