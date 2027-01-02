@@ -173,7 +173,10 @@ def painted(M, cuts=(), hull="hull", deck="deck", z=0.0, angle=26, name="HULL", 
         s = slice(a // 3, c // 3)
         side, flat = looks.get(o, (hull, deck))
         key[s] = np.where((N[s, 2] > up) & ((zz[s] > z) | (o != next(iter(looks)))), flat, side)
-    return [Part(name if m == hull else f"{name} {m}".upper(), m, *kit.auto_smooth(*kit.weld(V, T[key == m], 1e-5), angle)) for m in dict.fromkeys(key.tolist())]
+    # All paints, including the outer skin, belong to the same closed plating.
+    # ship_frame reduces every part prefixed with 'HULL ' together.
+    return [Part(f"{name} {m}".upper() if name == "HULL" or m != hull else name,
+                 m, *kit.auto_smooth(*kit.weld(V, T[key == m], 1e-5), angle)) for m in dict.fromkeys(key.tolist())]
 
 
 def hull_parts(b, cuts=(), extra=(), **kw):
@@ -800,7 +803,7 @@ def hull(i, label, d: Draft, draw, out=(0, 0, 0, 1.0, 0), rooms=(), far=(), stee
     lo, hi = ships
     if rooms:
         kw["rooms"] = boxes
-    return Hull(i, label, make, form=lambda v: Craft(d, v.length, v.beam, v.depth, v.draught), family="one", ships=(lo, hi), weight=0,
+    return Hull(i, label, make, version=2, form=lambda v: Craft(d, v.length, v.beam, v.depth, v.draught), family="one", ships=(lo, hi), weight=0,
                 asks=("length", "beam", "depth", "draught", "name", "port", "busy"), size=lambda v: (v.length, v.beam, v.depth), extent=extent, distant=distant, **kw)
 
 

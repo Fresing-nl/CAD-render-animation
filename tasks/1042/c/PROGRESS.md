@@ -1,5 +1,9 @@
 # 1042c · Boats and work ships
 
+**02 Jan 16:33 UTC** · The outside, rim and well now stay together as detail changes. All 80 edge checks passed on 20 designs at four levels. Next is the Blender check with keys on every joint.
+
+![The open canoe and landing craft with the inside in orange](hulls.jpg)
+
 **02 Jan 16:28 UTC** · The hopper dredger and bulk carrier are back in the connection tests. All 14 passed. Next are the moving parts at Light and the hull edges.
 
 ![Hopper dredger and bulk carrier with the checked lines in orange](connections.jpg)

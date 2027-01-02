@@ -139,7 +139,7 @@ def painted(b, got):
         mid, n = p.V[p.T].mean(1), p.N[p.T].mean(1)
         d = np.abs(mid[:, 1]) - np.interp(mid[:, 0], b.X(np.linspace(0, 21.8, 60)), [b.on(1, f)[0] for f in np.linspace(0, 21.8, 60)])
         inner = (mid[:, 2] > DECK + .02) & (np.abs(n[:, 2]) < .5) & (d < -.03) & (n[:, 1] * mid[:, 1] < .02) & (mid[:, 0] > b.X(0) + .02) & (mid[:, 0] < b.X(19.7)) if p.mat == "hull" else np.zeros(len(p.T), bool)
-        for name, mat, k in ((p.name, p.mat, ~inner), ("BULWARK INSIDE", "house", inner)):
+        for name, mat, k in ((p.name, p.mat, ~inner), ("HULL BULWARK INSIDE", "house", inner)):
             if k.any():
                 out.append(replace(p, name=name, mat=mat, T=p.T[k]))
     return out
@@ -859,7 +859,7 @@ def pick_ramp():
 
 SHIPS = (14, 37)
 MODULES = (
-    Hull("beach_ramp_hull", "Flat hull with a ramp at the bow", _hull, form=_form, family="one", ships=SHIPS, weight=0, asks=("length", "beam", "depth", "draught", "name", "port", "busy"), size=lambda v: (v.length, v.beam, v.depth), extent=_extent,
+    Hull("beach_ramp_hull", "Flat hull with a ramp at the bow", _hull, version=2, form=_form, family="one", ships=SHIPS, weight=0, asks=("length", "beam", "depth", "draught", "name", "port", "busy"), size=lambda v: (v.length, v.beam, v.depth), extent=_extent,
          distant=_hull_far, limits=(94000, 40000, 3600),
          fields=(pick_ramp(), pick("sides", "Bulwark amidships", (("open", "Open, with rails that lift out"), ("closed", "Closed", .5)), "Hull"), pick("people", "People on deck", (("crew", "At their work"), ("none", "Nobody", .5)), "Hull"))),
     House("side_wheelhouse", "High wheelhouse aft at one side", _house, ships=SHIPS, weight=0, share=0, places=("aft", "middle", "fore"), asks=("name",), size=lambda v: (v.long, v.wide + 2 * abs(v.across), v.high), rooms=_rooms,
