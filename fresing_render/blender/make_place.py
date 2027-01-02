@@ -37,6 +37,7 @@ BUILDER_TAG = "fr_place_making"
 PART = "fr_real_part"                 # on the ground's, plants' and buildings' collections of a place: whose data they are
 MADE = "fr_real_made"                 # on the scene: {"square", "country", "region", "stamp", "notes", "credit", "world"}
 STEP_S = 0.05                         # a step of the putting down stops after this long
+BEFORE_SWITCH = 0.96                  # last chance to cancel before replacing the place
 TICK = 0.02
 WORK, PUT = 0.55, 0.45                # their shares of the bar
 
@@ -56,6 +57,8 @@ class Job:
     """One place being made. ``state``: running, waiting, done, failed, stopped."""
 
     def __init__(self, scene, make, square=None, country=None, region=None, on_done=None, credit=(), approved=None):
+        from . import maker_world_parts
+        self.details = maker_world_parts.options(scene.fresing.maker)
         self.gardens = bool(scene.fresing.maker.place_gardens)             # task 1015a
         self.street, self.land_too = str(scene.fresing.maker.place_street), bool(scene.fresing.maker.place_land)       # task 1031b
         self.scene_uid = scene.session_uid
@@ -109,7 +112,7 @@ class Job:
         end, error = "failed", ""
         try:
             self.ready = PF.work_out(self.make, self.country, self.region, self._say, lambda: self._stop, self.gardens,
-                                     self.street, self.land_too, edits=self.world.write)
+                                     self.street, self.land_too, edits=self.world.write, details=self.details)
             self.world.finish(self.ready)
             self._far_land()
             end = "ready"
@@ -257,6 +260,10 @@ def step(j: Job, budget: float = 0.0) -> None:
                 TIMES["slow"] = sorted([*TIMES.get("slow", ()), (round(dt, 2), words, round(share, 3))], reverse=True)[:9]
             TIMES["longest"] = max(TIMES["longest"], dt)
             j.words, j.share = words, WORK + PUT * share
+            # A row of detailed houses can replace every shell counted by the
+            # progress bar. Give Stop a turn even if the last steps were quick.
+            if share == BEFORE_SWITCH:
+                return
     except StopIteration:
         j._finish("done")
         if j.on_done:
@@ -339,6 +346,8 @@ def clear_builder() -> None:
         _drop_collections(colls)
         bpy.data.scenes.remove(s)
     MS._drop_unused()
+    from . import maker_world_parts
+    maker_world_parts.remove_unused(_drop_collections)
     for c in [c for c in bpy.data.collections if c.get(MS.SHAPES_TAG) is not None and c.library is None and not c.users
               and not c.objects and not c.children]:
         bpy.data.collections.remove(c)
@@ -403,6 +412,8 @@ def _put(scene, j: Job):
         yield W2, clock.now
         with t.still():                                      # (nothing moves it: each crossing's streets are asked once)
             for r in show:
+                if rd.details and r.id in rd.details.skip_roads:
+                    continue
                 ob = MR._new_ribbon(rc, r, mats)
                 if MR._write_one(ob, t, r, rds, rd.ribbons.get(r.id)):
                     ob[MR.KEY] = MR._key(t, r)
@@ -448,19 +459,26 @@ def _put(scene, j: Job):
         ctx = ML.WL.Context(ws)
         age = ws.weather if ws.weather in ML.AGE else "used"
         with bpy.context.temp_override(scene=tmp), MW.looks_kept(tmp):
-            for kind in MW.W.KIND_IDS:                       # (a look is 30 … 60 ms of nodes: one a step)
-                MW._kept_look(kind, "")
-                yield W4, clock.now
-            for name, part in rd.parts.items():
+            hidden = rd.details.hidden_parts() if rd.details else set()
+            shells = [(name, part) for name, part in rd.parts.items() if name.split()[-1] not in hidden]
+            if shells:                                      # a place with only detailed homes needs no shell materials
+                for kind in MW.W.KIND_IDS:
+                    MW._kept_look(kind, "")
+                    yield W4, clock.now
+            for name, part in shells:
                 ob = MW._new_object(hc, name, part)
                 ML.apply(ob, name, part, ctx, age)
                 yield W4, clock.up("parts")
+    if rd.details:
+        from . import maker_world_parts
+        for _ in maker_world_parts.draw(tmp, coll, rd.details):
+            yield "The details of the place", clock.now
     # ---- lamps, signs, cars, single trees (task 1031b)
     from . import maker_things
     for _ in maker_things.put_steps(tmp, rd.things):
         yield "Lamps, signs, cars and trees", clock.now
     # ---- the switch
-    yield "Putting it in the project", 0.96
+    yield "Putting it in the project", BEFORE_SWITCH
     # No yield between the last comparison and unlinking. An answer approves exactly
     # what the question described, even if another edit gives the same count.
     while (now := _stamp(scene)) != j.approved:
@@ -468,7 +486,7 @@ def _put(scene, j: Job):
         j.waiting = rows or place_changes.changed(j.approved, now) or ["changes to the place"]
         j.approved = now
         j.state = "waiting"
-        yield "Waiting for your choice", 0.96
+        yield "Waiting for your choice", BEFORE_SWITCH
     j.switched = True
     _switch(scene, tmp, j)
     yield "Putting it in the project", 0.98
@@ -481,15 +499,20 @@ def _shapes(scene, MS, ly, sc, words, clock):
         return
     mix = sc.mix_of(ly)
     if mix is None:
+        root = MS._sources_root(scene)
+        groups = {}
         for lod in MS.LODS:
-            root = MS._sources_root(scene)
             name = MS._source_name(ly.kind, lod)
             col = next((c for c in root.children if c.name.rsplit(".", 1)[0] == name), None)
             if col is None:
                 col = bpy.data.collections.new(name)
                 root.children.link(col)
             have = {str(ob.data.get(MS.SHAPE_KEY, "")) for ob in col.objects if ob.data is not None}
-            for v in range(MS.S.KINDS[ly.kind].variants):
+            groups[lod] = col, have
+        # plant_shapes keeps the last crown. Finish all its versions before
+        # growing the next variant, preserving variant order in each group.
+        for v in range(MS.S.KINDS[ly.kind].variants):
+            for lod, (col, have) in groups.items():
                 key = f"{ly.kind}:{lod}:{v}"
                 if key not in have:
                     col.objects.link(MS._new_shape(f"FR {ly.kind} {lod.lower()} {v:02d}", ly.kind, v, lod, key))
@@ -526,6 +549,8 @@ def _switch(scene, tmp, j: Job) -> None:
     from . import maker_scatter as MS
     from . import maker_terrain as MT
     from . import maker_workshop as MW
+    from . import maker_world_parts
+    j.saved_details = maker_world_parts.replay(scene, tmp, made(scene), j.square)
     place_changes.keep_own(scene)
     took = MT._took(MT.collection(scene))
     if MT.collection(scene) is not None:
@@ -600,6 +625,10 @@ def _after(scene, j: Job):
     do("The floor", MT.take_the_floor, scene)
     yield words, 0.985
     if pl.sea is not None:
+        from . import water_look
+        pick = water_look.sea_pick(scene)
+        if rd.details and (pick is None or pick.guess):
+            do("Sea colour", water_look.set_sea, scene, rd.details.sea)
         do("The sea", set_sea, scene, pl)
         yield words, 0.99
         from . import maker_water                             # (only what the real waves wet otherwise than thought)
@@ -624,7 +653,8 @@ def _after(scene, j: Job):
     j.world.data.update(water=j.world.water, gardens=j.gardens, street=j.street, land=j.land_too)
     scene[MADE] = json.dumps({
         "square": j.square.to_data() if j.square is not None else None, "country": rd.country, "region": rd.region,
-        "world": j.world.data, "credit": list(j.credit),
+        "world": j.world.data, "credit": list(j.credit), "detail_objects": j.saved_details,
+        "ground_details": sorted(j.details.enabled & {"wear", "seams", "far"}),
         "words": j.result["words"], "notes": (j.result["warnings"] + j.result["notes"])[:40],
         "roofs": int(pl.counts.get("roofs") or 0), "stamp": _stamp(scene, fresh=True), "bounds": place_changes.bounds(scene)})
     j.world.installed(scene, j)
@@ -654,6 +684,11 @@ def _photo_goes(scene, _put_back) -> None:
 def _things_go(scene, _put_back) -> None:
     """``maker_terrain.BEFORE_REMOVE``: the lamps, cars and single trees go with the ground they stand on (task 1031b)."""
     from . import maker_things
+    from . import maker_world_parts
+    detail = maker_world_parts.collection(scene)
+    if detail:
+        _drop_collections([detail])
+        maker_world_parts.remove_unused(_drop_collections)
     c = maker_things.collection(scene)
     if c is not None:
         _drop_collections([c])
@@ -1078,8 +1113,15 @@ HANDLERS = (("save_pre", place_changes.before_save), ("save_post", place_changes
             ("load_post", _load_post), ("load_post_fail", _load_failed), ("undo_post", _undo_post), ("redo_post", _undo_post), ("render_init", sign))
 
 
+def _road_openings(scene, t, tx, ty):
+    if "fr_road_openings" in t.channels:
+        return t.channels["fr_road_openings"][t.tile_window(tx, ty)][:-1, :-1] > .5
+
+
 def register():
-    from . import maker_terrain
+    from . import maker_roads, maker_terrain
+    if _road_openings not in maker_roads.HIDERS:
+        maker_roads.HIDERS.append(_road_openings)
     if _photo_goes not in maker_terrain.BEFORE_REMOVE:
         maker_terrain.BEFORE_REMOVE.append(_photo_goes)
     if _things_go not in maker_terrain.BEFORE_REMOVE:
@@ -1096,7 +1138,9 @@ def register():
 
 
 def unregister():
-    from . import place_far
+    from . import maker_roads, place_far
+    if _road_openings in maker_roads.HIDERS:
+        maker_roads.HIDERS.remove(_road_openings)
     place_far.unregister()
     cancel()
     from . import maker_terrain

@@ -78,7 +78,9 @@ and splashes to save time. **Final** and **Best** use the full amount. The wet l
 
 **Wet**: the machine and the deck look wet – darker and glossier, drops and
 run-off streaks on sloped faces, puddles on flat ones. It works without rain too (after the rain); rain and hail make
-things at least as wet as they are heavy. **Snow**: falling flakes that drift with the wind. **Snow layer**: snow on
+things at least as wet as they are heavy. On outdoor ground, hollows collect water first.
+For a view after a shower, turn **Rain** down to zero and keep **Wet** high. Lower **Wet** to see cracks in dry mud
+again. The damp line along a bank follows the water even in dry weather. **Snow**: falling flakes that drift with the wind. **Snow layer**: snow on
 every face that looks up under the open sky; parts under a roof, a cover or a boom stay clear (best seen in Cycles).
 <a id="weather-hail"></a>
 **Hail**: small ice stones (8 mm) fall at their own speed (about 10 m/s) and hop once on every face that looks up –

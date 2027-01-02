@@ -82,6 +82,11 @@ painted is not changed: plants, vehicles and the map follow the paint.
 
 <img src="img/ground_edges.jpg" alt="Four borders close up beside the test crane: gravel running into grass, sand blown over asphalt, sand between lumps of mud, and mud in the cracks of rock">
 
+At the edge of paving a low rim of soil can show under the grass. Gravel breaks up the grass edge in small patches.
+Dry mud cracks and the ground darkens at the foot of a wall. A track shows where the wheels run. If you have made a
+swept way for a vehicle, the next render uses the wheel paths on the terrain too. After you change the drive, make its
+swept way again. The marks show likely wear over time. They do not measure clearance or change how a vehicle drives.
+
 The tufts, stones and lumps near the camera are made when a render starts. The window's view shows the borders without them,
 and the plain (solid) view shows them in the grounds' plain colours.
 

@@ -96,7 +96,7 @@ def test_the_land_joins_every_point_of_the_edge_without_a_slit(made):
     once = e[times == 1]
     assert times.max() == 2 and set(np.unique(once)) == set(range(n)) | set(range(len(g.xy) - L.RAYS, len(g.xy)))
     # no step just outside either: the first ring follows the ground's own slope
-    first = np.arange(2 * n, 2 * n + L.RAYS)
+    first = np.arange(3 * n, 3 * n + L.RAYS)
     assert np.abs(g.z[first] - (W.hills(*g.xy[first].T) - land.zero)).max() < 6.0
     assert abs(land.zero - 62.0) < 1.5
     x, y = g.xy[2 * n:-L.RAYS].T
@@ -115,7 +115,7 @@ def test_an_edge_changed_by_hand_is_followed_and_the_far_hills_stay(made):
     assert np.array_equal(g.z[:n], c.z)
     moved = np.abs(g.z - was) > 0.02
     assert moved[2 * n:].any() and g.d[moved].max() < 1_500.0
-    assert np.abs(np.diff(g.z[2 * n:].reshape(-1, L.RAYS)[:8], axis=0)).max() < 14.0
+    assert np.abs(np.diff(g.z[3 * n:].reshape(-1, L.RAYS)[:8], axis=0)).max() < 14.0
     L.heights_of(land, b)
     assert np.allclose(land.ground.z, was)
 

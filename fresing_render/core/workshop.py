@@ -1988,11 +1988,48 @@ def _quad(part: Part, a, b, c, d, kind: str, m: str = "") -> None:
         _face3(part, (a, c, d), kind, m)
 
 
+def _place_bays(part, s, height, bays, holes):
+    """Estimated openings on a mapped home. Cut the wall as for ordinary
+    openings, keeping light frames, panes and doors on the editable part."""
+    la, ra, lb, rb = _ends(s)
+    lo, hi = max(la, ra) + .08, min(lb, rb) - .08
+
+    def panel(a, b, bottom, top, kind):
+        p = s.ax + s.dx*a, s.ay + s.dy*a
+        q = s.ax + s.dx*b, s.ay + s.dy*b
+        part.wallrect(p, q, bottom, top, 0., b-a, kind)
+
+    for fraction, width, bottom, top, kind in bays:
+        centre = fraction * s.L
+        a, b = max(lo, centre - width/2), min(hi, centre + width/2)
+        top = min(height - .12, top)
+        if b-a < .4 or top-bottom < .4:
+            continue
+        # A user opening takes precedence. Also leave room after a wall is shortened.
+        if any(x < b + .06 and y > a - .06 and z < top and w > bottom for x, y, z, w in holes):
+            continue
+        holes.append((a, b, bottom, top))
+        f = .07
+        panel(a, a+f, bottom, top, "frame")
+        panel(b-f, b, bottom, top, "frame")
+        panel(a+f, b-f, top-f, top, "frame")
+        if kind == "door":
+            panel(a+f, b-f, bottom, top-f, "leaf")
+        else:
+            panel(a+f, b-f, bottom, bottom+f, "frame")
+            mid = (a+b)/2
+            panel(a+f, mid-.025, bottom+f, top-f, "glass")
+            panel(mid-.025, mid+.025, bottom+f, top-f, "frame")
+            panel(mid+.025, b-f, bottom+f, top-f, "glass")
+
+
 def _build_wall(T: _Topo, w: Wall, full: bool) -> Part:
     part = Part(f"wall {w.id}", "walls")
     H = T.H[w.id]
     holes = _wall_holes(T, w, H)
     mine = T.of_wall[w.id]
+    if len(mine) == 1 and w.more.get("place_bays"):
+        _place_bays(part, T.segs[mine[0]], H, w.more["place_bays"], holes)
     pl = T.plinth(w, H) if full else 0.0
     inf = math.inf
     for j in mine:
@@ -2217,6 +2254,8 @@ def _build_flashings(T: _Topo, w: Wall) -> Part:
     H = T.H[w.id]
     holes = _wall_holes(T, w, H)
     mine = T.of_wall[w.id]
+    if len(mine) == 1 and w.more.get("place_bays"):
+        _place_bays(part, T.segs[mine[0]], H, w.more["place_bays"], holes)
     pl = T.plinth(w, H)
     for j in mine:
         s = T.segs[j]

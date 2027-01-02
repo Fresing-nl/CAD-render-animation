@@ -102,6 +102,7 @@ class MapData:
     date: str = ""
     credit: str = CREDIT
     tagged_nodes: list = field(default_factory=list)  # (ref, (lat, lon), tags), including entrances and stops
+    ground_points: list = field(default_factory=list)  # lat, lon, use. Separate from counted map features.
 
     def of(self, *kinds) -> list:
         return [t for t in self.things if t.kind in kinds]
@@ -822,6 +823,13 @@ def read(*sources) -> MapData:
     things, missing, holes = _things(raw)
     m = MapData(things, box=raw.box, date=raw.date, incomplete=bool(errors))
     m.tagged_nodes = [(ref, raw.nodes[ref], tags) for ref, tags in sorted(raw.node_tags.items())]
+    for ref, tags in raw.node_tags.items():
+        kind = ("stop" if tags.get("highway") == "bus_stop" or tags.get("public_transport") == "platform" else
+                "bench" if tags.get("amenity") == "bench" else "swing" if tags.get("playground") == "swing" else
+                "gate" if tags.get("barrier") in ("gate", "lift_gate", "swing_gate") else
+                "door" if tags.get("entrance") not in (None, "no") else "")
+        if kind and ref in raw.nodes:
+            m.ground_points.append((*raw.nodes[ref], kind))
     if errors:
         m.notes.append("The map service stopped before it was done: a part of this place is missing. Fetch it again.")
     if raw.older_download:

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import math
 
+from . import building_kinds_worship as worship  # noqa: F401  (1035l, specialist drawings)
 from . import building_styles as ST
 
 USES = ("home", "shop", "work", "public", "farm", "store")

@@ -11,7 +11,7 @@ too near its edge, a copy with a point every 120 m is asked for in place of the 
 - ``ground``: rings of points round the terrain, close together at its edge and ever further apart, sewn to **every** point of
   that edge – no slit. ``lifted`` gives the points' heights: at the edge the edge's own, further out the world's; how far the two
   are mixed grows with their difference. It needs only numbers kept on the mesh, so an edge changed by hand is followed at once.
-- ``woods``: the tree tops of the woods up to some 5 km as one rough surface; ``town``: a block for some of the houses.
+- ``woods``: the tree tops of the woods up to some 5 km as one rough surface; ``town``: the mapped outlines and the inferred streets and skyline.
 - ``picture``: the colour of the ground, one picture laid round the square (left to right = once round, bottom to top = from the edge
   out), so it is fine near and coarse far; its fourth channel says where water is.
 - The earth's curve is in the heights. Where the scene has a sea, land stays above it and the sea's bed lies under it.
@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import geotiff
+from . import geotiff, place_seams
 
 REACH = 30_000.0            # m from the picked point: how far the land goes
 NEAR = 5_000.0              # m beyond the square: finer land cover, finer heights where they are there
@@ -221,6 +221,18 @@ class Source:
     def __init__(self, kept, photo: bool = False, stop=None):
         self.square, self.stop = kept.square, stop or (lambda: False)
         self.far = kept.far
+        self.map = kept.map
+        if self.map is None and kept.folder:
+            # far_of leaves the near map unopened. Read only the already authorised local copy.
+            from . import mapdata, place_store
+            data = place_store.files(kept.folder)
+            files = [data["bytes"][f["name"]] for s in data["sources"] if s["key"] == "map" for f in s["files"]]
+            if files:
+                try:
+                    self.map = mapdata.read(files)
+                except mapdata.MapError:
+                    pass  # a damaged optional map must not cost the far land
+
         if "far_heights" not in self.far:
             raise FarError("The heights of the far land are not there yet: get them first")
         self._heights()
@@ -428,6 +440,174 @@ class Invented(Source):
 
 # -------------------------------------------------------------------------------------------------- the terrain's edge
 
+@dataclass(frozen=True)
+class Crossing:
+    """One exit, in scene metres looking outwards. See tasks/1020/EDGE-API.md."""
+    id: str
+    kind: str
+    line: tuple
+    width: float
+    z: float
+    surface: str
+    end: tuple | None = None
+    spacing: float = 0.
+    phase: float = 0.
+    crossfall: float = 0.
+    wet: tuple | None = None
+    source: str = "map"
+    confidence: str = "map"
+
+
+def _outside(p, rect):
+    """Split at every crossing (including segments with both ends outside). Return
+    each outside part and its chainage in the original line for the marking phase."""
+    x0, y0, x1, y1 = rect
+    if len(p) < 2:
+        return
+    if np.all((p[:, 0] > x0) & (p[:, 0] < x1) & (p[:, 1] > y0) & (p[:, 1] < y1)):
+        return
+    run, chain, start = [], 0., 0.
+    for a, b in zip(p, p[1:]):
+        dx, dy = b - a
+        length = math.hypot(dx, dy)
+        if length < 1e-6:
+            continue
+        lo, hi = 0., 1.
+        for v, dv, left, right in ((a[0], dx, x0, x1), (a[1], dy, y0, y1)):
+            if abs(dv) < 1e-9:
+                if not left < v < right:
+                    hi = 0.
+            else:
+                u, w = (left - v) / dv, (right - v) / dv
+                lo, hi = max(lo, min(u, w)), min(hi, max(u, w))
+        if hi > lo:
+            if lo * length > 1e-5:
+                if not run:
+                    run, start = [a], chain
+                run.append(a + lo * (b - a))
+            if run:
+                yield np.array(run), start, chain + lo * length
+                run = []
+            if (1 - hi) * length > 1e-5:
+                run, start = [a + hi * (b - a), b], chain + hi * length
+        else:
+            if not run:
+                run, start = [a], chain
+            run.append(b)
+        chain += length
+    if run:
+        yield np.array(run), start, chain
+
+
+def _properties(th):
+    from . import real_roads, real_water
+    if real_roads.is_tunnel(th.tags):
+        return
+    if th.kind == "road":
+        way = real_roads.way_of(th, None, [], False)
+        return "road", way.width, way.slot, 12. if way.width >= 5 else 0.
+    if th.kind == "rail":
+        return "rail", 4., "ballast", 0.6
+    if th.kind == "river":
+        width = real_water._width(th, real_water.row_of(th.what), None)[0]
+        return "water", width, "water", 0.
+    if th.kind == "trees":
+        return "trees", 8., "trees", 9.
+    if th.kind == "land" and th.what in ("farmland", "farmyard", "meadow", "orchard", "vineyard", "grass"):
+        return "field", 2., th.what, 0.
+
+
+def _project(source):
+    from . import geo, real_place
+    m = getattr(source, "map", None)
+    if not m:
+        return []
+    loc = geo.Local(source.square.lat, source.square.lon)
+    xy = real_place._xy_all(m, loc)
+    return [(th, xy[id(th)]) for th in m.things]
+
+
+def _water_exits(th, rings, border, incomplete):
+    """Where the map supplies banks instead of a line, pair bank intersections.
+    The area itself remains authoritative for painting the water and its islands."""
+    x0, y0, x1, y1 = border.rect
+    for side, (axis, fixed, sign, lo, hi) in enumerate(((1, y0, -1, x0, x1), (0, x1, 1, y0, y1),
+                                                        (1, y1, 1, x0, x1), (0, x0, -1, y0, y1))):
+        cuts = []
+        for p in rings:
+            a = p[:, axis] - fixed
+            b = np.roll(a, -1)
+            across = (a > 0) != (b > 0)
+            q = p[:, 1-axis]
+            cuts.extend((q[across] + (np.roll(q, -1)-q)[across] * a[across]/(a-b)[across]).tolist())
+        cuts.sort()
+        for i, (a, b) in enumerate(zip(cuts[::2], cuts[1::2])):
+            a, b = max(a, lo), min(b, hi)
+            if b - a < .3:
+                continue
+            p = np.array([fixed, fixed], float)
+            p[1-axis] = .5 * (a+b)
+            # Find the first real bank on that normal, never extrapolate a basin.
+            ends = []
+            for ring in rings:
+                u, v = ring - p, np.roll(ring, -1, axis=0) - p
+                cross = (u[:, 1-axis] > 0) != (v[:, 1-axis] > 0)
+                u, v = u[cross], v[cross]
+                f = u[:, 1-axis]/(u-v)[:, 1-axis]
+                ends.extend((sign * (u[:, axis]+f*(v-u)[:, axis])).tolist())
+            length = min((e for e in ends if e > .01), default=0.)
+            if length < .3:
+                continue
+            q = p.copy()
+            q[axis] += sign * length
+            k = np.argmin(np.sum((border.xy - p)**2, axis=1))
+            z = border.water[k] if border.water is not None and np.isfinite(border.water[k]) else border.z[k]
+            yield Crossing(f"water:{th.id}:{side}:{i}", "water", (tuple(p), tuple(q)), b-a, float(z),
+                           "water", None if th.open or incomplete else tuple(q), wet=((a-b)/2, (b-a)/2), source="banks")
+
+
+def crossings(source, border, projected=None) -> tuple:
+    """An explicit hand-over from the joint wins, including an empty one."""
+    if border.crossings is not None:
+        return tuple(border.crossings)
+    out = []
+    x0, y0, x1, y1 = border.rect
+    for index, (th, arrays) in enumerate(_project(source) if projected is None else projected):
+        if index % 256 == 0:
+            source._check()
+        if th.kind == "water" and th.rings:
+            out.extend(_water_exits(th, arrays[:len(th.rings)], border, source.map.incomplete))
+            continue
+        props = _properties(th)
+        if not props:
+            continue
+        kind, width, slot, spacing = props
+        for part, p in enumerate(arrays):
+            if len(p) < 2:
+                continue
+            if part < len(th.rings):
+                # Start a closed parcel inside so a line never ends at an arbitrary first vertex.
+                at = (p[:, 0] > x0) & (p[:, 0] < x1) & (p[:, 1] > y0) & (p[:, 1] < y1)
+                p = np.roll(p, -int(at.argmax()), axis=0)
+                p = np.vstack([p, p[0]])
+            for i, (q, start, stop) in enumerate(_outside(p, border.rect)):
+                for sign, chain in ((1, start), (-1, stop)):
+                    line = tuple(map(tuple, q[::sign]))
+                    x, y = line[0]
+                    if min(abs(x - x0), abs(x - x1), abs(y - y0), abs(y - y1)) > 1e-5 or not (
+                            x0 - 1e-5 <= x <= x1 + 1e-5 and y0 - 1e-5 <= y <= y1 + 1e-5):
+                        continue
+                    k = np.argmin(np.sum((border.xy - line[0]) ** 2, axis=1))
+                    wet = kind == "water"
+                    z = border.water[k] if wet and border.water is not None and np.isfinite(border.water[k]) else border.z[k]
+                    cut = source.map.incomplete or "#" in th.id or (part >= len(th.rings) and th.is_area)
+                    end = None if cut else line[-1]
+                    out.append(Crossing(f"{kind}:{th.id}:{part}:{i}:{sign}", kind, line, width, float(z), slot, end,
+                                        spacing, (-sign * chain) % spacing if spacing else 0.,
+                                        wet=(-width / 2, width / 2) if wet else None))
+    return tuple(out)
+
+
 @dataclass
 class Border:
     """The terrain's edge, every point of it once round (from its south-west corner, counter-clockwise): ``xy``, ``z``,
@@ -437,6 +617,11 @@ class Border:
     z: np.ndarray
     colour: np.ndarray
     water: np.ndarray | None = None              # the z of a river or pond that reaches the edge there, else nan
+
+    crossings: tuple | None = None
+    rise: np.ndarray | None = None           # rise across the first strip, from the last cell in the square
+
+    detailed: bool = True
 
     @classmethod
     def of(cls, t, colours, water=None) -> "Border":
@@ -453,7 +638,8 @@ class Border:
             at = at[b.wet[j[at] - r0, i[at] - c0]]
             wet[at] = np.fmax(wet[at], b.surface[j[at] - r0, i[at] - c0])
         return cls(tuple(float(v) for v in t.rect), np.stack([x0 + i * t.step, y0 + j * t.step], 1).astype(np.float64),
-                   t.h[j, i].astype(np.float32), c.astype(np.float32), wet)
+                   t.h[j, i].astype(np.float32), c.astype(np.float32), wet, detailed=getattr(t, "detail_far", True),
+                   rise=place_seams.rise(t, j, i) if getattr(t, "detail_seams", True) else None)
 
     @property
     def along(self) -> np.ndarray:
@@ -590,6 +776,8 @@ class Land:
     photo: bool = False                          # really seen in it (then its owners are named)
     asked: bool = False                          # … asked for
     notes: list = field(default_factory=list)
+    crossings: tuple = ()
+    features: tuple = ()
 
     @property
     def triangles(self) -> int:
@@ -621,7 +809,21 @@ def heights_of(land: Land, border: Border) -> None:
     for p in (g, land.woods, land.trees, land.town):
         if p is not None:
             p.z = lifted(g.u[:n], diff, land.around, p.u, p.d, p.base, p.low, p.high)
-    g.z[:n], g.z[n:2 * n] = border.z, top
+    join_edge(g.z, g.u, border, top, g.base)
+
+
+def join_edge(z, u, border, top, base):
+    """Also used when a brush changes the ground. Older meshes have no third copy of the edge."""
+    n = len(top)
+    z[:n], z[n:2 * n] = border.z, top
+    if np.array_equal(u[:n], u[2 * n:3 * n]):
+        rise = border.rise if border.rise is not None else 0.0
+        # A discontinuity (e.g. a 390 m cliff in one cell) has no slope to extrapolate.
+        # Follow the source there instead of inventing a spike beyond the cliff.
+        jump = base[2 * n:3 * n] - base[n:2 * n]
+        rise = np.where(np.abs(rise) > 3 * place_seams.STRIP, 0, rise)
+        rise = np.where((np.abs(jump) > 3 * place_seams.STRIP) & (np.abs(base[n:2 * n] - top) < .1), jump, rise)
+        z[2 * n:3 * n] = top + np.where(top > border.z, 0.0, rise)
 
 
 def edge_colours(border: Border, edge_u, u, d) -> np.ndarray:
@@ -629,26 +831,41 @@ def edge_colours(border: Border, edge_u, u, d) -> np.ndarray:
     out = np.zeros((len(u), 4), np.float32)
     k = max(2, int(6.0 / max(border.along[1], 0.1)))
     near = np.asarray(d) < 130.0
+    mix = _smooth(place_seams.STRIP, 35.0, np.asarray(d)[near])
     at = np.append(edge_u, edge_u[0] + 1.0)
     for c in range(3):
         v = _round(border.colour[:, c].astype(np.float64), k)
-        out[near, c] = np.interp(np.asarray(u)[near] % 1.0, at, np.append(v, v[0]))
+        pos = np.asarray(u)[near] % 1.0
+        exact = np.interp(pos, at, np.append(border.colour[:, c], border.colour[0, c]))
+        out[near, c] = exact + mix * (np.interp(pos, at, np.append(v, v[0])) - exact)
     out[near, 3] = 1.0 - _smooth(5.0, 130.0, np.asarray(d)[near])
     return out
 
 
-def work_out(source: Source, border: Border, sea: float | None = None, photo: bool = False, say=None) -> Land:
-    """``sea`` = the z of the scene's own sea, None when it has none."""
+def work_out(source: Source, border: Border, sea: float | None = None, photo: bool = False, say=None, *, month: int | None = None) -> Land:
+    """``sea`` = z of the scene's sea. Month (1–12) is reserved for 1037k's shared palette."""
+    from . import place_far_town as town_plan
+    district = town_plan.District(source, border)
     say = say or (lambda *_: None)
     rays = Rays(border.rect)
     say("ground", 0.25)
+    source._check()
     # ---- the points: the edge's own, then the rings
     ub = rays.u_of(border.along)
-    i, j = np.meshgrid(np.arange(1, RINGS + 1), np.arange(RAYS), indexing="ij")
-    x, y, d = rays.at(j.ravel() / RAYS, i.ravel() / RINGS)
-    X, Y = (np.concatenate([a, a, b]) for a, b in zip(border.xy.T, (x, y)))
-    U, D = np.concatenate([ub, ub, j.ravel() / RAYS]), np.concatenate([np.zeros(2 * len(ub)), d])
     n = len(ub)
+    # Reserve the actual perimeter before spending triangles on distant rings and roofs.
+    rings = max(1, min(RINGS, (TRIANGLES - 4 * n - 14_000) // (2 * RAYS)))
+    i, j = np.meshgrid(np.arange(1, rings + 1), np.arange(RAYS), indexing="ij")
+    x, y, d = rays.at(j.ravel() / RAYS, i.ravel() / rings)
+    # Even on a very narrow rectangle the first coarse ring must be outside the strip.
+    bx, by = rays._edge(rays.a[:-1])
+    shift = place_seams.STRIP * (1 - _smooth(0, 100, d))
+    x += shift * np.tile(bx / np.max(bx), rings)
+    y += shift * np.tile(by / np.max(by), rings)
+    outer = place_seams.outer(border.xy, border.rect)
+    X, Y = (np.concatenate([a, a, b, c]) for a, b, c in zip(border.xy.T, outer.T, (x, y)))
+    U = np.concatenate([ub, ub, ub, j.ravel() / RAYS])
+    D = np.concatenate([np.zeros(2 * n), np.full(n, place_seams.STRIP), d])
     h, kind, wood = source.height(X, Y), source.kind(X, Y), source.wood(X, Y)
     source._check()
     water = (kind == WATER) | (kind == 0)
@@ -677,7 +894,7 @@ def work_out(source: Source, border: Border, sea: float | None = None, photo: bo
         wall = _round(np.isfinite(border.water).astype(np.float64), 8) > 1e-6
     if n <= WALLS_ALL:                           # (where it is dry they have no height: nothing is seen of them)
         wall[:] = True
-    face, corner_u, corner_t = _faces(ub, n, RINGS + 1, wall)
+    face, corner_u, corner_t = _faces(ub, n, rings + 1, wall)
     g = Piece(np.stack([X, Y], 1), face, U.astype(np.float32), D.astype(np.float32), base.astype(np.float32),
               low.astype(np.float32), high.astype(np.float32))
     kd = np.concatenate([kind, kind[last]])
@@ -687,17 +904,26 @@ def work_out(source: Source, border: Border, sea: float | None = None, photo: bo
         table[k] = v
     say("picture", 0.4)
     pic = picture(source, rays, photo, zero)
+    if border.detailed:
+        district.paint(pic, rays)
     source._check()
     say("woods", 0.85)
     left = TRIANGLES - g.triangles
-    woods, trees = _woods(source, rays, zero, sea, border.rect, int(left * 0.68))
+    woods, trees = (None, None)
+    if border.detailed:
+        woods, trees = _woods(source, rays, zero, sea, border.rect, min(30000, int(left * 0.55)), district)
     left -= sum(p.triangles for p in (woods, trees) if p is not None)
     source._check()
-    town = _town(source, rays, zero, sea, border.rect, left)
+    plan = town_plan.populate(district, left) if border.detailed else town_plan.Town(district, 0)
+    town = plan.piece(rays, zero, sea)
+    source._check()
     shown = table[kd[face[:, 0]]]
     shown[-RAYS:] = SHOWN.index("haze")
     land = Land(g, woods, trees, town, pic, n, wall, np.stack([corner_u, corner_t], -1).astype(np.float32), float(zero), sea, float(rays.round),
                 shown, bool(photo and source.photo and source.photo_used))
+    land.crossings, land.features = district.crossings, tuple(plan.items)
+    if any(f.confidence == "guess" for f in plan.items):
+        land.notes.append("Far land: where the map has no outlines, the buildings and skyline are a guess.")
     heights_of(land, border)
     return land
 
@@ -740,6 +966,10 @@ def _faces(ub, n: int, rings: int, wall) -> tuple:
     b = b % n
     walls = np.stack([a, b, n + b, n + a], 1)
     wu = np.stack([ub[a], end, end, ub[a]], 1)
+    a = np.arange(n) + n
+    b = np.roll(a, -1)
+    strip = np.stack([a, a + n, b + n, b], 1)
+    su = np.stack([ub, ub, np.append(ub[1:], 1.0), np.append(ub[1:], 1.0)], 1)
     # the sewing: both rows walked once round, always the one that is behind
     ua, ur = np.append(ub, 1.0), np.append(first, 1.0)
     order = np.argsort(np.concatenate([ua[1:], ur[1:]]), kind="stable")
@@ -748,18 +978,18 @@ def _faces(ub, n: int, rings: int, wall) -> tuple:
     r = np.concatenate([[0], np.cumsum(~step_a)])[:-1]
     idx = np.stack([a, r, np.where(step_a, a + 1, r + 1)], 1)
     ring = np.stack([np.zeros_like(a), np.ones_like(a), np.where(step_a, 0, 1)], 1) > 0
-    tri = np.where(ring, 2 * n + idx % RAYS, n + idx % n)
+    tri = np.where(ring, 3 * n + idx % RAYS, 2 * n + idx % n)
     uu = np.where(ring, ur[np.minimum(idx, RAYS)], ua[np.minimum(idx, n)])
-    tt = np.where(ring, 1.0 / RINGS, 0.0)
+    tt = np.where(ring, 1.0 / (rings - 1), 0.0)
     i, j = np.meshgrid(np.arange(rings - 1), np.arange(RAYS), indexing="ij")
     i, j = i.ravel(), j.ravel()
-    k, m = (j + 1) % RAYS, 2 * n
+    k, m = (j + 1) % RAYS, 3 * n
     quad = np.stack([m + i * RAYS + j, m + (i + 1) * RAYS + j, m + (i + 1) * RAYS + k, m + i * RAYS + k], 1)
     qu = np.stack([j, j, j + 1, j + 1], 1) / RAYS
-    qt = np.minimum(np.stack([i + 1, i + 2, i + 2, i + 1], 1) / RINGS, 1.0)
-    return (np.concatenate([walls, np.column_stack([tri, np.full(len(tri), -1)]), quad]),
-            np.concatenate([wu, np.column_stack([uu, np.zeros(len(uu))]), qu]),
-            np.concatenate([np.zeros_like(wu), np.column_stack([tt, np.zeros(len(tt))]), qt]))
+    qt = np.minimum(np.stack([i + 1, i + 2, i + 2, i + 1], 1) / (rings - 1), 1.0)
+    return (np.concatenate([walls, strip, np.column_stack([tri, np.full(len(tri), -1)]), quad]),
+            np.concatenate([wu, su, np.column_stack([uu, np.zeros(len(uu))]), qu]),
+            np.concatenate([np.zeros_like(wu), np.zeros_like(su), np.column_stack([tt, np.zeros(len(tt))]), qt]))
 
 
 # ------------------------------------------------------------------------------------------------------- the picture
@@ -852,6 +1082,15 @@ def _colours(source: Source, x, y, d, photo: bool) -> tuple:
     steep = np.hypot(source.height(x + e, y) - h, source.height(x, y + e) - h) / e
     k = (_smooth(0.55, 0.95, steep + 0.25 * (n1 - 0.5)) * np.isin(kind, (GRASS, BARE, MOSS, SHRUBS, CROPS)))[:, None]
     rgb = rgb * (1 - k) + (np.float32(ROCK[0]) * (1 - mix) + np.float32(ROCK[1]) * mix) * k
+    # Match the square's worn and damp patches in world metres. Thin only
+    # this incidental detail, not the crop, water mask or underlying rock.
+    near = (d < 340.) & (land | low)
+    if near.any():
+        from . import ground_looks
+        places = ground_looks.vary(x[near], y[near])
+        bank = low[near]
+        tone = ground_looks.tints(np.stack([~bank, bank]), ("grass", "sand"), places)
+        rgb[near] *= 1. + (tone[:, :3] - 1.) * _smooth(340., 0., d[near])[:, None]
     wet = (kind == WATER).astype(np.float32)
     if photo and source.photo:
         c, seen = source.colour(x, y)
@@ -878,7 +1117,7 @@ def _ground_at(source, x, y, d, zero, sea, rect) -> tuple:
 CURTAIN, WALL = 1.35 * TREE, 10.0
 
 
-def _woods(source, rays, zero, sea, rect, most: int) -> tuple:
+def _woods(source, rays, zero, sea, rect, most: int, district) -> tuple:
     """The tree tops: the ground's own cells that are mostly trees, lifted, their borders closed down to the ground; and single
     trees along the near borders."""
     rings = int(np.searchsorted(Rays.share(np.arange(RINGS + 1) / RINGS) * REACH, WOOD_REACH))
@@ -892,17 +1131,32 @@ def _woods(source, rays, zero, sea, rect, most: int) -> tuple:
     cu, ct = (j[:-1] + 0.5) / RAYS, (i[:-1] + 0.5) / RINGS
     x, y, _ = rays.at(cu.ravel(), ct.ravel())
     full = ((source.wood(x, y) > 0.5) & ~np.isin(source.kind(x, y), (WATER, TOWN))).reshape(n - 1, RAYS)
+    if district.segments or district.areas or district.buildings:
+        # Clear whole canopy cells, not just trunks. Include the corner jitter
+        # and a crown radius. A gap creates two new exposed edges.
+        xx, yy, _ = rays.at((cu.ravel()+.8/RAYS) % 1., ct.ravel()+.8/RINGS)
+        radius = np.hypot(xx-x, yy-y) + 10.
+        reserved = district.blocked(x, y, radius) | district.inside(x, y, district.no_woods)
+        for _, rings in district.buildings:
+            for ring in rings:
+                a, b = ring.min(0)
+                c, e = ring.max(0)
+                reserved |= (x >= a-radius) & (x <= c+radius) & (y >= b-radius) & (y <= e+radius)
+        full &= ~reserved.reshape(full.shape)
     if not full.any():
         return None, None
     right, left_ = np.roll(full, -1, 1), np.roll(full, 1, 1)
     out, in_ = np.vstack([full[1:], np.zeros((1, RAYS), bool)]), np.vstack([np.zeros((1, RAYS), bool), full[:-1]])
     count = 2 * full.sum(1) + 2 * ((full & ~right).sum(1) + (full & ~left_).sum(1) + (full & ~out).sum(1) + (full & ~in_).sum(1))
-    keep = np.cumsum(count) <= most
+    # Cutting between rows closes the last retained row with a new wall.
+    keep = np.cumsum(count) + 2 * (full & out).sum(1) <= most
     if not keep.any():
         return None, None
-    full = full & keep[:, None]
+    full = full & np.logical_and.accumulate(keep)[:, None]
     right, left_ = np.roll(full, -1, 1), np.roll(full, 1, 1)
     out, in_ = np.vstack([full[1:], np.zeros((1, RAYS), bool)]), np.vstack([np.zeros((1, RAYS), bool), full[:-1]])
+    if not full.any():
+        return None, None
     # the corners a little out of line, each tree top its own height
     rng = np.random.default_rng(863)
     u = (j + rng.uniform(-0.28, 0.28, j.shape)) / RAYS
@@ -914,7 +1168,7 @@ def _woods(source, rays, zero, sea, rect, most: int) -> tuple:
     border = np.ones(m, bool)                           # a wood's edge is lower and lighter than its middle
     border.reshape(i.shape)[1:-1] = ~(full[1:] & full[:-1] & left_[1:] & left_[:-1])
     top = np.where(border, 0.66 * top, top)
-    close = d < TREES_REACH                             # (no humps where one could stand before them)
+    close = (d < TREES_REACH) & border                             # (no humps where one could stand before them)
     top[close] = TREE * (0.46 + 0.12 * rng.random(int(close.sum())))
 
     def at(a, b):
@@ -940,13 +1194,13 @@ def _woods(source, rays, zero, sea, rect, most: int) -> tuple:
     woods = Piece(np.stack([X, Y], 1)[used], new[face], UU[used].astype(np.float32), DD[used].astype(np.float32),
                   B[used].astype(np.float32), L[used].astype(np.float32), np.full(len(used), 1e6, np.float32),
                   shade[used].astype(np.float32), None, side)
-    return woods, _single_trees(np.concatenate(stand), rng, *(np.asarray(v) for v in (x, y, u.ravel(), d, base, low)), single)
+    return woods, _single_trees(np.concatenate(stand), rng, x, y, u.ravel(), d, base, low, single, district)
 
 
-TREES_REACH, TREES_MOST = 700.0, 1_300          # m from the edge; how many
+TREES_REACH, TREES_MOST = 1100.0, 1_300          # m from the edge; how many
 
 
-def _single_trees(sides, rng, x, y, u, d, base, low, most: int) -> Piece | None:
+def _single_trees(sides, rng, x, y, u, d, base, low, most: int, district) -> Piece | None:
     """Trees along ``sides`` (rows of two points' numbers): a crown of five sides, one in four a fir, and a stem. ``colour`` = 1 on the
     stem, up 0 … 1, a random number, its height."""
     if not len(sides):
@@ -954,7 +1208,9 @@ def _single_trees(sides, rng, x, y, u, d, base, low, most: int) -> Piece | None:
     long = np.hypot(x[sides[:, 0]] - x[sides[:, 1]], y[sides[:, 0]] - y[sides[:, 1]])
     want = long / np.maximum(4.0, d[sides[:, 0]] / 70.0)
     n = np.floor(want * min(1.0, most / max(want.sum(), 1.0)) + rng.random(len(want))).astype(int)
-    at = np.repeat(np.arange(len(n)), n)[:most]
+    at = np.repeat(np.arange(len(n)), n)
+    if len(at) > most:
+        at = np.sort(rng.choice(at, most, replace=False))
     if not len(at):
         return None
     m, (a, b), f = len(at), sides[at].T, rng.random(len(at))
@@ -965,6 +1221,11 @@ def _single_trees(sides, rng, x, y, u, d, base, low, most: int) -> Piece | None:
     cx, cy = (mid(v) + rng.uniform(-2.5, 2.5, m) for v in (x, y))
     tall = TREE * rng.uniform(0.75, 1.3, m)
     wide, turn = tall * rng.uniform(0.24, 0.34, m), rng.uniform(0, 2 * np.pi, m)
+    clear = ~district.blocked(cx, cy, 1.15 * wide) & ~district.inside(cx, cy, {"water"})
+    if not clear.any():
+        return None
+    a, b, f, cx, cy, tall, wide, turn = (v[clear] for v in (a, b, f, cx, cy, tall, wide, turn))
+    m = len(a)
     who = rng.random(m)
     fir = who < 0.25
     round_, five = np.arange(5) * 2 * np.pi / 5, np.ones(5)
@@ -996,60 +1257,6 @@ def _single_trees(sides, rng, x, y, u, d, base, low, most: int) -> Piece | None:
 WALLS = np.array([(0.52, 0.49, 0.44), (0.36, 0.20, 0.14), (0.62, 0.60, 0.56), (0.42, 0.32, 0.24)], np.float32)
 ROOFS = np.array([(0.165, 0.070, 0.045), (0.085, 0.080, 0.078), (0.125, 0.060, 0.042), (0.200, 0.190, 0.180)], np.float32)
 HOUSE = 14                                          # triangles of one: four walls, two gables, two halves of a roof
-
-
-def _town(source, rays, zero, sea, rect, most: int) -> Piece | None:
-    """Blocks with a roof where the land cover says town: one stands for more houses the further it is away."""
-    x0, y0, x1, y1 = rect
-    n_most = min(most // HOUSE, 2_600)
-    if n_most < 10:
-        return None
-    rng = np.random.default_rng(1863)
-    xs, ys, sizes = [], [], []
-    inner, cell = 12.0, 26.0
-    while inner < 14_000.0:
-        outer = inner * 1.5 + 60.0
-        a = np.arange(min(x0, y0) - outer, max(x1, y1) + outer, cell)
-        X, Y = (g.ravel() for g in np.meshgrid(a, a))
-        X, Y = X + rng.uniform(-0.3, 0.3, len(X)) * cell, Y + rng.uniform(-0.3, 0.3, len(Y)) * cell
-        d = np.hypot(np.maximum(np.maximum(x0 - X, X - x1), 0), np.maximum(np.maximum(y0 - Y, Y - y1), 0))
-        ok = (d >= inner) & (d < outer)
-        X, Y = X[ok], Y[ok]
-        ok = (source.kind(X, Y) == TOWN) & (rng.random(len(X)) < 0.75)
-        xs.append(X[ok])
-        ys.append(Y[ok])
-        sizes.append(np.full(int(ok.sum()), cell))
-        inner, cell = outer, max(cell, outer * 0.028)
-        if sum(map(len, xs)) > 4 * n_most:
-            break
-    x, y, c = np.concatenate(xs), np.concatenate(ys), np.concatenate(sizes)
-    if not len(x):
-        return None
-    if len(x) > n_most:                             # some of them everywhere rather than all of the nearest
-        keep = np.sort(rng.permutation(len(x))[:n_most])
-        x, y, c = x[keep], y[keep], c[keep]
-    n = len(x)
-    turn = _noise(x, y, 350.0, 9) * 3.1 + (rng.random(n) < 0.5) * (math.pi / 2)
-    wide, deep = c * rng.uniform(0.28, 0.42, n), c * rng.uniform(0.36, 0.62, n)
-    wall = np.minimum(4.0 + 3.5 * rng.random(n) + 0.02 * c, 14.0)
-    roof = wall + np.minimum(0.45 * wide, 5.0) * (rng.random(n) < 0.85)
-    cu, su = np.cos(turn), np.sin(turn)
-    px = np.stack([-wide, wide, wide, -wide, -wide, wide, wide, -wide, 0 * wide, 0 * wide], 1) / 2
-    py = np.stack([-deep, -deep, deep, deep, -deep, -deep, deep, deep, -deep, deep], 1) / 2
-    X, Y = x[:, None] + px * cu[:, None] - py * su[:, None], y[:, None] + px * su[:, None] + py * cu[:, None]
-    up = np.stack([*([np.full(n, -2.0)] * 4), *([wall] * 4), roof, roof], 1)
-    d = np.hypot(np.maximum(np.maximum(x0 - x, x - x1), 0), np.maximum(np.maximum(y0 - y, y - y1), 0))
-    base, low, _ = _ground_at(source, x, y, d, zero, sea, rect)
-    u = _u_at(rays, x, y)
-    f = np.array([(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 8, -1), (6, 7, 9, -1), (5, 6, 9, 8), (7, 4, 8, 9)])
-    face = (np.where(f < 0, -10 ** 9, f)[None] + 10 * np.arange(n)[:, None, None]).reshape(-1, 4)
-    face = np.where(face < 0, -1, face)
-    colour = np.repeat(WALLS[rng.integers(0, len(WALLS), n)][:, None], 8, 1)
-    colour[:, 6:] = ROOFS[rng.integers(0, len(ROOFS), n)][:, None]
-    many = np.repeat
-    return Piece(np.stack([X.ravel(), Y.ravel()], 1), face, many(u, 10).astype(np.float32), many(d, 10).astype(np.float32),
-                 (base[:, None] + up).ravel().astype(np.float32), (low[:, None] + up).ravel().astype(np.float32),
-                 np.full(10 * n, 1e6, np.float32), colour.reshape(-1, 3), None, np.ones(len(face), bool))
 
 
 def _u_at(rays: Rays, x, y) -> np.ndarray:

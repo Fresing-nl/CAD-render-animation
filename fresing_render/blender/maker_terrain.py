@@ -42,6 +42,7 @@ import numpy as np
 from bpy.app.handlers import persistent
 
 from ..core import ground_looks as G
+from ..core import ground_wear as GW
 from ..core import terrain as T
 from ..core import water as _water  # noqa: F401 – task 0631b: its stamp kinds known before a store is read
 from ..core import workshop_site as _site  # noqa: F401 – task 0630b: the buildings' and yards' stamps too
@@ -167,39 +168,93 @@ def _places(t: T.Terrain, tx: int, ty: int) -> tuple:
     return kept[key]
 
 
+def swept_ways(scene, t):
+    """Update the wheel limits of the swept ways the user has made, at render
+    preparation. A changed or removed way leaves no marks on the next picture."""
+    from . import combo_room, drive
+
+    items = getattr(getattr(scene, "fresing", None), "drives", ())
+    key, old = getattr(t, "_wheel_marks", (None, {}))
+    if not items and not old:
+        return
+    ways = {o[combo_room.TAG]: o.get(combo_room.MADE) for o in scene.objects if combo_room.TAG in o}
+    wanted = [it for it in items if it.name in ways and not combo_room.old(scene, it)]
+    now = t.origin, t.shape, t.step, tuple((it.name, ways[it.name]) for it in wanted)
+    if now == key:
+        return
+    routes = []
+    for item in wanted:
+        try:
+            if drive.read(item).kind not in drive.SURFACES:
+                routes.append(combo_room.sweep(scene, item))
+        except (ValueError, RuntimeError) as exc:
+            print(f"Fresing Render: the tyre marks of {item.name} are left out ({exc})")
+    new = GW.swept_tiles(t, routes)
+    t._wheel_marks = now, new
+    if not old and not new:
+        return
+    have = _tile_map(collection(scene))
+    for tile in old.keys() | new.keys():
+        ob = have.get(tile)
+        if ob is not None and _full(ob):
+            # Refresh only the marks. A user may have painted individual faces.
+            arr = _level_arrays(t, *tile)
+            for k, name in (("tt", TINT), ("use", GW.USE)):
+                _attr(ob.data, name, "FLOAT_COLOR").data.foreach_set("color", arr[k].ravel())
+            ob.data.update()
+
+
 def _level_arrays(t: T.Terrain, tx: int, ty: int) -> dict:
     """What the picture mixes the grounds by at a tile's points: ``z0`` / ``z1`` = the slots' bases, ``tt`` = the tints, and
     ``one`` = the points that hold one ground alone."""
     kinds = [s.kind for s in t.slots]
     places, noise = _places(t, tx, ty)
     L = G.levels(t.shares, t.tile_window(tx, ty), kinds, t.step, noise=noise)
+    wear = getattr(t, "detail_wear", True)
+    use = GW.marks(t, (tx, ty), L, getattr(t, "_fr_used", ())) if wear else np.zeros((*L.shape[1:], 4), np.float32)
     Z = G.bases(L, kinds).reshape(T.SLOTS, -1).T
-    return {"z0": np.ascontiguousarray(Z[:, :4]), "z1": np.ascontiguousarray(Z[:, 4:]),
-            "tt": G.tints(L, kinds, places).reshape(-1, 4), "one": G.alone(L).reshape(-1), "vary": places}
+    wheels = getattr(t, "_wheel_marks", (None, {}))[1].get((tx, ty))
+    if wheels is not None:
+        np.maximum(use[..., 0], wheels, out=use[..., 0])
+    tone = G.tints(L, kinds, places)
+    tone[..., :3] *= (1.0 - .18 * use[..., 0:1] - .36 * use[..., 3:4])
+    return {"use": use.reshape(-1, 4), "edge": (G.contacts(L, kinds, places) if wear else np.zeros_like(use)).reshape(-1, 4),
+            "pool": GW.pools(t, t.tile_window(tx, ty)).ravel() if wear else np.zeros(len(Z), np.float32), "z0": np.ascontiguousarray(Z[:, :4]), "z1": np.ascontiguousarray(Z[:, 4:]),
+            "tt": tone.reshape(-1, 4), "one": G.alone(L).reshape(-1), "vary": places}
 
 
-_DRAWN = (("z0", LEVELS[0]), ("z1", LEVELS[1]), ("tt", TINT))
+_DRAWN = (("z0", LEVELS[0]), ("z1", LEVELS[1]), ("tt", TINT), ("use", GW.USE), ("edge", GW.EDGE))
 
 
 def _write_levels(me, t: T.Terrain, tx: int, ty: int) -> bool:
     """A tile's levels (and its faces' materials) written again when they are not the ones it has; True when written."""
     arr = _level_arrays(t, tx, ty)
     same = True
+    shares_changed = False
     for key, name in _DRAWN:
         a = me.attributes.get(name)
         if a is None or len(a.data) != len(arr[key]):
+            shares_changed = shares_changed or name in LEVELS
             same = False
             break
         have = np.empty(arr[key].size, np.float32)
         a.data.foreach_get("color", have)
-        same = same and np.array_equal(have, arr[key].reshape(-1))
-    if same:
-        return False
+        if not np.array_equal(have, arr[key].reshape(-1)):
+            same = False
+            shares_changed = shares_changed or name in LEVELS
+    pool = me.attributes.get(GW.POOL)
+    if same and pool is not None:
+        have = np.empty_like(arr["pool"])
+        pool.data.foreach_get("value", have)
+        if np.array_equal(have, arr["pool"]):
+            return False
+    _attr(me, GW.POOL, "FLOAT").data.foreach_set("value", arr["pool"])
     for key, name in _DRAWN:
         _attr(me, name, "FLOAT_COLOR").data.foreach_set("color", arr[key].reshape(-1))
-    win = t.tile_window(tx, ty)
-    S = t.shares[:, win[0], win[1]].reshape(T.SLOTS, -1).T
-    _face_slots(me, {"w0": S[:, :4], "w1": S[:, 4:], **arr})
+    if shares_changed or len(me.materials) < MATS:
+        win = t.tile_window(tx, ty)
+        S = t.shares[:, win[0], win[1]].reshape(T.SLOTS, -1).T
+        _face_slots(me, {"w0": S[:, :4], "w1": S[:, 4:], **arr})
     me.update()
     return True
 
@@ -207,9 +262,11 @@ def _write_levels(me, t: T.Terrain, tx: int, ty: int) -> bool:
 def _sides(t: T.Terrain, tx: int, ty: int) -> tuple:
     """A fingerprint of the drawn shares along each side of a tile (west, east, south, north), as wide as a
     neighbour's levels look over the border."""
-    n = G.reach_points(t.step) + 1
-    w = t.shares[(slice(None), *t.tile_window(tx, ty))]
-    return tuple(zlib.crc32(a.tobytes()) for a in (w[:, :, :n], w[:, :, -n:], w[:, :n], w[:, -n:]))
+    n = max(G.reach_points(t.step), round(2.0 / t.step)) + 1
+    win = t.tile_window(tx, ty)
+    w, h = t.shares[(slice(None), *win)], t.h[win]
+    return tuple(zlib.crc32(a.tobytes(), zlib.crc32(b.tobytes())) for a, b in
+                 ((w[:, :, :n], h[:, :n]), (w[:, :, -n:], h[:, -n:]), (w[:, :n], h[:n]), (w[:, -n:], h[-n:])))
 
 
 def _neighbours(t: T.Terrain, ids) -> set:
@@ -229,6 +286,7 @@ def _neighbours(t: T.Terrain, ids) -> set:
 
 def _write_attrs(me, arr: dict) -> None:
     _attr(me, "custom_normal", "FLOAT_VECTOR").data.foreach_set("vector", arr["normal"].reshape(-1))
+    _attr(me, GW.POOL, "FLOAT").data.foreach_set("value", arr["pool"])
     _attr(me, "fr_tb", "FLOAT").data.foreach_set("value", np.ascontiguousarray(arr["base"], np.float32))
     for key, name in (("w0", "fr_tw0"), ("w1", "fr_tw1"), ("p0", "fr_tp0"), ("p1", "fr_tp1"), *_DRAWN):
         _attr(me, name, "FLOAT_COLOR").data.foreach_set("color", np.ascontiguousarray(arr[key], np.float32).reshape(-1))
@@ -503,6 +561,7 @@ def _read(scene, coll) -> T.Terrain | None:
     after an undo, in an autosave) – a missing or empty tile never throws away the others. Tiles are made again where
     missing or empty. A store that cannot be read while some tile needs it is refused (None; ``problem`` says why,
     the store is kept as it was)."""
+    from . import make_place
     text = coll.get(META)
     store = coll.get(STORE)
     try:
@@ -530,6 +589,13 @@ def _read(scene, coll) -> T.Terrain | None:
         if arrays is not None:
             arrays = {k: a for k, a in arrays.items() if not k.startswith("c_") or k[2:] in meta.get("channels", ())}
         t = T.Terrain.from_data(meta, arrays)
+        if make_place.PART in coll:
+            # Empty tiles and ribbons are rebuilt on open and after Undo.
+            # Use the last Make, never pending ticks. Older places have none.
+            active = make_place.made(scene).get("ground_details") or ()
+            t.detail_wear = "wear" in active
+            t.detail_far = "far" in active
+            t.detail_seams = "seams" in active
         chans = meta.get("channels", ())
         for tid in full:
             t.take_tile(tid[0], tid[1], *_read_tile(have[tid], chans))
@@ -542,7 +608,6 @@ def _read(scene, coll) -> T.Terrain | None:
     t.take_dirty()
     # Undo already restored complete real-place tiles, including hand-painted
     # faces. Giving them all the first tile's slots would erase that work.
-    from . import make_place
     if make_place.PART not in coll or set(full) != set(t.tile_ids()) or len(have) != len(full):
         _sync_tiles(coll, t, new=False)
     _put_meta(coll, t)
@@ -635,6 +700,7 @@ def update(scene) -> int:
     have = _tile_map(coll)
     done = []
     _new_grounds(coll, t, ids)
+    entries = GW.changed_entries(t)
     for tid in ids:
         ob = have.get(tid)
         if ob is None:
@@ -645,7 +711,7 @@ def update(scene) -> int:
             ob.data.clear_geometry()
             _fill(ob.data, _arrays(t, *tid))
         done.append(tid)
-    for tid in _neighbours(t, done):                 # task 0800: their borders look over into the changed paint
+    for tid in _neighbours(t, done) | (entries - set(done)):
         ob = have.get(tid)
         if _full(ob):
             _write_levels(ob.data, t, *tid)

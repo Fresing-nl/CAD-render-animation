@@ -202,7 +202,9 @@ def _tie(fixed, parent, pts, near: float):
     low = cost[np.arange(len(best)), best]
     par, order = np.full(n, -1), list(range(nf))
     par[:nf] = parent
-    Q = P[nf:]
+    # Contiguous coordinates avoid an N by 3 temporary and a reduction
+    # for every new branch. Keep the same x, y, z order for ties.
+    x, y, z = np.ascontiguousarray(P[nf:].T)
     for _ in range(n - nf):
         j = int(low.argmin())
         i = nf + j
@@ -210,7 +212,7 @@ def _tie(fixed, parent, pts, near: float):
         way[i] = way[best[j]] + float(np.linalg.norm(P[i] - P[best[j]]))
         order.append(i)
         low[j] = np.inf
-        c = np.sqrt(((Q - Q[j]) ** 2).sum(1)) + near * way[i]
+        c = np.sqrt((x - x[j])**2 + (y - y[j])**2 + (z - z[j])**2) + near * way[i]
         better = (c < low) & np.isfinite(low)
         best[better] = i
         low[better] = c[better]

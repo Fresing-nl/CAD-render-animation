@@ -355,8 +355,12 @@ def _colours(name: str) -> tuple:
 WOODS_MAT = "FR woods "                # the same materials for the big woods in the 3D view (task 0819), never saved
 
 
-def _material(name: str, woods: bool = False):
+def _material(name: str, woods: bool = False, season=None):
     full = (WOODS_MAT if woods else "FR plant ") + name
+    what, c, c2 = _colours(name)
+    if season and what in ("leaf", "silver", "grass"):
+        c, c2 = map(tuple, season)
+        full += " " + "".join(f"{round(v*255):02x}" for v in c+c2)
     m = bpy.data.materials.get(full)
     if m is not None and m.get("fr_version") == MAT_VERSION:
         return m
@@ -364,7 +368,6 @@ def _material(name: str, woods: bool = False):
     if new:
         m = live_made.made("materials", bpy.data.materials.new(full))
         m.is_runtime_data = woods
-    what, c, c2 = _colours(name)
     m["fr_version"] = MAT_VERSION
     shown = c if what in ("rock", "birch") else tuple(1.35 * (a + b) / 2 for a, b in zip(c, c2))    # the Solid view
     m.diffuse_color = (*shown, 1.0)
@@ -388,7 +391,7 @@ def _material(name: str, woods: bool = False):
     return maker_cleanup.made(m, "plants") if new and not woods else m
 
 
-def _fill(me, buf: P.MeshBuf, woods: bool = False) -> None:
+def _fill(me, buf: P.MeshBuf, woods: bool = False, season=None) -> None:
     """Write a ``plant_shapes.MeshBuf`` into a mesh in place (``foreach_set``: fast); its material slots are set and
     each face's own number stored (``LEAF_ATTR``)."""
     V, loops, sizes, names, idx, u = buf.arrays()
@@ -399,7 +402,7 @@ def _fill(me, buf: P.MeshBuf, woods: bool = False) -> None:
     me.attributes[".corner_vert"].data.foreach_set("value", loops.astype(np.int32))
     me.polygons.add(len(sizes))
     me.polygons.foreach_set("loop_start", np.concatenate([[0], np.cumsum(sizes)[:-1]]).astype(np.int32))
-    mats = [_material(n, woods) for n in names]
+    mats = [_material(n, woods, season) for n in names]
     if list(me.materials) != mats:
         me.materials.clear()
         for m in mats:
@@ -444,7 +447,14 @@ def fill_shapes() -> int:
         if len(me.vertices):
             continue
         try:
-            kind, lod, v = str(me[SHAPE_KEY]).split(":")
+            key = str(me[SHAPE_KEY])
+            if key.startswith("green:"):
+                from ..core import green_plan
+                row = green_plan.from_key(key)
+                _fill(me, green_plan.shape(row), season=row["colours"])
+                done += 1
+                continue
+            kind, lod, v = key.split(":")
             if (kind in S.KINDS or kind in plant_sets.plants()) and lod in LODS:
                 _fill(me, _buf(kind, int(v), lod))
                 done += 1
@@ -725,7 +735,7 @@ def _rebuild(name: str):
 
 
 GROUP_VERSION = 4                  # 4 = task 0819: big woods (``Big``, ``Hide in view``)
-GRASS_VERSION = 3
+GRASS_VERSION = 4
 PICTURE = 1280.0                   # points: the picture's width ``Kind.lod`` and ``Kind.far`` are meant for
 LENS_35 = 2 * 35.0 / 36.0          # the projection's x scale of a 35 mm lens: what ``Kind.lod`` is meant for
 VIEW_LOD = 0.35                    # "Full plants in the view": the detailed version that share of the distance
@@ -883,6 +893,11 @@ def grass_group():
         for k in range(4):
             term = T.math("MULTIPLY", sa[k], sw[k])
             grows = term if grows is None else T.math("ADD", grows, term)
+    from ..core import ground_wear
+    used = T.n("FunctionNodeSeparateColor", {0: T.attr(ground_wear.USE, "FLOAT_COLOR")}).outputs
+    # Keep a thin, uneven fringe. No clumps in the middle of a beaten shortcut.
+    free = T.math("MAXIMUM", 0., T.math("SUBTRACT", 1., T.math("MULTIPLY", 1.65, used[0])))
+    grows = T.math("MULTIPLY", grows, free)
     dens = T.math("MULTIPLY", T.math("MULTIPLY", ch, grows), G["Density"])
     dist_pts = T.n("GeometryNodeDistributePointsOnFaces", {"Mesh": tiles, "Density": dens, "Seed": G["Seed"]},
                    distribute_method="RANDOM")

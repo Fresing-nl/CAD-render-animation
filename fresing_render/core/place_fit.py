@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import extra_pieces as XP
+from . import ground_wear
 from . import place_crossings as PC
 from . import place_extras as PX
 from . import place_things as TH
@@ -61,6 +62,7 @@ class Ready:
     region: str = ""
     notes: list = field(default_factory=list)          # what is not there, or not as in the map, in words
     seconds: dict = field(default_factory=dict)
+    details: object = None
 
 
 def country_at(lat: float, lon: float) -> str:
@@ -192,7 +194,7 @@ def ribbon(t: T.Terrain, road, rds):
 
 
 def work_out(make, country: str | None = None, region: str | None = None, say=None, stop=None, gardens: bool = True,
-             street: str = "OFF", land: bool = False, placed=(), edits=None) -> Ready:
+             street: str = "OFF", land: bool = False, placed=(), edits=None, details=None) -> Ready:
     """``make()`` gives the ``Place`` (``place_store.Kept.make``). ``country`` / ``region`` None: the place's own. ``say(key,
     share)`` hears how far it is, ``stop()`` is asked between the parts: True ends it with ``Stopped``. ``gardens``: behind the houses.
     ``street`` (``place_things.AMOUNTS``): lamps, signs, cars and trees along the streets; ``land``: fields, orchards, woods and
@@ -231,6 +233,12 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
     at("crossings", 0.40)
     if country is None and country_at(pl.lat, pl.lon):
         country = "NL"
+    if details is not None and pl.raw.map is not None:
+        from .place_details import Drawing
+        out.country = country or ""
+        out.details = Drawing(out, details)
+        out.details.waters()
+        out.details.relief()
     with place_region.road_defaults(pl, country, out.notes) as look:
         out.country = look
         done = PC.build(t, pl.crossings, look, stop)
@@ -243,6 +251,11 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
     out.extras = PX.build(t, pl, gardens, stop)
     if out.extras is None:
         raise Stopped
+    if out.details:
+        out.details.roads()
+        out.details.crossings()
+        out.details.buildings()
+        out.details.drives()
     if land and pl.raw.map is not None:
         at("land", 0.62)
         W.sync(t, out.water)
@@ -257,6 +270,11 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
     for ly in out.scatter.layers:
         if ly.channel not in t.channels:
             t.channel(ly.channel)
+    if out.details:
+        W.sync(t, out.water)
+        out.details.plants()
+    if getattr(t, "detail_wear", True):
+        ground_wear.from_map(pl)
     _mow_walks(t, out.scatter.layers)
     out.scatter.region = region if region in PR.REGIONS else ""
     with t.still():
@@ -272,6 +290,8 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
                 out.ribbons[r.id] = m
         fine = XP.levels(t)
         for st in XP.pieces(t):
+            if out.details and st.id in out.details.skip:
+                continue
             m = XP.shape(t, st, fine.get(st.id, "NORMAL"))
             if m is not None:
                 out.pieces[st.id] = m
@@ -286,6 +306,9 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
         out.things += got.things
         out.notes += got.notes()
     pl.counts["trees"] = place_land.tree_count(out.scatter, out.things)
+    if out.details and out.details.green:
+        from .green_plan import TREES
+        pl.counts["trees"] += sum(row["role"] in TREES for row in out.details.green)
     at("houses", 0.90)
     if pl.workshop.rooms:
         dress(pl.workshop)

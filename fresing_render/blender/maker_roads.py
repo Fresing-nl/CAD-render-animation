@@ -77,8 +77,8 @@ MAT_NAMES = ("FR road asphalt", "FR road kerb", "FR road pavement")
 MAT_WHITE = "FR road white"      # a junction's fourth slot (``road_junctions.MAT_WHITE``)
 STYLES = {"none": 0, "centre": 1, "edges": 2, "edges_centre": 3}
 TIER_LIFT = 0.001                # m a side road lies above the road it joins, per tier (its mouth is on that road)
-EDGE_LINE_IN = 0.30              # m from the carriageway's edge to the edge line's middle
-EDGE_LINE_W = 0.15               # m
+EDGE_LINE_IN = R.EDGE_LINE_IN
+EDGE_LINE_W = R.EDGE_LINE_W
 CENTRE_LINE_W = 0.12             # m
 DASH, DASH_EVERY = 3.0, 9.0      # m: the centre line's dashes (owner 14 Dec, Q3)
 
@@ -237,6 +237,7 @@ def _asphalt(nt):
     dark.blend_type = "MULTIPLY"
     dark.inputs["Factor"].default_value = 1.0
     L.new(base.outputs[2], dark.inputs[6])
+    track = op("MINIMUM", track, 1.85)
     shade = op("MULTIPLY", op("SUBTRACT", 1.0, op("MULTIPLY", track, 0.34)), op("SUBTRACT", 1.0, op("MULTIPLY", crack, 0.6)))
     grey = N.new("ShaderNodeCombineColor")
     for k in range(3):
@@ -667,6 +668,11 @@ def _tracks(road, uv: np.ndarray) -> np.ndarray:
     for k, d in enumerate((s, L - s)):
         if road.joins[k]:
             out = np.minimum(out, T.smoothstep(0.0, WEAR_FADE, d))
+    # Braking on the last approach, scuffing through bends. No dark cut across a join.
+    if road.kind in ("yard", "lane", "road", "street"):
+        turn = np.clip(np.abs(np.interp(s, road.line().s, road.line().k)) * 14., 0, 1)
+        brake = 4 * out * (1 - out)
+        out *= 1 + .65 * turn + .85 * brake
     return out
 
 

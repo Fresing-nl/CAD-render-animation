@@ -1,0 +1,13 @@
+[
+ {
+  "code": "square",
+  "piece": "building/2ac673015c9404580f20",
+  "other": "building/fe5f6c51a5007836363d",
+  "point": [
+   -1.339,
+   14.013,
+   5.71
+  ],
+  "what": "All buildings follow the same right-angled grid (12 buildings)"
+ }
+]

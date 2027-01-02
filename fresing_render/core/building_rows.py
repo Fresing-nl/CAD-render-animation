@@ -278,21 +278,26 @@ def street(path, number: int, kinds=None, styles=None, width: float = 9.0, sides
                     count += 1
                 avoid = {group[-1].looks["wall"], group[0].looks["wall"]}
                 s += sum(_width(b) for b in group) + max(gap, 0.0)
-    _settle(out.buildings)
-    if varied:
-        out.buildings = [G.varied(b) for b in out.buildings]
-    for indices in runs:
-        run = [out.buildings[i] for i in indices]
-        if len(run) > 2 and pts[0] == pts[-1]:
-            run.append(run[0])
-        out.runs.append(run)
-    if plan:
-        out.repeats = T.plan(out.buildings, runs=out.runs)
+    finish_street(out, runs, varied=varied, plan=plan, closed=pts[0] == pts[-1])
     if not out.buildings:
         out.left_out.append("The street is too short for a building.")
     if count >= MOST:
         out.left_out.append(f"The street is longer than {MOST} buildings – the rest is empty.")
     return out
+
+
+def finish_street(out, runs=(), *, varied, plan=True, closed=False):
+    """Plan a newly sited street, including one fitted to mapped footprints."""
+    _settle(out.buildings)
+    if varied:
+        out.buildings = [G.varied(b) for b in out.buildings]
+    for indices in runs:
+        run = [out.buildings[i] for i in indices]
+        if len(run) > 2 and closed:
+            run.append(run[0])
+        out.runs.append(run)
+    if plan:
+        out.repeats = T.plan(out.buildings, runs=out.runs)
 
 
 def _settle(bs: list) -> None:

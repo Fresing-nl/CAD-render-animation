@@ -225,7 +225,7 @@ def _look(kind: str, new: bool = True):
     colour = _COLOURS[kind]
     build = _BUILD.get(kind) or BL.builder(kind)
     if build is None:
-        build = MR._stone(colour, 0.85) if kind in ("coping", "kerb") else _metal(colour, 0.6 if kind != "fender" else 0.9)
+        build = MR._stone(colour, 0.85) if kind in ("coping", "kerb", "stone") else _metal(colour, 0.6 if kind != "fender" else 0.9)
     m = MR._mat(f"FR piece {kind}", build, new)
     if m is not None and any(abs(a - b) > 1e-6 for a, b in zip(m.diffuse_color, colour)):
         m.diffuse_color = (*colour, 0.35 if kind in AS.SEE_THROUGH else 1.0)
@@ -248,7 +248,9 @@ def _key(t: T.Terrain, st, level: str = "") -> str:
         ground = zlib.crc32(np.round(t.h[win], 3).tobytes())
         if isinstance(st, X.TunnelMouth):
             ground = zlib.crc32(np.round(t.base[win], 3).tobytes(), ground)
-    return f"{zlib.crc32(json.dumps(st.to_data(), sort_keys=True, default=str).encode()):08x}{ground:08x}{'' if level in ('', 'NORMAL') else level}"
+    settings = st.to_data(), X.seams.dependencies(t, st)
+    fine = "" if level in ("", "NORMAL") else level
+    return f"{zlib.crc32(json.dumps(settings, sort_keys=True, default=str).encode()):08x}{ground:08x}{fine}"
 
 
 def _origin(st) -> tuple:

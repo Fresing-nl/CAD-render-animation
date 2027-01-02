@@ -1,0 +1,24 @@
+[
+ {
+  "code": "edge",
+  "piece": "road/af601aa6decb01be0208",
+  "other": "",
+  "point": [
+   0.0,
+   -37.25,
+   -0.12
+  ],
+  "what": "A long straight street edge is empty (250.0 m)"
+ },
+ {
+  "code": "empty",
+  "piece": "road/af601aa6decb01be0208",
+  "other": "",
+  "point": [
+   -118.695,
+   -40.0,
+   -0.115
+  ],
+  "what": "Few street items are visible (0, 0, 0 within 10, 50 and 200 m, 1020p guess)"
+ }
+]

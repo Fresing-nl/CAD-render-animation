@@ -32,7 +32,7 @@ from . import mesh_same
 GROUP = "FR weather"
 NODE = "FR weather"                    # the group node's name in a wrapped material
 TAG = "fr_weather_wrap"                # on a wrapped material (materials.build_nodes wraps it again after a rebuild)
-GROUP_VERSION = 6
+GROUP_VERSION = 7
 WET, COVER = "fr_wx_wet", "fr_wx_cover"
 SKY_DISTANCE = 25.0                    # m: what lies within this far above a point keeps the snow off it
 AO_SAMPLES = 4
@@ -203,6 +203,14 @@ def _wet(b, gin, wet, up, p):
                                                                                           x=-500, y=300), x=-300, y=100)
     pn = b.noise(p, 0.6, 2.0, x=-800, y=450)
     t0 = b.math("MULTIPLY_ADD", wet, -0.14, 0.74, x=-800, y=600)  # wetter: more puddles (~20 % of flat ground)
+    # Lower the spill threshold in real hollows. Keep the normal noise on level
+    # ground and on objects. A sloping tile with an escape route drains.
+    from ..core import ground_wear
+    basin = b.node("ShaderNodeAttribute", -1100, 740, attribute_type="GEOMETRY", attribute_name=ground_wear.POOL)
+    ground = b.node("ShaderNodeAttribute", -1100, 820, attribute_type="GEOMETRY", attribute_name="fr_tz0")
+    here = b.math("GREATER_THAN", b.vmath("LENGTH", ground.outputs["Vector"], x=-900, y=820), 1e-6, x=-750, y=820)
+    drain = b.math("MULTIPLY_ADD", basin.outputs["Fac"], -.43, .106, x=-900, y=740)
+    t0 = b.math("MULTIPLY_ADD", here, drain, t0, x=-720, y=685)
     t1 = b.math("ADD", t0, 0.03, x=-650, y=600)
     puddle = b.math("MULTIPLY", b.ramp_s(pn, t0, t1, -650, 450), flat, x=-500, y=450)
     detail = b.math("MAXIMUM", b.math("MAXIMUM", drops, streak, x=-200, y=0), puddle, x=-100, y=200)

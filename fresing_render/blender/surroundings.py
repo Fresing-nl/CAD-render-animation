@@ -23,6 +23,7 @@ be moved and are hidden or shown in one click.
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import json
 import math
 import os
@@ -330,6 +331,8 @@ def _settings_key(s, kind: str) -> dict:
         swell = _vessel().swell_key(s)        # vessel motion (task 0085): its swell; nothing when it is off
         if swell:
             key["swell"] = swell
+    if kind != "PHOTO" and s.id_data.get("fr_sea_water"):      # task 1035i (only when picked: a project keeps its key)
+        key["look"] = [s.id_data["fr_sea_water"], int(s.id_data.get("fr_sea_water_n", 0))]
     if kind == "SEA":
         key["water"] = round(s.water_level, 3)
         key["depth"] = round(float(s.sea_depth), 2)        # task 0081: the seabed (always on the open sea)
@@ -2063,9 +2066,14 @@ def sea_spec(s):
         return _SPEC[0]
     from . import sea_settings
     try:
-        return sea_settings.spec(s)
+        spec = sea_settings.spec(s)
     except Exception:              # (an older project being read: no sea group yet)
         return None
+    look = s.id_data.get("fr_sea_water") if spec is not None else None      # task 1035i: another water was picked for it
+    if look:
+        from ..core import water_kinds
+        spec = dataclasses.replace(spec, colours=water_kinds.colours(look) or spec.colours)
+    return spec
 
 
 @contextlib.contextmanager
@@ -4027,6 +4035,9 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
                           work=work, own=own, chop=chop, spec_key=spec_key, spec=sea_spec(s),
                           fine=fine, foam_fade=fade, shore=_shore().about(scene) if detailed else "",
                           edge=_edge().about(s))
+    if scene.get("fr_sea_water") and not cut:          # task 1035i: seen through to its bed
+        from . import water_look
+        mat = water_look.sea(scene, mat, level, bool(into))
     if into:
         ob = into["sea"]
         if me.materials[0] != mat:

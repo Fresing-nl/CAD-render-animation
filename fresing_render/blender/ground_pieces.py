@@ -319,7 +319,8 @@ def _build(ng, slots: list, mats: list, tiles) -> None:
                     "MULTIPLY", b.math("GREATER_THAN", lv, 0.06), b.math("MULTIPLY_ADD", lv, 0.65, 0.1)))),
                     mats[slots[j][0]], 10 * k + 3, turn=False, real=True)
     soft = [i for i in many if slots[i][1] in GP.RELIEF_KINDS and slots[i][2] is not None]
-    if soft:
+    kinds = {kind for _, kind, _ in slots}
+    if soft or ("grass" in kinds and kinds & {"asphalt", "concrete"}):
         ng.links.new(_relief(b, N, ng, ground, slots, soft, looks_at), join.inputs[0])
     sw = N.n("GeometryNodeSwitch", {"Switch": view, "False": N.out(join)}, input_type="GEOMETRY")
     ng.links.new(sw.outputs[0], N.n("NodeGroupOutput").inputs[0])
@@ -336,7 +337,10 @@ def _relief(b, N, ng, ground, slots: list, soft: list, looks_at):
         lv += list(N.n("FunctionNodeSeparateColor", {0: N.attr(name, "FLOAT_COLOR")}).outputs)[:4]
     base = [lv[k] for k, _kind, _lk in slots]
     level = [GL.level(b, z, kind) for z, (_k, kind, _lk) in zip(base, slots)]
-    some = level[soft[0]]
+    # The loose soil held by roots stands a little proud of the paving.
+    edge = N.n("FunctionNodeSeparateColor", {0: N.attr(GL.GW.EDGE, "FLOAT_COLOR")}).outputs
+    lip = b.math("MULTIPLY", edge[0], edge[3])
+    some = b.math("ADD", level[soft[0]] if soft else 0., lip)
     for i in soft[1:]:
         some = b.math("ADD", some, level[i])
     keep = N.boolean("AND", N.math("LESS_THAN", cam[5], GP.RELIEF_REACH), N.seen(cam, 0.5))
@@ -370,6 +374,8 @@ def _relief(b, N, ng, ground, slots: list, soft: list, looks_at):
             z = b.math("ADD", z, t)
         else:
             z = t if z is None else b.math("MAXIMUM", z, t)
+    ridge = b.math("MULTIPLY_ADD", lip, 7., -.45, clamp=True)
+    z = b.math("MULTIPLY_ADD", ridge, .023, z)
     fade = b.math("MULTIPLY_ADD", cam[5], -1.0 / 1.5, GP.RELIEF_REACH / 1.5, clamp=True)
     up = N.n("ShaderNodeCombineXYZ", {2: b.math("MULTIPLY_ADD", z, fade, 0.0003)})
     raised = N.out(N.n("GeometryNodeSetPosition", {"Geometry": fine, "Offset": up.outputs[0]}))
@@ -437,6 +443,7 @@ def ready(scene) -> bool:
     tile = next((o for o in coll.objects if MT.is_tile(o) and len(o.data.materials) >= MT.MATS), None) if coll else None
     if t is None or tile is None:
         return False
+    MT.swept_ways(scene, t)
     drawn = GL._slot_groups(t, T.SLOTS)
     slots = [(k, t.slots[k].kind, None if drawn[k][1] is not None else G.look(drawn[k][0])) for k in GL.used(t)]
     key = json.dumps([VERSION, GL.VERSION, G.VERSION, GP.VERSION, [(k, kind, drawn[k][0]) for k, kind, _l in slots]])

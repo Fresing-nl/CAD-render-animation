@@ -299,6 +299,8 @@ def _key(edge) -> str:
     h = hashlib.md5()
     for a, k in ((edge.z, 1000.0), (edge.colour, 200.0), (np.nan_to_num(edge.water, nan=-1e4), 1000.0)):
         h.update(np.rint(np.asarray(a, np.float64) * k).astype(np.int64).tobytes())
+    if edge.rise is not None:
+        h.update(np.round(edge.rise, 4).tobytes())
     return h.hexdigest()[:16]
 
 
@@ -380,7 +382,7 @@ def refresh(scene, _ids=None) -> bool:
         me = ob.data
         z = L.lifted(u[:n], diff, float(d["around"]), *(_get(me, "fr_far_" + k) for k in ("u", "d", "base", "low", "high")))
         if name == "land":
-            z[:n], z[n:2 * n] = edge.z, top
+            L.join_edge(z, u, edge, top, _get(me, "fr_far_base"))
             _put(me, O.FAR_EDGE, "FLOAT_COLOR", "POINT", L.edge_colours(edge, u[:n], u, dist))
         co = _get(me, "position", 3)
         co[:, 2] = z

@@ -39,6 +39,11 @@ If you drew railway tracks before making the place, the tracks settle into the n
 and blends into the ground at the sides. On a two-lane motorway a dashed line separates the lanes. A single-lane
 slip road has only edge lines.
 
+Look near gates and entrances for worn approaches, and along ditches for a damp bank. People can cut the bend of a path.
+A bench, stop or swing marked on the map can leave a bare patch even where the app has no model for the object yet.
+These signs of use are estimates. The ground under a building or gate follows it when you move it. Marks from the
+map itself stay where the map put them.
+
 **On the Dutch coast** the dunes, the beach and the sea bed come from measured heights by themselves. Box 4 then shows where the
 water stands: **Low**, **Mean** or **High** of the nearest tide gauge, or a level you type (above NAP). They are averages, never
 today's water. Press **Make it again** after a change. Land that lies lower than the sea (a polder) is lifted to just over the
@@ -73,23 +78,57 @@ anywhere else. A square larger than 25 km² gets the true ground, but not the tr
 <img src="img/real_place_nl.png" alt="An invented village behind a dyke from above: at the left with the app's own grounds, at the right with the photo on the ground">
 
 **What is not there, and what is a guess** at the bottom names it: a bridge or tunnel that could not be built and why, some things the
-map has that are not made, and which building heights are guesses because the map does not say them. Houses have walls and a roof but no
-windows or doors: add them on the **Workshop** tab where the camera comes close.
+map has that are not made, and which building heights are guesses because the map does not say them. For small homes, **Mapped building parts**
+estimates doors, windows and wall finishes along the street. You can change the walls and add your own openings
+on the **Workshop** tab. An opening you add takes precedence over an estimate.
 A bridge marked on the map counts even over a narrow canal. A guess at the deck height stays out of the building
 count. If the map names a crop, the page keeps the name even when it has to estimate how the ground looks.
+
+<a id="real-place-details"></a>
+#### Choosing the details
+
+After **Get the map**, look in **4 Make**. Choices appear for the map you fetched.
+**Rivers and falls**, **Footpaths and cycleways** and **Moor brook** start off.
+The other detail choices start on. With **Local water colours**, tick **Moor brook**
+to use brown peat water for streams marked as boggy. Otherwise they use the ordinary
+brook colour. Opening a saved place keeps its appearance. The ticks take effect
+when you press **Make this place** or **Make it again**.
+
+- **Rivers and falls**, **Canals and locks** and **Local water colours** work separately.
+  The water colour and clarity are estimates. A missing lock or waterfall may mean
+  the map gives no position, or there is too little room for it.
+- **Mountain rock and snow**, **Mountain roads**, **Inside tunnels** and **Long bridges**
+  use the heights and crossings the map gives. **Detailed joins** fits the ends to
+  the ground. A long bridge can have supports in water. These are pictures for the scene.
+  Never use the heights, slopes or clearances to plan a lift or drive.
+- **Footpaths and cycleways** and **Drives and front paths** add surfaces between
+  the road and the buildings. A garden keeps its own path to the door. **Wear and wet ground** shows traffic and wet patches.
+- **Mapped building parts** adds doors and windows to small homes and uses separate outlines such as the nave and tower.
+  **Places of worship** adds details to the walls. The app estimates missing shapes,
+  styles and doors. Check against a photograph if you need to recognise a particular building.
+- **Trees and undergrowth** fills suitable plots and banks. **Month** runs from 1
+  for January to 12 for December. It affects leaves, snow and water. **Distant buildings
+  and woods** needs the far land.
+
+On the same square, a moved or deleted detail keeps that change when you make the
+place again. The new plants move together as one group. For changes to individual
+vertices, save a separate copy before making the place again.
 
 <a id="real-place-pieces"></a>
 #### Bridges, quays, fences and gardens
 
 A place comes with the things that make it look lived in:
 
-- **Bridges** with a deck, piers and railings, joined to their streets, with room below for what passes under. A pier never
-  stands in a street, on the rails or in water; a bridge that needs one there stays open and is named.
-- **Tunnels**: the street goes down between two walls to a dark opening. Where there is no room for that it stays a gap and is
+- **Bridges** with a deck, piers and railings, joined to their streets, with room below for what passes under. An ordinary short bridge keeps its piers out of streets, tracks and water. A bridge that needs one there stays open and is named.
+  Look for the narrow metal joint across the road. Where there is room, the rails go on past the deck and turn down
+  into the verge. Wing walls hold the bank and a drain runs along the foot of the stone slope.
+- **Tunnels**: with **Inside tunnels** the street can continue through the hill. The simpler version ends in a dark opening. Where there is no room for that it stays a gap and is
   named.
 - **Quay walls** with bollards, rubber fenders and ladders, where the map says quay or where a harbour's water meets paving. A
-  narrow jetty stands on piles.
+  narrow jetty stands on piles. Where it meets a quay, the kerb opens to let you walk straight onto the planks.
+  An open end of a quay turns back into the bank.
 - **Fences, walls and hedges** where the map has them, with a gate where a street or path goes through.
+  A retaining wall reaches below the low side of the bank. Paved yards have a little gravel where they meet grass.
 - **Gardens** behind houses that stand alone or in a row: lawn, a hedge or a low fence, a path to the door, now and then a shed. The
   map does not know them: **they are a guess**. Switch them off with **Gardens behind the houses** in box **4 Make** before you
   make the place. Harbours and industry get none.
@@ -165,8 +204,12 @@ the sea. It is there to be looked at, not to work on: you cannot click it, it ma
 
 <img src="img/real_place_far.png" alt="The invented village from above with the far land behind it: fields, a lake, a town and mountains in the haze">
 
-Woods and towns out there are simple shapes: tree tops, single trees along the nearest woods, houses as blocks. Put the camera inside the
-square, or make the square larger where it comes closer. The far land adds at most 150,000 triangles to the project.
+Follow a road, railway, ditch or row of trees out of the square. Where the saved map goes on, the line follows it.
+The app keeps the route clear and uses building outlines where it has them. Elsewhere, rows of roofs, towers, turbines
+and the ships and cranes along a working quay are **guesses**. The woods have individual crowns along their edges
+and a roof of leaves inside. In clear air, high ridges show through more clearly than low ground.
+
+For a close view, make the square larger to include the spot. The far land adds at most 150,000 triangles to the project.
 
 <a id="world-ai"></a>
 #### Improve the place with an AI app
