@@ -1,5 +1,8 @@
 # 1050a · Twelve places
 
+**2 Jan · 16:52 UTC** · The dead-end path now reaches the pavement with no vertices in the lanes. Marked crossings and through paths remain. Twenty checks pass. Next, inspect the beach and estate.
+![footway](footway.jpg) ![industrial 1 defaults drone](industrial-1-defaults-drone.jpg)
+
 **2 Jan · 16:49 UTC** · The green band across both lanes is gone in the repeat. A dark joint and two edge flecks remain. Next, stop a dead-end footpath at the pavement.
 ![bridge 1 defaults eye](bridge-1-defaults-eye.jpg) ![after bridge 1 defaults eye](after-bridge-1-defaults-eye.jpg)
 

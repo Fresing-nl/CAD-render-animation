@@ -184,3 +184,25 @@ def test_a_second_gap_with_the_same_name_and_a_half_built_span_still_count():
     assert len(e.left["bridge"]) == 2
     e.covered({"c", "d"})
     assert len(e.left["bridge"]) == 1
+
+
+@pytest.mark.parametrize("reverse", [True, False])
+def test_a_path_stopping_at_the_road_meets_its_pavement(reverse):
+    m = sample._new(1)
+    m.street([(-90, 0), (90, 0)], "residential")
+    line = [(0, -90), (0, -5), (0, -1), (0, 0)]
+    m.way(line[::-1] if reverse else line, highway="footway")
+    rd = fit(m)
+    path, = rd.details.meshes
+    assert np.max(np.asarray(path.vertices)[:, 1]) == pytest.approx(-4.55, abs=.05)
+    assert np.min(np.asarray(path.vertices)[:, 1]) < -50
+
+
+def test_a_marked_crossing_and_a_through_path_stay_whole():
+    m = sample._new(1)
+    m.street([(-90, 0), (90, 0)], "residential")
+    m.way([(0, -90), (0, 0)], highway="footway", footway="crossing")
+    m.way([(15, -90), (15, 0), (15, 90)], highway="footway")
+    a, b = fit(m).details.meshes
+    assert abs(np.max(np.asarray(a.vertices)[:, 1])) < .01
+    assert np.max(np.asarray(b.vertices)[:, 1]) > 50

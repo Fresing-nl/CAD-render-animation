@@ -486,6 +486,33 @@ class Drawing:
                 self.meshes.append(Mesh(th.id + "/lines", "runway", vertices, faces, "white"))
                 self.note(th.id, "The runway edge lines and centre dashes are a guess")
 
+    def at_pavement(self, q):
+        """Trim a plain, nearly perpendicular dead end from the centre of a street to its pavement."""
+        end = q[0]
+        nearby = self.street_index().near(end, 3)
+        best = min(nearby, key=lambda a: np.linalg.norm(end-a[0]), default=None)
+        if best is None:
+            return q
+        origin, u, _, edge, kerb = best
+        if not kerb or np.linalg.norm(end-origin) > 1.6:
+            return q
+        normal = np.array([-u[1], u[0]])
+        offsets = (q-origin) @ normal
+        if abs(offsets[0]) > .1:
+            return q
+        outside = np.flatnonzero(abs(offsets) >= edge)
+        if not len(outside):
+            return q
+        i = outside[0]
+        if abs((q[i]-end) @ u) > .15*edge:
+            return q
+        a, b = offsets[i-1:i+1]
+        cut = q[i-1] + (q[i]-q[i-1]) * ((math.copysign(edge, b)-a)/(b-a))
+        j = i + int(np.linalg.norm(q[i]-cut) < .1)
+        if j >= len(q) or np.linalg.norm(q[-1]-cut) < 1:
+            return q
+        return np.vstack([cut, q[j:]])
+
     def roads(self):
         from . import road_edges, road_mountain, ways_small
         if "wear" in self.on:
@@ -501,9 +528,17 @@ class Drawing:
 
         walks = {}
         if "ways" in self.on:
+            from collections import Counter
+            ends = Counter(tuple(p) for _, line, _, _ in self.pl.raw.walks for p in line[[0, -1]])
             for name, q, tags, width in self.pl.raw.walks:
                 name = section(name)
                 walks[name] = (q, width)
+                if tags.get("highway") in {"path", "footway"} and not any(
+                        k in tags for k in ("bridge", "tunnel", "footway", "crossing", "layer")):
+                    if ends[tuple(q[0])] == 1:
+                        q = self.at_pavement(q)
+                    if ends[tuple(q[-1])] == 1:
+                        q = self.at_pavement(q[::-1])[::-1]
                 # The cut line may have only two vertices over a long, uneven bank.
                 if tags.get("highway") != "steps":
                     a, b = P.cut_segments(q[:-1], q[1:], 2.)
