@@ -623,3 +623,25 @@ def test_measured_contacts_on_moving_and_fixed_surfaces():
                 assert np.all(film >= body[-1] - 2e-5)
                 assert np.all(high >= film)
                 assert np.all(high <= body.max(0) + W.RUN_UP * np.ptp(wave, axis=0) + 2e-5)
+
+
+def test_stress_sea_counts_wet_shading_separately_and_still_catches_motion():
+    from fresing_render.pccheck import stress
+    scene = _new()
+    X.looks(scene)
+    scene.fresing.background = "SEA"
+    X.sea(scene, 5., level=X.PILE)
+    scene.fresing.sea_moving = True
+    scene.fresing.water_edge = True
+    world.apply(scene, scene.fresing)
+    davit = X.named(scene, "DAVIT")
+    mat = next(sl.material for sl in davit.material_slots if E.is_wrapped(sl.material))
+    dry = _box("Above the water", (1, 1, 1), (10, 0, 100), mat)
+    bpy.context.view_layer.update()
+    wet = set()
+    assert not any(name == dry.name for name, _ in stress._objects_updated(scene, wet))
+    assert dry.name in wet
+    dry.keyframe_insert("location", frame=1)
+    dry.location.x += 1
+    dry.keyframe_insert("location", frame=5)
+    assert (dry.name, "move") in stress._objects_updated(scene)

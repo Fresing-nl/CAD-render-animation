@@ -1664,13 +1664,32 @@ def _playback_ms(scene, frames: int) -> float:
     return best
 
 
-def _objects_updated(scene) -> set:
-    """The names of the objects Blender updates in three frame changes (task 0397)."""
+def _objects_updated(scene, wet=None) -> set:
+    """Compare motion and geometry separately. A shared water shader also tags dry parts."""
     import bpy
+    from ..blender import water_edge
     seen = set()
 
     def watch(_sc, dg):
-        seen.update(u.id.name for u in dg.updates if isinstance(u.id, bpy.types.Object))
+        # The evaluated material can lack the wrapper tag. Only excuse a
+        # shading-only notification if its actual wet material also changed.
+        mats = {u.id.original for u in dg.updates if isinstance(u.id, bpy.types.Material)
+                and u.id.original.get(water_edge.TAG) and water_edge.is_wrapped(u.id.original)}
+        for u in dg.updates:
+            if not isinstance(u.id, bpy.types.Object):
+                continue
+            ob = u.id.original
+            if u.is_updated_transform:
+                seen.add((ob.name, "move"))
+            if u.is_updated_geometry:
+                seen.add((ob.name, "shape"))
+            if u.is_updated_transform or u.is_updated_geometry:
+                continue
+            if u.is_updated_shading and any(sl.material in mats for sl in ob.material_slots):
+                if wet is not None:
+                    wet.add(ob.name)
+            else:
+                seen.add((ob.name, "other"))
 
     scene.frame_set(1)
     bpy.app.handlers.frame_change_post.append(watch)
@@ -1707,8 +1726,11 @@ def stress_sea(ctx):
             _update()
             ms = _playback_ms(scene, frames)
             out[detail] = ms
-            more = {n for n in _objects_updated(scene) - before
-                    if n in scene.objects and not scene.objects[n].get(surroundings.TAG)}
+            wet = set()
+            extra = _objects_updated(scene, wet) - before
+            ctx.metric(f"wet material only, {detail.title()}", len(wet), "objects")
+            model = {o.name for o in scene.objects if not o.get(surroundings.TAG)}
+            more = {n for n, _kind in extra if n in model}
             _check(not more, "the moving sea updates parts of the model at every frame: "
                    + ", ".join(sorted(more))[:200])          # (task 0397: only the sea's own objects)
             ctx.metric(f"playback with a moving sea, {detail.title()}", ms, "ms/frame")

@@ -1,5 +1,8 @@
 # 1054d – What the owner’s PC shows, worst first
 
+**21:27 UTC** · The wet paint clock also marks dry parts using the same paint. A new test failed before and now still catches a real move. Next I’ll time the first Draft picture.
+![What changed as the water moved?](sea.jpg)
+
 **21:25 UTC** · The press took 45 ms after 11.16 s of preparation at rest. The edit test caught old feet after a mesh change and now passes. Next I’ll check the moving sea.
 ![Taking hold of the whole machine](drag.jpg)
 
