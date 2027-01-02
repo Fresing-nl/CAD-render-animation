@@ -148,7 +148,9 @@ and a model update where about 1 % of the parts changed.
    double-click **PC check (stress)** in the app's Tools folder (**Fresing > Tools and checks > Open the app
    folder**). The black window says first how long it will take.
 3. Leave the PC alone until "Fresing Render PC check.html" opens in your web browser. Next to it on the Desktop is
-   **Fresing Render stress table.csv** (it opens in Excel). After the import, a second Fresing Render window opens with
+   **Fresing Render stress table.csv** (it opens in Excel). **Make a town and show it** opens a separate window
+   for 4,400 invented houses, 280 streets and 36 ponds. Compare **Make**, **First view after Make**, **Longest pause**
+   and **Town window peak** on the same PC. The check needs no map download. After the import, a second Fresing Render window opens with
    the made-up model, turns its 3D view round by itself for a few seconds and closes again: that is the step
    **Stress model: turning the 3D view** – leave it alone and do not move the mouse over it.
 4. Copy the text block at the bottom of the report (**For the lead chat > Copy**) into the lead chat: the table is

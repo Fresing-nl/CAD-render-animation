@@ -1,5 +1,8 @@
 # 1054i · A quicker Make
 
+**21:21 UTC** · Stress now records Make, first view, memory and longest pause. On two streets a separate backup took 11.63 s, undo 0.14 s. Next I am testing how to avoid rebuilding a whole town on backup.
+![Time in the window](window.jpg)
+
 **21:19 UTC** · Ground and streets together dropped from 254 s to 80 s. Nine Make checks passed, including Cancel and Client view. Crossings still took 25 s. Next I am separating backup and first view.
 ![Four steps before and after](roads.jpg)
 

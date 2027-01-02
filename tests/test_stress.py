@@ -421,3 +421,25 @@ def test_1000i_memory_on_project_switch(tmp_path, monkeypatch):
     assert readings["memory before switch"] == (101, "MB")
     assert readings["memory on small project"] == (100, "MB")
     assert len(bpy.context.scene.objects) == 1
+
+
+def test_town_runs_in_its_own_window(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from fresing_render.pccheck import stress, town_check
+
+    monkeypatch.setenv(stress.SMALL_ENV, "1")
+    monkeypatch.setattr(stress, "orbit_program", lambda: "blender")
+    readings = []
+
+    def child(cmd, answer, log, timeout, env):
+        assert cmd[0] == "blender" and "--background" not in cmd and "--app-template" in cmd
+        assert os.path.isfile(cmd[cmd.index("--python") + 1])
+        assert env["FRESING_NO_BACKUPS"] == "1"
+        return dict(make=20, draw=.5, gap=1.5, peak=1000, work={}, put={},
+                    houses=sum(k == "building" for k, _, _ in town_check.sample()))
+
+    monkeypatch.setattr(stress, "run_orbit_child", child)
+    ctx = SimpleNamespace(work=str(tmp_path), metric=lambda *args: readings.append(args))
+    assert "44 houses" in stress.stress_town.__wrapped__(ctx)
+    assert ("Longest pause", 1.5, "s") in readings
+    assert stress.ship_numbers("stress.town", "100k", 120, 120) == (120, 120)

@@ -108,7 +108,7 @@ def check_model_name() -> None:
 def ship_numbers(line_id: str, size: str, expected: float, limit: float) -> tuple:
     """(expected s, limit s) of a Stress line on the ship of ``size`` ("25k" / "100k"); the stress model's own numbers
     for any other size (the small form keeps them)."""
-    if size not in SHIP_SCALE:
+    if size not in SHIP_SCALE or line_id == "stress.town":
         return expected, limit
     k = 0 if size == "25k" else 1
     if line_id in SHIP_MEASURED:
@@ -632,6 +632,37 @@ def _import(ctx, quality: str):
     ctx.metric("triangles", round(placed / 1e6, 2), "M")
     ctx.metric("triangles (unique)", round(unique / 1e6, 2), "M")
     return scene, parts, placed
+
+
+@stress_line("stress.town", "Make a town and show it", 120, 120, since="next",
+             what="Make four square kilometres with 4,400 houses, gardens, land in detail, many street things and land to the horizon.",
+             shows="Make time, the wait for the first view, the longest pause and memory in a separate window.",
+             not_shown="No map download or automatic backup. The map is invented.")
+def stress_town(ctx):
+    from .core import Skipped
+    exe = orbit_program()
+    if not exe:
+        raise Skipped("skipped: Blender as a Python module has no window")
+    folder = os.path.join(ctx.work, "town")
+    os.makedirs(folder, exist_ok=True)
+    answer = os.path.join(folder, "answer.json")
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "town_child.py")
+    cmd = [exe, "-p", "0", "0", "1920", "1080", "--app-template", "fresing_render", "--python", script, "--", answer]
+    env = orbit_env()
+    env["FRESING_NO_BACKUPS"] = "1"
+    result = run_orbit_child(cmd, answer, os.path.join(folder, "blender.log"), timeout=1800, env=env)
+    if result.get("error"):
+        raise RuntimeError(result["error"])
+    _check(result["houses"] == (44 if small() else 4400), "the town is incomplete")
+    for key, title in (("make", "Make"), ("draw", "First view after Make"), ("gap", "Longest pause")):
+        ctx.metric(title, round(result[key], 2), "s")
+    ctx.metric("Town window peak", round(result["peak"]), "MB")
+    for group in ("work", "put"):
+        for key, seconds in result[group].items():
+            if key:
+                ctx.metric(group + " " + key, round(seconds, 2), "s")
+    return (f"{result['houses']:,} houses in {result['make']:.1f} s, first view {result['draw']:.1f} s later, "
+            f"longest pause {result['gap']:.2f} s")
 
 
 @stress_line("stress.import_draft", "Stress model: import at Draft", 50, 100, requires=("stress.model",),
