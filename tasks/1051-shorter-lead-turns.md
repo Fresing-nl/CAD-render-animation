@@ -57,10 +57,41 @@ Four lead turns of 1 and 2 January. Source: the list of every tool call the chat
 6. `--queued` shows "waits for its run, 12 of 168 jobs open".
 
 **Done when**
-- [ ] Tests for each point, among them: a red run never rides; a lane run never counts; two lines, the first waiting, the second rides; the run turns green between two steps; GitHub does not answer
-- [ ] A replay of 1 and 2 January with the stand-in for GitHub: the same tasks land in the same order, none earlier than its green run
-- [ ] Somebody who did not write it tried to get an unproven branch onto `main`, and the report says how
+- [x] Tests for each point, among them: a red run never rides; a lane run never counts; two lines, the first waiting, the second rides; the run turns green between two steps; GitHub does not answer
+- [x] A replay of 1 and 2 January with the stand-in for GitHub: the same tasks land in the same order, none earlier than its green run
+- [x] Somebody who did not write it tried to get an unproven branch onto `main`, and the report says how
 - [ ] `[full run]` green, report filled in
+
+## Report 1051a – 2 January 2027
+
+`task/1051a-queue-ahead` from `3b7610e43`. No version needed. The brief specified GPT-6.3 Astra · High.
+This session identifies itself as GPT-6 Codex and does not expose the exact picker or effort. High was appropriate
+for the risk of taking untested code.
+
+- `--queue --when-green` accepts a running `[full run]` after the other checks. The line keeps its place.
+  A later push changes the branch head and sends the task back. The normal proof still decides who rides.
+  I chose a day for an unfinished or unverifiable run and the train’s existing 20 minutes for a retry that never starts.
+- **Rollout** – Use the updated tool for all queue writes. The new reader accepts old lines.
+  A copy from before 1051a drops pending lines on its next write. The workflow needs no change.
+- **Replay** – From the queue, claim and landing records in `tasks/TRAIN.md` through `c80ccb751`.
+  Small local git branches and simulated Actions results. The old tool required green to queue. The replay used each old
+  queue time as the green time, since Git does not give the exact finish time. All nine trains matched, with no early rider.
+  In order, (1020k, 1036c), 1032, 1038a, 1036e, 1038b, 1038c, 1040e, 1036g, (1044b, 1044a).
+  1041e again waited and went back on the conflict with main.
+- **Independent test** – A separate Codex agent used the real proof and fake jobs. It tried a lane, a helper,
+  a failed build, a missing verdict, red, cancellation, wrong branch or commit, no answer, a newer push and an
+  inconsistent status. All stayed off local main. A green control landed. It got one extra file through with
+  the single path `TASKS.md tasks/extra.py`, read as two paths. Git now separates names with a zero byte.
+  It also made two lines request two retries of one run. Retry requests now count once per run.
+  Both have regression tests. All 14 independent checks passed on repeat.
+- **Local checks** – All 21 new tests passed. The planner accepted the file and the task table passed.
+  Across the train, merge driver, search and main-file tests, 385 of 386 passed, including one on retry
+  after a Git maintenance lock. `test_lines_that_repeat_do_not_keep_a_merge_busy_for_minutes` hit its
+  10-second limit alone on both `23e583ae5` and untouched `3b7610e43` here (Linux, Python 3.13.5).
+  The document merge code is unchanged.
+- **Still open** – One `[full run]` push, `23e583ae5`. This environment permits Git over HTTPS only for
+  GitHub, so I could not verify the [Actions result](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1051a-queue-ahead).
+  Check that run and have a separate Claude session check the change before the lead queues it. No queue or merge here.
 
 # 1051b – Blender 5.2.3 on the second AI's machine
 
