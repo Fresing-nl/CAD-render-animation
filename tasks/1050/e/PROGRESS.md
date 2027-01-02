@@ -1,4 +1,7 @@
 # 1050e – The joined app measured
 
+2 Jan, 16:36 UTC · The stress tool saved a picture of 100,000 parts. This first trial used 7,460 MiB at peak. Next, compare ten runs of each version with and without the farm.
+![First trial in seconds, before the controlled comparison](pilot.jpg)
+
 2 Jan, 16:28 UTC · Opening an empty project loads 507 more app modules. The extension with guide, before adding wheels, grew by 7.19 MB. Next, time the same model on both versions.
 ![Modules loaded at start and package sizes](start.jpg)
