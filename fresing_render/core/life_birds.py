@@ -406,12 +406,12 @@ def shape(index, far, species="gull"):
             bars = np.abs(points[:, 0] + .112 + points[:, 2] * .38)
             rgb[(bars % .041 < .012) & (bars < .054) & (original == GREY).all(axis=1)] = BLACK
         if species == "cormorant":
-            points[:, 2] += np.minimum(points[:, 0], 0) * pose.get("neck", 0) * .44
+            points[:, 2] += np.minimum(points[:, 0], 0) * pose.get("neck", 0) * .32
         if species == "geese":
             points[:, 1] *= 1.09
     if species != "gull" and index >= STAND and index != FLOAT:
         # Shorter tarsi. Keep the sole at the same local datum.
-        points[:, 2] -= .053 * np.clip((points[:, 2] + STAND_Z - .04)/.115, 0, 1)
+        points[:, 2] -= .053 * np.clip((points[:, 2] + STAND_Z - .05)/.115, 0, 1)
     if far and len(points) > 100:
         # Keep the outline including the neck. Weld nearby vertices on the far form.
         _, ix, inv = np.unique(np.rint(points/.023), axis=0, return_index=True, return_inverse=True)
@@ -473,7 +473,8 @@ def perch_paths(w, amount, rng, species):
             pose = DRY + 2 + np.rint(2 * look).astype(int)
         elif room >= .65 * scale and alarm > 1.65:
             # One stride per 16 poses, matching the stance part of each foot.
-            step = np.minimum(32, np.floor(np.maximum(0., t - .12) * 26)).astype(int)
+            start = min(.15 + (j*2.39 + abs(point[0])*.13) % 6., alarm-1.6)
+            step = np.minimum(32, np.floor(np.maximum(0., t - start) * 26)).astype(int)
             p[:, :2] += (.248 * scale / 16 * step[:, None]) * xy
             pose = np.where((step > 0) & (step < 32), WALK + step % 16, pose)
         if alarm < t[-1]:
@@ -495,6 +496,9 @@ def perch_paths(w, amount, rng, species):
             beat = ((rate*(t-alarm) + .64*(1-np.exp(-5*u*duration))) % 1 * PH).astype(int)
             edge = np.minimum(t-alarm, alarm+duration-t)
             pose[active] = (beat + (edge < .65)*2*PH)[active]
+            # Start and finish with the wrists high. A full power stroke
+            # before the jump has enough height would cut through the support.
+            pose[active & (edge < .16)] = 2*PH
             folding = (edge <= 0) & (edge > -.24)
             pose[folding] = FOLD + np.rint(4 + edge[folding]*16).astype(int)
             p[folding, 2] -= .0425 * scale

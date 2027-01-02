@@ -106,11 +106,22 @@ def clear(w, track, radius):
             return False
         if w.target is not None and _between(w.eye, w.target, p, radius + .5):
             return False
+    if any(not test(track, radius) for test in w.extra.get("clearance", ())):
+        return False
     low = np.minimum(p[1:], p[:-1]) - radius
     high = np.maximum(p[1:], p[:-1]) + radius
     for i, box in enumerate(w.boxes):
         lo, hi = np.asarray(box.lo), np.asarray(box.hi)
         if i == track.support and np.all(p[:, 2] >= hi[..., 2] - .001):
+            if box.subject and w.eye is not None:
+                # The support may touch the feet. Its silhouette must still
+                # be clear when the bird leaves or the camera looks up.
+                exposed = (p[:, 2] > hi[..., 2] + radius) | (w.eye[..., 2] < hi[..., 2])
+                if np.any(exposed):
+                    eyes = np.broadcast_to(w.eye, p.shape)[exposed]
+                    if _in_front(eyes, p[exposed], np.broadcast_to(lo, p.shape)[exposed],
+                                 np.broadcast_to(hi, p.shape)[exposed], radius):
+                        return False
             continue
         if box.subject and w.eye is not None and _in_front(w.eye, p, lo, hi, radius):
             return False

@@ -65,6 +65,7 @@ def gulls(w, amount, rng):
             p = np.column_stack((xy, h + .037 + 1.2*left))
             pose = bird.beats(t, rng)
             pose[left < .8] = 2*bird.PH + (t[left < .8]*3.6%1*bird.PH).astype(int)
+            pose[left < .45] = 2*bird.PH
             pose[wet] = bird.FLOAT
             yield Track(p, rot, pose)
 

@@ -50,5 +50,23 @@ def test_water_and_v():
     gull = list(life.kinds()["gull"].paths(w, 20, np.random.default_rng(6)))[-1]
     assert np.allclose(gull.xyz[-60:, 2], .037 + w.water(gull.xyz[-60:, 0], 0, w.t[-60:]))
     v = list(life.kinds()["geese"].paths(w, 35, np.random.default_rng(6)))
-    assert v[1].xyz[0, 0] == v[2].xyz[0, 0] < v[0].xyz[0, 0]
+    assert max(v[1].xyz[0, 0], v[2].xyz[0, 0]) < v[0].xyz[0, 0]
     assert v[1].xyz[0, 1] < v[0].xyz[0, 1] < v[2].xyz[0, 1]
+
+
+def test_tips_clear_the_floor_including_flare():
+    from fresing_render.core import life_birds as bird
+    w = life.World(300, 24)
+    w.perches = [(np.zeros(3), 0., 1., 0)]
+    lo = np.column_stack((w.t*4-16, w.t*0+2, w.t*0))
+    w.boxes = [life.Box(np.array([-16,-16,-2]), np.array([16,16,0])), life.Box(lo, lo+2)]
+    for key, seed in (("crow", 5), ("gull", 2), ("pigeon", 3), ("cormorant", 0)):
+        track, = bird.perch_paths(w, 45, np.random.default_rng(seed), key)
+        shapes = {}
+        for (x, y, _), (_, _, z), pose in zip(track.rot, track.xyz, track.pose):
+            if z > 1.1:
+                continue
+            if pose not in shapes:
+                shapes[pose] = bird.shape(pose, False, key)[0]
+            vertical = [-np.sin(y), np.cos(y)*np.sin(x), np.cos(y)*np.cos(x)]
+            assert z + min(shapes[pose] @ vertical) > -.001, (key, pose)

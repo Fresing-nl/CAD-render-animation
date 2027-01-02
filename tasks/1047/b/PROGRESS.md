@@ -1,5 +1,8 @@
 # 1047b · Life and birds
 
+**13:44 UTC** · The first review caught gulls showing through the bridge railings. The new paths stay clear of the mast in the picture. [Watch the ten seconds](../../1047_page/b/ship.mp4).  
+![Public vessel and gulls](ship.jpg)
+
 **13:32 UTC** · Four kinds on their feet. The movement tests cover walking, an alarm, returning, landing on waves and a passing V. Next are the ten-second films.  
 ![Pigeon, cormorant, gull and crow](perch.jpg)
 
