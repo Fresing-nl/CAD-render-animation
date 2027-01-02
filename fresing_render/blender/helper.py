@@ -349,14 +349,22 @@ class Project(Bound):
         return review_proposals.changes(self.scene, state)
 
     def _notes(self) -> list:
-        from . import review_marks
+        from . import review_marks, review_notes
+        if review_notes.locked(self.scene):
+            return []
         store, _why = review_marks._store(self.scene)
+        if store is None:
+            return []
+        lines = store.lines()
         out: dict = {}
-        for ln in store.lines() if store is not None else ():
-            if ln["e"] == "note":
+        for ln in lines:
+            if ln["e"] == "note" and "scene" not in ln:
                 out[ln["id"]] = {"id": ln["id"], "text": str(ln.get("text", "")), "by": ln.get("by", ""), "state": "open"}
             elif ln["e"] == "state" and ln["id"] in out and ln.get("state"):
                 out[ln["id"]]["state"] = str(ln["state"])
+        for n in review_notes.current(self.scene, store, lines):
+            state = "fixed" if n["state"] == "look again" else n["state"].replace(" ", "_")
+            out[n["id"]] = dict(id=n["id"], text=n["text"], by=n["by"], state=state)
         return list(out.values())
 
     def notes(self, state: str) -> list:
@@ -370,7 +378,10 @@ class Project(Bound):
         """A small PNG of the 3D view, a camera's view, or the built film at a moment. The view, the active camera
         and the frame shown are put back."""
         from . import ops_setup
+        from . import world_ai
         sc = self.scene
+        if world_ai.available(sc) and sc.fresing.world_hide_model:
+            raise H.Refused("Hide my model is on. Use world_look for the made place.")
         win, area, region = (None, None, None) if bpy.app.background else ops_setup.main_view()
         if area is None:
             raise H.Refused("There is no 3D view to take a picture of.")
@@ -537,6 +548,10 @@ def call(ses: H.Session, name: str, args: dict | None = None) -> dict:
     from . import workspaces
     try:
         ses.client_view = bool(workspaces.locked(ses.project.scene))
+        from ..core import world_tools
+        if name in world_tools.BY_NAME:
+            from . import world_ai
+            return world_ai.call(ses, name, args)
         return ses.call(name, args)
     except H.Refused as exc:
         return {"refused": str(exc)}

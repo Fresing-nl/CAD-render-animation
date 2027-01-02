@@ -1,0 +1,22 @@
+{"fresing": "changes to a place", "format": 1, "place": {"lat": 52.3, "lon": -1.6}, "run": {"ask": "Make this place look real"}, "rows": [
+{"piece": "building/w4", "field": "roof_look", "to": "tiles_pan dark", "why": "Break up the long run of identical red ridges at the west entrance.", "source": "usual", "sure": "guess"},
+{"piece": "building/w6", "field": "roof_look", "to": "tiles_pan brown", "why": "Darker clay ties the corner house to the older brick across the road.", "source": "usual", "sure": "guess"},
+{"piece": "building/w7", "field": "walls", "to": "brick red", "why": "Carry the local brick across the crossroads instead of two yellow fronts together.", "source": "usual", "sure": "guess"},
+{"piece": "building/w8", "field": "walls", "to": "render_smooth cream", "why": "Give the small shop a light painted frontage beside the red houses.", "source": "usual", "sure": "guess"},
+{"piece": "building/w11", "field": "walls", "to": "render_smooth cream", "why": "Separate this cottage from the red brick run behind the parked cars.", "source": "usual", "sure": "guess"},
+{"piece": "building/w12", "field": "roof_look", "to": "tiles_pan dark", "why": "Match the west entrance and mark the turn at the junction.", "source": "usual", "sure": "guess"},
+{"piece": "building/w14", "field": "walls", "to": "brick brown", "why": "Let the white pub stand out from the two pale houses beside it.", "source": "usual", "sure": "guess"},
+{"piece": "building/w15", "field": "roof_look", "to": "tiles_pan brown", "why": "Vary the east roofline with weathered clay near the last garden.", "source": "usual", "sure": "guess"},
+{"piece": "building/w4", "field": "windows", "to": ["WDW", "WWW"], "why": "Give the first house a central entrance and two rooms facing the road.", "source": "usual", "sure": "guess", "wall": "180"},
+{"piece": "building/w5", "field": "windows", "to": ["DWW", "WWW"], "why": "Offset this entrance toward the gap between cottages.", "source": "usual", "sure": "guess", "wall": "180"},
+{"piece": "building/w6", "field": "windows", "to": ["WWD", "WW-"], "why": "Keep a solid stair bay above the corner door.", "source": "usual", "sure": "guess", "wall": "180"},
+{"piece": "building/w7", "field": "windows", "to": ["WDWW", "W-WW"], "why": "Give the paired house a narrower entrance and a quieter upper landing.", "source": "usual", "sure": "guess", "wall": "180"},
+{"piece": "building/w8", "field": "windows", "to": ["SDS"], "why": "Put the shop door between two display windows.", "source": "usual", "sure": "guess", "wall": "180"},
+{"piece": "building/w9", "field": "windows", "to": ["WDW", "WWW"], "why": "Use a centred door for the broad detached frontage.", "source": "usual", "sure": "guess", "wall": "180"},
+{"piece": "building/w10", "field": "windows", "to": ["WWD", "WWW"], "why": "Give this end cottage a side entrance clear of the tree.", "source": "usual", "sure": "guess", "wall": "0"},
+{"piece": "building/w11", "field": "windows", "to": ["WDW", "WW-"], "why": "Leave a blank bay over the stair beside the garden.", "source": "usual", "sure": "guess", "wall": "0"},
+{"piece": "building/w12", "field": "windows", "to": ["DWW", "-WW"], "why": "Face the crossing with two living room windows and a side door.", "source": "usual", "sure": "guess", "wall": "0"},
+{"piece": "building/w13", "field": "windows", "to": ["SSDSS", "WWWWW"], "why": "Give the pub a central entrance and broad ground floor glazing.", "source": "usual", "sure": "guess", "wall": "0"},
+{"piece": "building/w14", "field": "windows", "to": ["WD-W", "W--W"], "why": "Space the windows more widely on the detached house.", "source": "usual", "sure": "guess", "wall": "0"},
+{"piece": "building/w15", "field": "windows", "to": ["DWW", "WWW"], "why": "Repeat the simple cottage proportions at the east exit.", "source": "usual", "sure": "guess", "wall": "0"}
+]}

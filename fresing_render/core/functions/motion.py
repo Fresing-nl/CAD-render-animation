@@ -126,12 +126,22 @@ fn(id="motion.review_try", order=2326, task_ws=('animator', 'reviewer', 'builder
    panel="FRESING_PT_review", button="fresing.review_next_open", guide="review-try", tour=("review",),
    pccheck=("motion.review",), since="0.2.631", workspaces=_WORK + ("lifting",),
    manual_estimate=("use", 40, "note the old value, type the new one, look, type the old one back"))
+fn(id="motion.film_notes", order=2326.5, task_ws=('animator', 'reviewer', 'video'), short="Film notes",
+   title="Notes on the film with links to the moment, part, joint and step", family="motion",
+   panel="FRESING_PT_review", button="fresing.film_note", guide="review-film", tour=("film_notes",),
+   pccheck=("motion.film_notes",), lesson="crane:18", since="next", workspaces=_WORK + ("lifting",),
+   manual_estimate=("use", 40, "write down the frame and camera, find the joint, step and part again"))
 # task 0780 (study 0749 RV-A2): what a helper proposes, on cards
 fn(id="motion.proposals", order=2327, task_ws=('animator', 'reviewer', 'builder'), short="Proposed changes",
    title="Proposed changes on cards: Accept writes one, Skip leaves the project as it is, Accept all takes the rest",
    family="motion", panel="FRESING_PT_review", button="fresing.proposal_accept", guide="review-proposed",
    tour=("proposals",), pccheck=("motion.proposals",), since="0.2.636", workspaces=_WORK + ("lifting",),
    manual_estimate=("use", 60, "read what was proposed, find the setting, type the value and check it"))
+fn(id="motion.changes", order=2327.5, task_ws=('animator', 'reviewer', 'builder'), short="Change list",
+   title="Review changes by run or by thing, try an earlier value and take changes back together",
+   family="motion", panel="FRESING_PT_review", button="fresing.review_changes", guide="review-changes",
+   tour=("review_changes",), pccheck=("motion.changes",), since="next", workspaces=_WORK + ("lifting",),
+   manual_estimate=("use", 60, "find the old value and check what else depends on it"))
 # task 0846c: anything drives along a path over the ground
 fn(id="motion.drive", order=2328, task_ws=('animator', 'builder', 'video'), short="Drive a path", headline=True,
    title="Drive along a path: draw it on the ground, then change it in the view – points, stops, speeds",

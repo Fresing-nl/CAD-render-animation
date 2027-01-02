@@ -57,7 +57,8 @@ def draw(layout, context) -> None:
     _make(layout.box().column(), context, ui, mk, st, got, same, making, fetching)
     _machine(layout.box().column(), context, ui, mk, still)
     _far(layout.box().column(), context, ui, mk, st, sq, got, same, still)
-    from . import ui_extras
+    from . import ui_extras, ui_world_ai
+    ui_world_ai.draw(layout, context, still)
     ui_extras.draw(layout, context, still)                 # task 1015a
     _notes(layout, context, ui, st, got)
 

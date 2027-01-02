@@ -121,6 +121,7 @@ FROZEN_WINDOWS = [
 FROZEN_POPUPS = [
     "fresing.backup_offer", "fresing.cable_end_off",    # task 0532g: the metres, one number
     "fresing.client_pin_set", "fresing.client_unlock", "fresing.close_ask", "fresing.colleague_workspace", "fresing.extra_change", "fresing.family_toggle",
+    "fresing.film_answer", "fresing.film_note",  # 1040a: short questions beside the stopped film
     "fresing.gear_leg_length", "fresing.gear_unit_numbers", "fresing.gpu_how", "fresing.gpu_notice",
     "fresing.ground_bundle",  # 1044c: the sizes of the picked cables, outside Client view
     "fresing.library_add_own_kind",

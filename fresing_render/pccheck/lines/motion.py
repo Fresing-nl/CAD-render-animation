@@ -4338,3 +4338,72 @@ def motion_cable_list(ctx):
         _check(it.cable_kind == kind and abs(it.diameter - diameter) < 1e-6 and paths._wheels(it)[0].part == EX.wheel(scene, y),
                f"Check the wheel, kind and diameter of {it.name} in the list")
     return "Five cables through one guide in wheel order"
+
+
+@line("motion.film_notes", "Film notes follow the boom", "next", (F,),
+      what="Leave a note halfway through the lift, lengthen the step, find the note and answer it", order=926)
+def film_notes(ctx):
+    import tempfile
+
+    import bpy
+
+    from ...blender import animation, review_notes
+    from ...blender.lessons import crane
+
+    sc = ctx.fresh(CRANE_A)
+    _boom_joint(sc)
+    crane._animation(sc)
+    crane._step(sc)
+    crane._build(sc)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "lift.blend"))
+        sc = bpy.context.scene
+        sc.frame_set(26)
+        a = animation.active(sc)
+        _check(bpy.ops.fresing.film_note(text="Too fast here") == {"FINISHED"}, "Could not keep a film note")
+        note = review_notes.read(sc)[0]
+        animation.clear_keys(sc)
+        a.blocks[0].duration = 4
+        animation.bake(sc, a)
+        for action in ("open", "fix", "start", "fixed", "close"):
+            result = bpy.ops.fresing.film_answer(key=note["id"], action=action, who="me" if action == "fix" else "")
+            _check(result == {"FINISHED"}, f"Could not {action} the film note")
+        _check(sc.frame_current == 51, f"The note moved to frame {sc.frame_current}, expected 51")
+        _check(review_notes.read(sc)[0]["state"] == "closed", "The note is still open")
+        bpy.ops.wm.read_homefile(use_empty=True)
+    return "Note moved from frame 26 to 51 and closed"
+
+
+@line("motion.changes", "Review changes on the crane", "next", (F,), order=928,
+      what="Accept a limit, try the old value, take the change back and put it back again")
+def changes(ctx):
+    import tempfile
+    import bpy
+    from ...blender import review_proposals as P, ui_review_changes as tab
+    from ...blender.lessons import crane
+
+    sc = ctx.fresh(CRANE_A)
+    _boom_joint(sc)
+    crane._trolley(sc)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "changes.blend"))
+        sc = bpy.context.scene
+        card = P.waiting(P.example(sc))[-1]
+        old = sc.fresing.joints["Trolley"].slide_max
+        _check(bpy.ops.fresing.proposal_accept(card=card["id"]) == {"FINISHED"}, P.S["said"])
+        rid = card["records"][0]["id"]
+
+        def press(action, key=""):
+            result = bpy.ops.fresing.review_changes(action=action, key=key)
+            _check(result == {"FINISHED"}, tab.S["said"] or action)
+            return sc.fresing.joints["Trolley"].slide_max
+
+        _check(abs(press("open") - 1.5) < 1e-6, "The new limit is missing")
+        _check(abs(press("before", rid) - old) < 1e-6, "Before did not show the old limit")
+        press("back")
+        press("take", rid)
+        _check(abs(press("yes") - old) < 1e-6, "Take back lost the old limit")
+        press("put", rid)
+        _check(abs(press("yes") - 1.5) < 1e-6, "Put back lost the new limit")
+        bpy.ops.wm.read_homefile(use_empty=True)
+    return "The old and new trolley limits both came back"

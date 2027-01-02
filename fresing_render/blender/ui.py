@@ -481,6 +481,10 @@ def _parent_locked(data, item) -> bool:
     return False
 
 
+# template_list calls filter_items synchronously. Share its count mask only for that call.
+_TREE_MASK = {}
+
+
 class FRESING_UL_tree(bpy.types.UIList):
     """Explorer-like tree: open/close per assembly, identical parts as one row, colour dot per part."""
 
@@ -539,7 +543,9 @@ class FRESING_UL_tree(bpy.types.UIList):
 
     def filter_items(self, context, data, propname):
         from . import tree as tree_mod
-        vis = tree_mod.visible_rows(data, data.tree_search.strip())
+        vis = _TREE_MASK.get(data.as_pointer())
+        if vis is None:
+            vis = tree_mod.visible_rows(data, data.tree_search.strip())
         return [self.bitflag_filter_item if v else 0 for v in vis], []
 
 
@@ -574,8 +580,12 @@ class FRESING_PT_structure(_Panel, bpy.types.Panel):
         row.operator("fresing.tree_open_all", text="", icon="DISCLOSURE_TRI_DOWN").open = True
         row.operator("fresing.tree_open_all", text="", icon="DISCLOSURE_TRI_RIGHT").open = False
         row.operator("fresing.tree_refresh", text="", icon="FILE_REFRESH")
-        visible = sum(tree_mod.visible_rows(s, s.tree_search.strip()))
-        layout.template_list("FRESING_UL_tree", "", s, "tree", s, "tree_index", rows=list_rows(visible, 5, 14))
+        key = s.as_pointer()
+        mask = _TREE_MASK[key] = tree_mod.visible_rows(s, s.tree_search.strip())
+        try:
+            layout.template_list("FRESING_UL_tree", "", s, "tree", s, "tree_index", rows=list_rows(sum(mask), 5, 14))
+        finally:
+            _TREE_MASK.pop(key, None)
         wrap(layout, context, "Click a row to select it in the view. The arrow at the end adds it to the "
                               "selection.", icon="INFO")
         if 0 <= s.tree_index < len(s.tree) and s.tree[s.tree_index].obj is not None:

@@ -52,7 +52,10 @@ def test_every_piece_is_an_object_with_its_looks_and_can_be_changed_alone():
     assert MP.changes(sc) == ["2 bridges, quays, fences or gardens"]
     n = len([s for s in MX.pieces(sc) if isinstance(s, X.Garden)])
     assert MX.remove_gardens(sc) == n and not [s for s in MX.pieces(sc) if isinstance(s, X.Garden)]
-    make(side=300.0)                                                  # made again: they are back, nothing is left twice
+    with pytest.raises(MP.PlaceRefused, match="gardens"):
+        make(side=300.0)
+    assert not [s for s in MX.pieces(sc) if isinstance(s, X.Garden)]
+    make(side=300.0, approved=MP._stamp(sc))                         # after approval the gardens come back exactly once
     assert len(MX.objects(sc)) == len(obs) and MP.changes(sc) == []
     sc.fresing.maker.place_gardens = False
     make(side=300.0)

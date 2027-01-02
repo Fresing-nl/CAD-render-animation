@@ -113,6 +113,25 @@ def _selectable(context) -> set:
     return got
 
 
+def warm_levels(scene, tree):
+    """Prepare large top selections in idle pieces. Keep only membership on the CAD tree, never visibility."""
+    from . import panel_cache
+    levels = tree.__dict__.setdefault("_top_sets", {})
+    for root in panel_cache.model_roots(scene):
+        top = logic.top_level(root, tree)
+        if top.name in levels or top.name in getattr(tree, "_members", {}):
+            continue
+        stack, level = [top], set()
+        while stack:
+            ob = stack.pop()
+            level.add(ob)
+            stack.extend(tree.children(ob))
+            if len(level) % 2000 == 0:
+                yield len(level)
+        if len(level) > SMALL:
+            levels[top.name] = level
+
+
 def select_level(context, node, part, tree, extend: bool = False, times: dict | None = None) -> int:
     """Select ``node`` and what is under it (``part`` the active object), changing only what differs from what is
     selected now (task 0553d): objects that stay selected are not touched, the last click's selection is known
@@ -123,7 +142,7 @@ def select_level(context, node, part, tree, extend: bool = False, times: dict | 
     from . import handlers, hover
     from . import tree as tree_mod
     t0 = time.perf_counter()
-    objs = members(node, tree)
+    objs = getattr(tree, "_top_sets", {}).get(node.name) or members(node, tree)
     vl = context.view_layer
     before = _SEL["objs"]
     changed = 0

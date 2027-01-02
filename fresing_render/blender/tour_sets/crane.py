@@ -269,9 +269,11 @@ def _check_lead_bars(scene):
 
 def _proposals_show(scene) -> None:
     """Task 0780: three example cards, opened at the first one."""
+    import bpy
     from .. import panels
     from .. import review_proposals as P
     run = P.example(scene)
+    bpy.ops.fresing.review_changes()
     P.open_card(scene, P.waiting(run)[0]["id"])
     panels.set_open("FRESING_PT_review", True)
 
@@ -285,6 +287,17 @@ def _check_proposals(scene):
     _check(not any(c.text == "Trolley 5 t" for c in scene.fresing.callouts), "a card was written before Accept")
     trolley = cards[2]["records"][0]
     return f"3 cards wait; the trolley's furthest position is {P.words('slide_max', trolley['before'])} now"
+
+
+def _check_film_notes(scene):
+    from .. import animation, review_notes
+    from ...core import review_notes as notes
+    a = scene.fresing.animations["Boom up"]
+    windows, _ = review_notes._windows(scene, a)
+    t = 1.0
+    point = notes.anchor(windows, t, [w.id for w in windows if w.name == "Boom goes up"])
+    _check(point.get("step") and notes.locate(point, windows)[:2] == (t, "ok"), "The note missed the lift")
+    return f"A note at frame {animation.frame_of(a, t)} follows {point['name']}"
 
 
 def _check_review(scene):
@@ -1718,12 +1731,46 @@ stop("review", MOTION, HUB_SET, "Review the motions",
      where="Left panel > Review; the card over the 3D view", since="0.2.631", shot="Tour view", check=_check_review,
      order=462)
 
+stop("film_notes", MOTION, HUB_SET, "Notes on the film",
+     "Press N while the boom rises. Write ‘Too fast here’ and click Keep note. In Review > Film click the step "
+     "under the note. The time line returns to this moment and the step opens on the right.",
+     where="Left panel > Review > Film", since="next", animation="Boom up", at=0.5, play=True, select=("BOOM",),
+     check=_check_film_notes, order=464)
+
 stop("proposals", MOTION, HUB_SET, "Proposed changes on cards",
-     "In the left panel open Review and look under the list, at Proposed: three changes wait, and nothing is changed yet. "
+     "In the left panel open Review > Changes and look at Proposed: three changes wait, and nothing is changed yet. "
      "Click 'Hide COVER': the cover lights up and the card over the model says what would change. Press Accept – the "
      "cover goes, and Ctrl+Z brings it and the card back. Skip leaves the crane as it is; Accept all takes the rest one "
-     "by one.", where="Left panel > Review > Proposed; the card over the 3D view", since="0.2.636", shot="Tour view",
+     "by one.", where="Left panel > Review > Changes > Proposed; the card over the 3D view", since="0.2.636", shot="Tour view",
      setup=_proposals_show, check=_check_proposals, order=463)
+
+def _show_changes(scene):
+    import bpy
+    from .. import panels, review_proposals as P, ui_review_changes as tab
+    run = P.example(scene, limit=1.8)
+    card = P.waiting(run)[-1]
+    P.accept(scene, card["id"])
+    panels.set_open("FRESING_PT_review", True)
+    bpy.ops.fresing.review_changes()
+    i = next(i for i, group in enumerate(tab.S["groups"]) if group[2][0]["run"] == run)
+    bpy.ops.fresing.review_changes(action="group", key=str(i))
+    bpy.ops.fresing.review_changes(action="detail", key=card["records"][0]["id"])
+
+
+def _check_changes(scene):
+    from .. import ui_review_changes as tab
+    _check(scene.fresing.joints["Trolley"].slide_max >= TROLLEY_RUN, "The new limit cuts the tour movement short")
+    item = tab.S["items"][tab.S["detail"]]
+    _check(item["status"] == "stands" and abs(item["now"] - 1.8) < 1e-6,
+           "The change list did not find the trolley's new limit")
+    return "The trolley's limit is 1800 mm. Two other cards wait"
+
+
+stop("review_changes", MOTION, HUB_SET, "Take back a change",
+     "In Review > Changes the app has set the trolley's limit to 1800 mm. Click Before, then Back to now. "
+     "Press Take back and read what will change. Confirm, then Put back to return to 1800 mm.",
+     where="Left panel > Review > Changes", since="next", shot="Tour view",
+     setup=_show_changes, check=_check_changes, order=464.5)
 
 stop("lead_bars", MOTION, HUB_SET, "Lead motions: bars on the slider",
      "'Set up' is a lead motion made of lead motions: it runs 'Boom up', then 'Trolley out', one after another at each "

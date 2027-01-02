@@ -306,6 +306,11 @@ fn(id="scene.real_place", order=1519, title="Real place: a spot on the map made 
    tour=("real_place",), pccheck=("maker.real_place", "maker.place_things"), since="0.2.747", changed="0.2.750", short="Real place",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 28800, "find heights and a map of the site, model the ground, streets and buildings from them"))  # task 0863c
+fn(id="scene.world_ai", order=1519.2, title="Improve the place with a linked AI or a .frworld list of changes",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.world_file", guide="world-ai",
+   tour=("world_ai",), pccheck=("maker.world_ai",), since="next", short="Place changes",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 900, "find the houses on the map and change their finishes one by one"))
 fn(id="scene.place_pieces", order=1519.5, title="A real place's bridges, tunnels, quays, fences, hedges and gardens, changed one by one",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.extra_change", guide="real-place-pieces",
    tour=("real_place_pieces",), pccheck=("maker.place_pieces",), since="0.2.750", short="Place pieces",

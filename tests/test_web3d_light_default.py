@@ -78,16 +78,24 @@ def _estimate(seconds):
 
 
 def _light_lines(monkeypatch, sc):
-    seen = []
+    seen, timers = [], []
+    original = ui_web3d.wrap
+    monkeypatch.setattr(bpy.app.timers, "register", lambda fn, **kw: timers.append(fn))
 
     def wrap(layout, context, text, icon="NONE", inset=0, alert=False):
         seen.append((text, alert))
+        return original(layout, context, text, icon=icon, inset=inset, alert=alert)
     monkeypatch.setattr(ui_web3d, "wrap", wrap)
 
     class L:
         def __getattr__(self, name):
             return lambda *a, **k: self if name not in ("panel",) else (self, self)
 
+    ui_web3d.draw_light(bpy.context, L(), web3d.settings(sc))
+    assert any(t.startswith("Estimating bake") and not a for t, a in seen)
+    timer, = timers
+    timer()  # The first draw reserves space. Only the next one has an estimate.
+    seen.clear()
     ui_web3d.draw_light(bpy.context, L(), web3d.settings(sc))
     return [(t, a) for t, a in seen if t.startswith("Bake ")]
 

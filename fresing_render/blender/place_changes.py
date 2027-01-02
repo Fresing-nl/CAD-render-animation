@@ -74,7 +74,13 @@ def keep_own(scene):
 
 def faces(me):
     indices = np.empty(len(me.polygons), np.int32)
-    me.polygons.foreach_get("material_index", indices)
+    # The polygon accessor visits every face individually, even in a hedge with
+    # millions of leaves. Read the same contiguous face attribute when present.
+    attr = me.attributes.get("material_index")
+    if attr and attr.domain == "FACE" and attr.data_type == "INT":
+        attr.data.foreach_get("value", indices)
+    else:
+        me.polygons.foreach_get("material_index", indices)
     return indices
 
 

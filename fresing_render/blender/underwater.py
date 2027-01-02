@@ -18,6 +18,7 @@ EEVEE: the same colour, fading and lens; the window without the bend of light, n
 
 from __future__ import annotations
 
+import functools
 import json
 import math
 
@@ -44,13 +45,17 @@ STATS = {"on": 0, "off": 0}
 # ---- where the camera is ---------------------------------------------------------------------------------------
 
 
+def _is_sea(ob) -> bool:
+    return ob is not None and ob.get("fr_env") == "sea" and ob.type == "MESH" and bool(ob.data.materials)
+
+
 def sea_object():
     ob = bpy.data.objects.get(SEA)
-    if ob is not None and ob.get("fr_env") == "sea" and ob.type == "MESH" and len(ob.data.materials):
+    if _is_sea(ob):
         return ob
     col = bpy.data.collections.get("FR Surroundings")
     for ob in (col.objects if col is not None else ()):
-        if ob.get("fr_env") == "sea" and ob.type == "MESH" and len(ob.data.materials):
+        if _is_sea(ob):
             return ob
     return None
 
@@ -74,21 +79,32 @@ def _in_cut_box(ob, p) -> bool:
 
 def under(scene, depsgraph=None) -> bool:
     """The scene's camera is in the water (as drawn, at the frame shown)."""
-    ob, cam = sea_object(), scene.camera
+    return _under(scene, depsgraph, sea_object())
+
+
+def _under(scene, depsgraph, ob):
+    cam = scene.camera
     if ob is None or cam is None or cam.type != "CAMERA" or not hasattr(scene, "fresing"):
         return False
     p, m = _place(cam, depsgraph).translation, _place(ob, depsgraph).translation
     mat = ob.data.materials[0]
     if mat is None:
         return False
-    try:
-        rows = json.loads(mat.get("fr_waves", "[]")) if ob.modifiers.get("Waves") is not None else []
-    except ValueError:
-        rows = []
+    waves = mat.get("fr_waves", "[]") if ob.modifiers.get("Waves") is not None else "[]"
     r = scene.render
     t = scene.frame_current_final * r.fps_base / max(r.fps, 1) if mat.get("fr_moving") else 0.0
-    return U.is_under(p.x - m.x, p.y - m.y, p.z - m.z, t, rows, float(mat.get("fr_chop", 0.0))) \
+    return _in_waves(p.x - m.x, p.y - m.y, p.z - m.z, t, waves, float(mat.get("fr_chop", 0.0))) \
         and not _in_cut_box(ob, p)
+
+
+@functools.lru_cache(maxsize=1)
+def _in_waves(x, y, z, t, waves, chop):
+    """Several updates per picture. Keep only the last exact wave query, never Blender references."""
+    try:
+        rows = json.loads(waves)
+    except ValueError:
+        rows = []
+    return U.is_under(x, y, z, t, rows, chop)
 
 
 # ---- the look from inside --------------------------------------------------------------------------------------
@@ -869,15 +885,20 @@ def sync(scene, depsgraph=None, settings: bool = False) -> bool:
     """The sea looks as the scene's camera sees it now. Cheap when nothing changed; ``settings``: the numbers too."""
     if live_made.undoing() or not hasattr(scene, "fresing"):
         return False
-    ob = sea_object()
+    # The app links the sea directly in the surroundings collection. Object.users_scene
+    # walks every part in every scene. Only a renamed or moved sea needs that fallback.
+    col = scene.collection.children.get("FR Surroundings")
+    ob = col.objects.get(SEA) if col is not None else None
+    if not _is_sea(ob):
+        ob = sea_object()
+        if ob is not None and scene not in ob.users_scene:
+            return False
     if ob is None:
         for o in helpers():
             _remove(o)
         _even_water(scene, False)
         return False
-    if not ob.users_scene or scene not in ob.users_scene:
-        return False
-    on, mat = under(scene, depsgraph), ob.data.materials[0]
+    on, mat = _under(scene, depsgraph, ob), ob.data.materials[0]
     was = bool(ob.get(KEY)) and mat.node_tree.nodes.get(NODE) is not None
     fog = _helper("fog") if on else None                       # the other renderer was picked while under water
     settings = settings or (fog is not None and fog.hide_render != (scene.render.engine == "CYCLES"))
@@ -925,15 +946,23 @@ def _live(scene, depsgraph=None, settings: bool = False) -> None:
         _BUSY[0] = False
 
 
+def _may_have_water(scene):
+    # These are the three layouts with a water level. A world change and load still
+    # run sync unconditionally to remove helpers and restore the old volume settings.
+    return hasattr(scene, "fresing") and scene.fresing.background in {"SEA", "QUAY", "DECK"}
+
+
 @persistent
 def _on_update(scene, depsgraph=None):
-    if scene.camera is not None and SEA in bpy.data.objects:
+    # During a rebuild the old sea is briefly gone. Leave the helpers for settings_changed.
+    if scene.camera is not None and _may_have_water(scene) and SEA in bpy.data.objects:
         _live(scene, depsgraph)
 
 
 @persistent
 def _on_render(scene, *_args):
-    _live(scene, None, True)
+    if _may_have_water(scene) or WAS in scene:
+        _live(scene, None, True)
 
 
 @persistent

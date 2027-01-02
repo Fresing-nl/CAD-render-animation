@@ -13,7 +13,7 @@ import math
 import bpy
 
 from .. import lead_motions
-from ..lesson import Lesson, Step, import_model, lesson, own_jobs, seen
+from ..lesson import Lesson, Step, import_model, lesson, own_jobs, read_step, seen
 
 BOOM_UP = math.radians(35)
 SCENE = "Hero view"               # the saved scene the lesson makes (the tour adds its own "Tour view")
@@ -467,6 +467,11 @@ def _stop_why(scene) -> str:
     return f"Not yet: the slider is not at the stop – click the chip {STOP} under the slider in the Lead motions menu."
 
 
+def _film_tab(scene):
+    from .. import ui_review_film
+    ui_review_film._open(bpy.context)
+
+
 def _review(scene):
     """Review in the left panel: the Boom's card opened, Test move pressed, the card closed again."""
     from .. import review_marks as M
@@ -615,4 +620,9 @@ CRANE = lesson(Lesson(
                   "it is faster than that. The small arrow beside the field has usual values for a boom, a slew, a hoist.",
              parts=("BOOM.ASM",), do=_real_speed, done=_has_speed,
              point={"panel": "FRESING_PT_joints", "text": "Real speed"}),
+        Step("motion.film_notes", "Leave a note halfway up",
+             "Save the practice project. Play Boom up and press N halfway through. Type ‘Check the speed’ "
+             "and click Keep note. Click the step under the note to see its duration.",
+             more="In Review > Film, choose I fix it. After changing the duration, build again and compare the lift.",
+             ready=_film_tab, **read_step("crane.film_notes")),
     ]))

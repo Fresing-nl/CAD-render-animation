@@ -299,3 +299,63 @@ These are estimates for the checksums alone. Blender's own open or write, the ex
 **First improvement to try.** Feed SHA-256 the raw file bytes as the block checker reads them, before decompression, including the tail. Compare with a fresh checksum afterwards. That saves one read per save while retaining the check for a concurrent replacement. Test a replacement during the read and compressed files first. For a slow share, measure whether its client can reuse cached reads under a valid file lease. Keep the full content check when uncertain. Size and time alone miss the original fault.
 
 **After the merge.** 184 backup and save tests passed, including the midnight burst and autosave wording. Repeated all 300 random orders and eight model-list and workshop tests successfully. The unmodified joint stress test passed on 11,228 parts with 27,010 pairs, 615 gap checks and 119 MB extra memory. Its first local attempt stopped at the sandbox's read-only `/proc/self/clear_refs`, so I repeated it outside the sandbox. The local function, count, grouping, compatibility, task list and version checks passed. One new full run requested for the merged branch. The lead reads the result.
+
+### 1006f – Quick panels · 1 January 2027
+
+A search reads the parent column once. The count and list share that answer for the draw. Open all uses the current row.
+A refresh keeps unchanged rows and builds the lookup as it goes. After opening a file, idle time prepares the lookup and
+the members of large top levels. A click still checks which parts can be selected. No parts were joined.
+
+The cable count follows model, group, exclusion and cable or hose edits. The licence hint checks the project's own photo.
+The export and bake estimates use a timer with space reserved in the panel. Export itself uses the same calculation as before.
+A scheme makes one full material pass, including face groups and merged parts, and still tells the cut faces.
+
+**Measurements** in ms, before → after, middle of five. Linux, AMD EPYC 9V74, four CPU quota, Blender 5.2.3 Python module,
+80fe38534 and this branch. 0997b's shared cube, one root, 100 uniquely named parts per assembly. All functions, folds open,
+115 panel callbacks including headers with a test layout. Clicks include the view layer update except where marked.
+For the scheme, 0997d's 100 different boxes repeated at 100 mm pitch in five groups, built directly in Blender,
+all colours changed to 1940CC. Machine load varied, particularly during local checks. Small differences are inconclusive.
+
+| Action | 2,000 | 10,000 | 25,000 |
+| --- | ---: | ---: | ---: |
+| Find P | 65.9 → 4.67 | 1,559.2 → 28.8 | 8,679.8 → 54.7 |
+| Find P000111 | 2.88 → 7.35 | 16.6 → 25.2 | 38.5 → 52.5 |
+| Open all | 2.66 → 1.75 | 23.7 → 7.62 | 114.8 → 14.5 |
+| Rebuild, cold | 125.3 → 40.2 | 346.6 → 219.6 | 709.9 → 480.1 |
+| Rebuild, same rows | 49.6 → 21.5 | 243.0 → 134.7 | 568.3 → 248.8 |
+| Structure, first draw | 7.43 → 5.49 | 46.0 → 32.2 | 93.8 → 77.7 |
+| Cables, first draw | 3.00 → 12.2 | 65.9 → 63.5 | 168.0 → 135.2 |
+| Cable count after idle | 16.2 → 0.05 | 73.9 → 0.32 | 167.8 → 0.64 |
+| Web 3D model, first draw | 1,981.3 → 6.37 | 2,442.8 → 8.99 | 1,866.3 → 28.2 |
+| First click, both maps dropped | 93.6 → 68.4 | 342.5 → 294.3 | 799.4 → 588.7 |
+| Adjacent click | 44.3 → 56.3 | 305.9 → 253.4 | 573.1 → 462.3 |
+| Whole machine from one part | 64.2 → 65.9 | 283.2 → 255.9 | 874.2 → 568.4 |
+| First click after idle | 58.4 → 37.0 | 362.8 → 242.5 | 585.0 → 426.8 |
+| Same click before view update | 5.87 → 0.40 | 34.3 → 2.58 | 80.0 → 4.84 |
+| Whole machine after idle | 59.9 → 57.7 | 250.3 → 276.7 | 832.8 → 476.8 |
+| Same selection before view update | 9.25 → 6.90 | 58.3 → 38.9 | 122.6 → 67.1 |
+| Apply scheme | 75.6 → 47.0 | 286.0 → 199.5 | 703.5 → 612.5 |
+
+All first-draw medians at 25,000 were under 200 ms. Cables was slowest. Its first cold scan still has to read every
+part's name and group and took 219 ms once. The old five-second expiry sometimes reused a previous file's count,
+especially at 2,000. The new count starts fresh on load. The rare search now pays for all parents too, even for one hit.
+The panel uses one search instead of two. Clicks still spend most of their time updating Blender's view.
+The timer itself took 60 / 258 / 531 ms on the main thread after drawing. The work moved out of the first draw.
+Other local tests overlapped part of the baseline. A separate five-run baseline at 25,000 gave 7,350 ms for P,
+1,818 ms for Web 3D and 463 ms for the whole machine, so the end-to-end selection gain is uncertain.
+
+**Checks.** All five delays reproduced. Before the changes seven checks failed, including 120 assignments to 60 parts.
+The new tests count work with `steady.steps` and direct call counts. Both versions matched the same independent
+reference on 200 seeded trees and words, including identical siblings, row order and counts, search flags and selections.
+The reference first used Blender's child order for ties. It now uses scene order followed by the original stable name
+and UID sort. The large runs also compared rows, masks, cable counts, export times, groups and material names byte for byte.
+The timer test covers stale estimates and the height of both lines. 200 distinct local checks passed across overlapping
+runs, including the corrected test. Guide built. Local precheck passed against main (GitHub release lookup unavailable).
+
+**Limits.** One early repeated-load benchmark exited with a segmentation fault on the fourth open. No trace was available
+for that attempt. It did not recur with fault tracing. The test layout measures callbacks, excluding native painting
+and real window input. The desktop here was Blender 4.3.2 and the 5.2.3 checksum download returned HTTP 403.
+Windows, GPU and native window checks remain for the full run and the owner's PC.
+
+Codex GPT-6. The picker variant and effort are unavailable here. The brief's GPT-6.3 Astra · High was appropriate for
+the cache and selection checks. No subagents. One full run requested for the lead to read. No queue or merge.

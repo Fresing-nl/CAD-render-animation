@@ -173,7 +173,7 @@ def test_in_the_project_one_object_each_counted_when_changed_and_gone_with_the_g
     assert MP.changes(sc) == ["1 changed part"]
     maker_site.move(sc, maker_site.buildings(sc)[0].id, 2.0, 0.0)           # … also beside a changed building
     assert MP.changes(sc) == ["1 building", "1 changed part"]
-    make(side=300.0)                                                       # made again: all of them back, none twice
+    make(side=300.0, approved=MP._stamp(sc))                               # approved replacement restores each object once
     assert {o[MK.TAG] for o in MK.objects(sc)} == ids and MP.changes(sc) == []
     n = len(bpy.data.objects)
     MT.remove(sc)

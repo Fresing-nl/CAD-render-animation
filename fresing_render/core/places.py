@@ -103,6 +103,7 @@ PLACES = {
 }
 
 # panels of the Fresing tab that are no section and no sub-panel of one (above 1 Import, or their own tab / popover)
+REVIEW_CHANGES = "Changes"
 OTHER = {
     "FRESING_PT_app_layout": "Started without the Fresing Render layout",   # task 0563
     "FRESING_PT_update": "Update available",
@@ -125,6 +126,9 @@ OTHER = {
     "FRESING_PT_make_window": "Make",                               # … an output window of Make
     "FRESING_PT_settings_window": "Fresing Settings",               # task 0271: the Settings window
 }
+
+
+REVIEW_FILM = "Film"
 
 
 def section_of(panel: str) -> str:

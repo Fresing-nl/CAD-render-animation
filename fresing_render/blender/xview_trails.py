@@ -214,6 +214,7 @@ def begin(scene) -> int:
         layout = T.Layout(full, size, False)
     width = max(v.trail_width for v in views)
     colour = tuple(views[0].trail_colour)
+    _R["made"] = True  # even a failure halfway through construction needs cleanup
     me = _mesh(layout.dashes)
     me.materials.append(_material(colour))
     ob = bpy.data.objects.new(NAME, me)
@@ -237,8 +238,10 @@ def update(scene=None) -> None:
     _set_points(_R["ob"].data, T.prisms(s, e, _R["rad"]))
 
 
-def end() -> None:
+def end(*, sweep=False) -> None:
     """Take the lines away (and everything of them that a project may hold)."""
+    if not (_R.pop("made", False) or _R["ob"] is not None or sweep):
+        return
     ob, _R["ob"], _R["layout"], _R["items"] = _R["ob"], None, None, None
     try:
         if ob is not None and ob.name in bpy.data.objects:
@@ -331,12 +334,12 @@ def _render_done(*_a):
 
 @persistent
 def _gone(*_a):
-    if leftovers():
-        end()
+    # A loaded project or an undo can bring back tagged data without a live handle.
+    end(sweep=True)
 
 
 HANDLERS = (("render_init", _render_init), ("render_pre", _render_pre), ("render_complete", _render_done),
-            ("render_cancel", _render_done), ("save_pre", _gone), ("load_post", _gone))
+            ("render_cancel", _render_done), ("save_pre", _gone), ("load_post", _gone), ("undo_post", _gone), ("redo_post", _gone))
 
 
 def register() -> None:
@@ -347,7 +350,7 @@ def register() -> None:
 
 
 def unregister() -> None:
-    end()
+    end(sweep=True)
     for name, fn in HANDLERS:
         lst = getattr(bpy.app.handlers, name)
         if fn in lst:

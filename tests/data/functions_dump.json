@@ -570,6 +570,7 @@
 "motion.cable_run",
 "motion.cable_run_film",
 "motion.cable_run_tight",
+"motion.changes",
 "motion.drive",
 "motion.drive_blur",
 "motion.drive_device",
@@ -580,6 +581,7 @@
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
+"motion.film_notes",
 "motion.ground_cut",
 "motion.ground_layers",
 "motion.ground_marks",
@@ -715,6 +717,8 @@
 "looks.cutaway",
 "looks.xray",
 "make.parts_list",
+"motion.changes",
+"motion.film_notes",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -972,6 +976,7 @@
 "motion.cable_run",
 "motion.cable_run_film",
 "motion.cable_run_tight",
+"motion.changes",
 "motion.drive",
 "motion.drive_device",
 "motion.drive_live",
@@ -1148,6 +1153,7 @@
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
+"motion.film_notes",
 "motion.ground_cut",
 "motion.ground_layers",
 "motion.ground_marks",
@@ -1442,6 +1448,7 @@
 "remove",
 "render-problems",
 "renders-folder",
+"review-film-fix",
 "scene",
 "sea-horizon",
 "self-test",
@@ -9403,6 +9410,40 @@
 "short": "The far land"
 },
 {
+"id": "scene.world_ai",
+"title": "Improve the place with a linked AI or a .frworld list of changes",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.world_file",
+"text": "",
+"prop": "",
+"guide": "world-ai",
+"tour": [
+"world_ai"
+],
+"pccheck": [
+"maker.world_ai"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+900,
+"find the houses on the map and change their finishes one by one"
+],
+"headline": false,
+"short": "Place changes"
+},
+{
 "id": "scene.place_pieces",
 "title": "A real place's bridges, tunnels, quays, fences, hedges and gardens, changed one by one",
 "family": "scene",
@@ -13041,6 +13082,40 @@
 "short": "Try a value"
 },
 {
+"id": "motion.film_notes",
+"title": "Notes on the film with links to the moment, part, joint and step",
+"family": "motion",
+"panel": "FRESING_PT_review",
+"fold": "",
+"button": "fresing.film_note",
+"text": "",
+"prop": "",
+"guide": "review-film",
+"tour": [
+"film_notes"
+],
+"pccheck": [
+"motion.film_notes"
+],
+"lesson": "crane:18",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+40,
+"write down the frame and camera, find the joint, step and part again"
+],
+"headline": false,
+"short": "Film notes"
+},
+{
 "id": "motion.proposals",
 "title": "Proposed changes on cards: Accept writes one, Skip leaves the project as it is, Accept all takes the rest",
 "family": "motion",
@@ -13073,6 +13148,40 @@
 ],
 "headline": false,
 "short": "Proposed changes"
+},
+{
+"id": "motion.changes",
+"title": "Review changes by run or by thing, try an earlier value and take changes back together",
+"family": "motion",
+"panel": "FRESING_PT_review",
+"fold": "",
+"button": "fresing.review_changes",
+"text": "",
+"prop": "",
+"guide": "review-changes",
+"tour": [
+"review_changes"
+],
+"pccheck": [
+"motion.changes"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+60,
+"find the old value and check what else depends on it"
+],
+"headline": false,
+"short": "Change list"
 },
 {
 "id": "motion.drive",
