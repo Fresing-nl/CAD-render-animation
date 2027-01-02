@@ -16,6 +16,8 @@ Refused = S.Refused
 
 
 def pair(r, before, after):
+    if r["field"] == "cut_camera":
+        return tuple(v.get("name", "?") if isinstance(v, dict) else "?" for v in (before, after))
     if r["field"] in ("hide_render", "parts", "material", "sun_elevation"):
         try:
             return P.words(r["field"], before), P.words(r["field"], after)
@@ -117,6 +119,9 @@ class Lookup:
             r["derived"] = "during playback or Build"
             return None
         if kind == "step":
+            if f == "cut_camera" and ref.kind == "CAMERA" and ref.camera_mode == "CUT" and ref.camera:
+                from . import review_ai
+                return review_ai.camera_value(ref.camera)
             if f == "start" and ref.start_rule != "AT" or f == "duration" and ref.length_rule != "OWN":
                 r["derived"] = "from the step’s timing rule"
             if f == "to":
@@ -296,6 +301,11 @@ def _settings(scene, r, put, notes):
         if f == "light_look" and not v:
             raise Refused("The previous light was custom. Its settings are not in this record")
         return [("scene", f, now, v)]
+    if r["kind"] == "step" and f == "cut_camera":
+        from . import review_ai
+        review_ai.camera_for(scene, v)
+        review_ai.camera_for(scene, now)
+        return [("cut_camera", r["thing"], now, v)]
     if f in ("hide_render", "material", "parts"):
         return [_parts_change(scene, r, put)]
     if r["kind"] == "animation" and f == "fin_captions":
@@ -354,6 +364,9 @@ def _write(scene, edit):
             raise Refused(f"The app could not keep that value on {at['name']}")
     elif kind == "scene":
         P._set(scene, {"p": dict(thing="scene", field=at, value=v)}, [], [])
+    elif kind == "cut_camera":
+        from . import review_ai
+        _find(scene, at).ref.camera = review_ai.camera_for(scene, v)
     elif kind == "captions":
         _find(scene, at).ref.fin_captions = v
     else:
