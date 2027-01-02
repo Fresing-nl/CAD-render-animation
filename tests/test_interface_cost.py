@@ -23,3 +23,31 @@ def test_drag_turn_and_cancel():
     assert calls == [(1, "WINDOW")]
     nav.FRESING_OT_view_turn.modal(op, None, NS(type="ESC", value="PRESS"))
     assert calls == [(1, "WINDOW")] * 2 and view.view_location == op._loc0
+
+
+def windows(monkeypatch, module):
+    calls = []
+    areas = [area(calls, i) for i in (1, 2)]
+    wm = NS(windows=[NS(screen=NS(areas=[a])) for a in areas])
+    monkeypatch.setattr(module, "bpy", NS(context=NS(window_manager=wm)))
+    return calls, areas
+
+
+def test_hover_crosses_windows(monkeypatch):
+    from fresing_render.blender import hover
+    calls, (a, b) = windows(monkeypatch, hover)
+    monkeypatch.setattr(hover, "_S", dict(hover._S, op=object(), mouse=None, hover=None, area=0))
+    monkeypatch.setattr(hover, "_region_ray", lambda *_: (None, 0, 1))
+    monkeypatch.setattr(hover, "enabled", lambda: True)
+    monkeypatch.setattr(hover, "look", lambda *_: NS(text="hit"))
+    event = NS(mouse_x=4, mouse_y=5)
+    ctx = NS(area=a, scene=None, evaluated_depsgraph_get=lambda: None)
+    hover.move(ctx, event)
+    assert calls == [(1, "WINDOW")]
+    calls.clear()
+    ctx.area = b
+    hover.move(ctx, event)
+    assert sorted(calls) == [(1, "WINDOW"), (2, "WINDOW")]
+    calls.clear()
+    hover.end(None)
+    assert calls == [(2, "WINDOW")]

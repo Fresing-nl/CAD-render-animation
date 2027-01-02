@@ -1034,7 +1034,9 @@ def on_event(op, context, event) -> None:
 def move(context, event) -> Hover | None:
     """Work out what is under the mouse and redraw when it changed."""
     pos = (event.mouse_x, event.mouse_y)
-    if pos == _S.get("mouse") and _S.get("hover") is not None:
+    previous = _S.get("area")
+    area = context.area.as_pointer() if context.area else 0
+    if previous == area and pos == _S.get("mouse") and _S.get("hover") is not None:
         return _S["hover"]
     _S["mouse"] = pos
     old = _S.get("hover")
@@ -1047,11 +1049,14 @@ def move(context, event) -> Hover | None:
                            _S.get("refuse"), _S.get("also"))
         else:
             h = look(context.scene, context.evaluated_depsgraph_get(), ray[1], ray[2], _S.get("refuse"))
-        _S["area"] = context.area.as_pointer()
+    _S["area"] = area if h is not None else 0
     _S["hover"] = h
     _status(context)
-    if old is not None or h is not None:
-        _redraw()
+    if old is not None and previous != _S["area"]:
+        _redraw(previous)
+    if h is not None:
+        from .redraw import regions
+        regions(context.area, "WINDOW")
     return h
 
 
@@ -1068,33 +1073,37 @@ def end(op, context=None) -> None:
     """The pick is over (or ``op`` None: whatever pick runs): nothing is drawn any more."""
     if op is not None and _S.get("op") is not op:
         return
-    had = _S.get("op") is not None or _S.get("hover") is not None
+    previous = _S.get("area")
     _S.update(op=None, hover=None, mouse=None, area=0, batches={}, status=None, refuse=None, point=False, note=None, also=None)
     _remove_handlers()
-    if had:
-        _redraw()
+    _redraw(previous)
 
 
 def clear() -> None:
     """Forget what is under the mouse (undo: the parts were made again); the next move works it out again."""
     _MESH.clear()
     _FACE.clear()
-    _S.update(hover=None, mouse=None, batches={})
-    _redraw()
+    _redraw(_S.get("area"))
+    _S.update(hover=None, mouse=None, batches={}, area=0)
 
 
 # ---------------------------------------------------------------------------
 # drawing
 # ---------------------------------------------------------------------------
 
-def _redraw() -> None:
+def _redraw(previous) -> None:
+    """Erase the old highlight even when the mouse is now in another window."""
+    if not previous:
+        return
+    from .redraw import regions
     wm = getattr(bpy.context, "window_manager", None)
     if wm is None:
         return
     for win in wm.windows:
         for area in win.screen.areas:
-            if area.type == "VIEW_3D":
-                area.tag_redraw()
+            if area.type == "VIEW_3D" and area.as_pointer() == previous:
+                regions(area, "WINDOW")
+                return
 
 
 def _add_handlers() -> None:
@@ -1146,7 +1155,7 @@ def _lines(shader, pts, color, width):
 
 def _draw_view() -> None:
     h = _S.get("hover")
-    if h is None or not h.part:
+    if h is None or not h.part or not bpy.context.area or bpy.context.area.as_pointer() != _S.get("area"):
         return
     if not _alive():                                         # the pick ended without saying so (an error)
         if not bpy.app.timers.is_registered(_end_later):

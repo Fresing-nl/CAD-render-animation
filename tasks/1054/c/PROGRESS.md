@@ -1,5 +1,8 @@
 # 1054c – Every click and panel at once
 
+**20:21 UTC** · Keep hover in the pointed view. Crossing windows clears the old hit. Next comes the pick list. ![First 4K trial](first.jpg)
+![Keep hover in the pointed view](02.jpg)
+
 **20:20 UTC** · Draw just the view while turning. The drag and Escape checks pass. Next comes hover in two windows.
 ![Draw just the view while turning](01.jpg)
 
