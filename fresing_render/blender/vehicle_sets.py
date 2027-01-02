@@ -118,13 +118,13 @@ def stand_again(root, ground) -> None:
 # another vehicle in its place
 # ---------------------------------------------------------------------------
 
-def turn_into(scene, root, sp: dict, ground=None, last: bool = True) -> dict:
-    """``root`` becomes the vehicle ``sp``: its place, its direction, its lamps' state and its number plate stay. A vehicle of another type
+def turn_into(scene, root, sp: dict, ground=None, last: bool = True, *, lamps=False) -> dict:
+    """``root`` becomes the vehicle ``sp``: its place, its direction, its lamps (unless chosen) and its number plate stay. A vehicle of another type
     keeps the middle of its place. Refused in words (``ValueError``) when it has joints."""
     old = B.spec(root)
     ground = ground or ground_of(scene)
     was_on = on_ground(root, ground)
-    new = {**sp, **{k: old[k] for k in KEEP if k in old}}
+    new = _keeping(old, sp, lamps)
     k0, k1 = SP.get(old["kind"]), SP.get(new["kind"])
     if not k1.plates:
         new.pop("plate", None)
@@ -160,17 +160,24 @@ def on_axles(root) -> bool:
     return root.get(build.PROP_KIND) in build.MODEL_KINDS and any(o.get(build.PROP_KIND) in build.JOINT_KINDS for o in lamps._family(root))
 
 
-def change_all(scene, jobs: list) -> tuple:
+def _keeping(old, sp, lamps):
+    return {**sp, **{k: old[k] for k in KEEP if k in old and not (lamps and k == "state")}}
+
+
+def change_all(scene, jobs: list, *, lamps=False) -> tuple:
     """``jobs`` = [(root, spec)], one go. Returns (how many, words about those that would not)."""
     from . import transporter
+    jobs = [(r, sp) for r, sp in jobs if SP.write(_keeping(old := B.spec(r), sp, lamps)) != SP.write(old)]
+    if not jobs:
+        return 0, []
     ground, n, words = ground_of(scene), 0, []
     # what the user put on them hangs on them again afterwards (a transporter that drives does that itself: loose, its load would be ground to its wheels)
     with vehicle_loads.aside(*[r for r, _sp in jobs if transporter.of(scene, r) is None]):
-        n = _change_all(scene, jobs, ground, words)
+        n = _change_all(scene, jobs, ground, words, lamps)
     return n, words
 
 
-def _change_all(scene, jobs: list, ground, words: list) -> int:
+def _change_all(scene, jobs: list, ground, words: list, lamps) -> int:
     n, relight = 0, []
     fixed = [r for r, sp in jobs if on_axles(r) and SP.shape_key(sp) != SP.shape_key(B.spec(r))]
     if fixed:
@@ -182,7 +189,7 @@ def _change_all(scene, jobs: list, ground, words: list) -> int:
     for root, sp in jobs:
         try:
             before = SP.shape_key(B.spec(root))
-            after = turn_into(scene, root, sp, ground, last=False)
+            after = turn_into(scene, root, sp, ground, last=False, lamps=lamps)
             # Only a rebuilt shape needs new lights. Refresh deletes the old
             # objects, including their keys and links to things they carry.
             if SP.shape_key(after) != before:

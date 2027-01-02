@@ -336,7 +336,10 @@ class FRESING_OT_veh_page(_Base, bpy.types.Operator):
                 jobs.append((r, _another(p.sp, p.locks, True) if self.each and len(roots) > 1 else p.for_vehicle(B.spec(r))))
             except ValueError as exc:
                 words.append(f"{r.name}: {exc}")
-        return _changed(self, context, jobs, words)
+        if self.each and words and p.mine == "ONLY":
+            self.report({"WARNING"}, words[0])
+            return {"CANCELLED"}
+        return _changed(self, context, jobs, words, lamps="state" in p.touched and not p.give)
 
 
 TOLD: dict = {}                          # what was said to be lost -> when
@@ -363,7 +366,7 @@ def _targets(op, context, ids):
     return None
 
 
-def _changed(op, context, jobs, words, after=None) -> set:
+def _changed(op, context, jobs, words, after=None, *, lamps=False) -> set:
     """``after(context)``: what else belongs to it, in the same undo step, once they are changed."""
     ids = [r.session_uid for r, _ in jobs]
     specs = [sp for _, sp in jobs]
@@ -381,10 +384,10 @@ def _changed(op, context, jobs, words, after=None) -> set:
                     page().said = [line]
                 op.report({"WARNING"}, line)
                 return {"CANCELLED"}
-            n, more = S.change_all(context.scene, jobs)
+            n, more = S.change_all(context.scene, jobs, lamps=lamps)
         said = words + more
         if not n:
-            op.report({"ERROR"}, said[0] if said else "Nothing changed")
+            op.report({"WARNING"}, said[0] if said else "Nothing changed")
             return {"CANCELLED"}
         if after is not None:
             after(context)
@@ -668,14 +671,16 @@ class _Selected(_Base):
 def _another(sp: dict, locks, several: bool) -> dict:
     """One at random in its place; of several, vans take the few bodies that ``many`` has (each new one takes a while)."""
     seed, p = _new_seed(), page()
-    if C.TR.is_rail(sp):                                                 # (the same kind of vehicle in another look)
-        from ..core.vehicles import train_uses
-        return {**train_uses.dress([{"v": C.TR.bare(sp), "turned": False, "set": 0}], seed)[0]["v"], "state": sp.get("state", "AUTO")}
     if p is not None and (p.mine == "ONLY" or p.mine == "HALF" and seed % 2):
         from . import ops_truck_page
         new = PG.another_of(ops_truck_page.specs(), sp, seed, locks)
         if new is not None:
             return {**C.alone(new), "state": sp.get("state", "AUTO")}
+        if p.mine == "ONLY":
+            raise ValueError("No saved vehicle fits these locks. Unlock a choice or use Save as mine…")
+    if C.TR.is_rail(sp):                                                 # (the same kind of vehicle in another look)
+        from ..core.vehicles import train_uses
+        return {**train_uses.dress([{"v": C.TR.bare(sp), "turned": False, "set": 0}], seed)[0]["v"], "state": sp.get("state", "AUTO")}
     new = PG.another(sp, seed, locks, *((p.use, p.place) if p is not None and p.group == SP.get(sp["kind"]).group else ()))
     new = C.alone(new)                                                   # (what stands there stays one vehicle)
     return M.few(new, seed) if several and set(locks) <= {"group", "design"} else new
@@ -704,7 +709,11 @@ class FRESING_OT_veh_another(_Selected, bpy.types.Operator):
             if SP.design_of(sp) is None:
                 words.append(f"{r.name}: {SP.problems(sp)[0]}")
                 continue
-            jobs.append((r, _another(sp, locks, len(rows) > 1)))
+            try:
+                jobs.append((r, _another(sp, locks, len(rows) > 1)))
+            except ValueError as exc:
+                self.report({"WARNING"}, str(exc))
+                return {"CANCELLED"}
         return _changed(self, context, jobs, words)
 
 

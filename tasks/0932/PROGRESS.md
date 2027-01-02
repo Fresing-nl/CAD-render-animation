@@ -1,3 +1,6 @@
+21:28 UTC · Nine checks pass. Only the matching door changes, Off works, and an empty Only mine draw leaves both vehicles alone. Next is Shuffle.
+![Changing one colour on the striped trailer](paint.jpg)
+
 21:25 UTC · Rename, delete and Client view checks passed. A waiting change follows the original vehicle or stops. Next I’ll test edits on several vehicles.
 ![A renamed box changes while the vehicle using its old name stays as it was](wait.jpg)
 

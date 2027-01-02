@@ -42,6 +42,13 @@ def entries(sp: dict, name: str) -> list:
     return [(i, own, f.option(i)) for i, own in (g for g in got if g is not None)]
 
 
+def _listed(sp, name):
+    if name == "body_places":
+        # Do not freeze automatic sizes or positions while editing another fitting.
+        return [list(spec.entry(e)) for e in spec.listed(sp, name)]
+    return [[i, dict(own)] for i, own, _ in entries(sp, name)]
+
+
 def label(f, v) -> str:
     """A choice's words: "Sleeper cab"."""
     return next((o.label for o in getattr(f, "options", ()) if o.id == v), "" if v is None else str(v))
@@ -641,7 +648,7 @@ class Page:
         self.touched = {ALL: True}
         return True
 
-    def _set(self, choices: dict, step: str = "") -> bool:
+    def _set(self, choices: dict, step: str = "", *, paint_keys=(), fitting=None) -> bool:
         try:
             new, said = spec.change_said(self.sp, **choices)
         except ValueError as exc:
@@ -664,7 +671,14 @@ class Page:
             self.whole, self.said = combo.mapped(self.whole, lambda q: {**q, "state": new["state"]}), []
         elif not self._put_in(new, [*more, *said], step):
             return False
-        self.touched.update({n: self.sp.get(n) for n in choices})
+        for n in choices:
+            if n == "paint" and paint_keys and n not in self.touched:
+                self.touched.update({"paint." + key: self.sp[n].get(key) for key in paint_keys})
+            elif n == "body_places" and fitting and n not in self.touched:
+                # A fresh tuple keeps Back's snapshot independent.
+                self.touched["fittings"] = (*self.touched.get("fittings", ()), fitting)
+            else:
+                self.touched[n] = self.sp.get(n)
         return True
 
     def quality(self, value: str) -> bool:
@@ -686,7 +700,7 @@ class Page:
             if not ok and why:
                 self.said = [why]
             return ok
-        got = [[i, dict(own)] for i, own, _o in entries(self.sp, name)]
+        got = _listed(self.sp, name)
         i, sub = int(rest[0]), rest[1]
         o = f.option(got[i][0])
         g = next(g for g in o.fields if g.id == sub)
@@ -696,18 +710,41 @@ class Page:
             got[i][1].pop(sub, None)
         else:
             got[i][1][sub] = g.on_step(float(value)) if g.sort == "number" else value
-        return self._set({name: got}, path if g.sort == "number" and value is not None else "")
+        edit = self._fitting(name, i, sub, got[i][1].get(sub))
+        return self._set({name: got}, path if g.sort == "number" and value is not None else "", fitting=edit)
+
+    def _fitting(self, name, i, sub, value):
+        """For example the second hinged door on the left, wherever the other truck has it."""
+        if name != "body_places" or not self.one:
+            return None
+        keys = [(sort, own.get("wall")) for sort, own, _ in entries(self.sp, name)]
+        return keys[i], keys[:i].count(keys[i]), sub, value
+
+    def _fit_each(self, old, edits):
+        target = Page(old)
+        for key, ordinal, sub, value in edits:
+            if key is None:
+                ok = target.add("body_places", value)
+            else:
+                matches = [i for i, (sort, own, _) in enumerate(entries(target.sp, "body_places")) if (sort, own.get("wall")) == key]
+                if ordinal >= len(matches):
+                    continue
+                i = matches[ordinal]
+                ok = target.choose(f"body_places.{i}.{sub}", value) if sub else target.take("body_places", i)
+            if not ok:
+                raise ValueError(target.said[0])
+        return target.sp
 
     def add(self, name: str, option: str) -> bool:
         why = self.why_not(name, option)
         if why:
             self.said = [why]
             return False
-        return self._set({name: [[i, dict(own)] for i, own, _o in entries(self.sp, name)] + [option]})
+        return self._set({name: _listed(self.sp, name) + [option]}, fitting=(None, 0, "", option))
 
     def take(self, name: str, i: int) -> bool:
-        got = [[j, dict(own)] for j, own, _o in entries(self.sp, name)]
-        return self._set({name: got[:i] + got[i + 1:]})
+        got = _listed(self.sp, name)
+        return self._set({name: got[:i] + got[i + 1:]}, fitting=self._fitting(name, i, "", None))
 
     def sub_value(self, path: str):
         name, i, sub = path.split(".")
@@ -722,7 +759,7 @@ class Page:
     def set_paint(self, step: str = "", **words) -> None:
         """Single words of the paint (``tasks/0883/PAINT-API.md``); None or "" = as if it was never said."""
         p = {**self.sp["paint"], **words}
-        self.paint({k: v for k, v in p.items() if v not in (None, "")}, step)
+        self._set({"paint": {k: v for k, v in p.items() if v not in (None, "")}}, step, paint_keys=words)
 
     def in_scheme(self, s: str) -> dict:
         """This vehicle in a paint scheme; its colours are the ones there are, or what is seen on the road. Names, parts, logo and wear stay."""
@@ -737,7 +774,7 @@ class Page:
                                      **{k: v for k, v in old.items() if k not in ("scheme", "c1", "c2", "c3")}}}
 
     def scheme(self, s: str) -> None:
-        self._set({"paint": self.in_scheme(s)["paint"]})
+        self._set({"paint": self.in_scheme(s)["paint"]}, paint_keys=("scheme", "c1", "c2", "c3"))
 
     def colour(self, which: str, value: str) -> None:
         self.set_paint(which, **{which: value})
@@ -758,7 +795,7 @@ class Page:
         got = self.logo_at()
         got = [w for w in got if w != where] if where in got else [*got, where]
         if got:
-            self._set({"paint": {**self.sp["paint"], "logo_at": got}})
+            self.set_paint(logo_at=got)
 
     def logo_at(self) -> list:
         return logo_places(self.sp)
@@ -769,7 +806,7 @@ class Page:
             self.set_paint(wear=None)
             return
         t = paint.worn(w, self.sp)
-        self._set({"paint": t["paint"], "dirt": t["dirt"]})
+        self._set({"paint": t["paint"], "dirt": t["dirt"]}, paint_keys=("wear",))
 
     # ---- what a body has of its own (task 0894b)
     @property
@@ -941,4 +978,11 @@ class Page:
         mine = {n: v for n, v in words.items() if n in ("paint", "dirt", "state") or spec.field_of(old, n) is not None}
         if self.give:                                                    # (a body's own choices come along with the body)
             mine.update({n: v for n, v in words.items() if n not in mine and spec.field_of({**old, **mine}, n) is not None})
-        return settled(spec.change(old, **mine))[0] if mine else dict(old)
+        if "paint" not in mine:
+            patch = {n[6:]: v for n, v in words.items() if n.startswith("paint.")}
+            if patch:
+                mine["paint"] = {n: v for n, v in {**old["paint"], **patch}.items() if v is not None}
+        new = settled(spec.change(old, **mine))[0] if mine else dict(old)
+        if "fittings" in words and "body_places" not in mine and spec.field_of(new, "body_places"):
+            new = self._fit_each(new, words["fittings"])
+        return new
