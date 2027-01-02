@@ -30,10 +30,15 @@ def measured(lay, mount, v):
     if mount in ("grille", "bumper"):
         # The mount is a datum in front of a curved pressing. Sample the
         # backing sheet behind the grille, including the roll under the lip.
+        # On the low and electric bumpers the plate is in the lamp row.
+        # On the tipper the plate sits off centre beside the towing eye.
+        if mount == "bumper":
+            v = Values(v._module, dict(v._got, twin=lay.cab.id in ("town", "electric"),
+                                      lift_bar=.08 if lay.cab.id in ("site", "long_square") else 0.))
         if mount in lay.parts.mounts():
             return v
         face = []
-        for dz in (-.123, -.062, -.032, 0., .025, .123):
+        for dz in (-.123, -.062, -.032, 0., .018, .025, .048, .123):
             row = []
             for dy in (0., .34, .45, .82):
                 reach = max((float(q.body.nose_at(dy, z+dz)) for q in r.blocks

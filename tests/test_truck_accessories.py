@@ -151,3 +151,19 @@ def test_deflectors_tilt_and_the_rack_stays_put():
     pieces = F.FRAME.layout(sp).pieces()
     assert next(p.node for p in pieces if p.module.id == "deflectors") == "cab"
     assert next(p.node for p in pieces if p.module.id == "rack") == "body"
+
+
+def test_the_low_lights_leave_the_number_plate_visible():
+    # Plate centres from the standard bumper drawings, relative to cab height.
+    plates = {"town": .514, "site": .668, "long_round": .455, "long_square": .465}
+    for sp in sizes():
+        if V.why_not(sp, "front", "low_spots"):
+            continue
+        lay = F.FRAME.layout(V.change(sp, front=["low_spots"]))
+        row = next(p for p in lay.pieces() if p.module.id == "low_spots")
+        y = .39 if lay.cab.id == "site" else 0
+        z = plates.get(lay.cab.id, .412 if lay.seam.mounts["bumper"].at[2] < .6 else .815)
+        for part in drawing(row).parts:
+            lo, hi = part.V.min(0), part.V.max(0)
+            assert (lo[1] > y+.27 or hi[1] < y-.27 or
+                    lo[2] > z+lay.drop+.065 or hi[2] < z+lay.drop-.065), (lay.cab.id, part.name)

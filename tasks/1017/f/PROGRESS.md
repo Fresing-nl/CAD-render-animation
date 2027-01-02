@@ -1,5 +1,9 @@
 # 1017f – Accessories fixed for real
 
+**17:05 UTC** · The town truck’s low lights now stand either side of the number plate. The clearance check also caught the electric cab. It passes now. Next I’ll verify all the review page links and picture sizes.
+
+![Low lamps clear of the plate](night-town.jpg) ![Aerial and boot](aerial.jpg) ![Classic on the old cab](classic-old_bonnet.jpg)
+
 **17:00 UTC** · The old bonnet now loses its standard horns for a plain fleet. The page’s Back and undo checks pass. Here’s the new roof view, the visor mounts and the steps from higher up. Next come the town cab and the old truck.
 
 ![Clear hatch](revised.jpg) ![Visor mounts](visor.jpg) ![Tread and brackets](step.jpg)

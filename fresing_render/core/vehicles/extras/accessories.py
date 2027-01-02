@@ -105,12 +105,20 @@ def front_beacons(v):
 
 def driving(v):
     b = Bench(v)
+    z = round(-.062 + v._got.get("lift_bar", 0.), 3)
+    if v._got.get("twin"):
+        rails = ((-.625, -.30), (.30, .625))
+        lamps = (-.55, -.375, .375, .55)
+    else:
+        rails = ((-.46, .46),)
+        lamps = (-.30, -.10, .10, .30)
     for y in (-.40, .40):
-        fix.plate(b, y, -.062, .117, wire=True)
-    b.rail("BUMPER RAIL", "stainless", [(.11, -.46, -.062), (.11, .46, -.062)], .021)
-    for k, y in enumerate((-.3, -.10, .10, .3)):
-        fix.saddle(b, .11, y, .04, -.062)
-        spot(b, f"low_{k}", .11, y, .04, .073)
+        fix.plate(b, y, z, .117, wire=True)
+    for left, right in rails:
+        b.rail("BUMPER RAIL", "stainless", [(.11, left, z), (.11, right, z)], .021)
+    for k, y in enumerate(lamps):
+        fix.saddle(b, .11, y, z+.102, z)
+        spot(b, f"low_{k}", .11, y, z+.102, .073)
     return b.done()
 
 
@@ -145,7 +153,7 @@ MODULES = (
     Thing("front_beacons", "Front roof beacons", front_beacons, weight=0, where="roof", mount="roof_front",
           gives=("beacon",), high=lambda v: .177, area=lambda v: ends(.64, .08)),
     Thing("low_spots", "Bumper driving lights", driving, weight=0, where="front", mount="bumper",
-          room=lambda v: .17, area=lambda v: ((-.47, .47, -.11, .12),)),
+          room=lambda v: .17, area=lambda v: ((-.635, .635, -.11, .12),)),
     Thing("pin_lights", "Grille markers", pins, weight=0, where="front", mount="grille",
           room=lambda v: .04, area=lambda v: ((-.42, .42, -.055, .065),)),
 )

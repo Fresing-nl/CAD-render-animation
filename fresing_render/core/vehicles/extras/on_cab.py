@@ -87,12 +87,13 @@ def spoiler(v):
 
 def bull(v):
     b = Bench(v)
-    for z in (-.05, .30):
+    lift = v._got.get("lift_bar", 0.)
+    for z in (-.05+lift, .30):
         b.rail("BULL BAR", "stainless", [(.10, -.95, z), (.16, -.6, z), (.16, .6, z), (.10, .95, z)], .032, 12)
-    b.pair([rbox("BULL BAR STAY", "stainless", (.14, .03, .40), (.07, .45, .12), .008, 1)])
+    b.pair([rbox("BULL BAR STAY", "stainless", (.14, .03, .40-lift), (.07, .45, .12+lift/2), .008, 1)])
     for y in (-.45, .45):
-        fix.plate(b, y, -.032, .16)
-        b.rail("BULL BAR BRACE", "stainless", [(.055, y, -.032), (.16, y, .30)], .016)
+        fix.plate(b, y, round(-.032+lift, 3), .16)
+        b.rail("BULL BAR BRACE", "stainless", [(.055, y, -.032+lift), (.16, y, .30)], .016)
     return b.done()
 
 
