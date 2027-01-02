@@ -1,5 +1,9 @@
 # 1052c · The view at rest
 
+**20:34 UTC** · All five quiet minutes showed zero redraws and zero scene or preview updates. CPU stayed above 2% here. The village below includes the linked cars. Next comes the final code push and the run check.
+![The test village and cars](village.jpg)
+![Processor and a simulated card after repair](repair.jpg)
+
 **20:31 UTC** · The truck stores about 82 MB of mesh data at Full. Changing distance changes which meshes draw. The rest stay available for the next turn. I also removed a repeated folder lookup when there is no film review. Next I’ll finish the one-minute checks.
 ![Geometry kept for the Full truck](detail.jpg)
 
