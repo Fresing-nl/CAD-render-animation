@@ -109,14 +109,24 @@ def test_evaluated_instances_and_hidden_collections():
         bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def test_real_python_events_slow_callbacks_and_exception():
+def test_real_python_events_slow_callbacks_and_exception(monkeypatch):
     import pytest
-    pytest.importorskip("bpy")
+    from types import ModuleType
+    bpy = pytest.importorskip("bpy")
     from time import perf_counter, sleep
     from fresing_render.blender.speed_hooks import Hooks
 
-    def panel():
-        sleep(.06)
+    class Probe:
+        bl_label = "Test section"
+
+        def draw(self, nested=False):
+            if nested:
+                timer()
+            else:
+                sleep(.06)
+
+    def register():
+        bpy.app.timers.register(timer, first_interval=99)
 
     def timer():
         sleep(.06)
@@ -125,26 +135,37 @@ def test_real_python_events_slow_callbacks_and_exception():
         sleep(.06)
         raise ValueError("PRIVATE")
 
+    probe = ModuleType(Hooks.__module__.rpartition(".")[0] + ".probe")
+    for obj in (Probe, timer, handler, register):
+        obj.__module__ = probe.__name__
+        setattr(probe, obj.__name__, obj)
+    monkeypatch.setitem(sys.modules, probe.__name__, probe)
     r = Recorder(perf_counter())
     h = Hooks(r, lambda a: 1)
+    bpy.app.handlers.frame_change_post.append(handler)
     try:
         h.install()
-        for f in (panel, handler, timer):
-            h.time(f, f.__name__)
+        register()
         r.start(perf_counter())
-        panel()
+        Probe().draw()
         r.beat(perf_counter())
         with pytest.raises(ValueError):
             handler()
         r.beat(perf_counter())
         timer()
         r.beat(perf_counter())
-        assert not h.stack
+        Probe().draw(nested=True)
+        r.beat(perf_counter())
+        assert h.active is None and not h.stack
         d = r.report(perf_counter())
-        assert [w[2] for w in d["waits"]] == ["panel", "handler", "timer"]
+        assert [w[2] for w in d["waits"]] == [
+            "panel Test section", "handler probe.handler", "timer probe.timer", "timer probe.timer"]
         assert "PRIVATE" not in json.dumps(d)
     finally:
         h.remove()
+        bpy.app.handlers.frame_change_post.remove(handler)
+        if bpy.app.timers.is_registered(timer):
+            bpy.app.timers.unregister(timer)
 
 
 def test_both_pc_checks_measure_the_same_actions(monkeypatch, tmp_path):
@@ -179,3 +200,48 @@ def test_slow_software_view_with_time_after_each_draw():
         r.frame(i*2+.8, 1, 650, 3100, 1800, "zoom", "plain")
         r.beat(i*2+2)
     assert summary(r.report(8))["fps"]["zoom"] == .5
+
+
+def test_anonymous_export_and_existing_file_is_untouched(monkeypatch, tmp_path):
+    import pytest
+    from types import SimpleNamespace
+    from time import perf_counter
+    bpy = pytest.importorskip("bpy")
+    from fresing_render.blender import speed_recorder as sr
+
+    private = "PRIVATE_JOB_1054"
+    r = Recorder(perf_counter())
+    monkeypatch.setattr(sr, "_log", r)
+    monkeypatch.setattr(sr, "_result", None)
+    monkeypatch.setattr(sr, "_refresh", lambda: None)
+    scene = bpy.context.scene
+    original = scene.name, scene.render.filepath
+    try:
+        scene.name = private
+        scene.render.filepath = str(tmp_path / private)
+        r.start(perf_counter())
+        sr._finish(bpy.context)
+        path = tmp_path / (private + ".zip")
+        op = SimpleNamespace(filepath=str(path), report=lambda *args: None)
+        save = sr.FRESING_OT_speed_save.execute
+        assert save(op, bpy.context) == {"FINISHED"}
+        with zipfile.ZipFile(path) as z:
+            assert z.namelist() == ["speed.json"]
+            raw = z.read("speed.json")
+            assert private.encode() not in raw and str(tmp_path).encode() not in raw
+        before = path.read_bytes()
+        assert save(op, bpy.context) == {"CANCELLED"} and path.read_bytes() == before
+    finally:
+        scene.name, scene.render.filepath = original
+
+
+def test_history_drops_stale_data_even_without_an_explicit_recording():
+    r = Recorder(0)
+    for i in range(35):
+        r.frame(i, 1, 5, 800, 600, "move", "plain")
+        r.beat(i)
+    assert len(r.frames) == 31
+    d = r.report(34, recent=True)
+    assert d["frames"][0][0] == 0 and d["frames"][-1][0] == 30000
+    r.beat(65)
+    assert not r.frames

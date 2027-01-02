@@ -20,7 +20,7 @@ class Recorder:
         self.waits = deque(maxlen=6400)
         self.redraws = deque(maxlen=64000)
         self.resources = deque(maxlen=620)
-        self.work_ms = Counter()
+        self.work_ms = {}
         self.picture_ms = 0
         self.changes = deque(maxlen=300)
 
@@ -29,7 +29,11 @@ class Recorder:
         self.beat(now)
 
     def work(self, label, begin, end, children=0):
-        self.work_ms[label] += max(0, end - max(begin, self.last) - children) * 1000
+        if begin < self.last:
+            begin = self.last
+        spent = end - begin - children
+        if spent > 0:
+            self.work_ms[label] = self.work_ms.get(label, 0) + spent * 1000
 
     def frame(self, now, view, ms, width, height, motion, mode, device="", samples=None, restart=False, inside_ms=0):
         self.frames.append((now, view, round(ms, 2), width, height, motion, mode, device, samples, int(restart)))

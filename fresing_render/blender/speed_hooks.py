@@ -6,7 +6,7 @@ draw handlers, including ones installed later, e.g. while picking a point.
 """
 import dis
 import sys
-import threading
+from threading import get_ident
 from time import perf_counter
 from types import CodeType, FunctionType
 
@@ -20,9 +20,10 @@ class Hooks:
     def __init__(self, recorder, area_id):
         self.recorder = recorder
         self.area_id = area_id
-        self.thread = threading.get_ident()
+        self.thread = get_ident()
         self.labels = {}
         self.watched = {}
+        self.active = None
         self.stack = []
         self.receivers = {}
         self.tool = None
@@ -41,19 +42,27 @@ class Hooks:
             self.enable(code, E.PY_START | E.PY_RETURN)
 
     def enter(self, code, offset):
-        if threading.get_ident() == self.thread:
-            self.stack.append([id(code), perf_counter(), 0.])
+        if get_ident() == self.thread:
+            # Most draws have no timed child. Allocate only when nesting.
+            if self.active is not None:
+                self.stack.append((self.active, self.begin, self.children))
+            self.active = code
+            self.children = 0.
+            self.begin = perf_counter()
 
     def leave(self, code, offset, result):
-        if self.stack and threading.get_ident() == self.thread and self.stack[-1][0] == id(code):
+        if self.active is code and get_ident() == self.thread:
             now = perf_counter()
-            key, begin, children = self.stack.pop()
+            begin = self.begin
+            self.recorder.work(self.labels[id(code)], begin, now, self.children)
             if self.stack:
-                self.stack[-1][2] += now - begin
-            self.recorder.work(self.labels[key], begin, now, children)
+                self.active, self.begin, self.children = self.stack.pop()
+                self.children += now - begin
+            else:
+                self.active = None
 
     def unwind(self, code, offset, exc):
-        if self.stack and self.stack[-1][0] == id(code):
+        if self.active is code:
             self.leave(code, offset, None)
 
     def call(self, code, offset, fn, first):
@@ -107,10 +116,11 @@ class Hooks:
                         self.time(f, f"handler {f.__module__.split('.')[-1]}.{f.__name__}")
 
     def install(self):
-        self.tool = next((i for i in (3, 4) if M.get_tool(i) is None), None)
-        if self.tool is None:
+        tool = next((i for i in (3, 4) if M.get_tool(i) is None), None)
+        if tool is None:
             return
-        M.use_tool_id(self.tool, "Fresing speed recorder")
+        M.use_tool_id(tool, "Fresing speed recorder")
+        self.tool = tool
         self.callers = {}
         for event, callback in self.events.items():
             M.register_callback(self.tool, event, callback)
@@ -151,4 +161,5 @@ class Hooks:
             M.register_callback(self.tool, event, None)
         M.free_tool_id(self.tool)
         self.tool = None
+        self.active = None
         self.stack.clear()

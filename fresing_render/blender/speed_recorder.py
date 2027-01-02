@@ -66,7 +66,7 @@ def _after():
     cycles = getattr(c.scene, "cycles", None) if live else None
     if _display is None:
         import gpu
-        _display = gpu.platform.device_type_get()
+        _display = getattr(gpu.platform, "device_type_get", lambda: "GPU")()
     device = cycles.device if cycles and c.scene.render.engine == "CYCLES" else _display
     _log.frame(now, view, 1000*(now-begin), region.width, region.height, move,
                "live" if live else "plain", device, None, live and state != old,
@@ -109,7 +109,12 @@ def _finish(context, recent=False):
     now = perf_counter()
     _log.beat(now)
     d = _log.report(now, recent)
-    d.update(version=__version__, project=project(context), summary=summary(d),
+    try:
+        counts = project(context)
+    except (AttributeError, ReferenceError, RuntimeError):
+        # A window or dependency graph may be disappearing during auto-stop.
+        counts = {}
+    d.update(version=__version__, project=counts, summary=summary(d),
              callbacks=bool(_hooks and _hooks.tool is not None),
              live_note="Samples unavailable in Blender RNA. Restarts inferred from changing views.")
     if hasattr(context.scene, "cycles"):
@@ -120,6 +125,8 @@ def _finish(context, recent=False):
 
 def _tick():
     global _second, _next_sample
+    if _stats is None:
+        return None
     now = perf_counter()
     _log.beat(now)
     if now >= _next_sample:
@@ -145,23 +152,39 @@ def register():
     _next_sample = 0
     _stats = Resources()
     _hooks = Hooks(_log, _area_id)
-    _hooks.install()
+    try:
+        _hooks.install()
+    except (AttributeError, TypeError, RuntimeError, ValueError, KeyError):
+        # Other add-ons and debuggers can take the monitoring slots. Keep
+        # recording frame times and show the missing callbacks on the page.
+        _hooks.remove()
     for f, stage in ((_before, "PRE_VIEW"), (_after, "POST_PIXEL")):
         _draws.append(bpy.types.SpaceView3D.draw_handler_add(f, (), "WINDOW", stage))
     bpy.types.VIEW3D_HT_header.prepend(_header)
     bpy.app.handlers.load_post.append(_changed)
     bpy.app.handlers.undo_post.append(_undo)
+    if hasattr(bpy.app.handlers, "exit_pre"):
+        bpy.app.handlers.exit_pre.append(_shutdown)
     bpy.app.timers.register(_tick, first_interval=.1, persistent=True)
 
 
-def unregister():
-    global _stats, _hooks, _result
+@persistent
+def _shutdown(*args):
+    """Stop monitoring before Python starts freeing the app's callbacks."""
+    global _stats, _hooks
     if _hooks:
         _hooks.remove()
         _hooks = None
     if _stats:
         _stats.close()
         _stats = None
+
+
+def unregister():
+    global _result
+    _shutdown()
+    if _shutdown in getattr(bpy.app.handlers, "exit_pre", ()):
+        bpy.app.handlers.exit_pre.remove(_shutdown)
     if bpy.app.timers.is_registered(_tick):
         bpy.app.timers.unregister(_tick)
     if _draws:
