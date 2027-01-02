@@ -588,6 +588,8 @@ def _joint_specs(scene, one, uids, taken=None) -> tuple:
         tags = dict(sp.get("tags") or {})
         tags.pop("fr_cable", None)
         tags.pop("fr_track", None)
+        from . import update_motion
+        update_motion.copy_pick(tags, uids)
         sp["tags"] = tags
         out.append(sp)
     joint_sets.new_ids(out, uids)

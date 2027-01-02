@@ -57,7 +57,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 from ..core import follow_curve as FC
-from . import build, module_props
+from . import build, module_props, update_motion
 
 VALUE = "fr_value"
 EPS = 1e-7
@@ -2511,6 +2511,7 @@ def create(scene, kind: str, objs, origin, direction, name: str = "", base=None,
     size = _model_size(scene) * 0.08
     collection = (base.users_collection[0] if base is not None and base.users_collection
                   else objs[0].users_collection[0])
+    picked = ref
     ref = ref if ref is not None else base
     batch = in_batch(scene)
     if batch:
@@ -2568,6 +2569,7 @@ def create(scene, kind: str, objs, origin, direction, name: str = "", base=None,
         j.motion = motion
         frame["fr_joint"] = name
         motion["fr_joint"] = name
+        update_motion.remember(motion, picked)
         _settle(frame, world)
         _settle(motion, world)
         made = _BATCH.get(scene.name, ()) if batch else ()
@@ -2849,11 +2851,12 @@ def axis_world(j) -> tuple[Vector, Vector]:
     return m.translation.copy(), (m.to_3x3() @ Vector((0, 0, 1))).normalized()
 
 
-def set_axis(scene, j, origin, direction, ref=None) -> None:
+def set_axis(scene, j, origin, direction, ref=None, *, keep_pick=False) -> None:
     """Move the joint axis (world space, current pose); the moving parts stay where they are."""
     reason = _scale_problem(scene, j.frame.parent, members(j))
     if reason:
         raise RuntimeError(reason)
+    picked = ref
     ref = ref if ref is not None else j.frame.parent
     local = _local_axis(ref, origin, direction)
     above_js = riders(scene, j)
@@ -2873,6 +2876,8 @@ def set_axis(scene, j, origin, direction, ref=None) -> None:
         fast = chained()
         _settle(j.frame, new_world)
         _settle(j.motion, new_world)
+    if not keep_pick:
+        update_motion.remember(j.motion, picked)
     from . import cylinders
     if not fast or _drives(scene):
         _update(scene)
@@ -2948,7 +2953,7 @@ def swap(scene, j) -> None:
 
 def flip(scene, j) -> None:
     o, d = axis_world(j)
-    set_axis(scene, j, o, -d)
+    set_axis(scene, j, o, -d, keep_pick=True)
 
 
 def set_kind(scene, j, kind: str) -> None:
@@ -3033,10 +3038,47 @@ def reset_all(scene) -> None:
 # picking an axis on the model
 # ---------------------------------------------------------------------------
 
-def axis_from_hit(ob, polygon_index: int, hit: Vector, normal: Vector):
+def _shaft_end(me, index, hit, normal, radii):
+    """Match the entire circular rim of a flat CAD face to the end of a cylinder in mesh space.
+    A hole elsewhere in a plate, or a nearby parallel shaft, must never attract the click.
+    """
+    from . import faces, hover
+    from ..core import axis_radii
+    if faces.PROP_STARTS not in me or not 0 <= index < len(me.polygons):
+        return None
+    _, starts, tris, co = hover._mesh(me)
+    face = int(np.searchsorted(starts, index, side="right") - 1)
+    if starts[face + 1] - starts[face] < 6:
+        return None
+    _, rim = hover.face_shape(me, face)
+    axes, spans = me["fr_axes"], me["fr_axis_faces"]
+    for k in range(0, len(spans), 3):
+        start, count, idx = spans[k:k + 3]
+        a = axes[idx * 7:idx * 7 + 7]
+        d = np.asarray(a[3:6])
+        if abs(d @ normal) < 0.99999:
+            continue
+        r = abs(axis_radii.radius_of(axes, radii, k // 3, idx))
+        tol = max(1e-6, r * 1e-4)
+        centre = a[:3] + d * ((hit - a[:3]) @ d)
+        if r <= tol or np.linalg.norm(hit - centre) > r + tol:
+            continue
+        if not len(rim) or np.any(abs((rim - centre) @ d) > tol) or np.any(abs(np.linalg.norm(rim - centre, axis=1) - r) > tol):
+            continue
+        # A clipped disc can have every vertex on the circle, but has a long chord across it.
+        if np.max(np.linalg.norm(rim[::2] - rim[1::2], axis=1)) > r:
+            continue
+        ends = (co[tris[start:start + count].reshape(-1)] - centre) @ d
+        if len(ends) and min(abs(ends.min()), abs(ends.max())) <= tol:
+            return start
+    return None
+
+
+def axis_from_hit(ob, polygon_index: int, hit: Vector, normal: Vector, *, shaft_ends=True):
     """Axis under a click: the round face's axis when the click hit a hole/shaft, else the face normal.
 
-    Returns (origin, direction, description); all world space.
+    Returns (origin, direction, description); all world space. A cable or hose uses the face it hit,
+    including an end cap. Pass shaft_ends=False to leave its rim pick to the cable tool.
     """
     me = ob.data if ob is not None and ob.type == "MESH" else None
     if me is not None and "fr_axes" in me and "fr_axis_faces" in me:
@@ -3060,6 +3102,13 @@ def axis_from_hit(ob, polygon_index: int, hit: Vector, normal: Vector):
                     (mw.to_3x3() @ u).length + (mw.to_3x3() @ w).length)
                 desc = f"round face Ø{r * 2000:.1f} mm" if r > 0 else "round face"
                 return o, d, desc
+        if shaft_ends:
+            mw = ob.matrix_world
+            local = mw.inverted_safe() @ Vector(hit)
+            n = (mw.to_3x3().transposed() @ Vector(normal)).normalized()
+            side = _shaft_end(me, polygon_index, np.array(local), np.array(n), own)
+            if side is not None:
+                return axis_from_hit(ob, side, hit, normal, shaft_ends=False)
     return Vector(hit), Vector(normal).normalized(), "flat face (axis at right angles to it)"
 
 
@@ -3088,7 +3137,7 @@ def spec_key(ob, root=None):
     return ob.get(build.PROP_UID)
 
 
-SPEC_TAGS = ("fr_atc", "fr_swash", "fr_cable", "fr_track", "fr_place_frame", "fr_rig", "fr_rig_own", "fr_rig_seat",
+SPEC_TAGS = (update_motion.PICK, update_motion.CHECK, "fr_atc", "fr_swash", "fr_cable", "fr_track", "fr_place_frame", "fr_rig", "fr_rig_own", "fr_rig_seat",
              "fr_tset", "fr_tset_old", "fr_tset_seat", "fr_plat")   # task 0292: Place moved the frame   # tags on a joint's motion empty that a model update keeps (task 0071: the double arm's)
 
 
@@ -3160,8 +3209,12 @@ def dissolve_all(scene, root=None) -> list[dict]:
     """Remove the joints (of the model under ``root``, or all) and return them as specs."""
     s = scene.fresing
 
+    picks = {j.motion.get(update_motion.PICK) for j in s.joints if j.motion and update_motion.PICK in j.motion}
+    on_root = {ob.get(build.PROP_UID) for ob in scene.objects
+               if ob.get(build.PROP_UID) in picks and _root(ob) is root} if root and picks else set()
+
     def belongs(j) -> bool:
-        if root is None:
+        if root is None or (j.motion and j.motion.get(update_motion.PICK) in on_root):
             return True
         # a bottom joint moves nothing itself: what rides on it tells which model it belongs to
         objs = moved_objects(scene, j) + ([j.frame.parent] if j.frame is not None and j.frame.parent is not None
@@ -3293,6 +3346,11 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict, objs=None) -> lis
                     world = build.list_to_mat(sp["world"])     # where the axis was (the model did not move)
                 else:
                     world = base.matrix_world @ build.list_to_mat(sp["base_local"])
+            anchor = sp.get("anchor")
+            if anchor:
+                ref = by_uid.get(anchor[0])
+                if ref is not None:
+                    world = world_of(scene, ref) @ anchor[1]
             origin = world.translation
             direction = world.to_3x3() @ Vector((0, 0, 1))
             try:
@@ -3315,6 +3373,11 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict, objs=None) -> lis
             module_props.put_joint_values(j, sp.get("module"))      # task 0880b: the modules' own settings
             for k, v in (sp.get("tags") or {}).items():         # (bug hunt 0068 row 14)
                 j.motion[k] = v
+            if anchor and ref is not None:
+                update_motion.remember(j.motion, ref)
+            if sp.get("axis_question"):
+                j.motion[update_motion.CHECK] = sp["axis_question"]
+                warnings.append(f"Joint '{j.name}': {sp['axis_question']}. Pick its axis again before playing.")
             _carry_id(scene, j, sp.get("id"))               # task 0776
             apply_limits(j, _model_size(scene))
             values[j.name] = sp["value"]                # (a follower's driver overrides it while its leader is there)

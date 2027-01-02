@@ -104,6 +104,29 @@ puts it back), **Remove** takes it out of the project with its joints, cylinders
 - **Build animation** keeps the pose the plan gave the crane (Hook to here, a Pose button, Above the load), also when
   the animation was built before.
 
+<a id="built-in-crane"></a>
+#### Rig a folding crane or find a crane from its hook
+
+If the hook slides on a boom that turns on a slewing base, choose
+**Crane from hook…** and click the hook. Check the names from the base to the hook. Enter saves a new item
+in your Lifting equipment folder and uses those joints on this model. Esc leaves them alone. A second hook
+can belong to another crane on the same machine. Check the limits before moving. This gives no load chart.
+
+**Rig a folding crane…** starts with a model without joints. Click a part in each assembly in order, first
+the slewing house, then the main boom, folding boom and hook block. Click the straight rope above it. Check
+the pins and press Enter. Each assembly must sit inside the one before. Backspace takes a click back.
+If a pin is unclear, use **Set up a crane…** to pick it yourself.
+
+<a id="carry-part"></a>
+#### Carry a part from pickup to release
+
+**Carry a part…** takes three clicks. Click the hook, then a lift point on the part and finally the place
+on the ground or deck where it must stand. For a hook new to the plan, review the joints after the first
+click and press Enter to add the crane. A prepared load keeps its own lift points. Otherwise click as
+close as possible above the centre of gravity. Check the load weight, sling and clearances in the plan.
+The app saves **Pickup** and **Release** as crane poses. Play the new lift in **6 Animation** to see
+the load stand at both ends. If the hoist cannot reach, move the crane or pick a closer place.
+
 <a id="lifting-setup"></a>
 **Pose and set-up.** The **Pose** buttons are the poses of the crane's file (Travel, Set up, Working, Long reach …):
 a pose moves only this crane – also when you use it from 4 Motion > Poses or in a Go to pose step: sub-assemblies

@@ -18,7 +18,7 @@ its title. **Everything back to CAD position** stays at the top of 4 Motion.
 
 **Before you click, the face lights up.** While the app waits for that click, the face under the mouse
 turns magenta – the whole hole, shaft or flat face, as one piece – with the axis it would give: a line
-through a hole's or shaft's centre, or an arrow standing on a flat face. Next to the mouse (and at the
+through a hole's or shaft's centre (even if you click off centre on the flat end of the shaft), or an arrow standing on a flat face. Next to the mouse (and at the
 bottom of the window) it says what it is, for example "PEDESTAL: Hole Ø100.4 mm – axis through its
 centre". So you see whether you are on the hole or on the face next to it before you click. The floor and
 empty space do not light up ("Not a part"); a spot this click would refuse turns red and says why. The
@@ -98,7 +98,7 @@ shapes of the parts, and names such as hinge, slewing bearing, rail, carriage, r
    **Green** = ticked, **yellow** = ticked, but with a doubt (the row says which), **red** = not ticked. Click a row to
    see the parts it moves. Under it stands **how far it goes** each way, and what ends it: "−92.0 mm (END MILL meets
    TABLE) … +420.0 mm (the end of LINEAR RAIL Z)".
-3. Tick what is right and take the tick off what is not. A joint that only a **name** speaks for is not ticked: look at it
+3. Start at the base and check each part that rides on it. Flat faces with a gap alone can also be cross tubes in a frame. Without a named guide or carriage the slide starts unticked. A tight shaft with no sign of a pivot also waits for your tick. Tick what is right and take the tick off what is not. A joint that only a **name** speaks for is not ticked: look at it
    first. Where it has two answers for one place they stand side by
    side: only one can be ticked.
 4. **Set these ways as the limits** (ticked) gives every joint its Min and Max from those lines; **Leave 5 mm** stops

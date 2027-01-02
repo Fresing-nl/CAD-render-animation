@@ -20450,6 +20450,7 @@
     "blender/tour_sets/cylinder.py",
     "blender/tour_sets/linkage.py",
     "blender/tracks.py",
+    "blender/update_motion.py",
     "blender/web3d.py",
     "blender/xviews.py",
     "pccheck/lines/motion.py"
@@ -20463,6 +20464,12 @@
     "blender/gcode.py",
     "blender/machining.py",
     "blender/toolchange.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_axis_check": {
+   "files": [
+    "blender/update_motion.py"
    ],
    "kind": "derived"
   },
@@ -20488,9 +20495,16 @@
     "blender/tools.py",
     "blender/web3d.py",
     "blender/xviews.py",
-    "core/axis_radii.py"
+    "core/axis_radii.py",
+    "pccheck/lines/importing.py"
    ],
    "kind": "derived"
+  },
+  "fr_axis_part": {
+   "files": [
+    "blender/update_motion.py"
+   ],
+   "kind": "choice"
   },
   "fr_axis_radii": {
    "files": [
@@ -20919,6 +20933,7 @@
     "blender/reimport.py",
     "blender/tour_sets/import.py",
     "blender/update_losses.py",
+    "pccheck/lines/importing.py",
     "pccheck/stress.py"
    ],
    "kind": "derived"
@@ -20973,7 +20988,8 @@
     "blender/sheet.py",
     "blender/tour.py",
     "blender/tour_sets/basics.py",
-    "blender/ui.py"
+    "blender/ui.py",
+    "blender/update_motion.py"
    ],
    "kind": "derived"
   },
@@ -27774,6 +27790,12 @@
     "blender/logic.py"
    ],
    "kind": "choice"
+  },
+  "fr_update_motion": {
+   "files": [
+    "blender/update_motion.py"
+   ],
+   "kind": "derived"
   },
   "fr_update_stats": {
    "files": [

@@ -139,3 +139,19 @@ def test_trial_shows_the_hook_and_replaces_the_rope():
     assert not any("HOOK ROPE" in line for line in words["thick"])
     assert any("HOOK ROPE" in line for line in got["pins"])
     assert "assembled" in OP.size_words(scene, r)[1]
+
+
+def test_hinge_choices_are_for_the_print():
+    scene = bring("test_print_crane.step", P.set_up_test_model)
+    scene.fresing.printing.scale_pick, scene.fresing.printing.scale_own = "OWN", 700.0
+    r = OP.reading(bpy.context, again=True)
+    words = OP.before_words(scene, r)["joints"]
+    assert any("eye" in w and "available" in w for w in words), words
+    joint = next(j for j in P.ticked(scene) if any(w.startswith(j.name + ":") for w in words))
+    key = P.trial_key(scene, r)
+    assert bpy.ops.fresing.print_eye(joint=joint.name, choice="THICK") == {"FINISHED"}
+    assert key != P.trial_key(scene, r)
+    job, _ = P.collect_joints(bpy.context)
+    assert [j["name"] for j in job["joints"] if j.get("thicken")] == [joint.name]
+    assert bpy.ops.fresing.print_eye(joint=joint.name, choice="FIXED") == {"FINISHED"}
+    assert not joint.print_moves and joint.motion

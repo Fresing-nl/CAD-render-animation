@@ -10,7 +10,7 @@ from ..tour import Build, MOTION, _camera, _check, _look, _shot, _update, stop, 
 MOVING_ANIM = "Over the stern"
 
 
-@tour_set("moving_cable", "A cable on a moving part", "test_moving.step", added="0.2.95", changed="0.2.381", order=240)
+@tour_set("moving_cable", "A cable on a moving part", "test_moving.step", added="0.2.95", changed="0.2.758", order=240)
 def build_moving(b: Build):
     from .. import paths
     sc = b.scene
@@ -122,13 +122,13 @@ def _check_moving_cable(scene):
     drift = abs(zs[-1] - bottom)
     went = float(max(np.linalg.norm(p - sheaves[0]) for p in sheaves))
     _check(tight < paths.TIGHT_TOL, f"the lift wire's free length changed by {tight * 1000:.1f} mm")
-    _check(pay > 10.0, f"the winch paid out only {pay:.2f} m")
+    _check(pay > 10.0, f"only {pay:.2f} m of wire ran out")
     _check(hangs[0] == "HORN" and hangs[-1] == "SHEAVE", f"the cable hangs from {hangs[0]} and then {hangs[-1]}")
     _check(max(totals) - min(totals) < 1e-3,
            f"the cable's length changed by {(max(totals) - min(totals)) * 1000:.1f} mm")
     _check(sank and drift < 0.01, f"the let-go start did not settle onto the seabed: {zs[-1] - bottom:.3f} m over it")
     _check(went > 3.0, "the block did not go on after the let-go")
-    return (f"the winch paid out {pay:.2f} m with the wire tight to {tight * 1000:.2f} mm; the cable left the horn "
+    return (f"{pay:.2f} m ran out with the wire tight to {tight * 1000:.2f} mm; the cable left the horn "
             f"for the sheave, kept its length to {(max(totals) - min(totals)) * 1000:.2f} mm and its let-go start "
             f"settled {zs[0] - zs[-1]:.2f} m onto the seabed (to {drift * 1000:.1f} mm) while the block went "
             f"{went:.1f} m on")
@@ -140,9 +140,9 @@ stop("moving_cable", MOTION, "moving_cable", "A cable on a moving part",
      "once the sheave has gone past the horn the cable hangs from the sheave instead. Near the seabed the cable is "
      "let go: its end and its turn round the sheave stay behind while the block is lifted away, and settle onto the "
      "seabed in 2 s – the loop lies flat on it. The grey "
-     "lift wire from the fairlead over the trolley's head sheave stays tight: its winch pays out as the trolley "
+     "lift wire from the fairlead over the trolley's head sheave stays tight: more wire runs out as the trolley "
      "travels and the block goes down, and the head sheave turns with it.",
-     where="4 Motion > Cables and paths (Winch keeps it tight, Let go here, Into the sea > Settles in)",
+     where="4 Motion > Cables and paths (Keep it tight, Let go here, Into the sea > Settles in)",
      animation=MOVING_ANIM, play=True,
      since="0.2.95", check=_check_moving_cable, auto="clip", changed="0.2.196", order=700)
 

@@ -175,7 +175,7 @@ def test_a_posed_model_is_read_in_its_cad_pose_and_keeps_its_pose():
     scene = _model("gantry")
     A.look(scene)
     A.tick("J3")
-    A.tick("J4")
+    assert not A.row_of("J4").ticked  # the spindle fits the collar exactly
     assert len(A.make(scene, record=False)["made"]) == 2
     for j in scene.fresing.joints:
         joints.set_value(j, 0.2)
@@ -183,6 +183,7 @@ def test_a_posed_model_is_read_in_its_cad_pose_and_keeps_its_pose():
     posed = _places(scene)
     A.look(scene)
     assert [r.kind for r in A.rows()] == ["slide", "turn"], [r.title() for r in A.rows()]
+    A.tick("J4")
     res = A.make(scene, record=False)
     assert len(res["made"]) == 2 and not res["failed"] and not res["notes"], res
     assert [round(joints.get_value(j), 4) for j in scene.fresing.joints] == [0.2, 0.2, 0.0, 0.0]
@@ -219,6 +220,7 @@ def test_an_unticked_support_is_said():
     scene = _model("gantry")
     A.look(scene)
     A.tick("J1")
+    A.tick("J4")  # explicitly include the tight mount
     res = A.make(scene, record=False)
     assert [m[0] for m in res["made"]] == ["J2", "J3", "J4"]
     assert len(res["notes"]) == 1 and "stands on the base: J1 was not made" in res["notes"][0], res["notes"]

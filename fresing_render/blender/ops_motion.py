@@ -129,13 +129,17 @@ class FRESING_OT_report_clear(bpy.types.Operator):
     bl_idname = "fresing.report_clear"
     fr_client_view = "clears the import's report text"
     bl_label = "Close report"
+    reopen: BoolProperty(options={"HIDDEN", "SKIP_SAVE"})
+
+    @classmethod
+    def description(cls, context, properties):
+        return ("Shows the last model update and the motion to check" if properties.reopen else
+                "Hides this report. Open it again under Import")
 
     def execute(self, context):
         s = context.scene.fresing
-        s.report_new.clear()
-        s.report_missing.clear()
-        s.report_notes.clear()
-        s.report_title = ""
+        from . import update_motion
+        s.report_title = update_motion.report(context.scene).get("title", "") if self.reopen else ""
         return {"FINISHED"}
 
 
@@ -257,6 +261,7 @@ class FRESING_OT_joint_pick_axis(bpy.types.Operator):
     bl_label = "Pick joint axis"
     bl_options = {"REGISTER", "UNDO"}
 
+    for_joint: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
     mode: EnumProperty(items=[("NEW", "New", ""), ("EDIT", "Edit", "")], default="EDIT", options={"SKIP_SAVE"})
     kind: EnumProperty(items=KIND_ITEMS, default="ROTATE", options={"SKIP_SAVE"})
     movers: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
@@ -264,18 +269,25 @@ class FRESING_OT_joint_pick_axis(bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         if properties.mode == "EDIT":
-            return ("Gives this joint a new axis: click a hole or shaft (axis through its centre) or a flat face "
+            return ("Gives this joint a new axis: click a hole or shaft, including its flat end (axis through its centre) or a flat face "
                     "(axis at right angles to it). Esc cancels")
         if properties.kind == "SLIDE":
             return ("Adds a joint that slides the selected subassembly. Then click a hole, shaft or flat face that "
                     "points the way it slides. Esc cancels")
         return ("Adds a joint that turns the selected subassembly. Then click its pivot on the model: a hole or "
-                "shaft, or a flat face. Esc cancels")
+                "shaft (also its flat end), or another flat face. Esc cancels")
 
     def invoke(self, context, event):
         if context.area is None or context.area.type != "VIEW_3D":
             self.report({"WARNING"}, "Use this from the 3D view")
             return {"CANCELLED"}
+        if self.for_joint:
+            s = context.scene.fresing
+            index = s.joints.find(self.for_joint)
+            if index < 0:
+                self.report({"WARNING"}, "That joint is gone. Choose another in 4 Motion")
+                return {"CANCELLED"}
+            s.joints_index = index
         if self.mode == "EDIT" and not _valid_joint(context):
             self.report({"WARNING"}, "This joint is broken (its arrow was deleted): remove it and add it again")
             return {"CANCELLED"}
@@ -295,7 +307,7 @@ class FRESING_OT_joint_pick_axis(bpy.types.Operator):
                 self.report({"WARNING"}, reason)
                 return {"CANCELLED"}
         context.window.cursor_modal_set("EYEDROPPER")
-        hover.start(context, self, "Click a hole or shaft (axis through its centre) or a flat face (axis at right "
+        hover.start(context, self, "Click a hole or shaft, including its flat end (axis through its centre) or a flat face (axis at right "
                                    "angles to it).  Esc / right-click: cancel.  Middle mouse / scroll: move the view")
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
