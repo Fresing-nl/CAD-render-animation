@@ -24,25 +24,26 @@ Linux, Intel Xeon Platinum 8370C at 2.80 GHz, Blender 5.2.3 LTS Python module. E
 
 Triangle counts are for the unpulled building at each drawing level, counting every placed piece. Outdoor uses Full. The last column is the cost of drawing the entire building at Close. All the film stills use Full, including the 5 m view.
 
-| Building | Make ms | Change ms | Block | Light | Full | Close |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Office and low hall | 290 | 312 | 269 | 1971 | 6205 | 151553 |
-| Harbour tower | 703 | 664 | 486 | 2546 | 12132 | 146690 |
-| Corner house | 248 | 274 | 242 | 1791 | 13577 | 187949 |
-| School | 142 | 191 | 308 | 1678 | 7282 | 93128 |
-| Offices in front | 121 | 108 | 181 | 1305 | 3653 | 28935 |
-| Passage | 102 | 137 | 374 | 1978 | 6240 | 127672 |
-| Round corner | 195 | 434 | 226 | 1346 | 5484 | 182130 |
-| Sloping roof | 239 | 102 | 48 | 408 | 982 | 11632 |
-| Setbacks | 261 | 282 | 366 | 2800 | 14958 | 223091 |
-| Gate lodge | 137 | 106 | 101 | 734 | 5510 | 60720 |
-| Courtyard | 1589 | 1173 | 954 | 8420 | 72717 | 447867 |
-| Warehouse | 313 | 332 | 114 | 716 | 2486 | 24712 |
+| Building | Make ms | Change ms | Make during render ms | Change during render ms | Block | Light | Full | Close |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Office and low hall | 93 | 89 | 290 | 312 | 269 | 1971 | 6205 | 151553 |
+| Harbour tower | 94 | 99 | 703 | 664 | 486 | 2546 | 12132 | 146690 |
+| Corner house | 181 | 231 | 248 | 274 | 242 | 1791 | 13577 | 187949 |
+| School | 201 | 353 | 142 | 191 | 308 | 1678 | 7282 | 93128 |
+| Offices in front | 78 | 79 | 121 | 108 | 181 | 1305 | 3653 | 28935 |
+| Passage | 123 | 114 | 102 | 137 | 374 | 1978 | 6240 | 127672 |
+| Round corner | 59 | 74 | 195 | 434 | 226 | 1346 | 5484 | 182130 |
+| Sloping roof | 26 | 43 | 239 | 102 | 48 | 408 | 982 | 11632 |
+| Setbacks | 142 | 147 | 261 | 282 | 366 | 2800 | 14958 | 223091 |
+| Gate lodge | 67 | 74 | 137 | 106 | 101 | 734 | 5510 | 60720 |
+| Courtyard | 349 | 389 | 1589 | 1173 | 954 | 8420 | 72717 | 447867 |
+| Warehouse | 53 | 55 | 313 | 332 | 114 | 716 | 2486 | 24712 |
 
-
-The table is a repeat on the final geometry while Cycles was rendering other examples and tests were running. Eleven changes took under a second, including both houses. The four-wing hotel with the courtyard exceeded a second. In the first pass before the roof-trim fix, under lighter load, the same corner house took 140 ms to change and the courtyard took 779 ms. The two runs had different loads and are not a measure of the cost of the fix.
+The first pair of times was measured with the renderer stopped. Changes ranged from 43 to 389 ms. The second pair was measured while Cycles was rendering other examples. Tests were running in both cases. Eleven changes stayed under a second during rendering, including both houses. The four-wing hotel with the courtyard took 1.17 s. Hardware and other work on the PC affect these times.
 
 ## Local checks and limits
+
+The 25 new tests passed across the geometry and Blender runs. The 78 existing compatibility, undo, site and building tests passed, with Blender deprecation warnings. The built guide passed the four selected checks for images, links, chapter coverage and finding the right section in the first three results.
 
 * Blender 5.2.3 Python and the project's importer converted a new 12 × 8 × 6 m STEP box, then restored it. Other tests cover a reflected mesh, joined shells, a bridge, an unsupported tower, rotated roofs, a covered choice, pulling out a bay, steps, shop and gate limits, a nearby house, rejected input, save and reopen. A raised-pad test first left the new building 1.35 m above the ground. It now stands at 0 m after removal. A separate failing test caught trim against the high wall and now passes.
 * The map tests use Workshop site buildings and terrain in Blender. They exercise replacement and the roof calculation without downloading a live map. The original source stays hidden for a mesh conversion. For a map replacement use Undo to restore the previous Workshop building. A new shape building is an independent object. It samples roads, ground and neighbours on creation and on its own edits. It does not refit the rest of the street when another object moves.

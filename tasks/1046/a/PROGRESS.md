@@ -1,5 +1,8 @@
 # 1046a · A block becomes a building
 
+**14:02 UTC** · With rendering stopped all twelve changes took under 0.4 s. During rendering the courtyard took 1.17 s. [Report and both sets of times](REPORT.md) · [All pictures](../../1046_page/a/README.md) · Next is the lead’s check.<br>
+![Four wings around an open courtyard](../../1046_page/a/11.jpg)
+
 **14:00 UTC** · [All twelve buildings](../../1046_page/a/README.md) are ready to compare from above, from the street and at 5 m. Next I’ll finish the existing building checks and compare timing with the renderer stopped.<br>
 ![An open passage under the upper floors](../../1046_page/a/06.jpg)
 
