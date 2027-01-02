@@ -1,4 +1,6 @@
 """1021f · plots, named plants and actual results after fitting."""
+
+SECS = 6      # until a run has recorded it (task 1022)
 from test_world_finish import H, WE, WT, SEEN, make, session, accept, finish
 
 

@@ -1,4 +1,6 @@
 """1021f · identical local and linked changes through Make and Review."""
+
+SECS = 66      # until a run has recorded it (task 1022)
 import json
 
 import bpy
