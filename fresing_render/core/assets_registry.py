@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import os
 import pkgutil
+import sys
 import threading
 from dataclasses import dataclass, field
 
@@ -112,7 +113,11 @@ def tour_sets(path: str = "") -> list[str]:
 
 def _projects():
     lessons = [m.name for m in pkgutil.iter_modules([os.path.join(_PKG, "blender", "lessons")])]
-    return list(dict.fromkeys(tour_sets() + lessons))       # a lesson is named after its tour set
+    # In the app the tour has already read all the files. Standalone tools
+    # and a still-loading tour need the source reader as before.
+    tour = sys.modules.get(f"{__package__.rpartition('.')[0]}.blender.tour")
+    ids = getattr(tour, "REGISTERED_SETS", None)
+    return list(dict.fromkeys([*(tour_sets() if ids is None else ids), *lessons]))
 
 
 READERS = {"material": _materials, "finish": _finishes, "light": _lights, "hdri": lambda: (),

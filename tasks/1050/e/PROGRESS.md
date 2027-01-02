@@ -1,5 +1,8 @@
 # 1050e – The joined app measured
 
+2 Jan, 16:40 UTC · Ten pairs at 3,000 parts without a place are in. The first fixes passed 156 checks. Next, measure the farm and the larger models.
+![Three thousand parts before and after the join, in milliseconds](machine.jpg)
+
 2 Jan, 16:36 UTC · The stress tool saved a picture of 100,000 parts. This first trial used 7,460 MiB at peak. Next, compare ten runs of each version with and without the farm.
 ![First trial in seconds, before the controlled comparison](pilot.jpg)
 

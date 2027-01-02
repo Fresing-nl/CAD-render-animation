@@ -16,6 +16,7 @@ Every top-level module of ``fresing_render/blender/`` whose source has a line st
 
 from __future__ import annotations
 
+from functools import lru_cache
 import importlib
 import os
 import re
@@ -82,10 +83,18 @@ def declaring(pattern, folder: str | None = None, word: str = "") -> list[str]:
 def found(folder: str) -> list[str]:
     """The module names in ``folder`` (top level only) that declare ``CLASSES`` or ``PANELS`` and do not opt out,
     in registration order: ``BEFORE_0585E`` first, then the rest by name."""
+    return list(_found(os.path.abspath(folder)))
+
+
+@lru_cache(maxsize=8)
+def _found(folder: str) -> tuple:
+    # The source snapshot is fixed for the session. Registration asks twice and
+    # unregister once more. Keep only the names, never the classes themselves.
     names = [name for name, text in sorted(texts(folder).items())
-             if _DECLARES.search(text) and not _OPTS_OUT.search(text)]
+             if ("CLASSES" in text or "PANELS" in text) and _DECLARES.search(text)
+             and not ("REGISTERS_ITSELF" in text and _OPTS_OUT.search(text))]
     known = [n for n in BEFORE_0585E if n in names]
-    return known + sorted(n for n in names if n not in BEFORE_0585E)
+    return tuple(known + sorted(n for n in names if n not in BEFORE_0585E))
 
 
 def classes(package: str | None = None, folder: str | None = None) -> list:

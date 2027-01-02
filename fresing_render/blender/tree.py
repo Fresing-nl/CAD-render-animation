@@ -19,6 +19,7 @@ ISO_HIDDEN = "fr_iso_hidden"    # object property: hidden by "Show only"
 
 _STATE = {"from_view": False}   # the list index is being moved by a click in the view
 _INDEX: dict = {}               # scene name -> (row key, {object name: row})
+_COLUMNS: dict = {}             # last Structure list only, no references to Blender rows
 _REVISION = [0]                 # a rebuild can replace rows without changing their number
 
 
@@ -154,6 +155,8 @@ def rebuild(scene, new_roots=None) -> None:
     if changed:
         _REVISION[0] += 1
     s.model_count = len(roots)
+    if not start:
+        _COLUMNS.update(key=_column_key(s), labels=[r[3].lower() for r in plan], parents=[r[2] for r in plan])
     if rows is not None:
         _INDEX[scene.name] = (_row_key(scene), rows)
     else:
@@ -217,6 +220,12 @@ def _row_key(scene):
     return scene.session_uid, logic._TREE["gen"], len(scene.fresing.tree)
 
 
+def _column_key(s):
+    # Labels and parent rows only change on rebuild, removal, undo or load.
+    # Expansion can change on each click and must always be read live.
+    return (s.id_data.session_uid, s.as_pointer(), len(s.tree), _REVISION[0], logic._TREE["gen"])
+
+
 def _shared_rows(rows, kids, shared):
     for c in kids:
         row = shared.get(c.get(build.PROP_NAME, c.name))
@@ -232,23 +241,28 @@ def warm_rows(scene, every=2000):
         return
     revision = _REVISION[0]
     items = scene.fresing.tree
-    rows, shared, parents = {}, {}, {}
+    rows, shared = {}, {}
+    labels, parents = [], []
+    groups = {}
     for start in range(0, len(items), every):
         if revision != _REVISION[0]:
             return
         block = items if every >= len(items) else items[start:start + every]
         for i, it in enumerate(block, start):
+            labels.append(it.label.lower())
+            parents.append(it.parent_index)
             ob = it.obj
             if ob is None:
                 continue
             rows[ob.name] = i
             if not it.is_part:
-                parents[i] = ob
-            elif it.same > 1 and it.parent_index in parents:
-                shared.setdefault(parents[it.parent_index], {})[ob.get(build.PROP_NAME, ob.name)] = i
+                groups[i] = ob
+            elif it.same > 1 and parents[-1] in groups:
+                shared.setdefault(groups[parents[-1]], {})[ob.get(build.PROP_NAME, ob.name)] = i
         yield start
-    if revision != _REVISION[0]:
+    if revision != _REVISION[0] or key != _row_key(scene):
         return
+    _COLUMNS.update(key=_column_key(scene.fresing), labels=labels, parents=parents)
     if shared:
         t = logic.cached_tree(scene)
         for parent, names in shared.items():
@@ -317,14 +331,22 @@ def visible_rows(s, search: str = "") -> list[bool]:
     n = len(s.tree)
     items = s.tree
     import numpy as np
-    column = np.empty(n, np.int32)
-    items.foreach_get("parent_index", column)
-    parents = column.tolist()
+    key = _column_key(s) if hasattr(s, "as_pointer") else None
+    cached = key is not None and _COLUMNS.get("key") == key
+    if cached:
+        parents = _COLUMNS["parents"]
+    else:
+        column = np.empty(n, np.int32)
+        items.foreach_get("parent_index", column)
+        parents = column.tolist()
     if search:
         needle = search.lower()
         show = [False] * n
-        for i, it in enumerate(items):
-            if needle in it.label.lower():
+        labels = _COLUMNS["labels"] if cached else [it.label.lower() for it in items]
+        if not cached and key is not None:
+            _COLUMNS.update(key=key, labels=labels, parents=parents)
+        for i, label in enumerate(labels):
+            if needle in label:
                 j = i
                 while 0 <= j and not show[j]:
                     show[j] = True
