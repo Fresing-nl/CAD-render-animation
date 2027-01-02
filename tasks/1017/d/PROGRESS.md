@@ -1,5 +1,9 @@
 # 1017d · On and under the frame
 
+2 Jan 16:59 UTC · The suspension film is ready. Both steering axles and the electric drive move through their travel. The pictures and report are ready for the lead. Next is the owner’s look before any full run. [Pictures](README.md) · [Film](springs.mp4) · [Report](REPORT.md)
+
+![Twin steer](steer.jpg) ![Electric drive](electric-drive.jpg) ![Gas tractor](long_square-open.jpg) ![Open frame](site-open.jpg) ![Bed removed](bare.jpg)
+
 2 Jan 16:58 UTC · Short tractors now carry compact air bottles behind the drive axle. The lift and stabiliser clear the bottles and dryers in the assembled view. All six saved trucks matched at Normal. Next is the watchable film.
 
 ![Compact air tanks](pusher.jpg) ![Electric drive](electric-drive.jpg) ![Electric frame](electric-open.jpg) ![Delivery truck](town.jpg)
