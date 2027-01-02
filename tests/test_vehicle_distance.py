@@ -1,4 +1,6 @@
 """1048a – distance shapes are made from the exact near shape that goes into the file."""
+
+SECS = 35      # until a run has recorded it (task 1022)
 import bpy
 import numpy as np
 

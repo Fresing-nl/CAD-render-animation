@@ -2,6 +2,9 @@
 
 Pictures show public examples from the incoming tasks or the joined PC check. Counts below are from this join.
 
+02 Jan 21:50 UTC · **1053b** The installed self-test passed on its own. GitHub stopped at one missing test time. All five distance tests passed again and the planner now has 35 s for them. Next I’ll check the new run.
+![Vehicle detail compared at several distances](../../1048/a/strip.jpg)
+
 02 Jan 21:39 UTC · **1053b** Main now includes 1041f in 0.2.760. All 13 Done rows and release notes passed the train checks. This push requests the full run. See the [report](REPORT.md) for the handoff.
 ![Pallet lift in the joined PC check](truck-crane.jpg)
 
