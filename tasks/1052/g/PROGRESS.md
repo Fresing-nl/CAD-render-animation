@@ -1,5 +1,8 @@
 # 1052g · The map always comes
 
+**21:29 UTC** · I brought in main. All 217 checks passed in a trial with 1052a. Both maps gave the same roof count in the Dutch test village. Next I’ll request the full run.
+![Trial merge and checks with a Dutch village](compatibility.jpg)
+
 **21:22 UTC** · All 6,330 objects now match the local reference with the usual server filters. The edge test passes for both cached and regional maps. Next I’ll bring in main and check the final changes.
 ![Five comparisons using the same OSM extracts](edge.jpg)
 
