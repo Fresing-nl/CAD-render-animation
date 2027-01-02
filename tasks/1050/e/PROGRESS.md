@@ -1,5 +1,8 @@
 # 1050e – The joined app measured
 
+2 Jan, 20:04 UTC · Halfway through 100,000 parts with a place. Median open took 30.5 s before, 38.3 s joined and 29.8 s mended. Next, finish the other five turns.
+![First five 100,000-part turns on the farm](firstfarm100.jpg)
+
 2 Jan, 19:24 UTC · Ten turns at 100,000 parts alone. Median exact search fell from 161 ms to 4.6 ms and drawing Structure from 67 ms to 29 ms. Next, ten turns with the farm.
 ![100,000 parts with no place](machine100.jpg)
 
