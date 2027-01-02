@@ -1,5 +1,9 @@
 # 1054h · Lighter models
 
+**2 Jan, 22:56 Amsterdam** · Both long-distance trucks matched at all three distances. The maker now gathers stationary vertices once. Five engine samples matched byte for byte, at rest and moved. Next I’ll take a closer look at the leaves.
+![The rounded long-distance truck](truck_long_round.jpg)
+![The square long-distance truck](truck_long_square.jpg)
+
 **2 Jan, 22:44 Amsterdam** · The 513 plant entries keep all 12,777,398 triangles and use 72 MB less in total. Newly built boats now share the same constant fields as reopened boats. Next are the per-level limits.
 ![Plant buffers by detail level](plants.jpg)
 

@@ -125,3 +125,19 @@ def test_new_and_reloaded_boats_share_constant_fields(tmp_path):
     for key in ("lamp", "mat"):
         assert a[key].strides == b[key].strides == (0,)
         assert np.array_equal(a[key], b[key])
+
+
+def test_stationary_vertices_are_collected_only_once(monkeypatch):
+    p = kit.rbox("Box", "body", (2, 1, 1))
+    concatenate = np.concatenate
+    calls = []
+
+    def counted(rows, *args, **kwargs):
+        if isinstance(rows, list) and rows[0] is p.V:
+            calls.append(rows)
+        return concatenate(rows, *args, **kwargs)
+
+    monkeypatch.setattr(np, "concatenate", counted)
+    a, _ = bake._arrays([p], kit.Model([p]), {})
+    assert len(calls) == 1
+    assert a["rest"] is a["V"]

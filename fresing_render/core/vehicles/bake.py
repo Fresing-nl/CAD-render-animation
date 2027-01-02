@@ -40,7 +40,8 @@ def _share(a):
     """Keep immutable baked buffers once. Never alias a moved hinge or a different UV.
     The on-disk arrays stay independent for older readers.
     """
-    if "rest" in a and "V" in a and a["rest"].dtype == a["V"].dtype == np.float32 and np.array_equal(a["rest"].view("u4"), a["V"].view("u4")):
+    if ("rest" in a and "V" in a and a["rest"].dtype == a["V"].dtype == np.float32
+            and (a["rest"] is a["V"] or np.array_equal(a["rest"].view("u4"), a["V"].view("u4")))):
         a["rest"] = a["V"]
         a["rest"].flags.writeable = False
     for name in ("uv", "lamp", "zone", "mat", "spray"):
@@ -62,12 +63,15 @@ def _arrays(parts, m, rest):
     count = [len(p.T) for p in parts]
     names = sorted({p.lamp for p in parts if p.lamp})
     R = np.concatenate([rest[id(p)] if id(p) in rest else p.V for p in parts])
-    out["V"], out["N"] = np.concatenate([p.V for p in parts]).astype("f4"), np.concatenate([p.N for p in parts]).astype("f4")
+    # For a stationary part R already holds the positions. Spray still needs
+    # their original precision. Only a moving part needs a second set.
+    out["V"] = np.concatenate([p.V for p in parts], dtype="f4") if rest else R.astype("f4")
+    out["N"] = np.concatenate([p.N for p in parts], dtype="f4")
     out["T"] = np.concatenate(T).astype("i4")
     out["mat"] = np.repeat([looks.KEYS.index(p.mat) for p in parts], count).astype("i2")
     out["zone"] = np.repeat([p.zone for p in parts], count).astype("i1")
     out["lamp"] = np.repeat([names.index(p.lamp) + 1 if p.lamp else 0 for p in parts], count).astype("i2")
-    out["rest"] = R.astype("f4")
+    out["rest"] = R.astype("f4") if rest else out["V"]
     out["spray"] = _spray(R, out["N"], m.axles).astype("f4")
     if any(p.uv is not None for p in parts):
         out["uv"] = np.concatenate([p.uv if p.uv is not None else np.zeros((len(p.V), 2)) for p in parts]).astype("f4")
