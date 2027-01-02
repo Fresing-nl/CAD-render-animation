@@ -172,6 +172,27 @@ def test_portal_steering_and_rope_travel():
         for bump in np.linspace(-.05, .05, 25):
             assert barrel.V[:, 2].min() < rod.V[:, 2].max()+bump < barrel.V[:, 2].max()
             assert 2*rest.wheel_["r"]+bump < rest.wheel_["ring"]
+    # Match the actual straight rope ends with their sockets and returns. Each
+    # purchase has a fixed end and a drum lead, on opposite sides of its wheel.
+    whole = V.design_of(sp).make(sp, "full", False)
+    fixed, returns = [], []
+    for p in whole.parts:
+        if p.name in ("ROPE SOCKET", "DRUM LEAD"):
+            fixed.append(p.V[np.isclose(p.V[:, 2], p.V[:, 2].min())].mean(0))
+        if p.name == "ROPE RETURN":
+            mid = (p.V[:, 0].max()+p.V[:, 0].min())/2
+            top = p.V[p.V[:, 2] > p.V[:, 2].max()-.002]
+            returns.extend([top[top[:, 0] < mid].mean(0), top[top[:, 0] > mid].mean(0)])
+    wire, = (p for p in whole.parts if p.name == "WIRE ROPE")
+    assert len(returns) == len(fixed) == 16
+    # Each straight section is a tube of eight quads. Average both end rings.
+    sections = wire.V[wire.T].reshape(16, -1, 3)
+    tips = [np.array([q[np.isclose(q[:, 2], limit(q[:, 2]))].mean(0) for q in sections])
+            for limit in (np.max, np.min)]
+    for target, actual in ((fixed, tips[0]), (returns, tips[1])):
+        distances = np.linalg.norm(np.array(target)[:, None, :]-actual[None, :, :], axis=2)
+        assert np.all((distances < .001).sum(0) == 1)
+        assert np.all((distances < .001).sum(1) == 1)
     for i in range(25):
         radius = 5.0 + .5*i
         for sign, turn in ((1, "left"), (-1, "right")):
@@ -189,3 +210,5 @@ def test_portal_steering_and_rope_travel():
         rope = next(p for p in lay.pieces() if p.module.id == "ropes")
         assert rope.at[2]-lay.rope_long == pytest.approx(hoist.at[2]+1.17, abs=.0001)
         assert lay.rope_long >= .399
+        shift = hoist.at[2]-(tips[1][0, 2]-1.17)
+        np.testing.assert_allclose(tips[0][:, 2]-lay.rope_long, tips[1][:, 2]+shift, atol=.0002)

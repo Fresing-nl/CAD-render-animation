@@ -28,6 +28,12 @@ def _controls(b, x, port):
             # Use the parked needles. The lit truck example reads 80 km/h.
             from ..cab_inside.driver_controls import cluster, legend, mm, tilt
             dx, dz = cluster(values.dash)
+            # Reuse the seven major ticks. These are yard scales, not road instruments.
+            model.parts = [p for p in model.parts if p.name != "SPEEDOMETER SCALE"]
+            for i, a in enumerate(np.linspace(-.22*np.pi, 1.22*np.pi, 7)):
+                point = (-7, 122+34*np.cos(a), 34*np.sin(a))
+                mark = legend("SPEEDOMETER SCALE", point, str(i*(5 if port else 2)), 7)
+                model.parts.append(mark.moved(tilt(22), mm((dx, 0, dz))))
             for label, h, z in (("P", 29, 22), ("HOIST" if port else "LIFT", 12, -18)):
                 mark = legend("CARRIER DISPLAY", (-7, 0, z), label, h)
                 model.parts.append(mark.moved(tilt(22), mm((dx, 0, dz))))

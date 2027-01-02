@@ -139,8 +139,9 @@ def switchboard(b, z):
         b.add(rbox("SWITCH LATCH", "black", (.025, .027, .14), (.16, y+.219, z+.60), .006, 1, name))
 
 
-def reeving(b, z):
-    """Fixed drum leads above the variable length falls. Power pays out alongside them."""
+def reeving(b, z, reeve):
+    """Fixed drum leads above the variable length falls."""
+    from ._reeving import head
     for s in (-1, 1):
         cx, y = -3.85+s*.55, s*.38
         b.add(tube("DRUM BRAKE", STEEL, [(cx-offset, y, z+.52) for offset in (.72, .76)], .241, 32))
@@ -148,12 +149,6 @@ def reeving(b, z):
         line(b, "MOTOR CABLE", "black", [(-.80, s*.67, z+.36), (-1.35, s*1.14, z+.20),
              (cx+1.24, s*1.14, z+.20), (cx+1.24, y, z+.45)], .025)
         for end in (-1, 1):
-            x = -3.85+1.75*end
-            for offset in (-.19, .19):
-                yy = s*(.62+offset)
-                b.add(tube("DRUM LEAD", STEEL, [(cx+.46*end+offset*.44, y+s*.18, z+.69),
-                    (x, yy, z+.44), (x, yy, z-.24)], .012, 10))
-                b.add(tube("FAIRLEAD", GREY, [(x, yy+v, z+.43) for v in (-.051, .051)], .102, 20))
-                b.block("FAIRLEAD FOOT", GREY, (.10, .06, .48), (x, yy+.073, z+.21))
+            head(b, -3.85+reeve[0]*end, s*reeve[1], z, end, cx, y)
     line(b, "GENERATOR LINE", "black", [(-5.65, .71, z+.31), (-5.35, 1.18, z+.16),
          (-1.31, 1.18, z+.16), (-.80, .81, z+.28)], .028)

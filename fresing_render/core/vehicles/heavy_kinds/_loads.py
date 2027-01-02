@@ -22,6 +22,11 @@ CARRY = {20: 5.853, 30: 8.918, 40: 11.985}                       # corner castin
 def _ropes(v, d):
     """``p`` = ((x, y at the top, x, y at the bottom), …); its zero at the top, ``long`` metres down."""
     b = Bench(v)
+    if v.full and hasattr(d, "reeve"):
+        from ._reeving import falls
+        points = falls(d.reeve)
+        ropes(b, [(x, y, 0.) for x, y in points], [(x, y, -d.long) for x, y in points], d.r)
+        return b.done()
     ropes(b, [(x, y, 0) for x, y, _p, _q in d.p], [(p, q, -d.long) for _x, _y, p, q in d.p], d.r)
     return b.done()
 
@@ -113,6 +118,9 @@ def _spreader(v, d):
         b.block("HEAD BEAM", BED, (.26, 2 * ry + .3, .22), (x, 0, z + .32), .01 if v.close else 0, 1)
         for y in (ry, -ry):
             block_of_sheaves(b, (x, y, z + .75), .21, 2, .20, down=True, axis="y")
+            if v.full:
+                from ._reeving import wrap
+                wrap(b, x, y, z+.75)
             b.block("SHEAVE FOOT", GREY, (.18, .24, .16), (x, y, z + .46), 0, 0)
     b.boxes = [((2 * half + .2, 1.2, .40), (0, 0, z)), ((.25, 2 * w + .15, .30), (half, 0, .25)), ((.25, 2 * w + .15, .30), (-half, 0, .25))]
     b.doors = {}
@@ -390,4 +398,4 @@ def _legs(v, d):
 
 for _i, _l, _m in (("ropes", "Hoist ropes", _ropes), ("block", "Rope block", _block), ("sling", "Sling", _sling), ("spreader", "Spreader", _spreader), ("yard_hook", "Hook", _yard_hook), ("boat", "Boat", _boat),
                    ("box", "Container", _box), ("girder", "Concrete girder", _girder), ("legs", "Slings", _legs)):
-    shape(_i, _l, _m, full=_i == "spreader")
+    shape(_i, _l, _m, full=_i in ("spreader", "ropes"))

@@ -52,7 +52,7 @@ class Layout(Straddle):
         P = [(x, y_ + e, x, y_ + e) for x in (REEVE[0], -REEVE[0]) for y_ in (REEVE[1], -REEVE[1]) for e in (-.24, -.14, .14, .24)]
         P = [(a, b_, c, y0 + np.sign(b_ - y0) * .19) for (a, b_, c, _d), y0 in zip(P, [q for x in (1, 1) for q in (REEVE[1],) * 4 + (-REEVE[1],) * 4])]
         self.put("straddle_frame", "frame", (0, 0, 0), y=y, zt=zt, drop=round(zu-zs, 4), lifts=lifts, over={"one": 1, "two": 2, "three": 3}[got["over"]])
-        self.put("ropes", "rope", (mid, 0, zu), node="rope", p=tuple(tuple(map(float, q)) for q in P), long=round(zu - zs, 4), r=.012)
+        self.put("ropes", "rope", (mid, 0, zu), node="rope", reeve=REEVE, p=tuple(tuple(map(float, q)) for q in P), long=round(zu - zs, 4), r=.012)
         if box != "none":
             self.put("box", "load", (mid, 0, lift), node="hoist", ft=ft, high=high_, mat={"red": "red_hose", "green": "mark_green", "grey": "panel_grey"}[got.get("box_look", "red")])
             self.size_box = FT[ft], high_
@@ -110,7 +110,7 @@ def frame(v, d):
     for x in (REEVE[0], -REEVE[0]):
         for q in (REEVE[1], -REEVE[1]):                         # the upper sheaves
             for e in (-.19, .19):
-                if v.near:
+                if v.near and not v.full:
                     block_of_sheaves(b, (xm + x, q + e, zt - .03), .17, 1, .10, axis="x")
             b.block("SHEAVE BEAM", GREY, (.22, .70, .16), (xm + x, q, zt + .24), 0, 0)
     b.block("WINCH BED", GREY, (3.6, 1.5, .10), (xm + .2, 0, z + .05), 0, 0)
@@ -124,7 +124,7 @@ def frame(v, d):
     if v.full:
         from ._service import reeving, switchboard
         from ._pantograph import supply
-        reeving(b, z)
+        reeving(b, z, REEVE)
         supply(b, d)
         switchboard(b, z)
     else:
