@@ -1,5 +1,8 @@
 # 1037k · Seasons for the whole place
 
+**2 Jan · 16:46 UTC** · The lane now has all four seasons from both cameras. The same view across the back field shows the join in autumn and snow. Next, compare May farther north.
+![May in the lane](look-0-near-5.jpg) ![Ripe in July](look-0-far-7.jpg) ![October join](look-0-edge-10.jpg) ![Snow join](look-0-edge-1.jpg)
+
 **2 Jan · 16:43 UTC** · Wheel tracks now show through the road slush. The winter pond is darker and the bands in fields are softer. Next, check the same place from two fresh starts.
 ![The lane](look-0-road-1.jpg) ![Winter pond](look-0-far-1.jpg)
 
