@@ -4,6 +4,25 @@ Read this for: real-app tests, speed checks, tests that failed at random. See al
 
 One note: `python3 tools/notes.py <file or word>`. New modules: a file of your own in `tasks/layout/` (its README), not a line here.
 
+## Responsiveness targets on the owner's PC
+
+Use a 3840 × 2160 window on the Ryzen 9 9900X with RTX 3090 and 48 GB RAM.
+Software drawing on Linux is a stand-in. Only a recording on that PC measures the target.
+
+| Action | Good | Never |
+| --- | --- | --- |
+| Turn, move or zoom in plain view | 60 pictures/s | Below 30 pictures/s |
+| The same in Live preview | 30 pictures/s, rough while moving, clean afterwards | A stop over 0.1 s |
+| Click, tick, slider or menu | A visible response within 0.05 s | A wait of 0.2 s |
+| Longer job | Progress within 0.3 s and the view keeps moving | A frozen window over 1 s |
+| Nobody touches the PC | No work | – |
+
+Run `python3 tools/read_speed.py first.zip [second.zip]` for the table. The Full and Stress
+PC checks repeat the same movements on the test machine and a 1 km² terrain. Check the actual
+window size in the result. A smaller desktop may constrain it. For the callback budget run
+`tools/measure_recorder.py`'s `measure()` inside a 3D window region in the app on a fresh project.
+It generates synthetic frames in memory. Exit without saving.
+
 ## Learned the hard way
 
 - Real-app screenshots: switch `preferences.system.use_region_overlap` off, or the side panel is

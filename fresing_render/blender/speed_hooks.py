@@ -68,7 +68,7 @@ class Hooks:
                 name = self.receivers.get((id(code), offset))
                 receiver = sys._getframe(1).f_locals.get(name) if name else None
                 area = self.area_id(receiver)
-                self.recorder.redraws.append((perf_counter(), area, self.callers[id(code)]))
+                self.recorder.redraws.append((perf_counter(), area, self.callers.get(id(code), "redraw")))
             else:
                 return M.DISABLE
         except (AttributeError, ReferenceError, RuntimeError, TypeError, ValueError):
@@ -137,7 +137,8 @@ class Hooks:
                         if name in ("invoke", "execute", "modal") and issubclass(obj, bpy.types.Operator):
                             self.time(f, "button " + (getattr(obj, "bl_label", "") or obj.__name__))
                         if name in ("draw", "draw_header", "draw_header_preset", "draw_item"):
-                            self.time(f, "panel " + (getattr(obj, "bl_label", "") or obj.__name__))
+                            title = getattr(obj, "bl_label", "") or obj.__name__
+                            self.time(f, "panel " + " ".join(title.split()))
         self.handlers()
 
     def remove(self):

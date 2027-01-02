@@ -19,6 +19,7 @@ _ids = {}
 _begin = {}
 _second = -1
 _next_sample = 0
+_display = None
 
 
 def _number(key):
@@ -41,6 +42,7 @@ def _before():
 
 
 def _after():
+    global _display
     now = perf_counter()
     c = bpy.context
     region, rv, space = c.region, c.region_data, c.space_data
@@ -54,10 +56,18 @@ def _after():
              (tuple(rv.view_location), tuple(rv.view_camera_offset)), space.shading.type)
     old = _views.get(view, state)
     _views[view] = state
-    move = next((name for i, name in enumerate(MOVES) if state[i] != old[i]), "")
+    if any(abs(a-b) > 1e-6 for a, b in zip(state[0], old[0])):
+        move = "turn"
+    elif state[1] != old[1]:
+        move = "zoom"
+    else:
+        move = "move" if state[2] != old[2] else ""
     live = state[3] == "RENDERED"
     cycles = getattr(c.scene, "cycles", None) if live else None
-    device = cycles.device if cycles and c.scene.render.engine == "CYCLES" else ""
+    if _display is None:
+        import gpu
+        _display = gpu.platform.device_type_get()
+    device = cycles.device if cycles and c.scene.render.engine == "CYCLES" else _display
     _log.frame(now, view, 1000*(now-begin), region.width, region.height, move,
                "live" if live else "plain", device, None, live and state != old,
                inside_ms=max(0, sum(_log.work_ms.values()) - previous_ms))
@@ -80,8 +90,9 @@ def _undo(*args):
 
 def _header(self, context):
     if _log.started is not None:
-        self.layout.operator_context = "INVOKE_DEFAULT"
-        self.layout.operator("fresing.speed", text=f"{max(0, _second)} s · Stop", icon="REC").action = "stop"
+        row = self.layout.row(align=True)
+        row.operator_context = "INVOKE_DEFAULT"
+        row.operator("fresing.speed", text=f"{max(0, _second)} s · Stop", icon="REC").action = "stop"
 
 
 def _refresh():
@@ -116,11 +127,10 @@ def _tick():
         _log.resources.append((now, _stats.read(now)))
     if _log.started is not None:
         elapsed = int(now - _log.started)
-        if elapsed >= LIMIT:
-            _finish(bpy.context)
-            if bpy.context.window_manager.windows:
-                with bpy.context.temp_override(window=bpy.context.window_manager.windows[0]):
-                    bpy.ops.fresing.speed("INVOKE_DEFAULT", action="result")
+        if elapsed >= LIMIT and bpy.context.window_manager.windows:
+            with bpy.context.temp_override(window=bpy.context.window_manager.windows[0]):
+                _finish(bpy.context)
+                bpy.ops.fresing.speed("INVOKE_DEFAULT", action="result")
         elif elapsed != _second:
             _second = elapsed
             _refresh()
@@ -176,9 +186,19 @@ class FRESING_OT_speed(bpy.types.Operator):
     fr_form = "popup"  # dismiss on starting so the user can work
     action: StringProperty(options={"HIDDEN", "SKIP_SAVE"}, default="menu")
 
+    @classmethod
+    def description(cls, context, properties):
+        return {
+            "start": "Time the next five minutes at most. Click Stop in the view when you have seen the delay",
+            "stop": "Stop recording and show the longest waits. Save them only if you choose to",
+            "recent": "Show the last 30 seconds from memory. You can save the timings on the next page",
+            "result": "Open the last result again to read or save it",
+        }.get(properties.action, cls.__doc__)
+
     def invoke(self, context, event):
-        global _second
+        global _second, _next_sample
         if self.action == "start":
+            _next_sample = 0
             _log.start(perf_counter())
             _second = 0
             _refresh()

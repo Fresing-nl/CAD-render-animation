@@ -275,6 +275,10 @@ fn(id="help.tools", order=3170, common=True, task_ws=('essentials', 'sales', 'qu
    family="help", panel="TOPBAR_MT_fresing", button="fresing.open_app_folder", guide="tools-and-checks",
    pccheck=("app.tools",), since="0.2.167")
 
+fn(id="help.speed", order=3175, common=True, short="Speed recorder", title="Record what is slow in the view or the menus",
+   family="help", panel="TOPBAR_MT_fresing", button="fresing.speed", guide="speed-recorder",
+   tour=("speed_recorder",), pccheck=("app.speed",), since="next")
+
 fn(id="help.about", order=3180, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="About", title="About Fresing Render: version, licence, third-party licences, offline", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.about", guide="about-licences", pccheck=("app.licences",),
    since="0.2.162")

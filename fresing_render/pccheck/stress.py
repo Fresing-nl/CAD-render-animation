@@ -33,7 +33,7 @@ import sys
 import threading
 import time
 
-from .checks import _check, _update, line
+from .checks import LINES, _check, _update, line
 from .heavy import peak_memory_mb
 
 S = "stress"
@@ -2273,6 +2273,16 @@ def stress_web3d(ctx):
     ctx.metric("export", out["seconds"], "s")
     ctx.metric("file", round(len(data) / 1e6, 1), "MB")
     return out["text"]
+
+
+@stress_line("stress.speed", "Speed recorder in a 4K window", 20, 90,
+             since=next(row.since for row in LINES if row.id == "app.speed"),
+             what="Turn, zoom, open five panels and hover in the same projects as Full",
+             shows="Pictures a second and the longest wait on the test machine and a square kilometre of ground",
+             not_shown="The time on the large Stress model itself")
+def stress_speed(ctx):
+    from .lines.speed import speed_check
+    return speed_check(ctx)
 
 
 @stress_line("stress.travel_check", "Stress model: the travel check before a web page or a copy, ms", 1, 10,

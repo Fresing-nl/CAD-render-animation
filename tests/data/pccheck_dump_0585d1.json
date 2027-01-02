@@ -5592,6 +5592,22 @@
    "code": "de274b27b4ef4bbf"
   },
   {
+   "id": "app.speed",
+   "title": "Record what is slow in a 4K window",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Turn, zoom, open five panels and hover on the test machine and a one square kilometre place",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "speed_check",
+   "code": "3f9aeac06f54266b"
+  },
+  {
    "id": "app.licences",
    "title": "Licence files in this install, About Fresing Render, Blender's extension sync off",
    "since": "0.2.162",
@@ -9426,6 +9442,22 @@
    "code": "c2d2cc6a2d6da666"
   },
   {
+   "id": "stress.speed",
+   "title": "Speed recorder in a 4K window",
+   "since": "next",
+   "modes": [
+    "stress"
+   ],
+   "requires": [],
+   "what": "Turn, zoom, open five panels and hover in the same projects as Full",
+   "expected": 20,
+   "shows": "Pictures a second and the longest wait on the test machine and a square kilometre of ground",
+   "not_shown": "The time on the large Stress model itself",
+   "limit": 90,
+   "fn": "stress_speed",
+   "code": "e91d2173d504dc00"
+  },
+  {
    "id": "stress.travel_check",
    "title": "Stress model: the travel check before a web page or a copy, ms",
    "since": "0.2.234",
@@ -9514,6 +9546,7 @@
   "PAINTED",
   "PATHS",
   "PLATFORMS",
+  "Path",
   "Q",
   "READY_JOINTS",
   "RING_LIFT",
@@ -9668,6 +9701,7 @@
   "camera_path",
   "carry_part",
   "changes",
+  "command",
   "couplings_motor",
   "decals_add",
   "demo_cancel",
@@ -10024,6 +10058,7 @@
   "settings_kept",
   "settings_keys",
   "settings_locations",
+  "speed_check",
   "states_all",
   "steps_together",
   "structure_move",
@@ -10437,6 +10472,7 @@
    "app.first_start_view",
    "app.window_place",
    "app.tools",
+   "app.speed",
    "app.licences",
    "app.fr_mark",
    "app.settings",
@@ -11169,6 +11205,7 @@
     "app.first_start_view",
     "app.window_place",
     "app.tools",
+    "app.speed",
     "app.licences",
     "app.fr_mark",
     "app.settings",
@@ -11463,6 +11500,7 @@
     "tour.maker_area",
     "tour.showroom",
     "tour.looks",
+    "tour.speed_recorder",
     "tour.own_material",
     "tour.import_again",
     "tour.model_name",
@@ -12128,6 +12166,7 @@
    "app.first_start_view",
    "app.window_place",
    "app.tools",
+   "app.speed",
    "app.licences",
    "app.fr_mark",
    "app.settings",

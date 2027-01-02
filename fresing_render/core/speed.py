@@ -94,16 +94,16 @@ def summary(d):
     stalls = iter(d["waits"])
     stall = next(stalls, None)
     for t, v, ms, w, h, move, mode, *_ in d["frames"]:
+        then, previous, busy_until = last.get(v, (t, "", t))
         while stall and stall[0] < t:
             stall = next(stalls, None)
-        then, previous = last.get(v, (t, ""))
         # Slow drawing and a blocked event loop count. Idle time between
         # two gestures does not, even if the view never redrew in between.
-        active = t-then <= max(250, ms+100) or (stall and stall[0]-stall[1] <= then+100)
+        active = t-then <= max(250, ms+100) or (stall and stall[0]-stall[1] <= busy_until+100)
         if active and move in MOVES and previous == move and t > then:
             count[move] += 1
             elapsed[move] += t - then
-        last[v] = t, move
+        last[v] = t, move, (stall[0] if stall and stall[0]-stall[1] <= t else t)
     fps = {move: round(1000*n/elapsed[move], 1) for move, n in count.items()}
     bins = [0] * 40
     for t, ms, *_ in d["waits"]:

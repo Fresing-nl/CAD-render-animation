@@ -38,6 +38,7 @@ The Desktop and the Start menu hold one shortcut only: **Fresing Render**. Every
 
 - **Run the self-test** – checks the installation in its own window; the report lands on the Desktop.
 - **PC check…** – tests every function on this PC ([The PC check](#pc-check)).
+- **Record what is slow…** – [time a slow view or click](#speed-recorder).
 - **Open the app folder** – opens the **Tools** folder of the app in Explorer
   (`%LOCALAPPDATA%\FresingRender\Tools`). It holds the same things as shortcuts, all with the Fresing **Fr** icon:
   **Self test**, **PC check (quick)**, **PC check (full)**, **PC check (heavy)**, **PC check (stress)**, **Safe
@@ -74,6 +75,17 @@ says that a folder could not be read, it stayed whole: restart the PC and uninst
 yours cannot be told from the pack's.
 
 README.txt in the installer folder has the details: company PCs, updates, removing the app.
+
+<a id="speed-recorder"></a>
+### Record what is slow in the view or menus
+
+1. Open **Fresing > Tools and checks > Record what is slow…**.
+2. Click **Start**. If the delay just happened, choose **The last 30 seconds were slow** and go to step 4.
+3. Work as usual for a minute. Click **Stop** beside the seconds at the top of the view. Recording stops by itself after five minutes.
+4. Read the speed and the ten longest waits over 50 milliseconds. Higher peaks mean longer waits. If you closed the page, open the recorder again and choose **Last recording**.
+5. Click **Save for Fresing…** and choose a new zip file. Open **speed.json** inside to read it before you decide whether to send it.
+
+The file contains timings, counts and the names of app functions. It leaves out part names, paths, places, coordinates and screen pictures. Nothing is sent automatically.
 
 <a id="updates"></a>
 ### Updates: one click

@@ -145,3 +145,37 @@ def test_real_python_events_slow_callbacks_and_exception():
         assert "PRIVATE" not in json.dumps(d)
     finally:
         h.remove()
+
+
+def test_both_pc_checks_measure_the_same_actions(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from fresing_render.pccheck import checks, stress
+    from fresing_render.pccheck.lines.speed import speed_check
+
+    def child(cmd, *args, **kwargs):
+        assert cmd[1:6] == ["-p", "0", "0", "3840", "2160"]
+        assert cmd[9].endswith("speed_child.py")
+        row = dict(turn=30, zoom=40, panels=5, hover=.6, pictures=17,
+                   **{"five panels": 100, "longest wait": 60, "view triangles": 40000})
+        return dict(width=3840, height=2160, machine=row, place=row)
+
+    lines = {row.id: row for row in checks.LINES}
+    assert lines["app.speed"].modes == ("full",)
+    assert lines["stress.speed"].modes == ("stress",)
+    assert lines["app.speed"].since == lines["stress.speed"].since
+    monkeypatch.setattr(stress, "orbit_program", lambda: "blender")
+    monkeypatch.setattr(stress, "run_orbit_child", child)
+    rows = {}
+    ctx = SimpleNamespace(work=str(tmp_path), metric=lambda k, v, unit: rows.update({k: (v, unit)}))
+    assert "3840 x 2160" in speed_check(ctx)
+    assert rows["place turn"] == (30, "pictures/s") and rows["machine zoom"] == (40, "pictures/s")
+    assert len(rows) == 14
+
+
+def test_slow_software_view_with_time_after_each_draw():
+    r = Recorder(0)
+    r.start(0)
+    for i in range(4):
+        r.frame(i*2+.8, 1, 650, 3100, 1800, "zoom", "plain")
+        r.beat(i*2+2)
+    assert summary(r.report(8))["fps"]["zoom"] == .5

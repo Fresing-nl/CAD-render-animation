@@ -1,5 +1,8 @@
 # 1054a – The speed recorder
 
+**20:32 UTC** · Full and Stress share a 4K run. Both test scenes drew all five panels and recorded turning, zooming and hover. These times are from Linux without a graphics card. Next I’ll finish the checks and report.  
+![The machine and the same machine on a square kilometre of ground](pc.jpg)
+
 **20:24 UTC** · Two windows, Undo and New project kept recording. Light copies now count. Timing 87 calls, a view and the clock took 0.90% of a 60 Hz frame here. Next comes the PC check.  
 ![Timing test in the 4K window, measured on the Linux processor](timing.jpg)
 

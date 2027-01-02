@@ -31,6 +31,11 @@ def metrics(d):
     m = {"Seconds": d["seconds"], "Pictures": len(d["frames"]), "Waits over 50 ms": len(d["waits"]),
          "Longest wait (ms)": max((w[1] for w in d["waits"]), default=0),
          "Redraw requests": sum(row[2] for row in d["redraws"])}
+    if d["frames"]:
+        m["Views"] = len({row[1] for row in d["frames"]})
+        m["Peak draw (ms)"] = max(row[2] for row in d["frames"])
+        m["Live pictures"] = sum(row[6] == "live" for row in d["frames"])
+        m["Likely Live restarts"] = sum(row[9] for row in d["frames"])
     for k, title in MOVES.items():
         if k in s["fps"]:
             m[title + " (pictures/s)"] = s["fps"][k]
@@ -50,6 +55,8 @@ def table(files):
     for i, d in enumerate(files, 1):
         s = d.get("summary") or summary(d)
         print(f"\n{i}  {d.get('version', '')}  {s['line']}")
+        for view, width, height, mode, device in sorted({(f[1], *f[3:5], *f[6:8]) for f in d["frames"]})[:20]:
+            print(f"View {view}  {width} × {height}  {mode}  {device}")
         print("    At (s)    Wait (ms)  Longest share")
         for t, ms, title, parts in s["worst"]:
             print(f"{t/1000:10.2f} {ms:12.2f}  {title} ({parts[title]:g} ms)")
