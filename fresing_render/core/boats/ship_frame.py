@@ -78,6 +78,7 @@ class House(Part):
     share: float = .8                   # how much of the deck's breadth it usually takes
     roof: Callable = lambda v: (-1.0, 1.0, 1.0, 3.0)    # its free roof: from, to, half its breadth, height
     eye: Callable = lambda v: (1.0, 5.0)        # x and height of the bridge windows
+    over: bool = False                  # its bridge may stand out over the side (task 0892e)
     role = "house"
 
 
@@ -310,7 +311,7 @@ def slim(parts, most: int) -> list:
     n = kit.triangles(parts)
     if n > most:
         f = most / n
-        parts = [p if p.lamp or len(p.T) < 16 else kit.thinned(p, max(.12, f * .96)) for p in parts]
+        parts = [p if p.lamp or p.name == "NAME" or len(p.T) < 16 else kit.thinned(p, max(.12, f * .96)) for p in parts]
     return parts
 
 
@@ -525,13 +526,14 @@ def joined(lay, level: str, units: bool = False) -> Model:
 def far(lay) -> Model:
     """Her from far away: the hull and a box for each thing, at most 400 triangles."""
     f = lay.form
-    solid = f.solid((5, 13))
-    parts = _plating(f.skin(solid, 40.0), FAR_HULL)
-    # Narrow gaps between catamaran hulls can stop the edge collapses early.
-    for fraction in (.0005, .001, .002, .004, .008):
-        if kit.triangles(parts) <= WHOLE[3] - 48:
-            break
-        parts = _plating(f.skin(solid.simplify(f.length * fraction), 40.0), FAR_HULL)
+    with kit.at_level("light"):  # Far hulls omit the window cuts.
+        solid = f.solid((5, 13))
+        parts = _plating(f.skin(solid, 40.0), FAR_HULL)
+        # Narrow gaps between catamaran hulls can stop the edge collapses early.
+        for fraction in (.0005, .001, .002, .004, .008):
+            if kit.triangles(parts) <= WHOLE[3] - 48:
+                break
+            parts = _plating(f.skin(solid.simplify(f.length * fraction), 40.0), FAR_HULL)
     for q in (lay.hull_put, *lay.puts):
         if q.module.distant is not None:
             got = [p.moved(np.diag([*q.turn, 1.0]), q.at) for p in q.module.distant(q.v)]
