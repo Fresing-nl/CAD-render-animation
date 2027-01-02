@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**2 Jan, 16:50 UTC** · The lower flights now spread across the rock. The two shelves still look too straight. The wide fall has lost its square holes. Next are the other four new pictures and the film.
+![Wide curtain with its new edges](detti.jpg) ![Water spreading over three flights](dynjandi.jpg)
+
 **2 Jan, 16:46 UTC** · The moving fan now keeps the edges of its gaps. The wide fall keeps all 2,112 faces at three different moments. Next I’ll compare the new stills with the trials and check the whole clip.
 ![Frame 24 of the fan after changing the holes and the mist](fan-motion.jpg)
 
