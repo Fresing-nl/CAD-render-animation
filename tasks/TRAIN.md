@@ -10,6 +10,11 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 
+## On the train
+
+train 0.2.760 · train/0.2.760 · 6df94d0079f9e8216b7f5fc25eeb94618eb12651 · tasks 1041f · started 2 Jan 21:21
+task 1041f · task/1041f-world-3 · 3272e3df35b4b2f1cb578002b534b6e902535b76 · run 53348237730 · queued 2 Jan 21:20
+
 ## Left the train
 
 - 31 Dec 06:10 task 1018m sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
