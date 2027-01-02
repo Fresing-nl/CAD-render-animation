@@ -176,6 +176,12 @@ def _header(self, context):
     overlay = view.overlay
     layout.row(align=True).template_header()
     layout.menu("VIEW3D_MT_view")
+    from . import ops_setup
+    progress = ops_setup.opening_progress()
+    if progress:
+        bar = layout.row()
+        bar.ui_units_x = 9
+        bar.progress(factor=progress, type="BAR", text="Opening window…")
     layout.separator_spacer()
 
     row = layout.row(align=True)                     # gizmo toggle & popover

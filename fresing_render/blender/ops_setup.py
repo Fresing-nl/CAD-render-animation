@@ -51,7 +51,14 @@ FAR_CLIP = 1.0                 # task 0747: the near clip of a view at FAR (m) â
 #                                impossible to invert in 1.5 % of the turns, 173 km from the world's middle
 PICKERS = ("fresing.cnc_zero_click",)      # operators that wait for a click in the 3D view: run in the main window
 
-_STATE = {"busy": False, "gen": 0}
+_STATE = {"busy": False, "gen": 0, "phase": 0}
+# Try after one display frame. _settled still requires both new sizes.
+SPLIT_WAIT = 1 / 60
+
+
+def opening_progress() -> float:
+    """Three stages in the main view header, only while a window opens."""
+    return _STATE.get("phase", 0) / 3 if busy() else 0.0
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -599,9 +606,10 @@ def _run(job):
             raise RuntimeError("the split-off view did not get its size")
         job["tries"] = 0
         _take(job)
+        _STATE["phase"] = 2
         if job["todo"]:
             _split(job, job["todo"].pop(0))
-            return 0.1 if job["pair"] else 0.0
+            return SPLIT_WAIT if job["pair"] else 0.0
         _finish(job)
     except Exception as exc:  # noqa: BLE001 - never leave the main window split
         print("Fresing Render: the Set-up window did not open:", exc)
@@ -649,7 +657,10 @@ def open_window(window, area, mark: str = MARK, value=1, done=None, size=None) -
     if not editors.busy():
         _open_window(window, area, mark, value, done, size)
         return
-    _STATE["busy"] = True
+    _watch_loads()
+    _STATE.update(busy=True, phase=1)
+    from .redraw import regions
+    regions(area, "HEADER")
     gen, tries = _STATE["gen"], [0]
 
     def later():
@@ -677,7 +688,7 @@ def _open_window(window, area, mark: str = MARK, value=1, done=None, size=None) 
     scale = bpy.context.preferences.system.ui_scale or 1.0
     w, h = window_size(area, size, STRIP + STRIP_GAP if mark == OUTPUT_MARK and size is None else 0)
     _watch_loads()
-    _STATE["busy"] = True
+    _STATE.update(busy=True, phase=1)
     job = {"win": window, "piece": area, "pieces": [], "pair": None, "close": [], "tries": 0,
            "todo": ["VERTICAL", "HORIZONTAL"], "w": w, "h": h, "keep": int(KEEP * scale),
            "smallest": int(SMALLEST * scale), "gen": _STATE["gen"], "mark": mark, "value": value, "done": done,
@@ -695,7 +706,7 @@ def _open_window(window, area, mark: str = MARK, value=1, done=None, size=None) 
         job["restore"] = True
     try:
         _split(job, job["todo"].pop(0))
-        bpy.app.timers.register(lambda: _run(job), first_interval=0.1 if job["pair"] else 0.0, persistent=True)
+        bpy.app.timers.register(lambda: _run(job), first_interval=SPLIT_WAIT if job["pair"] else 0.0, persistent=True)
     except Exception:
         _STATE["busy"] = False
         if len(window.screen.areas) > job["areas"]:         # split already: whole again, its panels back

@@ -148,3 +148,21 @@ def test_path_hover_moves_between_windows(monkeypatch):
     assert drive.under(ctx) is not None
     ctx.area = a
     assert drive.under(ctx) is None
+
+
+def test_window_opening_waits_for_dimensions_not_fixed_delays(monkeypatch):
+    from fresing_render.blender import ops_setup as setup, editors
+    job = dict(todo=["HORIZONTAL"], pair=True, tries=0, win=object(), gen=1)
+    monkeypatch.setattr(setup, "_STATE", dict(busy=True, gen=1, phase=1))
+    monkeypatch.setattr(setup, "_alive", lambda _: True)
+    monkeypatch.setattr(editors, "settled", lambda: True)
+    monkeypatch.setattr(setup, "_settled", lambda _: False)
+    monkeypatch.setattr(setup, "_take", lambda _: None)
+    monkeypatch.setattr(setup, "_split", lambda *_: True)
+    monkeypatch.setattr(setup, "_finish", lambda _: None)
+    assert setup.opening_progress() == 1 / 3
+    assert setup._run(job) and job["todo"]
+    monkeypatch.setattr(setup, "_settled", lambda _: True)
+    assert 0 < setup._run(job) <= .02
+    assert setup.opening_progress() == 2 / 3 and not job["todo"]
+    assert setup._run(job) is None and not setup.opening_progress()

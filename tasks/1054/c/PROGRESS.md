@@ -1,5 +1,8 @@
 # 1054c – Every click and panel at once
 
+**20:28 UTC** · Show window progress and check each split after one frame. The size and project checks stay in place. Next I’ll compare handlers.
+![Show window progress and check each split after one frame](08.jpg)
+
 **20:26 UTC** · Keep path hover and its menu in the same view. The other window clears on crossing. Next comes the ship’s selection cost.
 ![Keep path hover and its menu in the same view](07.jpg)
 

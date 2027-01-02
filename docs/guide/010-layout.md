@@ -419,6 +419,8 @@ for its name). Click **Make** for the list with names; click it again for the ro
 the row are **Render this view** ([below](#render-this-view)) and **Parts list (CSV)…** ([a parts list for
 Excel](#parts-list)).
 
+While the app makes room for a new window, the bar **Opening window…** appears at the top of the 3D view.
+
 Each icon opens that output's **own window** with its settings and its Make button – the same settings as in
 5 Scene & Render, 6 Animation and 7 Render queue: a change in one shows in the other. Drag the window anywhere, also
 onto a second screen; it stays open while you work in the main window or another output window, until you close it
