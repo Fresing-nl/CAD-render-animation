@@ -111,11 +111,12 @@ def _only_selection(depsgraph) -> bool:
     that comes in one update with anything else (two entries or more) is not taken for one: the tree is dropped.
     The tree is the CAD structure by name, so neither the selection nor the eye changes it, and ``logic._TREE["gen"]``
     stays: 0482's kept panel answers (model roots, the part count) do not depend on the selection either."""
-    ups = depsgraph.updates
-    if len(ups) != 1:
+    # Counting scans the whole graph. Check the first entry while it is valid, then stop at two.
+    entries = iter(depsgraph.updates)
+    u = next(entries, None)
+    if u is None or u.is_updated_transform or u.is_updated_geometry or u.is_updated_shading:
         return False
-    u = ups[0]
-    return not (u.is_updated_transform or u.is_updated_geometry or u.is_updated_shading)
+    return next(entries, None) is None
 
 
 @persistent

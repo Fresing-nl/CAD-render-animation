@@ -1,5 +1,8 @@
 # 1054c – Every click and panel at once
 
+**20:31 UTC** · Stop counting the whole change list. The Web 3D estimate skips the list on a move. Next is the first click after a change.
+![Stop counting the whole change list](09.jpg)
+
 **20:28 UTC** · Show window progress and check each split after one frame. The size and project checks stay in place. Next I’ll compare handlers.
 ![Show window progress and check each split after one frame](08.jpg)
 

@@ -166,3 +166,27 @@ def test_window_opening_waits_for_dimensions_not_fixed_delays(monkeypatch):
     assert 0 < setup._run(job) <= .02
     assert setup.opening_progress() == 2 / 3 and not job["todo"]
     assert setup._run(job) is None and not setup.opening_progress()
+
+
+def test_selection_probes_never_count_the_graph():
+    from fresing_render.blender import handlers, web3d
+    u = NS(is_updated_transform=False, is_updated_geometry=False, is_updated_shading=False)
+
+    class Updates:
+        def __init__(self):
+            self.read = 0
+
+        def __iter__(self):
+            for _ in range(25000):
+                self.read += 1
+                yield u
+
+    dg = NS(updates=Updates(), id_type_updated=lambda kind: kind == "SCENE")
+    assert not handlers._only_selection(dg)
+    assert dg.updates.read == 2
+    dg.id_type_updated = lambda kind: kind == "OBJECT"
+    assert not web3d._only_selection(dg)
+    assert dg.updates.read == 2
+    dg.id_type_updated = lambda kind: kind == "SCENE"
+    dg.updates = [u]
+    assert web3d._only_selection(dg) and handlers._only_selection(dg)

@@ -92,11 +92,13 @@ def _only_selection(depsgraph) -> bool:
     update without any entry (a Python change of a material or a mesh in Blender as a module) is a change. Task 0875b:
     only the first two entries are asked for – ``len`` lets Blender count them all, 10 ms per Hide on 25,000 objects –;
     ``id_type_updated("OBJECT")`` is no answer: Blender says yes for a plain selection too."""
-    entries = iter(depsgraph.updates)
-    u = next(entries, None)
-    if u is None or u.is_updated_transform or u.is_updated_geometry or u.is_updated_shading:
+    # Even starting Blender's iterator can cost several ms on a move in a large project.
+    # A rename (one unflagged object) must invalidate the export estimates too.
+    changed = getattr(depsgraph, "id_type_updated", None)
+    if changed and (not changed("SCENE") or changed("COLLECTION")):
         return False
-    return next(entries, None) is None
+    from . import handlers
+    return handlers._only_selection(depsgraph)
 
 
 @bpy.app.handlers.persistent
