@@ -3069,10 +3069,11 @@ def _shaft_end(me, index, hit, normal, radii):
     return None
 
 
-def axis_from_hit(ob, polygon_index: int, hit: Vector, normal: Vector):
+def axis_from_hit(ob, polygon_index: int, hit: Vector, normal: Vector, *, shaft_ends=True):
     """Axis under a click: the round face's axis when the click hit a hole/shaft, else the face normal.
 
-    Returns (origin, direction, description); all world space.
+    Returns (origin, direction, description); all world space. A cable or hose uses the face it hit,
+    including an end cap. Pass shaft_ends=False to leave its rim pick to the cable tool.
     """
     me = ob.data if ob is not None and ob.type == "MESH" else None
     if me is not None and "fr_axes" in me and "fr_axis_faces" in me:
@@ -3096,12 +3097,13 @@ def axis_from_hit(ob, polygon_index: int, hit: Vector, normal: Vector):
                     (mw.to_3x3() @ u).length + (mw.to_3x3() @ w).length)
                 desc = f"round face Ø{r * 2000:.1f} mm" if r > 0 else "round face"
                 return o, d, desc
-        mw = ob.matrix_world
-        local = mw.inverted_safe() @ Vector(hit)
-        n = (mw.to_3x3().transposed() @ Vector(normal)).normalized()
-        side = _shaft_end(me, polygon_index, np.array(local), np.array(n), own)
-        if side is not None:
-            return axis_from_hit(ob, side, hit, normal)
+        if shaft_ends:
+            mw = ob.matrix_world
+            local = mw.inverted_safe() @ Vector(hit)
+            n = (mw.to_3x3().transposed() @ Vector(normal)).normalized()
+            side = _shaft_end(me, polygon_index, np.array(local), np.array(n), own)
+            if side is not None:
+                return axis_from_hit(ob, side, hit, normal, shaft_ends=False)
     return Vector(hit), Vector(normal).normalized(), "flat face (axis at right angles to it)"
 
 

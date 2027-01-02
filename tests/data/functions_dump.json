@@ -565,6 +565,7 @@
 "machines.vehicle_ride",
 "machines.vehicle_tyres",
 "machines.vehicles",
+"machines.wheel_pairs",
 "make.parts_list",
 "motion.cable_run",
 "motion.cable_run_film",
@@ -965,6 +966,7 @@
 "machines.vehicles",
 "machines.waycover",
 "machines.waycover_two",
+"machines.wheel_pairs",
 "make.instructions",
 "make.parts_list",
 "motion.cable_run",
@@ -3767,11 +3769,12 @@
 ],
 "pccheck": [
 "joints.find",
-"joints.find_left"
+"joints.find_left",
+"joints.fit"
 ],
 "lesson": "crane:3",
 "since": "0.2.623",
-"changed": "0.2.662",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4890,6 +4893,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Digging chain"
+},
+{
+"id": "machines.wheel_pairs",
+"title": "More wheel pairs like these two",
+"family": "machines",
+"panel": "FRESING_PT_tracks",
+"fold": "",
+"button": "fresing.track_more_pairs",
+"text": "",
+"prop": "",
+"guide": "wheel-pairs",
+"tour": [
+"wheel_pairs"
+],
+"pccheck": [
+"motion.track_pairs"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "More wheel pairs"
 },
 {
 "id": "machines.vehicles",
@@ -10314,6 +10341,84 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Place a crane"
+},
+{
+"id": "lifting.from_hook",
+"title": "Find the crane from its hook on a machine",
+"family": "lifting",
+"panel": "FRESING_PT_lifting",
+"fold": "",
+"button": "fresing.crane_from_hook",
+"text": "",
+"prop": "",
+"guide": "built-in-crane",
+"tour": [
+"crawler_hook"
+],
+"pccheck": [
+"lifting.carry"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Crane from hook"
+},
+{
+"id": "lifting.fold",
+"title": "Rig a folding crane",
+"family": "lifting",
+"panel": "FRESING_PT_lifting",
+"fold": "",
+"button": "fresing.crane_fold",
+"text": "",
+"prop": "",
+"guide": "built-in-crane",
+"tour": [
+"crawler_hook"
+],
+"pccheck": [
+"lifting.fold"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Folding crane"
+},
+{
+"id": "lifting.carry",
+"title": "Carry a part from pickup to release",
+"family": "lifting",
+"panel": "FRESING_PT_lifting",
+"fold": "",
+"button": "fresing.crane_carry",
+"text": "",
+"prop": "",
+"guide": "carry-part",
+"tour": [
+"lifting_path"
+],
+"pccheck": [
+"lifting.carry"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Carry a part"
 },
 {
 "id": "lifting.setup",

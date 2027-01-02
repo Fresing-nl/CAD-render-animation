@@ -17,12 +17,22 @@ def model():
 
 
 def test_one_hook_identifies_the_chain(tmp_path):
+    from types import SimpleNamespace
+    from test_paths_panel import Layout
+    from fresing_render.blender import ui_lifting
     scene, parts = model()
+    errors = []
+    ui_lifting.FRESING_PT_lifting.draw(SimpleNamespace(layout=Layout(errors, [])), bpy.context)
+    assert not errors
     print_model.set_up_test_model(scene)
     assert bpy.ops.fresing.crane_from_hook(hook=parts["HOOK"].name, library=str(tmp_path)) == {"FINISHED"}
     c = cable_lift.crane_at(scene, parts["HOOK"])
     assert c.in_ship and c.root == build.model_root_of(parts["HOOK"])
     assert not lifting.charts_of(c)
+    from fresing_render.blender import lifting_path
+    rows = lifting_path.live_rows(scene, c, force=True)
+    from fresing_render.core import lifting as checks
+    assert any(row.id == "C5" and row.status == checks.NOT_CHECKED for row in rows), rows
     assert lifting.rig_of(c).role["second"] == "Boom bend"
     assert not cable_lift.lifting_root(scene, parts["CRAWLER FRAME"])
     for role, value in (("luff", 0.4), ("knuckle", -0.5), ("hoist", 0.5)):
@@ -122,6 +132,9 @@ def test_a_hook_offer_waits_for_enter(tmp_path, monkeypatch, button):
     count = 2 if button == "cable" else 0
     pick = SimpleNamespace(_clicks=[None] * count, next=False, _status=lambda ctx, text, **kw: messages.append(text),
                            _next_prompt=lambda ctx: "Next pick")
+    cls._click(pick, bpy.context, parts["CRAWLER FRAME"], 0, (0, 0, 0), (0, 0, 1))
+    assert "belongs to no crane" in messages[-1]
+    assert not pick._pending
     for take in (False, True):
         cls._click(pick, bpy.context, parts["HOOK"], 0, (0, 0, 0), (0, 0, 1))
         assert "Boom bend" in messages[-1] and "Enter" in messages[-1]

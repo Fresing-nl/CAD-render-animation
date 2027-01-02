@@ -47,6 +47,16 @@ The seven targeted PC checks passed. They cover gantry ticks, the vessel's own c
 
 The guide and search suite passed 45 checks directly. Chromium blocked the guide's local file URL. The remaining browser check passed with the same generated page served over loopback HTTP in Chromium through Playwright.
 
+## Full-run follow-up, 2 January
+
+GitHub stopped run 53216996785 at Precheck before the suites started. I ran both new files through the repository timing tool (15 tests passed), added the measured time headers and verified the GitHub timing check directly.
+
+Run 53217383467 ran the packaged app. The 16 deck-crane checks passed, including the new click on the orange hook block and confirmation of its joint list. The same run found errors outside those steps. The lifting panel now uses the current scene, and a crane without entered masses has the support fields needed to mark its ground check as unchecked. A rack clicked in place of a hook now gets a pick correction before any planning notice. Cable clicks keep the chosen side of a roller end while joint picks use the shaft centre.
+
+I regenerated the function, tour and PC-check dumps with the three split tests' own write commands. The wheel preview belongs to the popup list only. The Client view permissions are unchanged. The colour inventory records the crane picker's existing theme alert.
+
+The local reruns passed 48 hover, roller-end and wire checks, 51 crane and lifting-path checks, the existing-project panel test and 18 list, popup and colour checks. The panel test, missing support data and wrong hook pick are covered in the new crane tests.
+
 ## Handoff
 
-GitHub stopped run 53216996785 at Precheck before the suites started. I ran both new files through the repository timing tool (15 tests passed), added the measured time headers and verified the GitHub timing check directly. The corrected final push requests the full run. Its result is pending at the time of this commit. The packaged real-app check in `tools/ui_test_deck_cranes.py` now clicks the crawler's hook block, reads the proposal and presses Enter. The compatible standalone Blender download was unavailable here, so the packaged click and updated panel appearance remain to be verified in that run. No version claimed, queue entry or merge.
+The last push requests the corrected full run. Its result is pending at the time of this commit. Standalone Blender 5.2.3 was unavailable locally. Packaged clicks run on GitHub. No version claimed, queue entry or merge.

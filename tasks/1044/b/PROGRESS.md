@@ -1,5 +1,7 @@
 # 1044b – Find joints and a built-in crane
 
+2 Jan 00:15 UTC · GitHub exercised the real hook click. Fixed the lifting panel, missing support data and wrong-pick wording. Cable picks keep the roller side. All 118 follow-up checks passed locally, including the updated lists. Sending the corrected full run.
+
 1 Jan 23:37 UTC · GitHub stopped the first attempt at Precheck before running the suites. The timing tool ran all 15 new tests successfully and wrote both headers. The full-plan timing check now passes.
 
 1 Jan 23:34 UTC · Report and measurements ready. The guide and search checks passed, including Chromium over local HTTP. This push requests the full run including the packaged hook pick. Queue and merge stay with the lead.

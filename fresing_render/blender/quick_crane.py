@@ -27,7 +27,8 @@ def chain(scene, hook):
     if cable_lift.lifting_root(scene, hook):
         raise ValueError(f"'{hook.name}' already belongs to a crane. Pick it in Equipment.")
     j = SC._carrier_of(scene, hook)
-    why = f"'{hook.name}' needs a hoist slide on a turning boom and slew. Check Sits on in Joints."
+    why = (f"'{hook.name}' belongs to no crane. Click the hook under the boom. "
+           "Check that the hoist slide sits on the boom and the boom on the slew in Joints.")
     if j is None or j.kind != "SLIDE":
         raise ValueError(why)
     rows = [(j.name, "hoist")]
@@ -202,9 +203,9 @@ def offer(picker, context, ob, index, loc, normal):
     if cable_lift.lifting_root(context.scene, ob):
         return False
     try:
+        rows = chain(context.scene, ob)
         if not lifting.understood():
             raise ValueError("Open 8 Lifting plan and read the planning note before adding a crane.")
-        rows = chain(context.scene, ob)
     except ValueError as exc:
         picker._status(context, str(exc), alert=True)
         return True
