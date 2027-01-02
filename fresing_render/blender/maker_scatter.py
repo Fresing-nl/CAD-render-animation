@@ -391,7 +391,7 @@ def _material(name: str, woods: bool = False, season=None):
     return maker_cleanup.made(m, "plants") if new and not woods else m
 
 
-def _fill(me, buf: P.MeshBuf, woods: bool = False, season=None) -> None:
+def _fill(me, buf: P.MeshBuf, woods: bool = False, season=None, keep_slots=False) -> None:
     """Write a ``plant_shapes.MeshBuf`` into a mesh in place (``foreach_set``: fast); its material slots are set and
     each face's own number stored (``LEAF_ATTR``)."""
     V, loops, sizes, names, idx, u = buf.arrays()
@@ -402,7 +402,14 @@ def _fill(me, buf: P.MeshBuf, woods: bool = False, season=None) -> None:
     me.attributes[".corner_vert"].data.foreach_set("value", loops.astype(np.int32))
     me.polygons.add(len(sizes))
     me.polygons.foreach_set("loop_start", np.concatenate([[0], np.cumsum(sizes)[:-1]]).astype(np.int32))
-    mats = [_material(n, woods, season) for n in names]
+    # Current generated shape slots survived the save. In particular a render
+    # starting during the timer must not create materials in render_init.
+    if keep_slots:
+        mats = [bpy.data.materials.get("FR plant " + n) for n in names]
+        if None in mats:
+            mats = list(me.materials)
+    else:
+        mats = [_material(n, woods, season) for n in names]
     if list(me.materials) != mats:
         me.materials.clear()
         for m in mats:
@@ -440,10 +447,10 @@ def _shape_meshes() -> list:
     return [me for me in bpy.data.meshes if me.library is None and me.get(SHAPE_KEY)]
 
 
-def fill_shapes() -> int:
+def fill_shapes(meshes=None, *, keep_slots=False) -> int:
     """Every app-made shape mesh emptied on save (or read empty from a file) made again in place; returns how many."""
     done = 0
-    for me in _shape_meshes():
+    for me in _shape_meshes() if meshes is None else meshes:
         if len(me.vertices):
             continue
         try:
@@ -456,7 +463,7 @@ def fill_shapes() -> int:
                 continue
             kind, lod, v = key.split(":")
             if (kind in S.KINDS or kind in plant_sets.plants()) and lod in LODS:
-                _fill(me, _buf(kind, int(v), lod))
+                _fill(me, _buf(kind, int(v), lod), keep_slots=keep_slots)
                 done += 1
         except (ValueError, TypeError):
             continue
@@ -1538,8 +1545,26 @@ def load_post(*_args) -> None:
     """Every scene's plants worked out and written (the terrain's own ``load_post`` ran first and called the hook –
     this catches a scene whose terrain was read before the plants' collection was there)."""
     t0 = time.perf_counter()
+    from . import place_open
     renew_shapes()
-    fill_shapes()
+    if (place_open.interactive() and not _blocked()
+            and any(c.get(SHAPES_TAG) == SHAPES_VERSION for c in bpy.data.collections)
+            and not any(view_settings(sc)["full_in_view"] for sc, _ in _all_plants())):
+        now, later = [], []
+        for me in _shape_meshes():
+            if len(me.vertices):
+                continue
+            key = str(me[SHAPE_KEY]).split(":")
+            if (len(key) == 3 and key[1] in ("LIGHT", "FAR", "DETAILED") and key[0] != "grass"
+                    and me.materials and all(m and m.name.startswith("FR plant ") and m.get("fr_version") == MAT_VERSION
+                                             for m in me.materials)):
+                later.append(me)
+            else:
+                now.append(me)
+        fill_shapes(now)
+        place_open.plants(sorted(later, key=lambda me: str(me[SHAPE_KEY]).split(":")[::2]))
+    else:
+        fill_shapes()
     for sc, _coll in _all_plants():
         s = live(sc)
         if s is not None:
@@ -1551,8 +1576,11 @@ def load_post(*_args) -> None:
 
 @persistent
 def undo_post(*_args) -> None:
-    """Undo replaced the meshes and the terrain: the next use works the plants out again."""
+    """Undo may restore a step taken while the detail was still pending."""
+    from . import place_open
     forget()
+    if place_open.had_deferred_plants():
+        fill_shapes()
 
 
 redo_post = undo_post

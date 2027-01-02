@@ -1,5 +1,8 @@
 # 1054e – Start, open, first click, save
 
+**21:43 UTC** • Plants in view appear before the detail for a picture. The tester caught a bark and leaf mix-up. The fix passed the picture and undo checks. Next I’ll compare the four projects.
+![Render and undo checks for 36 plant shapes](plants.jpg)
+
 **21:38 UTC** • The part tree and row index are ready before the first selection. Picking tests passed. Next I’ll separate the plants in view from the detail needed for a render.
 ![Part tree and rows prepared](click.jpg)
 

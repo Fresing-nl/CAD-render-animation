@@ -98,3 +98,31 @@ def test_rows_ready_on_return_from_open(tmp_path, monkeypatch):
 
     monkeypatch.setattr(tree, "warm_rows", cold)
     assert tree.row_of(scene, part) is not None
+
+
+def test_view_plants_first_then_render_detail(tmp_path, monkeypatch):
+    from fresing_render.blender import maker_scatter as scatter, place_open
+    monkeypatch.setattr(place_open, "interactive", lambda: True)
+    scene = bpy.context.scene
+    terrain.make(scene, 40., 40., 2.)
+    scatter.add_layer(scene, "bush")
+    detail = next(me for me in scatter._shape_meshes()
+                  if ":DETAILED:" in me[scatter.SHAPE_KEY] and len(me.materials) > 1)
+    key = detail[scatter.SHAPE_KEY]
+    order = [m.name for m in detail.materials]
+    detail.materials[0], detail.materials[1] = detail.materials[1], detail.materials[0]
+    path = str(tmp_path / "plants.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+
+    def counts():
+        return {me[scatter.SHAPE_KEY]: len(me.vertices) for me in scatter._shape_meshes()}
+
+    expected = counts()
+    bpy.ops.wm.open_mainfile(filepath=path)
+    assert place_open.pending()
+    assert all(n for key, n in counts().items() if ":VIEW:" in key)
+    assert any(not n for key, n in counts().items() if ":DETAILED:" in key)
+    place_open.finish(bpy.context.scene)
+    assert counts() == expected
+    detail = next(me for me in scatter._shape_meshes() if me[scatter.SHAPE_KEY] == key)
+    assert [m.name for m in detail.materials] == order

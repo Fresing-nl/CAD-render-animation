@@ -12,8 +12,10 @@ from bpy.app.handlers import persistent
 from ..core.words import plural
 
 _jobs = deque()
+_plants = deque()
 _total = 0
 _loading = False
+_deferred_plants = False
 
 
 def interactive():
@@ -30,13 +32,14 @@ def target():
 
 
 def pending():
-    return len(_jobs)
+    return len(_jobs) + len(_plants)
 
 
 @persistent
 def cancel(*_args):
     global _total, _loading
     _jobs.clear()
+    _plants.clear()
     _total = 0
     _loading = False
     if bpy.app.timers.is_registered(_tick):
@@ -45,8 +48,9 @@ def cancel(*_args):
 
 @persistent
 def begin(*_args):
-    global _loading
+    global _loading, _deferred_plants
     cancel()
+    _deferred_plants = False
     _loading = bool(interactive())
 
 
@@ -56,14 +60,31 @@ def loading():
 
 def schedule(scene, objects, levels):
     """Near pieces first. Only the meshes left empty by the save are candidates."""
-    global _total
     from . import maker_extras as extras
     x, y = target()
-    for ob in sorted(objects, key=lambda o: (o.location.x-x)**2 + (o.location.y-y)**2):
+    for ob in sorted(objects, key=lambda o: (o.location.x - x)**2 + (o.location.y - y)**2):
         key = ob[extras.TAG]
         _jobs.append((scene.session_uid, ob.session_uid, ob.name, key, levels.get(key)))
-    _total = len(_jobs)
-    if _jobs and not bpy.app.timers.is_registered(_tick):
+    _start()
+
+
+def plants(meshes):
+    """Render detail is shared. Grow adjacent levels of the same plant together."""
+    global _deferred_plants
+    _deferred_plants = bool(meshes)
+    _plants.extend((me.session_uid, me.name) for me in meshes)
+    _start()
+
+
+def had_deferred_plants():
+    # Undo can return to a partially populated step even after the timer ends.
+    return _deferred_plants
+
+
+def _start():
+    global _total
+    _total = pending()
+    if pending() and not bpy.app.timers.is_registered(_tick):
         bpy.app.timers.register(_tick, first_interval=0.01)
 
 
@@ -75,7 +96,9 @@ def loaded():
 def _draw(self, _context):
     left = pending()
     if left:
-        self.layout.progress(factor=1-left/_total, type="BAR", text=f"Opening place · {plural(left, 'piece')} left")
+        what = "fences and other pieces" if _jobs else "plant detail"
+        self.layout.progress(factor=1 - left / _total, type="BAR",
+                             text=f"Opening {what} · {plural(left, 'shape')} left")
 
 
 def step(seconds=0.03):
@@ -96,13 +119,31 @@ def step(seconds=0.03):
                     extras._write_piece(t, st, ob, level, False, None)
         _jobs.popleft()
         if time.perf_counter() >= end:
-            break
+            return
+    if _plants:
+        from . import maker_scatter
+        while _plants:
+            uid, name = _plants[0]
+            me = bpy.data.meshes.get(name)
+            if me is None or me.session_uid != uid:
+                me = next((m for m in maker_scatter._shape_meshes() if m.session_uid == uid), None)
+            if me is not None and me.get(maker_scatter.SHAPE_KEY) and not len(me.vertices):
+                maker_scatter.fill_shapes([me], keep_slots=True)
+            _plants.popleft()
+            if time.perf_counter() >= end:
+                return
 
 
 def _tick():
     from . import make_place
     step()
     make_place.redraw()
+    for window in bpy.context.window_manager.windows:
+        for area in window.screen.areas:
+            if area.type == "VIEW_3D":
+                for region in area.regions:
+                    if region.type == "WINDOW":
+                        region.tag_redraw()
     return 0.01 if pending() else None
 
 
