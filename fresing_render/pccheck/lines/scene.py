@@ -5227,6 +5227,20 @@ def scene_vehicles_full(ctx):                                            # task 
     return note
 
 
+@line("scene.truck_accessories", "Truck accessory sets, one part off and Back", "next",
+      what="Fit all eight sets to the same truck on the vehicle page, take the low lights off Night and undo each edit", order=2650.73)
+def scene_truck_accessories(ctx):
+    from ...core.vehicles import accessory_sets, page, spec
+    start = spec.new("truck", design="truck_site")
+    p = page.Page(start)
+    for key in accessory_sets.SETS:
+        _check(p.accessories(key) and not spec.problems(p.sp), f"could not fit {key}")
+        if key == "night":
+            _check(p.take("front", 0) and len(p.sp["front"]) == 1 and p.back(), "low lights did not come off and go back on")
+        _check(p.back() and p.sp == start, f"Back did not undo {key}")
+    return "Eight accessory sets fitted and undone"
+
+
 @line("scene.vehicles_train", "Train: put together, saved as one, put down on one click, two wagons less, at random by use", "0.2.742",
       what="On the vehicle page's rules a locomotive gets five container wagons and one in two halves; saved as one file and read back; the whole train put down twice, with "
            "the time of the first and the second one; two wagons fewer, still coupled; a train at random for every use; rendered small (processor, draft): judge the gaps "

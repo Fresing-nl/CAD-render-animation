@@ -378,6 +378,14 @@ def draw_groups(layout, context, p) -> None:
         on = ids <= p.locks
         row.operator("fresing.veh_lock_group", text="", icon="LOCKED" if on else "UNLOCKED", depress=on, emboss=on).heading = heading
         col = body.column(align=True)
+        if heading == "Things" and sp.get("kind") == "truck" and "roof" in ids:
+            from ..core.vehicles.accessory_sets import SETS
+            col.label(text="Accessory sets")
+            for i, (key, (label, *_)) in enumerate(SETS.items()):
+                if i % 2 == 0:
+                    row = col.row(align=True)
+                row.operator("fresing.veh_accessories", text=label).key = key
+            col.separator()
         for f in fs:
             field_row(col, sp, f)
         if heading == PG.PAINT:

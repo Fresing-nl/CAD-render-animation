@@ -1,5 +1,9 @@
 # 1017f – Accessories fixed for real
 
+**16:47 UTC** · All eight buttons work in Blender in the background. Each set goes back in one step on all 19 sizes. Random now gives the show fittings first choice of space. The rest of the line-up is rendering.
+
+![Long distance](distance-site.jpg) ![Building site](site-site.jpg) ![Guard clamp](mirror.jpg)
+
 **16:41 UTC** · The boards now reach the cab and the low guard has bolted stays. I added feet to the tank tread, fasteners to the box and supports behind the cab. Next I’ll check the cab parts against their space limits.
 
 ![Board cleats](board.jpg) ![Guard stay](guard.jpg) ![Beacon foot](amber.jpg)

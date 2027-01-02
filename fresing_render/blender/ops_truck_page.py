@@ -460,6 +460,18 @@ class FRESING_OT_veh_word(O._Page, bpy.types.Operator):
         return self.done()
 
 
+class FRESING_OT_veh_accessories(O._Page, bpy.types.Operator):
+    """Fit a set to the cab. Change each part separately afterwards, or press Back to undo the set"""
+    bl_idname = "fresing.veh_accessories"
+    bl_label = "Fit accessories"
+
+    key: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    def execute(self, context):
+        O.page().accessories(self.key)
+        return self.done()
+
+
 class FRESING_OT_veh_quality(O._Page, bpy.types.Operator):
     """How finely this vehicle is drawn"""
     bl_idname = "fresing.veh_quality"
@@ -983,7 +995,7 @@ def full_camera(scene, name: str):
     return cam
 
 
-CLASSES = (FRESING_OT_veh_show, FRESING_OT_veh_back, FRESING_OT_veh_wish, FRESING_OT_veh_lock_group, FRESING_OT_veh_word, FRESING_OT_veh_quality, FRESING_OT_veh_logo_file, FRESING_OT_veh_put,
+CLASSES = (FRESING_OT_veh_show, FRESING_OT_veh_back, FRESING_OT_veh_wish, FRESING_OT_veh_lock_group, FRESING_OT_veh_word, FRESING_OT_veh_quality, FRESING_OT_veh_accessories, FRESING_OT_veh_logo_file, FRESING_OT_veh_put,
            FRESING_OT_veh_save, FRESING_OT_veh_over, FRESING_OT_veh_own_copy, FRESING_OT_veh_own_rename, FRESING_OT_veh_own_delete, FRESING_OT_veh_own_bring,
            FRESING_OT_veh_asset_use, FRESING_MT_veh_uses, FRESING_MT_veh_places, FRESING_MT_veh_mine, FRESING_MT_veh_give, FRESING_MT_veh_own)
 

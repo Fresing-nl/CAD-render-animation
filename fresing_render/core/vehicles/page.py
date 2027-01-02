@@ -289,6 +289,9 @@ def _throws(sp: dict, f, seed: int) -> list:
         u = spec.draw(seed, "group", f.id)
         return [None] if u < .4 else [f.on_step(f.lo + (f.hi - f.lo) * spec.draw(seed, "group", f.id, k)) for k in range(5)] + [None]
     if f.sort == "several":
+        if sp["kind"] == "truck" and f.id in ("roof", "front", "side"):
+            from .accessory_sets import random_list
+            return [random_list(sp, f.id, seed)]
         got: list = []
         for o in f.options:                                              # each by itself, and only beside what is there already
             if spec.draw(seed, "group", f.id, o.id) < min(.45, .18 * max(o.weight, 0)) and not spec.why_not({**sp, f.id: list(got)}, f.id, o.id):
@@ -637,6 +640,23 @@ class Page:
         elif not self._put_in(new, [*more, *said], step):
             return False
         self.touched.update({n: self.sp.get(n) for n in choices})
+        return True
+
+    def accessories(self, key: str) -> bool:
+        """One Back step for the set. Each list remains editable and lockable."""
+        from .accessory_sets import SETS, fit
+        if key not in SETS or self.sp.get("kind") != "truck" or not spec.field_of(self.sp, "roof"):
+            return False
+        if self.held(self.at):
+            self.said = ["Unlock this truck first."]
+            return False
+        edits, skipped = fit(self.sp, key, self.locks)
+        if not edits:
+            self.said = skipped or ["No changes. Check the locks or pick another set."]
+            return False
+        if not self._set(edits):
+            return False
+        self.said.extend(skipped)
         return True
 
     def quality(self, value: str) -> bool:

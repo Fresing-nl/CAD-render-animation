@@ -19,7 +19,7 @@ from typing import Optional
 from . import spec as SP
 from .spec import draw, entry, pick
 
-VERSION = 6                             # 6: one finish throughout a Full cab
+VERSION = 7                             # 7: fittings by use · 6: one finish throughout a Full cab
                                         # 2: ready-mixed concrete (0894b) · 3: tanks, cleaning, waste, feed (0894e) · 4: recovery, road works, work at height (0894f)
 PLACES = {"motorway": "Motorway", "town": "Town", "industry": "Industrial estate", "port": "Port road", "quay": "Quay", "site": "Building site",
           "wind": "Wind farm site", "farm": "Farm road"}
@@ -306,6 +306,7 @@ class Hold:
 
     def __init__(self, hold: Optional[dict]):
         self.h = dict(hold or {})
+        self.fleet = self.h.pop("plain_fleet", False)
         self.version = int(self.h.pop("version", None) or VERSION)
         n, m = self.h.pop("axle_count", None), self.h.pop("long", None)
         self.axle_count = (0, 99) if n is None else (n, 99) if isinstance(n, int) else tuple(n)
@@ -371,13 +372,16 @@ def random_truck(seed: int, hold: Optional[dict] = None, designs: Optional[tuple
         i = pick(s, "use", [(u, w) for u, w in _weights(H, ways).items()])
         u = use(i)
         n = pick(s, "way", [(n, w.weight) for n, w in enumerate(u.ways) if (i, n) in ways])
-        got = _throw(s, k, u, u.ways[n], H, ok)
+        # One independent draw. Use the same finish on retries and when
+        # fittings are chosen for a show truck. Paint remains independent.
+        finish = None
+        if H.version >= 6 and u.ways[n].kind == "truck":
+            finishes = H.among("cab_set", {"work": 6, "comfort": 3, "show": 1})
+            finish = pick(seed, "cab set", list(finishes.items()))
+        got = _throw(s, k, u, u.ways[n], H, ok, finish)
         if got is not None:
-            # One independent draw. It must not move any earlier choice or redraw
-            # the cab when the user asks for fresh paint on the same truck.
-            if H.version >= 6 and got["kind"] == "truck":
-                finishes = H.among("cab_set", {"work": 6, "comfort": 3, "show": 1})
-                got["cab_set"] = pick(seed, "cab set", list(finishes.items()))
+            if finish:
+                got["cab_set"] = finish
             return _dress(seed, got, u, H)
     raise ValueError("No vehicle fits what is held")
 
@@ -400,7 +404,7 @@ def _weights(H: Hold, ways: set) -> dict:
     return {u.id: h[u.id] if isinstance(h, dict) else (u.places.get(place, 0) if place else u.weight) or 1e-6 for u in USES if any(i == u.id for i, _n in ways)}
 
 
-def _throw(s, k: int, u: Use, w: Way, H: Hold, ok: set) -> Optional[dict]:
+def _throw(s, k: int, u: Use, w: Way, H: Hold, ok: set, finish=None) -> Optional[dict]:
     """One truck for this use and way, or None when something had to give way that makes it what it is."""
     v = H.version
     types = {i: x for i, x in H.among("design", table(w.design, v)).items() if i in ok}
@@ -474,7 +478,7 @@ def _throw(s, k: int, u: Use, w: Way, H: Hold, ok: set) -> Optional[dict]:
         return None
     if w.axles and H.of("axles") is None and H.axle_count == (0, 99) and t["axles"] not in w.axles:
         return None
-    t = _things(s, t, frame, w, H)
+    t = _things(s, t, frame, w, H, finish)
     if t.get("load") is None and draw(s, "load") < u.empty and "load" not in H.h:
         t = {**t, "load": 0.0} if "trailer" not in t or not SP.problems({**t, "load": 0.0}) else t     # (what a trailer rests on it with is a load)
         if "body_cargo" not in H.h and (f := frame.field(t, "body_cargo")) is not None:            # … and nothing lies on it
@@ -533,9 +537,21 @@ def _hitch(s, t: dict, w: Way, H: Hold, u: Use) -> Optional[dict]:
     return {**t, "trailer": tr}
 
 
-def _things(s, t: dict, frame, w: Way, H: Hold) -> dict:
+def _things(s, t: dict, frame, w: Way, H: Hold, finish=None) -> dict:
     """What hangs on it beside the usual things: each by its own chance, and only where it fits. ``"-spoiler"``: the usual one stays away."""
-    for name, table_ in w.things.items():
+    tables = w.things
+    if H.version >= 7 and t["kind"] == "truck":
+        from .accessory_sets import WARNING, chances as fittings, warning
+        tables = dict(tables)
+        for name, extra in fittings({**t, "cab_set": finish}, t["use"], H.fleet).items():
+            original = tables.get(name, {})
+            if H.fleet:
+                original = {k: v for k, v in original.items() if k not in ("light_bar", "horns", "bull_bar")}
+            tables[name] = {**extra, **{k: v for k, v in original.items() if k not in extra}}
+        if not warning(t):
+            tables["roof"] = {k: v for k, v in tables["roof"].items() if k not in WARNING}
+            tables["roof"]["-beacons"] = 1.
+    for name, table_ in tables.items():
         f = frame.field(t, name)
         if f is None or H.h.get(name) is not None:
             continue
@@ -617,6 +633,8 @@ def several(n: int, seed: int, hold: Optional[dict] = None, fleet: bool = False)
     """``n`` trucks side by side: none is the same as one of the nine before it. ``fleet``: all of one owner – one paint, one type –, each built
     differently, as far as the choices held leave enough different ones (then the same comes back as far apart as can be)."""
     out, seen, hold = [], [], dict(hold or {})
+    if fleet:
+        hold["plain_fleet"] = True
     for k in range(n):
         best = None
         for q in range(60):

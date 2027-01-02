@@ -44,3 +44,77 @@ def test_new_choices_have_a_working_drawing():
         assert {l.name for l in draw.lamps} == {p.lamp.split(":")[0] for p in draw.parts if p.lamp}
     guarded = V.change(sp, mirrors="mirror_guard")
     assert guarded["mirrors"] == "mirror_guard" and not V.problems(guarded)
+
+
+def test_sets_are_one_page_edit_on_all_19_cabs():
+    from fresing_render.core.vehicles import accessory_sets as a, page
+    assert len(a.SETS) == 8
+    trucks = list(sizes())
+    assert len(trucks) == 19
+    for sp in trucks:
+        for key in a.SETS:
+            p = page.Page(sp)
+            assert p.accessories(key), (key, sp["design"], sp["cab"], p.said)
+            assert not V.problems(p.sp)
+            assert p.sp["cab"] == sp["cab"]
+            assert p.back() and p.sp == sp and not p.back()
+
+
+def test_page_keeps_locks_and_each_light_can_be_taken_off():
+    from fresing_render.core.vehicles import page
+    p = page.Page(V.new("truck", design="truck_site"))
+    p.lock("mirrors")
+    assert p.accessories("night")
+    assert p.sp["mirrors"] == "standard"
+    assert p.sp["roof"] == ["led_rail"] and p.sp["front"] == ["low_spots", "pin_lights"]
+    assert p.take("front", 0) and [V.entry(e)[0] for e in p.sp["front"]] == ["pin_lights"]
+    assert p.add("front", "low_spots") and [V.entry(e)[0] for e in p.sp["front"]] == ["pin_lights", "low_spots"]
+    assert V.read(V.write(p.sp))["front"] == p.sp["front"]
+    assert p.why_not("front", "bull_bar")
+    assert p.why_not("roof", "round_spots")
+
+
+def test_random_uses_work_and_locks():
+    from fresing_render.core.vehicles import page, truck_uses as u, accessory_sets as a
+    from test_truck_uses import ALL
+
+    def ids(sp):
+        return {V.entry(e)[0] for e in V.value(sp, "roof")}
+
+    fleet = u.several(8, 934, {**ALL, "use": "parcels"}, fleet=True)
+    assert not any(ids(t) & (a.WARNING | {"light_bar", "horns", "show_sign"}) for t in fleet)
+    shown = [V.random_spec(i, {**ALL, "use": "showman"}) for i in range(16)]
+    assert sum(bool(ids(t) & {"horns", "round_spots", "show_sign"}) for t in shown) >= 8
+    for t in shown + fleet:
+        assert not ids(t) & a.WARNING
+    for i in range(50):
+        t = V.random_spec(i, ALL)
+        assert not ids(t) & a.WARNING or a.warning(t)
+    p = page.Page(V.new("truck", design="truck_long_round"))
+    for i in range(6):
+        p.random(i, "Things")
+        assert not ids(p.sp) & a.WARNING
+
+
+def test_brackets_follow_the_cab_or_frame():
+    for sp in sizes():
+        for door in ("closed", "driver"):
+            base = V.change(sp, doors=door)
+            for field, key in (("side", "ladder"), ("roof", "light_bar"), ("front", "pin_lights"),
+                               ("front", "bull_bar"), ("roof", "beacons"), ("roof", "rear_floods")):
+                why = V.why_not(base, field, key)
+                if why:
+                    assert len(why) > 10
+                    continue
+                lay = F.FRAME.layout(V.change(base, **{field: V.listed(base, field)+[key]}))
+                pieces = [p for p in lay.pieces() if p.module.id == key]
+                assert len(pieces) == (2 if key == "ladder" else 1)
+                for piece in pieces:
+                    expected = "body" if key == "bull_bar" or not lay.cab.moves else "hatch" if key == "pin_lights" else "cab"
+                    assert piece.node == expected
+                    if field == "roof":
+                        for part in drawing(piece).parts:
+                            if part.name == "ROOF SEAL":
+                                points = part.V - [0, 0, lay.drop]
+                                error = points[:, 2]-lay.room.body.roof_at(points[:, 0], points[:, 1])
+                                assert error.min() < 0 < error.max() and np.abs(error).max() < .017

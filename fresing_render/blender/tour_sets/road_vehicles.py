@@ -82,6 +82,20 @@ stop("vehicle_full", LOOK, "road_vehicles", "Vehicles: a truck in full detail",
      where=places.where("FRESING_PT_road_vehicles") + " > Change… > Quality", since="0.2.752", shot="Vehicles: pick, change, many", check=_check_full, order=291.75)
 
 
+def _check_accessories(_scene):
+    from ...core.vehicles import page as PG, spec as SP
+    p = PG.Page(SP.new("truck", design="truck_site"))
+    _check(p.accessories("night") and "led_rail" in p.sp["roof"], "missing roof strip")
+    _check(p.take("front", 0) and len(p.sp["front"]) == 1, "could not take off the low lights")
+    return "Night fitted and the low lights taken off separately"
+
+
+stop("truck_accessories", LOOK, "road_vehicles", "Vehicles: truck accessory sets",
+     "Try it: select a truck, press Change… and open Things. Pick Night. Find the strip on the roof, then take off the low lamps. "
+     "Press Back once for the lamps and again for the whole set. Lock the roof and try Building site to keep the lamps you already had.",
+     where=places.where("FRESING_PT_road_vehicles") + " > Change… > Things", since="next", shot="Vehicles: pick, change, many", check=_check_accessories, order=291.77)
+
+
 def _check_train(_scene):
     from ...core.vehicles import page as PG, spec as SP, train_row as R, train_uses as U
     got = U.ready()

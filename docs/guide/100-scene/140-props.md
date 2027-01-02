@@ -177,6 +177,12 @@ a few minutes. The pictures of a van's choices also take a while the first time.
 
 <img class="shot" src="img/vehicles_page.jpg" alt="The page: type, a picture of every body on this truck, the choices">
 
+<a id="truck-accessories"></a>
+**Truck accessory sets.** Select a truck and open **Change… → Things**. Pick **Long distance**, **Building site**, **Heavy haulage**, **Timber**, **Milk**, **Night**, **Classic** or **Plain fleet**.
+For example, try **Night** for a strip above the windscreen and four low lights. Take off just the low lights under **At the front**. **Back** undoes one change at a time.
+A set replaces the unlocked fittings on the roof, front and sides, plus the mirrors and visor. Lock a row first to keep it. The page says which parts need more room.
+Plain fleet clears the extras. A permit can still bring its warning lights and boards. When you tip the cab, the roof fittings go with it and the low rail stays on the bumper.
+
 <a id="full-detail"></a>
 **A truck in full detail.** **Quality** on the page is at **Automatic**: each vehicle is drawn as finely as its size in the picture asks for. For the one truck the
 film is about press **Full detail**. Then everything stands inside the cab – floor, seats, dashboard, bunk –, the panels have both their sides, and an open door shows the real cab
