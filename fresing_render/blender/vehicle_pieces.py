@@ -67,14 +67,14 @@ def node_group():
 
 
 def library(sp, key: str, split: bool, there=()) -> dict:
-    """What ``vehicles._library`` answers for a vehicle put together: {"near", "light", "far"}, in parts {"near:<part>", "light:<part>", …} – without
+    """What ``vehicles._library`` answers for a vehicle put together: {"near", "light", "distant", "far"}, in parts {"near:<part>", "light:<part>", …} – without
     what is ``there`` already."""
     from . import vehicles as B
     d = SP.design_of(sp)
     lay = d.frame.layout(sp)
     drawn = d.frame.drawn(sp, split)
     w = assembly.put_together(drawn.pieces(), lay.axle_list(), lay.size(), *d.frame.limits, B._folder(), split)
-    out, title = _levels(w, ("near", "light"), split, d.title, there=there), d.title
+    out, title = _levels(w, ("near", "light", "distant"), split, d.title, there=there), d.title
     if not split and "far" not in there:
         out["far"] = bpy.data.objects.new(f"FR {title} far", _far(f"FR {title} far", w))
     if split and hasattr(drawn, "hinges"):                              # the hinges of a machine's moving parts

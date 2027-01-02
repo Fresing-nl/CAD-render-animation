@@ -2,6 +2,9 @@
 
 Pictures come from the public examples on each incoming branch. Counts below are from this join.
 
+02 Jan 20:11 UTC · **1048a** All 14 distance and vehicle checks passed, including a close pass, lamps, old libraries and a boat attachment. Next I’ll test the truck crane with the animation fixes.
+![Near and Distant from 25 to 400 metres](../../1048/a/strip.jpg)
+
 02 Jan 20:08 UTC · **1050d** All 102 animation, lifting and selection checks passed. All 1,668 frames decoded in the three example films. Next I’ll check vehicle detail at a distance.
 ![The box stays on the flatbed across the cut](../../1050/d/handover.jpg)
 

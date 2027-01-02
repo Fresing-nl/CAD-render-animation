@@ -2,7 +2,7 @@
 ``tasks/0836/VEHICLE-API.md``.
 
 **One vehicle = one object.** Its choices are one short text on it (``TEXT``). Its own mesh is the light shape; a Geometry Nodes
-modifier "FR vehicle detail" shows the near, light or far shape by how large the vehicle is in the camera's picture – as an
+modifier "FR vehicle detail" shows the near, light, distant or far shape by how large the vehicle is in the camera's picture – as an
 instance of a library object, so any number of equal vehicles cost one shape. Nothing runs in Python while playing or rendering.
 
 **Paint, dirt, number plate** are numbers on the vehicle (``fr_v_…``) that the materials read from it, also through an instance:
@@ -41,9 +41,11 @@ PART = "fr_vehicle_part"            # on an object of a vehicle in parts: which 
 LOGO = "fr_vehicle_logo"            # on a company logo
 COLLECTION = "FR Vehicles"
 GROUP = "FR vehicle detail"
-LEVELS = {"AUTO": 0, "NEAR": 1, "LIGHT": 2, "FAR": 3}
+LEVELS = {"AUTO": 0, "NEAR": 1, "LIGHT": 2, "FAR": 3, "DISTANT": 4}
+DETAIL_VERSION = 10
+DISTANT_FROM, DISTANT_TO = 70.0, 250.0
 NEAR_TO, LIGHT_TO = 25.0, 120.0     # metres from a 35 mm camera up to which the near and the light shape are shown
-VERSION = 9                         # of the materials' and the node group's nodes: raise it when they change (a look's numbers: ``_made_as``)
+VERSION = 9                         # of the materials: raise it when they change (a look's numbers: ``_made_as``)
 PAINT = paint.NAMES                 # the properties fr_v_a …
 FOLDER = [None]                     # where shapes are kept; None = the import cache's folder (tests: "" = nowhere)
 
@@ -427,7 +429,7 @@ def _made(sp, split=False) -> dict:
 
 
 def _library(sp, split=False) -> dict:
-    """The shape's objects, made once a project and in no scene: {"near", "light", "far"} – in parts {"near:<part>", …}. In full detail (``SP.is_full``)
+    """The shape's objects, made once a project and in no scene: {"near", "light", "distant", "far"} – in parts {"near:<part>", …}. In full detail (``SP.is_full``)
     "near" is the shape of the level "Full"."""
     key = SP.shape_key(sp) + (" parts" if split else "")
     got = {level: bpy.data.objects.get(n) for level, n in KNOWN.get(key, {}).items()}
@@ -447,7 +449,7 @@ def _best(sp, lib: dict) -> dict:
     """The library of a vehicle as it is to be shown (task 1017a): in full detail the shapes of "Full" stand for the near ones."""
     if not SP.is_full(sp):
         return {k: o for k, o in lib.items() if k.partition(":")[0] not in ("full", "carry")}
-    out = {k: o for k, o in lib.items() if k.partition(":")[0] in ("light", "far")}
+    out = {k: o for k, o in lib.items() if k.partition(":")[0] in ("light", "distant", "far")}
     for k, o in lib.items():
         if k.partition(":")[0] == "full":
             out[k.replace("full", "near", 1)] = o
@@ -525,13 +527,14 @@ def tidy() -> int:
 # which level is shown
 # ---------------------------------------------------------------------------
 
-def node_group():
-    """"FR vehicle detail": Near, Light or Far by how large the vehicle is in the camera's picture, or as ``Level`` says."""
-    ng = bpy.data.node_groups.get(GROUP)
-    if ng is not None and ng.get("fr_version") == VERSION:
+def node_group(film=False):
+    """"FR vehicle detail": Near, Light, Distant or Far by how large the vehicle is in the camera's picture, or as ``Level`` says."""
+    name = GROUP + " film" if film else GROUP
+    ng = bpy.data.node_groups.get(name)
+    if ng is not None and ng.get("fr_version") == DETAIL_VERSION:
         return ng
     if ng is None:
-        ng = bpy.data.node_groups.new(GROUP, "GeometryNodeTree")
+        ng = bpy.data.node_groups.new(name, "GeometryNodeTree")
         ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
         for n in ("Near", "Light", "Far"):
             ng.interface.new_socket(n, in_out="INPUT", socket_type="NodeSocketObject")
@@ -539,6 +542,11 @@ def node_group():
         for n, v in (("Near to", NEAR_TO), ("Light to", LIGHT_TO)):
             ng.interface.new_socket(n, in_out="INPUT", socket_type="NodeSocketFloat").default_value = v
         ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    # Append only. Existing modifiers have no Distant, and retain their 120 m switch.
+    if "Distant" not in ng.interface.items_tree:
+        ng.interface.new_socket("Distant", in_out="INPUT", socket_type="NodeSocketObject")
+        ng.interface.new_socket("Distant to", in_out="INPUT", socket_type="NodeSocketFloat")
+        ng.interface.new_socket("Film", in_out="INPUT", socket_type="NodeSocketInt")
     ng.nodes.clear()
     N, L = ng.nodes, ng.links
 
@@ -556,24 +564,31 @@ def node_group():
     def math_(op, a, b=0.0):
         return n("ShaderNodeMath", {0: a, 1: b}, operation=op).outputs[0]
     gi = n("NodeGroupInput").outputs
-    cam = n("GeometryNodeInputActiveCamera").outputs[0]
-    at = n("GeometryNodeObjectInfo", {"Object": cam}, transform_space="RELATIVE").outputs["Location"]
-    dist = n("ShaderNodeVectorMath", {0: at}, operation="LENGTH").outputs["Value"]
-    proj = n("GeometryNodeCameraInfo", {"Camera": cam}).outputs["Projection Matrix"]
-    px = math_("ABSOLUTE", n("FunctionNodeSeparateMatrix", {0: proj}).outputs[0])
-    # a long lens brings it nearer: metres as a 35 mm lens would see them
-    seen = math_("DIVIDE", math_("MULTIPLY", dist, 2 * 35.0 / 36.0), math_("MAXIMUM", px, 1e-3))
-    auto = math_("ADD", 1.0, math_("ADD", math_("GREATER_THAN", seen, gi["Near to"]), math_("GREATER_THAN", seen, gi["Light to"])))
+    if film:
+        # No camera dependency while playing. Parked vehicles need no
+        # geometry update just because the camera moved.
+        auto = gi["Film"]
+    else:
+        cam = n("GeometryNodeInputActiveCamera").outputs[0]
+        at = n("GeometryNodeObjectInfo", {"Object": cam}, transform_space="RELATIVE").outputs["Location"]
+        dist = n("ShaderNodeVectorMath", {0: at}, operation="LENGTH").outputs["Value"]
+        proj = n("GeometryNodeCameraInfo", {"Camera": cam}).outputs["Projection Matrix"]
+        px = math_("ABSOLUTE", n("FunctionNodeSeparateMatrix", {0: proj}).outputs[0])
+        # a long lens brings it nearer: metres as a 35 mm lens would see them
+        seen = math_("DIVIDE", math_("MULTIPLY", dist, 2 * 35.0 / 36.0), math_("MAXIMUM", px, 1e-3))
+        auto = math_("ADD", 1.0, math_("ADD", math_("GREATER_THAN", seen, gi["Near to"]), math_("GREATER_THAN", seen, gi["Light to"])))
+        between = math_("MULTIPLY", math_("GREATER_THAN", seen, gi["Light to"]), math_("LESS_THAN", seen, gi["Distant to"]))
+        auto = math_("ADD", auto, between)  # 4 = Distant, 3 stays Far
     fixed = math_("GREATER_THAN", gi["Level"], .5)
     level = math_("ADD", math_("MULTIPLY", fixed, gi["Level"]), math_("MULTIPLY", math_("SUBTRACT", 1.0, fixed), auto))
     shown = gi["Geometry"]
-    for name, k in (("Near", 1.0), ("Light", 2.0), ("Far", 3.0)):
+    for name, k in (("Near", 1.0), ("Light", 2.0), ("Far", 3.0), ("Distant", 4.0)):
         oi = n("GeometryNodeObjectInfo", {"Object": gi[name], "As Instance": True}, transform_space="ORIGINAL")
         shown = n("GeometryNodeSwitch", {0: n("ShaderNodeMath", {0: level, 1: k, 2: .1}, operation="COMPARE").outputs[0], 1: shown, 2: oi.outputs["Geometry"]}, input_type="GEOMETRY").outputs[0]
     n("NodeGroupOutput", {0: shown})
     for i, nd in enumerate(N):
         nd.location = (190 * (i % 8), -160 * (i // 8))
-    ng["fr_version"] = VERSION
+    ng["fr_version"] = DETAIL_VERSION
     return ng
 
 
@@ -582,20 +597,31 @@ def _slot(mod, name):
     return getattr(mod.properties.inputs, it.identifier)
 
 
-def _show(ob, near, light, far) -> None:
+def _show(ob, near, light, far, distant=None) -> None:
     mod = ob.modifiers.get(GROUP) or ob.modifiers.new(GROUP, "NODES")
-    mod.node_group = node_group()
+    film = mod.node_group and mod.node_group.get("fr_version") == DETAIL_VERSION and _slot(mod, "Film").value
+    mod.node_group = node_group(film=bool(film))
+    if film:
+        _slot(mod, "Film").value = LEVELS["NEAR"]  # new dimensions, measured at the next Build
     for name, o in (("Near", near), ("Light", light), ("Far", far)):
         _slot(mod, name).value = o
+    _slot(mod, "Distant").value = distant
+    _slot(mod, "Distant to").value = DISTANT_TO if distant else 0
+    _slot(mod, "Light to").value = DISTANT_FROM if distant else LIGHT_TO
     mod.show_expanded = False
 
 
 def set_level(root, level: str = "AUTO") -> None:
-    """Which shape is drawn: "AUTO" by size in the picture, or always "NEAR", "LIGHT", "FAR"."""
+    """Which shape is drawn: "AUTO" by size in the picture, or always "NEAR", "LIGHT", "DISTANT", "FAR"."""
     for ob in _own_objects(root):
         mod = ob.modifiers.get(GROUP)
         if mod is not None:
-            _slot(mod, "Level").value = min(LEVELS[level], 3 if PART not in ob else 2)
+            choice = LEVELS[level]
+            if level == "DISTANT" and (mod.node_group.get("fr_version") != DETAIL_VERSION or not _slot(mod, "Distant").value):
+                choice = LEVELS["NEAR"]
+            if level == "FAR" and PART in ob:
+                choice = LEVELS["LIGHT"]
+            _slot(mod, "Level").value = choice
             ob.update_tag()
 
 
@@ -710,7 +736,7 @@ def met(scene, ob, matrix):
             if o.type != "MESH" or o.data is None or not o.data.get(SHAPE):
                 continue
             W = np.array(o.matrix_world)
-            for level in ("near", "light", "full"):
+            for level in ("near", "light", "distant", "full"):
                 for shape, P in solid(o, (level,)) or []:
                     if shape == ob:
                         off = float(np.abs(W @ P - M).max())
@@ -754,7 +780,7 @@ def add(scene, sp: dict, at=(0.0, 0.0, 0.0), heading: float = 0.0, name: str = "
     else:
         root = bpy.data.objects.new(name, _own_mesh(lib))
         col.objects.link(root)
-        _show(root, lib["near"], lib["light"], lib["far"])
+        _show(root, lib["near"], lib["light"], lib["far"], lib.get("distant"))
     root.matrix_world = Matrix.Translation(at) @ Matrix.Rotation(heading, 4, "Z")
     _paint(root, sp, lib)
     lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", name), lights=lights,
@@ -833,12 +859,16 @@ def _show_all(rows, level):
     """Connect all detail levels before swapping meshes. A refused connection restores even the earlier parts."""
     previous = []
     try:
-        for ob, near, light, far in rows:
+        for ob, near, light, far, distant in rows:
             mod = ob.modifiers.get(GROUP)
             if mod is not None:
-                previous.append((mod, mod.node_group, {k: _slot(mod, k).value for k in ("Near", "Light", "Far", "Level")}))
-            _show(ob, near, light, far)
-            _slot(ob.modifiers[GROUP], "Level").value = level
+                keys = ("Near", "Light", "Far", "Level", "Light to")
+                if mod.node_group.get("fr_version") == DETAIL_VERSION:
+                    keys += ("Distant", "Distant to", "Film")
+                previous.append((mod, mod.node_group, {k: _slot(mod, k).value for k in keys}))
+            _show(ob, near, light, far, distant)
+            choice = LEVELS["NEAR"] if level == LEVELS["DISTANT"] and not distant else level
+            _slot(ob.modifiers[GROUP], "Level").value = choice
     except Exception:
         for mod, group, slots in previous:
             mod.node_group = group
@@ -866,13 +896,13 @@ def _fit_parts(root, sp, lib, col, have: dict, was: dict) -> None:
                 col.objects.link(ob)
             obs[node] = ob
             shown = None if node == "cab_links" else light             # (in traffic nobody looks under a cab)
-            rows.append((ob, near, shown, shown))
+            rows.append((ob, near, shown, shown, lib.get("distant:" + node)))
         _show_all(rows, level)
     except Exception:
         if added:
             bpy.data.batch_remove(added)
         raise
-    for node, (ob, near, light, _far) in zip(hung, rows):
+    for node, (ob, near, light, _far, _distant) in zip(hung, rows):
         ob.data = (light or near).data
         ob[PART], ob[build.PROP_KIND], ob[build.PROP_UID] = node, "part", f"vehicle {root.name} {node}"
     for node, (on, loc, turn) in hung.items():
@@ -1009,7 +1039,7 @@ def become(scene, root, sp: dict, last: bool = True) -> dict:
         _other_parts(scene, root, old, sp, lib)
     elif not same:
         level = _slot(root.modifiers[GROUP], "Level").value
-        _show_all([(root, lib["near"], lib["light"], lib["far"])], level)
+        _show_all([(root, lib["near"], lib["light"], lib["far"], lib.get("distant"))], level)
         root.data = _own_mesh(lib)
     _apply_paint(root, vals)
     if not same:

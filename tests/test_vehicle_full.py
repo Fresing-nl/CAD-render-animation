@@ -66,7 +66,7 @@ def rich_pieces() -> int:
 def test_full_and_back(scene):
     a, b = B.add(scene, town(), name="A"), B.add(scene, town(), (12, 0, 0), name="B")
     text, usual = a[B.TEXT], shown(scene)
-    assert levels() == {"near", "light", "far"}
+    assert levels() == {"near", "light", "distant", "far"}
     B.change(scene, a, quality="full")
     assert json.loads(a[B.TEXT]) == {**json.loads(text), "quality": "full"} and b[B.TEXT] == text
     assert "full" in levels()
@@ -150,7 +150,7 @@ def test_opened_with_only_a_full_one(scene, tmp_path, how):
         B.add(scene, town(), (12, 0, 0), name="B")
         assert shown(scene) == full + want
     B.change(scene, scene.objects["A"], quality=None)
-    assert shown(scene) == want * (2 if how == "beside" else 1) and levels() <= {"near", "light", "far"}
+    assert shown(scene) == want * (2 if how == "beside" else 1) and levels() <= {"near", "light", "distant", "far"}
 
 
 def test_only_known_qualities():

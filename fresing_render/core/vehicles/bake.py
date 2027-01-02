@@ -1,4 +1,4 @@
-"""A vehicle's shape as plain arrays, near, light and far, kept on disk (task 0836b; no Blender).
+"""A vehicle's shape as plain arrays, near, light, distant and far, kept on disk (task 0836b; no Blender).
 
 ``bake(sp)`` makes it (a few seconds), ``cached(sp, folder)`` takes it from ``folder`` when it was made before. The file's name holds the
 shape's choices and ``CODE``: raise that number when the tools change what every shape looks like.
@@ -13,10 +13,10 @@ from dataclasses import asdict, replace
 
 import numpy as np
 
-from . import kit, lettering, looks, spec
+from . import kit, lettering, looks, spec, thin
 from .far import LIMIT, far
 
-CODE = 7
+CODE = 9
 NEAR, LIGHT = 60000, 6000
 FAR_LAMPS = ("dipped", "daytime", "indicator", "stop", "tail", "beacon")       # what still shows from far away
 CODE = f"{CODE}.w1"                     # w1: the wheels stand on the road (0888d; beside the number, because 0979 raised that one at the same time)
@@ -96,7 +96,7 @@ def bake(sp: dict, split: bool = False) -> dict:
         out["far"].update(lamp_V=pts, lamp_T=tri, lamp=own)
         meta["names"]["far"] = [f"{x}:face" for x in names]
     out["meta"] = meta
-    return out
+    return thin.add(out)
 
 
 def _what(sp) -> str:
@@ -177,7 +177,7 @@ def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("ne
     if far_limit and (best.skin is not None or best.boxes or best.far or p.kind.startswith("wheel")):
         out["far"] = far(best, [q for q in best.seen or best.parts if q.mat != "number"], LIMIT - far_limit, p.v.tyre_r if p.kind.startswith("wheel") else 0.0)
     out["meta"] = meta
-    return out
+    return thin.add(out)
 
 
 def _places(p, m) -> list:

@@ -215,6 +215,12 @@ a few minutes. The pictures of a van's choices also take a while the first time.
 film is about press **Full detail**. Then everything stands inside the cab – floor, seats, dashboard, bunk –, the panels have both their sides, and an open door shows the real cab
 behind it. What it costs stands beside the button. Vehicles that share parts share that cost, and **Automatic** takes it away again. Trucks, metro cars and trams have it. Under **Condition**, **Driver's door open** opens the door; under **Cab**, **Steering wheel** puts it on the right.
 
+**Vehicles in a film.** When you build the film, **Automatic** looks at the whole camera move. If the camera comes close even once,
+the vehicle keeps its near shape for the entire film. A vehicle that stays far away can use a lighter copy with the same paint and lamps.
+This keeps wheels and mirrors from changing shape in the middle of a shot. A long lens or a larger picture can keep detail from farther away.
+The same rule applies to boats at their normal setting. Build again after changing the camera move or picture size. Vehicles saved without
+the extra shape keep their old distance settings.
+
 **Inside the cab.** Choose **Full detail**. In **Whole cab** pick **Work truck**, **Comfort** or **Show truck**.
 The choice covers the driver's place, seats and belts, floor and roof, sleeping area and the fittings behind the panels.
 To mix them, pick a set for one part. For example, choose **Comfort** for the cab and **Show truck** for the driver's seat,

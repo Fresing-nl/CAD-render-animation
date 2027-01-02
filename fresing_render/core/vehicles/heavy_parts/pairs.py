@@ -25,7 +25,7 @@ def tyre(b, t, node, at):
         b.add(revolve("TYRE", "rubber", [(rim, w / 2), (R, w / 2), (R, -w / 2), (rim, -w / 2)], 8, angle=50).moved(t=at, node=node))
         return
     if not v.close:                                             # from some way off: a round tyre, its grooves laid on as dark slits
-        n = 18
+        n = 16  # A multiple of four puts a corner at road level, even on the short twin tyres.
         prof = [(rim, .42 * w), (rim + .72 * h, .49 * w), (R, .43 * w), (R, -.43 * w), (rim + .72 * h, -.49 * w), (rim, -.42 * w)]
         b.add(revolve("TYRE", "rubber", prof, n, angle=48).moved(t=at, node=node))
         V, T, half, flat = [], [], math.pi / n, (R * math.cos(math.pi / n)) + .0015

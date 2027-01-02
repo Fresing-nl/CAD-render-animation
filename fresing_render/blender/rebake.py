@@ -276,6 +276,9 @@ def cameras(scene, places: dict | None = None, old=None, always: bool = False) -
     track = animation._camera_track(anim, blocks, start, centre, int(scene.frame_end), ctx, warnings)
     animation.key_camera(cam, track, blocks, ctx, focus=focus is not None)
     camera_moves.remember(scene, ctx)
+    if scene.fresing.anim_baked:
+        from . import vehicle_distance
+        vehicle_distance.bake(scene, scene.frame_end)
     return warnings
 
 

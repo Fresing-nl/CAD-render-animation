@@ -64,7 +64,7 @@ def test_a_second_truck_uses_the_first_one_s_shapes(scene):
 def test_each_level_shows_the_whole_truck(scene):
     v = B.add(scene, truck("site", axles="8x4", body="flat", crane="loader"))
     size = V.design_of(B.spec(v)).size(B.spec(v))
-    for level in ("NEAR", "LIGHT"):
+    for level in ("NEAR", "LIGHT", "DISTANT"):
         B.set_level(v, level)
         got = met(scene, v)
         assert {o["fr_vehicle_part_level"] for o, _m in got} == {level.lower()} and sum(o.name.count("Wheel") for o, _m in got) == 8
@@ -80,7 +80,7 @@ def test_every_lamp_is_the_right_one(scene):
     v = B.add(scene, truck("site", axles="6x4", body="flat", rear=["lamps", "drawbar"], roof=["beacons"]))
     every, seen = lamps.lamps_of(v), set()
     lib = {o["fr_vehicle_part_level"]: o for o in bpy.data.objects if P.ROWS in o}
-    for level in ("near", "light"):
+    for level in ("near", "light", "distant"):
         rows = json.loads(lib[level][P.ROWS])
         shape = {o[P.PIECE]: o for o in pieces() if o["fr_vehicle_part_level"] == level}
         for key, at, turn, first in rows:
