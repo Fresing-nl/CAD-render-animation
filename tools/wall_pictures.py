@@ -11,6 +11,13 @@ from fresing_render.core.building_pieces import looks, Mesh
 
 OUT = Path(__file__).resolve().parents[1] / "tasks/1046_page/b"
 VIEWS = {
+    "vine": ((1.85, .3), (2.1, 5), (1.19, 2.45)),
+    "gas": ((.57, .19), (.57, 5.81), (.78, 2.30)),
+    "hoarding": ((.18, .24), (5.82, 5.94), (2.06, 1.65)),
+    "banner": ((1.04, 3.46), (3.4, 4.65), (1.4, 4.39)),
+    "notice": ((.48, 1.35), (.91, 1.87), (.71, 1.52)),
+    "sill": ((1.67, 1.21), (1.67, .25), (1.47, 1.05)),
+    "tarp": ((1.5, .47), (4.5, 2.12), (3., .64)),
     "span": ((.23, 4.65), (5.78, 4.5), (.43, 4.58)),
     "washing": ((.23, 4.65), (5.78, 4.5), (2.13, 3.91)),
     "net": ((.18, .24), (5.82, 5.94), (2.06, 2.21)),
@@ -70,13 +77,28 @@ def picture(kind):
     sc = stage()
     a, b, focus = VIEWS[kind]
     holes = ((1.5, 3, 1.3, 3.1), (4.1, 5.6, 1.3, 3.1))
-    front(holes)
-    detail = W.draw(W.Wall(6, 6, holes), kind, a, b, density=1)
-    put(detail, kind)
+    wall = W.Wall(6, 6, holes)
+    if kind == "tarp":
+        m = Mesh()
+        m.box(1.5, 4.5, 0, 1.35, .16, 2.12, ("beam", "timber brown"))
+        for x in (1.56, 2.94, 4.3):
+            m.box(x, x+.12, 0, 1.35, 0, .16, ("beam", "timber oak"))
+        put(m, "Load")
+    else:
+        front(holes)
+    put(W.draw(wall, kind, a, b, density=1, month=10, depth=1.35), kind)
+    if kind == "gas":
+        put(W.draw(wall, "water", (.85, .19), (.85, 5.81)), "Water")
+        put(W.draw(wall, "clips", (1.05, .2), (1.05, 5.8)), "Cable")
+    if kind == "sill":
+        put(W.draw(wall, "water", (1.23, 1.23), (1.23, 5.81)), "Water")
+        put(W.draw(wall, "leak", (1.23, 1.23), (1.23, .42)), "Leak")
+    if kind == "notice":
+        put(W.draw(wall, "plate", (.52, 1.13), (.87, 1.25)), "Letter plate")
     P.sky(sc)
     for distance in (1, 10):
         x, z = focus if distance == 1 else (3., 3.)
-        y = {"scaffold": -1.22, "net": -1.32, "awning": -1.40, "washing": -.28}.get(kind, 0.)
+        y = {"scaffold": -1.22, "net": -1.32, "awning": -1.40, "washing": -.28, "hoarding": -.44, "tarp": -.045}.get(kind, 0.)
         target = (x, y, z)
         dx, dz = (.32, -.1) if distance == 1 else (.26, -.13)
         P.camera(sc, (x+dx*distance, y-distance*math.sqrt(1-dx**2-dz**2), z+distance*dz), target, 33)

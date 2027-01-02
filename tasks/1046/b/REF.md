@@ -30,3 +30,10 @@ I looked at these Commons files before drawing. Follow a link for the photograph
 
 1018i owns dated additions. The w1–w5 pieces already draw doors, gutter drops, lamps, shades and cloth, and the wall material reads sill drips. Read the actual wall and its openings, keep those fittings and reuse the awning. Leave dated growth, aerials and balcony washing alone. The simple climber and scaffold in building life also count as occupied. 1037i2 owns the machine finish including general wear below fixings. Add only local trails at a chosen source. The moving hose between machines and cable laying have different anchors and lengths, so leave their motion alone.
 
+## Extra comparisons for the picture page
+
+These three photos were checked after drawing.
+
+- [693](https://commons.wikimedia.org/wiki/File:Flypost.jpg) · Paper posters on a brick wall
+- [697](https://commons.wikimedia.org/wiki/File:Beit_Hazin%2C_Rambam_Street_15%2C_Tel_Aviv%2C_December_2026.jpg) · Hoarding along a pavement in Tel Aviv
+- [798](https://commons.wikimedia.org/wiki/File:New_gas_pipe_and_damp_patch_%286130294630%29.jpg) · Gas pipe and damp patch

@@ -136,6 +136,7 @@ FROZEN_POPUPS = [
     "fresing.track_more_pairs",  # 1044b: confirm the previewed list of wheel pairs, outside Client view
     "fresing.travel_ask", "fresing.units_rename", "fresing.units_save_as", "fresing.update_install", "fresing.usage_clear",
     "fresing.vessel_tow_line",     # task 0843c: one length on the active tow
+    "fresing.wall_detail",         # 1046b: choose the two-click tool here, remains locked in Client view
     "fresing.web3d_export", "fresing.welcome", "fresing.whats_new",
 ]
 # fmt: on

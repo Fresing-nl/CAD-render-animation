@@ -2857,3 +2857,35 @@ def heavy_train(ctx):
     _check(made < 60.0, f"Build took {made:.0f} s")
     _memory(ctx)
     return f"{wagons} wagons over {far / 1000:g} km: put down in {put:.1f} s, Build {made:.1f} s with {keys:,} keys, a picture {np.median(out):.0f} ms"
+
+
+@line("heavy.wall_details", "Wall details on a long street", "next", (H,), expected=25,
+      what="Place and clear loose fittings on a street of 200 houses sharing one design",
+      shows="Time to dress nearby houses and how many far fronts were skipped",
+      not_shown="Render speed on a street of different designs or during a camera move")
+def heavy_wall_details(ctx):
+    import bpy
+    from ..core import building_gen
+    from ..blender import buildings, wall_details
+    bpy.ops.wm.read_homefile(use_empty=True)
+    ctx.loaded = ("", "")
+    scene = bpy.context.scene
+    count = min(200, sizes()["placed"]//15)
+    proto = buildings.add(building_gen.make("row", 1, "nl_thirties"), "light", joined=True)[0]
+    homes = [proto]
+    for i in range(1, count):
+        ob = proto.copy()
+        scene.collection.objects.link(ob)
+        ob.location.x += 6*i
+        homes.append(ob)
+    _update()
+    started = time.perf_counter()
+    added = wall_details.street(scene, homes, 1., eye=(0., -8., 2.))
+    _update()
+    elapsed = time.perf_counter()-started
+    ctx.metric("dress fronts", elapsed, "s")
+    _check(0 < len(added) < count, "The near and far fronts were not separated")
+    _check(all(ob.parent.location.x < 70 for ob in added), "A distant house got a close fitting")
+    wall_details.street(scene, homes, 0.)
+    _check(not any(ob.get(wall_details.AUTO) for ob in scene.objects), "Automatic details were left behind")
+    return f"{len(added)} nearby fronts out of {count} in {elapsed:.2f} s"

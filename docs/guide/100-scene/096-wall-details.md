@@ -19,8 +19,8 @@ the box enclosing those parts and follows the first one. Keep them together duri
 For **Scaffolding**, **Safety net** or **Hoarding**, pick one side and the opposite top corner.
 The net comes on its own scaffold. Leave a bay beside the door for the ladder. These are scenery for pictures and films.
 
-**Whole street** dresses the fronts of generated houses. Select the houses first or leave them all unselected.
+**Whole street** dresses the fronts of generated houses. Select the houses first or leave them all unselected. You can also select plain meshes. The largest upright face sets the front.
 **Amount** sets the share of houses to dress. Zero clears the automatic pieces. Hand additions stay.
 With a camera, houses 70 m or more from it are skipped when you apply the setting. Apply it again after moving the camera.
-On a plain mesh, use two clicks. Check that the wall itself has holes where you want the detail to go around a door or window.
+On a plain mesh, check that the wall itself has holes where you want the detail to go around a door or window.
 

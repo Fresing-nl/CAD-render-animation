@@ -81,6 +81,13 @@ def surface(ob, face=None):
         if not len(sel):
             raise ValueError("Pick the wall beside the fitting")
         face = max(sel, key=lambda i: me.polygons[int(i)].area)
+    if not labelled and face is None:
+        # Explicitly selected plain meshes. Prefer the largest upright polygon.
+        axes = ob.matrix_world.to_3x3().inverted_safe().transposed()
+        upright = (f for f in me.polygons if abs((axes @ f.normal).normalized().z) < .02)
+        pick = max(upright, key=lambda f: f.area, default=None)
+        if pick is not None:
+            face = pick.index
     if face is None or not 0 <= face < len(me.polygons):
         raise ValueError("Pick a flat wall")
     poly = me.polygons[int(face)]
@@ -203,6 +210,27 @@ def place(scene, kind, first, second, month=7, density=.6):
     a, b = inv @ Vector(start), inv @ Vector(end)
     if kind not in ("span", "washing", "tarp") and (parent != other or abs(b.y) > .015):
         raise ValueError("Pick both points on the same flat wall")
+    if kind in ("span", "washing") and other != parent:
+        if b.y > .015:
+            raise ValueError("The other hook lies behind this wall")
+        if abs(b.y) < .015:
+            # Shift the two sets of holes to one origin, in either pick order.
+            end_frame, end_wall, _ = surface(other, second[1])
+            point = end_frame.inverted() @ Vector(end)
+            if not end_wall.clear((point.x, point.z), (point.x, point.z), .045):
+                raise ValueError("Put the second hook on solid wall")
+            if frame.col[0].xyz.dot(end_frame.col[0].xyz) < .999:
+                raise ValueError("Put the second hook on the same side of the street")
+            delta = inv @ end_frame.translation
+            left, base = min(0., delta.x), min(0., delta.z)
+            holes = [(l+dx-left, r+dx-left, z+dz-base, t+dz-base)
+                     for side, dx, dz in ((wall, 0., 0.), (end_wall, delta.x, delta.z))
+                     for l, r, z, t in side.holes]
+            frame.translation = frame @ Vector((left, 0, base))
+            a.x, b.x = a.x-left, b.x-left
+            a.z, b.z = a.z-base, b.z-base
+            wall = W.Wall(max(wall.width, delta.x+end_wall.width)-left,
+                          max(wall.height, delta.z+end_wall.height)-base, tuple(holes))
     if kind == "tarp":
         a.x, b.x, b.z = 0., wall.width, wall.height
         a.z = max(.085, min(a.z, (inv @ Vector(end)).z))
@@ -213,7 +241,7 @@ def place(scene, kind, first, second, month=7, density=.6):
 
 def street(scene, houses, amount=.45, month=7, eye=None):
     """Replace only this command's children. Evaluate the distance before reading a single face."""
-    homes = {ob for ob in houses if ob.type == 'MESH' and 'fr_slots' in ob and ob.data.polygons}
+    homes = {ob for ob in houses if ob.type == 'MESH' and not ob.get(DETAIL) and ob.data.polygons}
     before = [ob for ob in scene.objects if ob.get(AUTO) and ob.parent in homes]
     manual = {ob.parent for ob in scene.objects if ob.get(DETAIL) and not ob.get(AUTO)}
     added = []
@@ -346,7 +374,7 @@ class FRESING_OT_wall_detail(bpy.types.Operator):
         if self.whole:
             col.prop(self, "amount", slider=True)
             col.prop(self, "month")
-            col.label(text="Select houses first, or leave all unselected.")
+            col.label(text="Select walls or leave all unselected.")
             col.label(text="Zero clears the automatic details.")
         else:
             col.prop(self, "kind")
@@ -382,10 +410,12 @@ class FRESING_OT_wall_detail(bpy.types.Operator):
         if not self.whole:
             result = bpy.ops.fresing.wall_pick("INVOKE_DEFAULT", kind=self.kind, month=self.month, density=self.density)
             return {"FINISHED"} if "RUNNING_MODAL" in result else {"CANCELLED"}
-        selected = [o for o in context.selected_objects if "fr_slots" in o and o.type == "MESH" and o.data.polygons]
+        selected = [o for o in context.selected_objects if o.type == "MESH" and o.data.polygons and not o.get(DETAIL)]
         houses = selected or [o for o in scene.objects if "fr_slots" in o]
+        if not selected and not self.amount:
+            houses += [o.parent for o in scene.objects if o.get(AUTO) and o.parent]
         if not houses:
-            self.report({"INFO"}, "No generated street here. Untick Whole street to draw on any wall")
+            self.report({"INFO"}, "Select wall meshes or untick Whole street to draw one detail")
             return {"CANCELLED"}
         eye = scene.camera.matrix_world.translation if scene.camera else None
         added = street(scene, houses, self.amount, self.month, eye)

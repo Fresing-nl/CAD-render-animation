@@ -28,7 +28,9 @@ def sheet(m, point, nx, nz, look, freedom):
 
 def line(m, a, b, across, washing, rng):
     offset = -.28 if washing else -.07
-    start, end = (a[0], offset, a[1]), (b[0], offset+across, b[1])
+    # Hooks on opposite walls point into the gap.
+    far_offset = -offset if across < 2*offset else offset
+    start, end = (a[0], offset, a[1]), (b[0], far_offset+across, b[1])
     length = math.dist(start, end)
     sag = min(.085*length, min(a[1], b[1])-(2.95 if washing else 2.25))
     if sag <= 0 or length < (.9 if washing else .3):
@@ -39,9 +41,9 @@ def line(m, a, b, across, washing, rng):
         x, y, z = mix(start, end, t)
         return x, y, z-4*sag*t*(1-t)
 
-    for x, y, z in (start, end):
-        m.tube([(x, y-offset, z), (x, y, z)], .016, STEEL, 10, CAPS)
-        m.tube([(x, y-offset, z), (x, y-offset-.018, z)], .044, DARK, 12, CAPS)
+    for (x, y, z), reach in ((start, offset), (end, far_offset)):
+        m.tube([(x, y-reach, z), (x, y, z)], .016, STEEL, 10, CAPS)
+        m.tube([(x, y-reach, z), (x, y-reach+math.copysign(.018, reach), z)], .044, DARK, 12, CAPS)
         m.tube([(x, y+.018, z), (x, y-.018, z)], .034, DARK, 12, CAPS)
     path = [at(i/32) for i in range(33)]
     first = len(m.V)
@@ -120,7 +122,7 @@ def site(m, wall, kind, x, u, v):
     width = u-x
     if width < .95 or v < 1.8:
         raise ValueError("This needs a wider or taller section of wall")
-    doors = [(a-.12, b+.12, t) for a, b, s, t in wall.holes if s < .25 and x < b and u > a]
+    doors = [(a-.12, b+.12, t) for a, b, s, t in wall.holes if s < .25 and b-a > .32 and x < b and u > a]
     if kind == "hoarding":
         for i in range(math.ceil(width/.15)):
             a = x+i*.15

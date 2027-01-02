@@ -50,4 +50,5 @@ def test_pavement():
         x, y, z = np.array(m.V).T
         assert not ((1.3 < x) & (x < 2.6) & (z < 2.31)).any()
     span = W.draw(wall, 'span', (3, 5), (3, 5), across=-10.)
-    assert min(p[2] for p in span.V) == pytest.approx(4.15, abs=.013)
+    assert min(p[2] for p in span.V) == pytest.approx(5-.085*9.86, abs=.013)
+    assert min(p[1] for p in span.V) >= -10.00001
