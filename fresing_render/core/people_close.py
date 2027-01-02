@@ -73,7 +73,7 @@ def head(b, skin, hair, helmet, shell, look):
     # More columns across the front than the back.
     t -= .52 * np.sin(t)
     rows = []
-    heights = np.unique(np.r_[stations[0], np.arange(24, 132, 4)]) if fine else stations[0, ::2]
+    heights = np.unique(np.r_[stations[0], np.arange(24, 132, 4)]) if fine else np.unique(np.r_[stations[0, ::2], 66, 88, 112])
     for z in heights:
         w, f, r = profile(z)
         x = w * np.sin(t)
@@ -84,7 +84,12 @@ def head(b, skin, hair, helmet, shell, look):
     for sign in (-1, 1):
         oval(skin, sign*74, 0, 93, 10, 17, 29, 12 if fine else 6)
         if not fine:
-            oval("eye_dark", sign*31, -80, 102, 9, 4, 3, 6)
+            for material, half, depth in (("eye_white", 13, 3), ("eye_dark", 5, 5)):
+                opening = [[face(sign*(32 + half*u), 102 + h*(1-.85*u*u), depth)
+                            for u in (-1, -.5, 0, .5, 1)] for h in (-4, 0, 5)]
+                b.shapes.append(P._loft(material, opening, False, False))
+            b.shapes.append(P.sweep(hair, [face(sign*x, z, 2) for x, z in
+                                          [(16, 116), (32, 121), (51, 115)]], .0028, 5))
             continue
         oval(skin, sign*80, -5, 87, 5, 7, 11)
         b.shapes.append(P.sweep(skin, [at(sign*81, y, z) for y, z in
@@ -114,6 +119,9 @@ def head(b, skin, hair, helmet, shell, look):
         b.shapes.append(P._loft("lips", [lip(v, d) for v, d in [(-6, 0), (-3, 2), (0, 1.6), (3, 1.9), (5, 0)]],
                                 False, False))
         b.shapes.append(P.sweep("belt", lip(0, 2.2), .00045))
+    else:
+        b.shapes.append(P.sweep("lips", [face(x, 37 + woman*(x/12)**2, 2) for x in (-24, -12, 0, 12, 24)],
+                                .003, 5))
     # Hairline recedes at temples and drops behind the ears. Low bun clears the brim.
     t = np.arange(32 if fine else 12)*2*math.pi/(32 if fine else 12)
     z0 = 103 + 55*np.cos(t) + 10*np.sin(3*t) + 12*older
@@ -171,9 +179,9 @@ def jacket(b, top, legs, vest, size, woman, work):
     a = np.arange(n)*2*math.pi/n
     # Extra fullness at the hip and chest, with ease at the hem.
     stations = [
-        ("pelvis", -.65, .096, .075, .008), ("pelvis", -.39, .16, .114, .008),
-        ("pelvis", .1, .178, .128, .006), ("pelvis", .68, .169, .124, .003),
-        ("pelvis", .75, .181, .133, .003), ("pelvis", .88, .18, .132, .003),
+        ("pelvis", -.73, .055, .061, .003), ("pelvis", -.46, .14, .093, .004),
+        ("pelvis", -.14, .172, .107, .004), ("pelvis", -.05, .177, .116, .003),
+        ("pelvis", .02, .189, .135, .003), ("pelvis", .32, .187, .135, .003),
         ("spine", .08, .177, .129, .001), ("spine", .33, .174, .128, -.003),
         ("spine", .45, .172, .126, -.005), ("spine", .70, .177, .13, -.009),
         ("spine", .83, .179, .133, -.01), ("chest", .06, .183, .134, -.009),
@@ -224,29 +232,30 @@ def jacket(b, top, legs, vest, size, woman, work):
             panel("reflective", low, low+1, gap=.018)
         for col in (3, -3, 15, 21):
             panel("reflective", 9, 14 if fine else 15, col-1, col+1, .037)
-    if fine and top != "cloth_shirt":
+    if vest or top != "cloth_shirt":
         # Follow the front seam from the hem through every change of slope.
         seam = panel("belt", 4, 16, -1, 1, .022)
         # Narrow the placket to 20 mm.
         placket = seam[:, 1:2] + .32*(seam-seam[:, 1:2])
         b.shapes[-1] = P._loft("belt", placket, False, False)
         line = seam[:, 1] + (seam[:, 1] - rings[4:17].mean(axis=1))*.012
-        b.shapes.append(P.sweep("zip", line, .003))
+        b.shapes.append(P.sweep("zip", line, .003, 8 if fine else 5))
         b.shapes.append(P.sweep("zip", [line[-3], line[-3]+np.array([.007, -.008, -.032])], .005))
         for s in (-1, 1):
             if not vest:
                 b.shapes.append(P.sweep("belt", rings[5:9, s*5], .004))
                 continue
             col = 4*s
-            pocket = panel(top if vest else "belt", 11, 13, col-2, col+2, .061)
-            panel("belt" if vest else top, 12, 13, col-2, col+2, .083)
+            pocket = panel(top, 11, 13, col-2, col+2, .061)
+            panel("belt", 12, 13, col-2, col+2, .083)
+            if not fine:
+                continue
             b.shapes.append(P.sweep("zip", pocket[1], .0012))
             b.shapes.append(P.sweep("belt", rings[4:15, s*9], .002))
-    if fine and top == "cloth_shirt":
+    if fine and top == "cloth_shirt" and not vest:
         for i in (10, 11, 12, 13, 14, 15):
             b.shapes.append(P.ellipsoid("zip", rings[i, 0], .005, .004, .005, 6))
-        if not vest:
-            panel(top, 11, 13, 2, 5, .035)
+        panel(top, 11, 13, 2, 5, .035)
     mark(b, start, "spine")
     if work:
         b.limb("belt", "neck", [(-.24, .093, .093), (.25, .085, .087), (.74, .075, .078)])
@@ -280,7 +289,8 @@ def sleeve(b, bone, material, section, scale, tape=False, cuff=False):
         b.shapes.append(P._loft("belt", rings[stop:]))
     if b.detailed:
         col = 0 if bone.startswith("l") else n//2
-        b.shapes.append(P.sweep("belt", [r[col] for r in rings], .0016, 5))
+        b.shapes.append(P.sweep(material if material == "cloth_shirt" else "belt",
+                                [r[col] for r in rings], .0016, 5))
     mark(b, start, bone)
 
 
@@ -334,6 +344,7 @@ def clothes(b, outfit, helmet, gloves, look, pose):
                                                      for s,w,h in [(.135,.053,.034), (.165,.053,.034),
                                                                    (.192,.049,.03), (.215,.036,.021), (.226,.012,.009)]]))
         mark(b, start, side+"_foot")
+
 
 def distant(b, legs, top, vest, size, skin, hair, shell, hands, shoes):
     """Silhouette and colour blocks beyond the far cut. No hidden or nested layers."""

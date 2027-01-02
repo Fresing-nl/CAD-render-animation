@@ -275,8 +275,9 @@ def test_tooltips_of_the_new_settings():
         assert len(srna.properties[name].description) > 30
     assert math.isclose(srna.properties["props_far"].default, 30.0)
 
+
 def test_people_follow_the_camera_and_keep_their_own_clothes(scene):
-    from fresing_render.blender import props_scale, surroundings
+    from fresing_render.blender import surroundings
     a, b = [surroundings.add_prop(scene, "PERSON") for _ in range(2)]
     assert a.data == b.data
     a.location = (0, 0, 0)
@@ -289,3 +290,16 @@ def test_people_follow_the_camera_and_keep_their_own_clothes(scene):
     scene.fresing.props_detail = "DETAILED"
     assert _level(b) == P.DETAILED
     assert _level(a) == P.DETAILED
+
+def test_people_finger_keys_change_only_the_intended_hand(scene):
+    from fresing_render.blender import person_rig
+    for gloves in (False, True):
+        _, _, _, _, rest, keys = person_rig._arrays(dict(P.PERSON_DEFAULTS, gloves=gloves))
+        assert len(keys) == 6
+        for key, shape in keys.items():
+            side = 1 if key.endswith("_l") else -1
+            delta = np.linalg.norm(shape - rest, axis=1)
+            assert delta.max() > .015
+            moved = rest[delta > 1e-7]
+            assert (side*moved[:, 0] > .1).all()
+            assert np.ptp(moved[:, 2]) < .2

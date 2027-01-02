@@ -1,9 +1,12 @@
 # 1050c · People close by
 
 **Meant to reach** — Workers who look convincing from two metres and still move with the machine.
-**Reached** — Four seated poses, a walk to the controls and a driver turning the wheel. The foot checks now pass at all three heights.
+**Reached** — The two workers now keep their expressions, thumb, pointing finger and pockets across the street. Four poses are shown on the actual seats.
 **Not part of it** — These are invented people. The references show real workwear.
-**Next** — Keep more of the face and hands at ten metres, then check the cost of a crowd.
+**Next** — Finish the repeat checks and compare the street of 500 with the old figures.
+
+**16:57 UTC** · After the second independent look, lowered the jacket hem, softened the shirt seam and kept faces and grip at ten metres.
+![Two metres](two.jpg) ![Ten metres](ten.jpg) ![Side and back](back.jpg) ![Seat and foot positions](seatfloor.jpg)
 
 **16:50 UTC** · Measured the seats and corrected the boot tip. Watch [the walk and controls](walk.mp4) and [the driver](wheel.mp4).
 ![Bus and metro passengers, bus and truck drivers](seats.jpg) ![Approach](walking.jpg) ![At the controls](controls.jpg) ![Turning the wheel](driving.jpg)

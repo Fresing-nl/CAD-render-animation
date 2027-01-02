@@ -1,9 +1,8 @@
-"""Props for scale in detail (task 0155): meshes with two levels of detail, their materials, the person's settings.
+"""Props for scale in detail (task 0155): detail levels, materials and person settings.
 
-The shapes come from ``core/props_detail.py``. Each prop is ONE object with ONE mesh holding both levels: the face
-attribute ``fr_lod`` is 1 on the detailed faces and 2 on the light ones. A Geometry Nodes modifier "FR prop detail"
-deletes one of the two: by the distance from the active camera ("Auto": light beyond the scene's ``props_far``) or as
-the scene's ``props_detail`` says. Nothing runs in Python while playing or rendering (no handler, no driver).
+Each prop has one mesh. Face attribute ``fr_lod`` is 1 on detailed faces, 2 on light ones and 3 on the middle
+level of new people. Geometry Nodes keeps one level, by camera distance or the scene and object overrides.
+Nothing runs in Python while playing or rendering (no handler, no driver).
 
 A person's pose, height, clothes, helmet, gloves and look are its object's ``fresing_person`` settings; changing one
 builds its mesh again in place. Props of projects older than task 0155 (no ``fr_prop_ver``) are not rebuilt at load
@@ -70,7 +69,7 @@ _still = {}
 
 
 def make_mesh(kind: str, name: str, settings: dict | None = None, scene=None) -> bpy.types.Mesh:
-    """Both levels of detail of a prop in one mesh (face attribute ``fr_lod``: 1 detailed, 2 light). The pack's prop
+    """All levels of detail of a prop in one mesh (face attribute ``fr_lod``). The pack's prop
     (its own mesh, shared) when the project uses the pack and the pack has one that keeps the contract (task 0362)."""
     settings = settings or {}
     if kind != "PERSON":
@@ -236,7 +235,7 @@ def person_changed(settings, context) -> None:
 
 
 def visible_level(ob, scene=None) -> str:
-    """Which level the modifier keeps for this prop now (``DETAILED`` / ``LIGHT``), from the evaluated mesh."""
+    """Which level the modifier keeps for this prop now (``DETAILED`` / ``NORMAL`` / ``LIGHT``), from the evaluated mesh."""
     dg = bpy.context.evaluated_depsgraph_get()
     ev = ob.evaluated_get(dg)
     me = ev.data

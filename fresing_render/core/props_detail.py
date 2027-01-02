@@ -1,7 +1,7 @@
 """Detailed props for scale and the human figure (task 0155). Pure Python + NumPy, no Blender.
 
-Every prop comes in two levels of detail: ``DETAILED`` for close shots and ``LIGHT`` for far away or many copies.
-``blender/props_scale.py`` writes both into one mesh (a face attribute says which level a face belongs to) and a
+All props have ``DETAILED`` and ``LIGHT`` shapes. People also have ``NORMAL`` for the middle distance.
+``blender/props_scale.py`` writes them into one mesh (a face attribute says which level a face belongs to) and a
 Geometry Nodes modifier keeps one of them, by the distance to the active camera or by the scene's setting.
 
 The person is made in code: a skeleton (``BONES``) posed by joint angles (``POSES``, forward kinematics), a skin of
@@ -366,8 +366,18 @@ def _hand(b: _Body, sd: int, side: str, mat: str, curl: float, point: float):
     X, Y, Z = R[:, 0], R[:, 1], -R[:, 2]          # Z: along the fingers; X points out of the back of the hand
     palm_len = 0.095
     if not b.detailed:
-        b.limb(mat, f"{side}_hand", ((0.0, 0.016, 0.034), (0.5, 0.017, 0.045), (0.85, 0.014, 0.04),
-                                     (1.0, 0.008, 0.022)), n=8)
+        # Keep the opposition of the thumb even when the four fingers read as one.
+        b.limb(mat, f"{side}_hand", ((-.08, .023, .034), (.32, .024, .045),
+                                     (.52, .020, .040), (.73, .016, .031, -sd*.045*curl, .011),
+                                     (.90-.28*curl, .012, .028, -sd*.087*curl, .011)), n=8)
+        pad = head + Z*.041 - Y*.032 - X*sd*.012
+        b.shapes.append(sweep(mat, [pad, pad+Z*.032-Y*.012-X*sd*.014,
+                                   pad+Z*.061-Y*.014-X*sd*.019], 0, 6, radii=(.018, .015, .009)))
+        index = head + Z*.082 - Y*.031
+        bend = curl*(1-point)
+        b.shapes.append(sweep(mat, [index, index + Z*.037 - sd*X*.026*bend,
+                                     index + Z*(.077-.065*bend) - sd*X*.068*bend],
+                              0, 6, radii=(.011, .011, .008)))
         return
     thick = 1.14 if mat.startswith("glove") else 1
     b.limb(mat, f"{side}_hand", ((-.09, .024, .031), (.05, .025, .036), (.20, .026, .041),
@@ -410,6 +420,12 @@ def _shoe(b: _Body, side: str, upper: str):
     st = ((-0.07, 0.03, -0.075, -0.035), (-0.06, 0.04, -0.082, 0.03), (-0.02, 0.045, -0.082, 0.07),
           (0.03, 0.048, -0.082, 0.035), (0.09, 0.052, -0.082, .004), (0.15, 0.052, -0.082, -0.012),
           (0.19, 0.048, -0.082, -0.017), (0.212, 0.034, -0.08, -0.026), (0.222, 0.012, -0.067, -0.06))
+    if b.far:
+        # Keep the heel and tip on the floor, leave tread and sole layering to nearer views.
+        outline = [(-.06, .041, .023), (.0, .047, .067), (.09, .052, .0), (.212, .036, -.025)]
+        b.shapes.append(_loft(upper, [_ellipse(head + F*s + U*((z-ANKLE_H)/2), X, U,
+                                              w, (z+ANKLE_H)/2, 8, 3.) for s, w, z in outline]))
+        return
     rings = []
     for s, w, z0, z1 in st:
         c = head + F * s + U * ((z0 + z1) / 2)
@@ -496,7 +512,7 @@ def feet_levels(height=DEFAULT_HEIGHT, pose="STANDING", outfit="WORKSHOP") -> di
     for side in ("l", "r"):
         b = _Body(sk, LIGHT)
         _shoe(b, side, "x")
-        sole = np.array(_points(b.shapes[1]))
+        sole = np.array(_points(b.shapes[0]))  # distant boot includes the sole
         out[side + "_sole"] = (float(sole[:, 2].min()) + lift) * k
         b = _Body(sk, LIGHT)
         b.limb("x", f"{side}_shin", ((-0.08, 0.056, 0.058), (0.05, 0.058, 0.06)))

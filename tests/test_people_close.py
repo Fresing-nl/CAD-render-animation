@@ -58,3 +58,11 @@ def test_feet_and_both_hands(seat, height):
             assert np.linalg.norm(hand-(.32*thigh[0]+.68*thigh[2])) == pytest.approx(.096*fig.k, abs=.002)
     ss = P.person(height=height, pose=seat, outfit="DRIVER", helmet=False)
     assert abs(min(p[2] for sh in ss for p in P._points(sh))) < .002
+
+
+def test_middle_distance_retains_visible_features():
+    shapes = P.person(lod=P.NORMAL, gloves=True)
+    assert {"zip", "eye_dark", "lips", "reflective"} <= {sh.mat for sh in shapes}
+    for side in "lr":
+        hand = [sh for sh in shapes if getattr(sh, "bone", "") == side+"_hand"]
+        assert len(hand) >= 2  # separate thumb

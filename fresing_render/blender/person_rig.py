@@ -111,13 +111,14 @@ def _anchors(sh, pts, fig):
 
 
 def _fingers(verts, spans, fig, side, fingers, point):
-    """Only the close hand changes. Keep the rest of the mesh bit-identical."""
+    """Only the two articulated levels change. Keep the rest of the mesh bit-identical."""
     from . import surroundings as sur
-    hand = P._Body(P.skeleton(core.REST_POSE), P.DETAILED)
-    P._hand(hand, 1 if side == "l" else -1, side, spans[0][2], fingers, point)
     m = sur._Mesh()
-    for sh in hand.shapes:
-        m.shape(P._scaled(sh, fig.k, fig.lift), 0)
+    for lod in (P.DETAILED, P.NORMAL):
+        hand = P._Body(P.skeleton(core.REST_POSE), lod)
+        P._hand(hand, 1 if side == "l" else -1, side, spans[0][2], fingers, point)
+        for sh in hand.shapes:
+            m.shape(P._scaled(sh, fig.k, fig.lift), 0)
     out = verts.copy()
     for (start, stop, _), v in zip(spans, m.verts, strict=True):
         out[start:stop] = v
@@ -149,7 +150,7 @@ def _arrays(settings: dict):
                 continue
             anchors.append(_anchors(sh, m.verts[-1], fig))
             bone = getattr(sh, "bone", "")
-            if lv == 1 and bone.endswith("_hand"):
+            if lv in (1, 3) and bone.endswith("_hand"):
                 hands[bone[0]].append((v0, m.n, sh.mat))
             groups += [g] * nv
             g += 1
