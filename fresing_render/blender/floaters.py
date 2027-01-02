@@ -256,6 +256,8 @@ def _floor(scene, sea_ob):
         x, y = np.asarray(x, float) + o.x, np.asarray(y, float) + o.y
         z = np.full(np.broadcast(x, y).shape, flat)
         inside = (x > x0) & (x < x1) & (y > y0) & (y < y1)
+        if t.outline is not None:
+            inside &= t.inside(x, y)
         if inside.any():
             z[inside] = np.maximum(t.height(x[inside], y[inside]) - o.z, flat)
         return z

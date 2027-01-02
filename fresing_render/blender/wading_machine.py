@@ -308,7 +308,7 @@ def _strand(scene, waves):
         for a in (np.floor, np.ceil):
             for b in (np.floor, np.ceil):
                 out |= mask[np.clip(b(v), 0, mask.shape[0] - 1).astype(int), np.clip(a(u), 0, mask.shape[1] - 1).astype(int)]
-        return out
+        return out if t.outline is None else out & t.inside(x, y)
     return at
 
 

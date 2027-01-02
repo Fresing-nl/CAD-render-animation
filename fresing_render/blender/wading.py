@@ -88,11 +88,11 @@ def ground(scene):
     def at(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float)
         z = np.maximum(np.asarray(t.height(x, y), float), flat)
-        if dry is None:
-            return z
-        i = np.clip(np.rint((x - t.rect[0]) / t.step), 0, dry.shape[1] - 1).astype(int)
-        j = np.clip(np.rint((y - t.rect[1]) / t.step), 0, dry.shape[0] - 1).astype(int)
-        return np.where(dry[j, i], np.maximum(z, level + 0.05), z)
+        if dry is not None:
+            i = np.clip(np.rint((x - t.rect[0]) / t.step), 0, dry.shape[1] - 1).astype(int)
+            j = np.clip(np.rint((y - t.rect[1]) / t.step), 0, dry.shape[0] - 1).astype(int)
+            z = np.where(dry[j, i], np.maximum(z, level + 0.05), z)
+        return z if t.outline is None else np.where(t.inside(x, y), z, flat)
     return at
 
 

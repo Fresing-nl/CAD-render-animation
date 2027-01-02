@@ -330,6 +330,8 @@ class Rules:
         """What of the place itself is in the way of a thing."""
         x0, y0, x1, y1 = self.book.rect
         r = corners(x, y, turn, t.w, t.d)
+        if self.book.outline and not self.book.covers(np.vstack((r, r[0]))):
+            return f"A {t.words} here would stand outside the place"
         lo, hi = r.min(0), r.max(0)
         if lo[0] < x0 or lo[1] < y0 or hi[0] > x1 or hi[1] > y1:
             return f"A {t.words} at ({x:.0f}, {y:.0f}) would stand outside the square ({x0:.0f} … {x1:.0f}, {y0:.0f} … {y1:.0f})"
@@ -377,6 +379,8 @@ class Rules:
     def why_not_fence(self, points, gates=(), ignore=()) -> str:
         q = np.array(points, float)
         x0, y0, x1, y1 = self.book.rect
+        if not self.book.covers(q):
+            return "The fence would run outside the place"
         lo, hi = q.min(0), q.max(0)
         if lo[0] < x0 or lo[1] < y0 or hi[0] > x1 or hi[1] > y1:
             return f"The fence would run outside the square ({x0:.0f} … {x1:.0f}, {y0:.0f} … {y1:.0f})"

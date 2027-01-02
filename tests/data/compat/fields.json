@@ -28378,7 +28378,8 @@
    "files": [
     "blender/lifting_around.py",
     "blender/maker_terrain.py",
-    "blender/weather_look.py"
+    "blender/weather_look.py",
+    "blender/web3d_around.py"
    ],
    "kind": "derived"
   },

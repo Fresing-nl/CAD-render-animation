@@ -1,5 +1,8 @@
 # 1054i · A quicker Make
 
+**21:05 UTC** · I brought in 1052b through f3148fed5. All ten outline and neighbour checks passed together. Next I am testing how much it costs to give each house its materials.
+![Checks on the combined branch](integration.jpg)
+
 **21:04 UTC** · For 1,003 boxes the search now visits 3,653 candidates and finds the same neighbours in order. Wall wear also matches the whole tile. Next I am measuring Blender mesh creation.
 ![Search visits before and after](near.jpg)
 

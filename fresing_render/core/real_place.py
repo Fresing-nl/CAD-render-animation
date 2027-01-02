@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import geo
+from . import geo, place_outline
 from . import mapdata as M
 from . import rail_net as RN
 from . import real_houses as H
@@ -356,13 +356,21 @@ class _Maker:
     # ---- the map's things in metres, near the square ------------------------------------------------------------------
     def sort(self) -> None:
         xy = _xy_all(self.m, self.loc)
+        self.through = {}
         self.by: dict = {k: [] for k in M.KINDS}
         for th in self.m.things:
             a = xy[id(th)]
             if not a or not _meets(a, self.rect, 5.0):
                 continue
             if th.points is not None:
-                self.by[th.kind].append((th, a[0]))
+                cut = self.t.outline
+                if cut and th.kind in ("road", "rail", "rail_old", "trees", "fence"):
+                    pieces = list(place_outline.lines(cut, th, a[0]))
+                    if th.kind == "road" and pieces and not np.all(cut.inside(*a[0].T)):
+                        self.through[th.id] = a[0]
+                    self.by[th.kind].extend(pieces)
+                elif not cut or th.kind not in ("tree", "rail_point") or cut.inside(*a[0][0]):
+                    self.by[th.kind].append((th, a[0]))
             else:
                 self.by[th.kind].append((th, self.rings(th, a[:len(th.rings)], a[len(th.rings):])))
         features = [(th.what, a) for th,a in self.by["terrain"] if th.points is not None]
@@ -610,6 +618,12 @@ class _Maker:
         if self.prorail is not None:                       # the Netherlands: ProRail's own in the map's place (task 0906c)
             try:
                 lines, points, known, notes = NL.with_map(self.prorail, self.by["rail"], self.by["rail_point"], self.rect)
+                if cut := self.t.outline:
+                    # ProRail can supply lines absent from the fetched street map.
+                    lines = [piece for th, p in lines for piece in place_outline.lines(cut, th, p, known.pieces)]
+                    points = [(th, p) for th, p in points if len(p) and cut.inside(*np.vstack(p).mean(0)[:2])]
+                    known.crossings = [c for c in known.crossings if cut.inside(*c[:2])]
+                    known.turnouts = {k:v for k,v in known.turnouts.items() if cut.inside(*v[1][:2])}
                 got = RR.make(lines, points, self.rect, self.loc.lat0, self.loc.lon0, self.country, port, roads, self.by["rail_old"],
                               known)
                 self.place.notes += notes
@@ -1040,7 +1054,7 @@ class _Maker:
 
     # ---- buildings ----------------------------------------------------------------------------------------------------
     def houses(self) -> None:
-        self.hs = H.outlines(self.by["building"] + self.by["tank"], self.rect)
+        self.hs = H.outlines(self.by["building"] + self.by["tank"], self.rect, self.t.outline)
         for n, h in enumerate(self.hs.each):
             h.id = f"r{n + 1}"
         self.levels()
@@ -1147,6 +1161,21 @@ class _Maker:
     def paint(self) -> None:
         g, t = self.g, self.t
         self.code[self.quay] = self.code_of("quay", {"concrete": 1.0})
+        if self.through:
+            # Beyond the cut only the distant colour continues. No road
+            # objects, openings, lamps or driving surface in the far land.
+            outside = t.outside()
+            strips = [(w.id, w.width, w.slot) for w in self.streets]
+            strips += [(th.id, wide, slot) for th, _, wide, slot, _ in self.strips]
+            by_surface = {}
+            for key, width, slot in strips:
+                if key in self.through:
+                    by_surface.setdefault((round(width, 1), slot), []).append(self.through.pop(key))
+            for (width, slot), lines in by_surface.items():
+                a = np.vstack([line[:-1] for line in lines])
+                b = np.vstack([line[1:] for line in lines])
+                near = P.near(g, a, b, max(width/2, .71*t.step))
+                self.code[outside & np.isfinite(near)] = self.code_of(("strip", slot), {slot: 1.0})
         tread = None
         before = self.code.copy() if self.place.raw.walks else None
         for rail, slot, wide, A, B in self._strip_groups():
@@ -1413,7 +1442,7 @@ def _digits(s: str) -> int:
 def make(m: M.MapData, lat: float, lon: float, width: float = 1000.0, depth: float | None = None, step: float | None = None,
          ground=None, cover=None, surface_model: bool = False, grass: bool | None = None, coast=None,
          rails: bool = False, country: str | None = None, prorail=None, roofs=None,
-         close_roads: bool = False) -> Place:
+         close_roads: bool = False, outline=None) -> Place:
     """The place round (``lat``, ``lon``), ``width`` x ``depth`` metres. ``ground`` = the heights above the sea at the
     terrain's points (``geotiff.Ground`` or a rows x columns array; None = level ground), ``cover`` = the 10 m land-cover
     codes the same way (None = grass where the map says nothing), ``surface_model``: the heights hold roofs and tree tops.
@@ -1427,6 +1456,12 @@ def make(m: M.MapData, lat: float, lon: float, width: float = 1000.0, depth: flo
         raise PlaceError("The map must be read first (mapdata.read)")
     k = _Maker(m, lat, lon, width, width if depth is None else depth, step, ground, cover, surface_model, grass, coast,
                rails, country, prorail)
+    outline = outline or place_outline.selection.get()
+    if outline is not None:
+        if why := outline.fault():
+            raise PlaceError(why)
+        if outline.kind != "SQUARE":
+            k.t.outline = outline
     k.roofs, k.close_roads = roofs, close_roads
     k.place.raw.map = m
     for part in ("sort", "heights", "land", "quays", "waters", "rivers", "rails", "ways", "roads", "stamps", "houses", "paint",

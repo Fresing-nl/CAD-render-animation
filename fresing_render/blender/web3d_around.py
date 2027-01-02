@@ -335,6 +335,28 @@ class Around:
     def __bool__(self) -> bool:
         return bool(self.items or self.people or self.quay or self.on)
 
+    def _cut(self, obs):
+        """Bake the made edge into page copies. Never downsample a cut tile as a square."""
+        from . import place_outline
+        if not any(place_outline.MOD in ob.modifiers for ob in obs):
+            return obs
+        dg = bpy.context.evaluated_depsgraph_get()
+        result = []
+        for ob in obs:
+            if place_outline.MOD in ob.modifiers:
+                ev = ob.evaluated_get(dg)
+                if not len(ev.data.polygons):
+                    continue
+                new = self._object(bpy.data.meshes.new_from_object(ev, depsgraph=dg))
+                new.matrix_world = ob.matrix_world
+                _copy_props(ob, new)
+                # The evaluated vertices no longer have grid ordering.
+                if "fr_terrain_tile" in new:
+                    del new["fr_terrain_tile"]
+                ob = new
+            result.append(ob)
+        return result
+
     def steps(self):
         """Makes the copies; yields a line of text before each slow piece."""
         plain, floors = [], []
@@ -343,13 +365,13 @@ class Around:
         terrain = roads = ()
         if self.src and "ground" in self.on:
             g = self.src["ground"]
-            for ob in g["objects"]:
+            for ob in self._cut(g["objects"]):
                 (floors if _is_floor(ob) else plain).append(ob)
-            plain += g["water"]
+            plain += self._cut(g["water"])
             if g["falls"]:
                 yield "Taking a still of the falling water"
                 plain += self._falls(g["falls"])
-            terrain, roads = g["terrain"], g["roads"]
+            terrain, roads = self._cut(g["terrain"]), self._cut(g["roads"])
         role = _sur().TAG
         self.room = core.LIMIT_TRIANGLES - sum(_tris(ob.data) for ob in [*floors, *roads, *self.people]) \
             - len(terrain) * _tile_step(len(terrain))[1]
@@ -495,7 +517,7 @@ class Around:
         co, faces, n = [], [], 0
         for ob, p in zip(obs, pts):
             side = int(round(len(p) ** 0.5))
-            if step > 1 and side * side == len(p) and (side - 1) % step == 0:
+            if step > 1 and "fr_terrain_tile" in ob and side * side == len(p) and (side - 1) % step == 0:
                 p = p.reshape(side, side, 3)[::step, ::step].reshape(-1, 3)
                 m = (side - 1) // step + 1
                 i = (np.arange(m - 1)[:, None] * m + np.arange(m - 1)).ravel()

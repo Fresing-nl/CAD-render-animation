@@ -64,7 +64,7 @@ def _drop(h: Houses, why: str) -> None:
 CORNERS_LOOKED = 400                   # an outline with more is first drawn a little simpler
 
 
-def outlines(things: list, rect) -> Houses:
+def outlines(things: list, rect, selection=None) -> Houses:
     """The clean outlines of the building things [(thing, rings)]: inside the square, square corners, none on another."""
     out = Houses()
     x0, y0, x1, y1 = rect
@@ -90,7 +90,11 @@ def outlines(things: list, rect) -> Houses:
             if sizes[k] < AREA_LEAST:
                 continue
             m = 2.0
-            if r[:, 0].min() < x0 + m or r[:, 0].max() > x1 - m or r[:, 1].min() < y0 + m or r[:, 1].max() > y1 - m:
+            if selection is not None:
+                from .place_outline import middle
+                if not selection.inside(*middle(r)):
+                    continue
+            elif r[:, 0].min() < x0 + m or r[:, 0].max() > x1 - m or r[:, 1].min() < y0 + m or r[:, 1].max() > y1 - m:
                 _drop(out, "cut by the square's edge")
                 continue
             if th.kind == "tank":

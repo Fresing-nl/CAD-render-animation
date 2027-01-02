@@ -111,6 +111,8 @@ class Make:
         self.before, self.layer, self.notes = None, WE.Layer(), []
         self.other = {}
         made = MP.made(scene)
+        self.reshaping = made.get("stamp", {}).get("selection") != now.get("selection")
+        self.brush = None
         self.old = made.get("world", {}).get("id") if MP.stands(scene) else None
         if self.old:
             self.other = made["world"].get("other", {})
@@ -118,6 +120,11 @@ class Make:
                 self.before, self.layer, self.notes = _read(scene, made, now)
             except (ValueError, H.Refused) as exc:
                 raise MP.PlaceRefused("Cannot read the changes to this place. Keep the existing place.") from exc
+            if self.reshaping:
+                if not approved:
+                    raise MP.PlaceRefused("Review the change of outline before replacing the place")
+                from ..core.place_outline import Brush
+                self.brush = Brush(MT.current(scene), made["stamp"], now, made["world"].get("brushed", ()))
             if not approved and any(c.get("world") == self.old for c in P.waiting()):
                 raise MP.PlaceRefused("Review the open proposals before making the place again")
             if self.notes and not approved:
@@ -128,6 +135,7 @@ class Make:
     @classmethod
     def trial(cls, book, layer):
         out = cls.__new__(cls)
+        out.reshaping, out.brush = False, None
         out.before, out.layer, out.notes, out.other = book, layer, [], {}
         return out
 
@@ -139,11 +147,14 @@ class Make:
                 return f"{lat:.7f},{lon:.7f}"
 
             if math.hypot(pl.lat - self.before.lat, (pl.lon - self.before.lon)*math.cos(math.radians(pl.lat))) * 111195 > 1:
+                self.reshaping, self.brush = False, None
                 if self.layer:
                     self.other[key(self.before.lat, self.before.lon)] = [self.before.to_text(), self.layer.to_data()]
                 old = self.other.pop(key(pl.lat, pl.lon), None)
                 self.before = WE.Book.from_text(old[0]) if old else None
                 self.layer = WE.Layer.from_data(old[1]) if old else WE.Layer()
+        if self.brush:
+            self.brush.apply(pl.terrain)
         self.base = WE.catalogue(pl, pl.raw.map, known=self.before)
         self.laid = WE.lay(self.base, self.layer, unresolved=self.notes)
         ws = pl.workshop
@@ -166,6 +177,8 @@ class Make:
         self.data = {"id": uuid.uuid4().hex, "book": self.book.to_text(), "layer": self.layer.to_data(),
                      "original": self.original, "waits": self.written.reasons,
                      "aside": [f"{r.piece}: {why}" for r, why in self.laid.aside]}
+        if self.brush and self.brush.kinds:
+            self.data["brushed"] = sorted(self.brush.kinds)
         if self.other:
             self.data["other"] = self.other
             self.data["aside"].append("Changes for another map centre stay with that place.")
@@ -178,6 +191,11 @@ class Make:
         if self.old:
             for card in P.waiting():
                 if card.get("world") == self.old:
+                    if (self.reshaping and card.get("marks") and
+                            all(self.book.inside(x,y) and self.book.piece(key) for key,x,y in card["marks"])):
+                        # Acceptance still checks every proposal against the new book.
+                        card["world"] = self.data["id"]
+                        continue
                     P.take_down(scene, card["id"], "The place was made again. Look at the new map first.")
 
 
@@ -431,7 +449,7 @@ def _fit(scene, made, book, layer):
     # As on reopen, use the last Make. The current ticks and month may be pending.
     details = Options(frozenset(made["ground_details"]), d.get("month", 6)) if "ground_details" in made else None
     rd = PF.work_out(make, made["country"], made["region"], gardens=d["gardens"], street=d["street"],
-                     land=d["land"], edits=trial.write, details=details)
+                     land=d["land"], edits=trial.write, details=details, outline=book.outline)
     if rd.place.terrain.rect != book.rect or (rd.place.lat, rd.place.lon) != (book.lat, book.lon):
         raise P.No("The map is for another place. Make the place again first.")
     trial.finish(rd)
