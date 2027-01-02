@@ -279,6 +279,8 @@ def app_layout(ctx):
            "the Fresing button is not in the 3D view's header")
     p = prefs.get()
     _check(p is not None and hasattr(p, "live_preview"), "the Live preview choice is not stored")
+    _check(getattr(p, "view_motion", None) in {"SMOOTH", "BALANCED", "SHARP"},
+           "The choice for Moving the view is missing from Graphics")
     return None
 
 

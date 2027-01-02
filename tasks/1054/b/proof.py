@@ -24,9 +24,10 @@ if len(sys.argv) > 2:
     eyes = [(scene.camera.matrix_world.inverted(), 2203., True)]
     for ob in scene.objects:
         ev = ob.evaluated_get(dg)
-        if view_level.set_detail(ob, ev, bpy.context.view_layer, eyes, patterns, False):
+        if view_level.set_detail(ob, ev, bpy.context.view_layer, eyes, patterns, sys.argv[2] == "smooth"):
             types[group(ob)] += 1
     print("changed",types,time.monotonic()-start_time)
+    assert types["truck"] == 1 and types["cars"] == 108 and types["houses"] > 0
     solid = blocks = 0
     for i in dg.object_instances:
         if i.object.type != "MESH" or not len(i.object.data.polygons) or not i.show_self:

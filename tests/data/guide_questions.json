@@ -83,6 +83,7 @@
  ["x-ray", ["xray"]],
  ["4k resolution", ["image-size"]],
  ["graphics card", ["graphics-card"]],
+ ["moving the view always sharp", ["graphics-card"]],
  ["workspace", ["workspaces"]],
  ["lock the project for a customer", ["client-view"]],
  ["settings", ["settings"]],

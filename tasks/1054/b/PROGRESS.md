@@ -1,5 +1,8 @@
 # 1054b – A smoother view
 
+**20:39 UTC** · Orbit, wheel zoom towards the pointer, fly and simulated six-axis motion worked. Dense outlines look dark, so Balanced now keeps trees detailed for longer. Next I’ll compare all three settings.
+![Early test of outlines across the wood](woods.jpg)
+
 **20:32 UTC** · The saved picture and both film frames matched pixel for pixel. Picks reached the roof and the last car. I fixed selection with another object active. Next I’ll check the distant woods.
 ![Coast still](still.jpg) ![Two consecutive frames with the truck](film.jpg)
 

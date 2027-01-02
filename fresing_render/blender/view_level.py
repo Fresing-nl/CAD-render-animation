@@ -6,20 +6,37 @@ gesture in the main loop, never reapply render quality, the world or the device.
 from __future__ import annotations
 
 import time
+from typing import NamedTuple
 
 import bpy
 from bpy.app.handlers import persistent
 from bpy.props import EnumProperty
 
 REST = .2
+
+
+class _View(NamedTuple):
+    signature: tuple
+    when: float
+    seconds: float
+    pixels: int
+    moved: bool
+
+
 _views = {}
 _live = set()
 _RESTORE = "_fr_view_restore"
-_handle = None
+_handles = []
+_started = {}
 
 
 def _changed(self, context):
     reset()
+    if context and context.window_manager:
+        for win in context.window_manager.windows:
+            for area in win.screen.areas:
+                if area.type == "VIEW_3D":
+                    area.tag_redraw()
 
 
 PREFS = {
@@ -107,10 +124,10 @@ def _size(ob, evaluated, patterns):
         size = patterns.get(ob["fr_pattern"])
         if size:
             return size, size
-    if ob.get("fr_place_source") == "Seasonal plants" or "fr_scatter_layer" in ob:
+    if ob.get("fr_place_source") == "Seasonal plants":
         # An entire layer uses one instancer. Keep it detailed as soon as its
         # nearest edge is close. Regular scatter already has a light View level.
-        return 14., 0.
+        return 16., 0.  # the test wood’s mature trees are 14 to 18 metres tall
     if "fr_vehicle" in ob or "fr_vehicle_part" in ob:
         size = max(evaluated.dimensions)
         return max(size, 2.), size
@@ -159,6 +176,8 @@ def _restore_boxes():
             names = _boxes.get((sc.session_uid, layer.name))
             if names:
                 dg = layer.depsgraph
+                if dg is None:
+                    continue
                 for name in names:
                     ob = layer.objects.get(name)
                     if ob is not None:
@@ -202,7 +221,7 @@ def _settle(now, choice):
     _dirty.intersection_update(layers)
     for key in _pending.keys() - layers.keys():
         del _pending[key]
-    latest = max((s[1] for s in _views.values() if s[0][3] in layers), default=0.)
+    latest = max((s.when for s in _views.values() if s.signature[3] in layers), default=0.)
     if now < latest + REST:
         return latest + REST - now
     until = time.monotonic() + .004
@@ -216,6 +235,9 @@ def _settle(now, choice):
         names = _pending[key]
         patterns = {p.key: max(p.size) for p in getattr(getattr(sc, "fresing", None), "patterns", ())}
         dg = layer.depsgraph
+        if dg is None:
+            del _pending[key]
+            continue
         changed = False
         while names:
             name = names.pop()
@@ -249,6 +271,7 @@ def reset(*_):
             _restore(sc)
     _live.clear()
     _views.clear()
+    _started.clear()
 
 
 @persistent
@@ -259,6 +282,12 @@ def _selection(sc, dg):
         if key in _boxes:
             _dirty.add(key)
             _wake()
+
+
+def _before():
+    ctx = bpy.context
+    if ctx.space_data.shading.type == "RENDERED":
+        _started[ctx.region.as_pointer()] = time.monotonic()
 
 
 def _draw():
@@ -278,21 +307,22 @@ def _draw():
                  plain, ob.session_uid if ob else None, region.width, region.height)
     now = time.monotonic()
     prior = _views.get(key)
-    if prior and prior[0] == signature:
+    duration = now - _started.pop(key, now)
+    if prior and prior.signature == signature:
         return
     # Redrawing a panel or taking the next sample is not motion. Neither is
     # the first view of another project, nor a switch of shading mode.
-    same = prior and prior[0][:2] == signature[:2] and prior[0][2] != signature[2]
-    elapsed = now - prior[1] if same else 0
+    moved = bool(prior and prior.signature[:2] == signature[:2] and prior.signature[2] != signature[2])
+    elapsed = now - prior.when if moved else 0
     # Carry the speed into the next gesture. The pause between gestures
     # measures the user, not the renderer.
-    seconds = prior[2] if same else 0
-    if same and (elapsed < REST or elapsed < .4 and prior[4]):
+    seconds = prior.seconds if moved else 0
+    if moved and elapsed < REST:
         seconds = elapsed
-    _views[key] = (signature, now, seconds, region.width * region.height, bool(same))
+    _views[key] = _View(signature, now, max(duration, seconds), region.width * region.height, moved)
     if (plain and "fr_real_made" in sc) or layer in _boxes:
         _dirty.add(layer)
-    if (live and same) or _live or _dirty:
+    if (live and moved) or _live or _dirty:
         _wake()
 
 
@@ -326,8 +356,9 @@ def _advance():
                 key = region.as_pointer()
                 seen.add(key)
                 state = _views.get(key)
-                if (state and state[0][:2] == (sc.session_uid, True) and state[4]
-                        and area.spaces.active.shading.type == "RENDERED" and now - state[1] < REST):
+                if (state and state.signature[:2] == (sc.session_uid, True) and state.moved
+                        and area.spaces.active.shading.type == "RENDERED" and now - state.when < REST
+                        and not win.screen.is_animation_playing):
                     active[sc.session_uid] = max(active.get(sc.session_uid, (0, 0, 0)), state[1:4])
     for key in _views.keys() - seen:
         del _views[key]
@@ -357,18 +388,16 @@ _HOOKS = (("depsgraph_update_post", _selection), ("load_pre", reset), ("load_pos
 
 
 def register():
-    global _handle
-    if not bpy.app.background and _handle is None:
-        _handle = bpy.types.SpaceView3D.draw_handler_add(_draw, (), "WINDOW", "POST_PIXEL")
+    if not bpy.app.background and not _handles:
+        for callback, stage in ((_before, "PRE_VIEW"), (_draw, "POST_PIXEL")):
+            _handles.append(bpy.types.SpaceView3D.draw_handler_add(callback, (), "WINDOW", stage))
         for name, fn in _HOOKS:
             getattr(bpy.app.handlers, name).append(fn)
 
 
 def unregister():
-    global _handle
-    if _handle is not None:
-        bpy.types.SpaceView3D.draw_handler_remove(_handle, "WINDOW")
-        _handle = None
+    while _handles:
+        bpy.types.SpaceView3D.draw_handler_remove(_handles.pop(), "WINDOW")
     if bpy.app.timers.is_registered(_tick):
         bpy.app.timers.unregister(_tick)
     for name, fn in _HOOKS:

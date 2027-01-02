@@ -26,6 +26,9 @@ graphics built into the processor, for the window (the 3D view, Live preview) an
 If turning or zooming still stutters, choose **Smooth**. While you move, Live preview uses fewer dots and one
 sample. A fifth of a second after you stop, it returns to your usual settings and starts clearing up. Two views
 of the same scene share these settings. Choose **Always sharp** to keep your usual detail throughout.
+In the plain view of a **Real place**, small distant details can appear as box outlines. Zoom in or select
+the item to see it in full. With **Smooth**, a distant wood can show as outlines too. If you have two views
+open, the closer view decides how much detail to keep. Turning off overlays brings back the full shapes.
 The choice has no effect on a saved picture or film.
 
 **Show me how** – when the window is still on built-in graphics:
