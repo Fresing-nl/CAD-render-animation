@@ -1,0 +1,13 @@
+series,place,km2,detail,points,objects,make_s,peak_mib,blend_bytes,drone_s,eye_s,far_s,steps,steps_s,slowest,seconds,second,second_s,solids,overlap,floating,buried,warnings,way_drive_m
+survey,Harbour,1,defaults,1050625,488,150.15,1803,8882091,19.14,15.59,11.53,12,70.87,ground,34.5,"Sky, sea and cameras",18.7,18,0,0,0,—,+0.03 to +0.22
+survey,Bridge,1,defaults,1050625,377,88.89,2054,7871183,27.81,31.28,12.88,12,44.45,ground,28.11,plants,9.45,9124,0,0,0,—,-0.12 to +0.18
+survey,Bridge,1,all,1050625,379,69.49,1937,8639176,51.16,35.6,16.63,12,24.88,"Sky, sea and cameras",15.37,plants,9.68,9124,0,0,0,—,-0.12 to +0.18
+survey,Rail yard,1,defaults,1050625,351,69.01,1596,9329137,20.7,17.95,10.73,100,1.54,ground,16.22,"Sky, sea and cameras",11.54,29,0,0,0,street/building+road × 1,—
+survey,Rail yard,1,all,1050625,461,78.76,1648,9613561,30.34,25.75,18.08,12,3.49,ground,14.18,"Sky, sea and cameras",11.12,139,0,0,0,street/building+road × 1,—
+survey,Beach,1,defaults,1050625,753,148.13,2902,9996614,33.07,29.52,18.87,12,34.68,"Sky, sea and cameras",48.77,ground,16.99,29536,0,0,0,—,+0.03 to +0.38
+survey,Estate,1,defaults,1050625,582,176.63,4306,11947146,40.73,26.68,36.2,12,13.05,"Sky, sea and cameras",47.98,plants,38.63,78332,0,0,0,—,+0.03 to +0.47
+survey,Estate,1,all,1050625,1597,172.81,4190,12926935,41.13,24.37,19.6,12,10.57,"Sky, sea and cameras",31.83,plants,31.6,79347,2,0,0,overlap/bush+plant × 2 · street/car+road × 268 · street/road+street × 4,+0.03 to +0.47
+survey,Polder,1,defaults,1050625,479,131.26,5148,13099272,35.2,30.13,27.04,100,0.91,"Sky, sea and cameras",37.03,ground,16.45,161886,0,0,0,—,+0.03 to +0.17
+survey,Polder,1,all,1050625,881,184.91,5603,14010261,41.17,20.97,21.25,12,7.88,"Sky, sea and cameras",37.84,Fit streets,19.58,162250,0,0,0,—,+0.03 to +0.17
+survey,Airport,1,defaults,1050625,489,38.95,1951,9400086,10.6,9.55,11.29,100,149.07,ground,9.16,"Sky, sea and cameras",8.35,11,0,0,0,—,+0.03 to +0.17
+survey,Airport,1,all,1050625,532,62.48,1855,9679807,21.58,24.3,15.36,100,53.98,ground,16.82,"Sky, sea and cameras",9.89,54,0,0,0,—,+0.03 to +0.17

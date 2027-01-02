@@ -1,0 +1,65 @@
+# What it costs to make and play a place
+
+[Pictures](PAGE.md) · [Raw timings and counts](results.csv) · [Checks at the joins](SEAMS.md)
+
+**Survey in progress.** Rows appear as each scene and its inspection finish.
+
+## Reading the numbers
+
+* One cold Make per row, in a fresh Blender 5.2.3 Python process on Linux, Intel Xeon Platinum 8573C, four CPU cores of quota, 16 GiB limit. CPU Cycles at 640 × 360, three samples, denoised. Timed picture is the first drone view, including scene preparation. The eye and distance views reuse scene data and are timed separately in the CSV.
+* A fresh scene with the add-on enabled, invented map and heights already in hand. The same Make job as the Real place button, through the last scene update. No download, aerial photograph or wait for a click. Defaults leave the three optional details for footpaths, moor brooks and river geometry off. All turns on all 16 detail switches, detailed land and Many street things. Gardens and the invented distant landscape are on in both.
+* Peak is the process high-water resident memory through Make, including Blender. File is an actual saved project including the camera and sun. 1 MiB = 1,048,576 bytes. Stages are the app's recorded fitting and scene construction times. Gaps such as waiting for distant land are included in Make and may fall outside these stages.
+* Steps/s measures the speed of advancing an animated camera with scene updates, without drawing a viewport. The scale runs use 12 successive frames. The first survey runs used 100, recorded in the CSV. This measures the CPU work playback needs. A displayed frame rate also depends on the graphics card and shading mode.
+* Compare sizes within the airport series. The same 11 hangars, fence, apron and strips stay put while the square grows from 1 to 2 to 5 km on a side. Terrain snaps to complete tiles. The view stays fixed. This isolates the cost of more land around one place. A dense city growing with the square is a separate question for 1050b.
+* The 12-place survey uses 1 km² each. Some survey runs shared the machine with other renders and tests. Use the times to locate expensive stages within a job. Do not rank small differences between survey rows. The larger airfield runs use the machine separately.
+
+## Repeating a row
+
+From the repository root, create a directory called `survey` and run `~/venv/bin/python tasks/1050/a/run.py rail 1 defaults survey`. Replace rail with any key in the script's VIEWS table. The next argument is side length in km. Use `all` for the second pass. For the original survey set PLACE_ROOT to a checkout of the joined world at `3c7e87b13`. Town and suburb with all details require the split-street repair. Run the six airport repeats on this branch into `repeat`. Then `python3 tasks/1050/a/measure.py survey repeat` rebuilds both tables and the CSV.
+
+## What was counted
+
+The check runs on the fitted place used for each picture. It reads roads, buildings and their entries, plus the plants and loose street pieces. It tests support, intersections, blocked entries and streets with the world checker's limits. Solid overlap allows 8 cm. A foot must miss support by more than 25 cm to count as floating or buried. An outlined building can bear at a corner. Loose pieces and trunks use 12 cm core radii. A warning names the two kinds when both are known. A dash means no warning, or no fitted path or drive in the range column.
+
+These are fit checks. They cannot clear individual roof triangles, every blade of grass, water edges or a whole deck. The signed range compares all fitted way vertices and the main drive, door path, ramp and yard meshes to terrain height. It skips accessories like bins and pipes. Skirts below grade and raised walks are included, so those extrema alone do not prove a fault. See the [seam notes](SEAMS.md) for what could be confirmed.
+
+## One airfield, three sizes
+
+| Place | km² | Details | Make s | Peak MiB | File MiB | Drone s | Steps/s | Two slowest timed stages in seconds |
+|---|---:|---|---:|---:|---:|---:|---:|---|
+
+## Twelve one-kilometre squares
+
+| Place | km² | Details | Make s | Peak MiB | File MiB | Drone s | Steps/s | Two slowest timed stages in seconds |
+|---|---:|---|---:|---:|---:|---:|---:|---|
+| Harbour | 1 | defaults | 150.2 | 1,803 | 8.5 | 19.1 | 70.87 | ground 34.5 · Sky, sea and cameras 18.7 |
+| Bridge | 1 | defaults | 88.9 | 2,054 | 7.5 | 27.8 | 44.45 | ground 28.1 · plants 9.4 |
+| Bridge | 1 | all | 69.5 | 1,937 | 8.2 | 51.2 | 24.88 | Sky, sea and cameras 15.4 · plants 9.7 |
+| Rail yard | 1 | defaults | 69.0 | 1,596 | 8.9 | 20.7 | 1.54 | ground 16.2 · Sky, sea and cameras 11.5 |
+| Rail yard | 1 | all | 78.8 | 1,648 | 9.2 | 30.3 | 3.49 | ground 14.2 · Sky, sea and cameras 11.1 |
+| Beach | 1 | defaults | 148.1 | 2,902 | 9.5 | 33.1 | 34.68 | Sky, sea and cameras 48.8 · ground 17.0 |
+| Estate | 1 | defaults | 176.6 | 4,306 | 11.4 | 40.7 | 13.05 | Sky, sea and cameras 48.0 · plants 38.6 |
+| Estate | 1 | all | 172.8 | 4,190 | 12.3 | 41.1 | 10.57 | Sky, sea and cameras 31.8 · plants 31.6 |
+| Polder | 1 | defaults | 131.3 | 5,148 | 12.5 | 35.2 | 0.91 | Sky, sea and cameras 37.0 · ground 16.4 |
+| Polder | 1 | all | 184.9 | 5,603 | 13.4 | 41.2 | 7.88 | Sky, sea and cameras 37.8 · Fit streets 19.6 |
+| Airport | 1 | defaults | 39.0 | 1,951 | 9.0 | 10.6 | 149.07 | ground 9.2 · Sky, sea and cameras 8.3 |
+| Airport | 1 | all | 62.5 | 1,855 | 9.2 | 21.6 | 53.98 | ground 16.8 · Sky, sea and cameras 9.9 |
+
+## What the checker found
+
+All warning kinds are in the last column, including the three totals.
+
+| Series | Place | km² | Details | Solids | Overlap | In air | Buried | Path and drive range m | All flags by kind |
+|---|---|---:|---|---:|---:|---:|---:|---|---|
+| survey | Harbour | 1 | defaults | 18 | 0 | 0 | 0 | +0.03 to +0.22 | — |
+| survey | Bridge | 1 | defaults | 9,124 | 0 | 0 | 0 | -0.12 to +0.18 | — |
+| survey | Bridge | 1 | all | 9,124 | 0 | 0 | 0 | -0.12 to +0.18 | — |
+| survey | Rail yard | 1 | defaults | 29 | 0 | 0 | 0 | — | street/building+road × 1 |
+| survey | Rail yard | 1 | all | 139 | 0 | 0 | 0 | — | street/building+road × 1 |
+| survey | Beach | 1 | defaults | 29,536 | 0 | 0 | 0 | +0.03 to +0.38 | — |
+| survey | Estate | 1 | defaults | 78,332 | 0 | 0 | 0 | +0.03 to +0.47 | — |
+| survey | Estate | 1 | all | 79,347 | 2 | 0 | 0 | +0.03 to +0.47 | overlap/bush+plant × 2 · street/car+road × 268 · street/road+street × 4 |
+| survey | Polder | 1 | defaults | 161,886 | 0 | 0 | 0 | +0.03 to +0.17 | — |
+| survey | Polder | 1 | all | 162,250 | 0 | 0 | 0 | +0.03 to +0.17 | — |
+| survey | Airport | 1 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |
+| survey | Airport | 1 | all | 54 | 0 | 0 | 0 | +0.03 to +0.17 | — |
