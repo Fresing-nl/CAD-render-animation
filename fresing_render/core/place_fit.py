@@ -284,7 +284,7 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
         ground_wear.from_map(pl)
     _mow_walks(t, out.scatter.layers)
     if t.outline is not None and t.channels:
-        outside = ~t.inside(*t.grid(t.whole()))
+        outside = t.outside()
         for channel in t.channels.values():
             channel[outside] = 0
     out.scatter.region = region if region in PR.REGIONS else ""
@@ -343,7 +343,7 @@ def dry_spot(pl, water, x: float, y: float, r: float):
     for b in water.bodies:
         wet[b.win] |= b.wet
     if t.outline is not None:
-        wet |= ~t.inside(*t.grid(t.whole()))
+        wet |= t.outside()
     if not wet.any():
         return None
     k = max(1, int(math.ceil(r / t.step)))

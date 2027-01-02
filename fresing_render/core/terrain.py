@@ -548,6 +548,17 @@ class Terrain:
         ok = (x >= a) & (x <= c) & (y >= b) & (y <= d)
         return ok if self.outline is None else ok & self.outline.inside(x, y)
 
+    def outside(self):
+        """One bit mask for the grid without full-size X, Y and edge arrays."""
+        ny, nx = self.shape
+        mask = np.zeros((ny,nx), bool)
+        if self.outline is not None:
+            x = self.origin[0] + np.arange(nx)*self.step
+            y = self.origin[1] + np.arange(ny)*self.step
+            for j in range(0, ny, TILE):
+                mask[j:j+TILE] = ~self.outline.inside(x, y[j:j+TILE,None])
+        return mask
+
     def window(self, x0: float, y0: float, x1: float, y1: float, pad: int = 0):
         """Rows / columns of the points within the rectangle (+ ``pad`` points), clipped to the area; None if outside."""
         if self.outline is not None and not pad and x0 == x1 and y0 == y1 and not self.inside(x0, y0):

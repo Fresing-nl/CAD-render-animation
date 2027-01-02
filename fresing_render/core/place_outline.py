@@ -38,14 +38,25 @@ def middle(r):
     return (w @ (r+q)) / (3*w.sum()) if abs(w.sum()) > 1e-8 else r.mean(axis=0)
 
 
-def lines(shape, thing, points):
+def lines(shape, thing, points, profiles=None):
     """Retain the map node numbers at junctions. A cut has no map node."""
     tagged = np.column_stack((points, np.arange(len(points))))
-    for part in shape.cut_line(tagged):
+    profile = profiles.get(thing.id) if profiles else None
+    for index, part in enumerate(shape.cut_line(tagged)):
         a = np.asarray(part)
         nodes = tuple(thing.nodes[round(i)] if abs(i-round(i)) < 1e-8 and round(i) < len(thing.nodes)
                       else None for i in a[:, 2])
-        yield replace(thing, nodes=nodes), a[:, :2]
+        key = thing.id
+        if profile and (a[0,2] > 0 or a[-1,2] < len(points)-1):
+            # Measured railway geometry and cant use metres along the
+            # original line. Each retained run needs its own interval.
+            key = f"{key}/edge{index}"
+            _, metres = profile.points()
+            lo, hi = np.interp(a[[0,-1],2], np.arange(len(points)), metres)
+            if hi-lo <= 1e-6:
+                continue
+            profiles[key] = profile.cut(lo, hi)
+        yield replace(thing, id=key, nodes=nodes), a[:, :2]
 
 
 def keep_at(shape, rows, at):

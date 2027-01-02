@@ -1,5 +1,8 @@
 # 1052b · Make a place in any shape
 
+**20:37 UTC** · An older project opened with all 16 tiles unchanged. A measured rail now keeps its own heights on each side of an inlet. The grid mask uses 64 rows at a time. Next I’ll repeat the timing.  
+![The inlet and the lines that cross it](centres.jpg)
+
 **20:29 UTC** · The second review found no gaps in 20,572 pairs of test points. Water now reaches the bank in the close view. Next I’ll check the small remaining height differences on steep ground.  
 ![The corrected shore comparison](shore.jpg)
 

@@ -618,6 +618,12 @@ class _Maker:
         if self.prorail is not None:                       # the Netherlands: ProRail's own in the map's place (task 0906c)
             try:
                 lines, points, known, notes = NL.with_map(self.prorail, self.by["rail"], self.by["rail_point"], self.rect)
+                if cut := self.t.outline:
+                    # ProRail can supply lines absent from the fetched street map.
+                    lines = [piece for th, p in lines for piece in place_outline.lines(cut, th, p, known.pieces)]
+                    points = [(th, p) for th, p in points if len(p) and cut.inside(*np.vstack(p).mean(0)[:2])]
+                    known.crossings = [c for c in known.crossings if cut.inside(*c[:2])]
+                    known.turnouts = {k:v for k,v in known.turnouts.items() if cut.inside(*v[1][:2])}
                 got = RR.make(lines, points, self.rect, self.loc.lat0, self.loc.lon0, self.country, port, roads, self.by["rail_old"],
                               known)
                 self.place.notes += notes
@@ -1158,7 +1164,7 @@ class _Maker:
         if self.through:
             # Beyond the cut only the distant colour continues. No road
             # objects, openings, lamps or driving surface in the far land.
-            outside = ~t.inside(*t.grid(t.whole()))
+            outside = t.outside()
             strips = [(w.id, w.width, w.slot) for w in self.streets]
             strips += [(th.id, wide, slot) for th, _, wide, slot, _ in self.strips]
             by_surface = {}

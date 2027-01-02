@@ -66,10 +66,11 @@ def run(choice):
         sc.fresing.maker["place_shape"] = shape.to_json()
         baseline = peak()
         start = time.perf_counter()
+        cpu = time.process_time()
         result = mp.make_now(sc, town, place_store.Square.of(51,4,384))
         bpy.context.view_layer.update()
         print(choice, shape.area_m2(), result["counts"]["buildings"], round(time.perf_counter()-start,2),
-              baseline, peak(), len(sc.objects), flush=True)
+              baseline, peak(), len(sc.objects), round(time.process_time()-cpu,2), flush=True)
     fresing_render.unregister()
 
 

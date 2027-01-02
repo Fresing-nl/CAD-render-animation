@@ -36,6 +36,7 @@ def test_pick_and_reopen(shape):
     t = village(shape).terrain
     for g in (t, terrain.from_store(terrain.store_text(t))):
         assert g.outline == shape
+        np.testing.assert_array_equal(g.outside(), ~g.inside(*g.grid(g.whole())))
         assert g.ray((109,80,30), (0,0,-1)) is None
         assert g.window(109,80,109,80) is None
         assert g.keep(np.array([109]), np.array([80]))[0] == 0
@@ -84,3 +85,16 @@ def test_brush_replay_and_ai_protection_across_the_inlet():
     again = world_names.Book.from_text(book.to_text())
     assert again.inside(-70,30) and again.inside(70,30)
     assert not again.covers(np.array([(-70,30),(70,30)]))
+
+
+def test_measured_rail_keeps_two_distinct_intervals():
+    from fresing_render.core import place_outline, real_rails_given as given
+    row = given.Row(240., 0., 0., (-120.,30.,0.), (120.,30.,0.))
+    profile = given.Given([row])
+    points, _ = profile.points()
+    th = mapdata.Thing("test", "rail", "rail", {}, points, tuple(range(len(points))))
+    profiles = {th.id: profile}
+    runs = list(place_outline.lines(INLET, th, points, profiles))
+    assert len(runs) == 2 and runs[0][0].id != runs[1][0].id
+    for piece, p in runs:
+        assert profiles[piece.id].length == pytest.approx(p[-1,0] - p[0,0])
