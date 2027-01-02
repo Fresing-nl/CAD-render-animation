@@ -1,5 +1,7 @@
 # 1042d · Forklifts and port machines
 
+**2 Jan, 00:11 UTC** · All 28 port checks passed. The same cases now run in smaller groups, the longest measured here at 234 seconds. The 16 and 18 tonne forklifts with the new brick pallets passed their weight-in-triangles check too.
+
 **2 Jan, 00:08 UTC** · The [picture page](../../1042_page/d/README.md) has 54 pictures. The sweep of rigid parts now reports zero contacts in 28,125 stacker and 13,125 truck positions. I am checking results on the earlier forklift work.
 ![Open stacker from the left](../../1042_page/d/img/rs_open_left.jpg)
 
