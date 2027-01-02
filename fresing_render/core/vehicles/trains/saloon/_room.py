@@ -110,6 +110,8 @@ class Room:
     """One car's inside: its plan ``P`` (``_city.City``), its values ``v``, where the parts go (``s``: a ``Look``)."""
     def __init__(self, s, A, P, v):
         self.s, self.A, self.P, self.v, self.L, self.S, self.st = s, A, P, v, P.L, P.S, STYLE[P.style]
+        if v.trim != "usual":
+            self.st = {**self.st, **{k: f"room_{k}_{v.trim}" for k in ("cloth", "post", "floor", "wall")}}
         self.style, self.bed, self.top = P.style, P.bed, P.ceiling
         self.wall = Wall(P.S, v, s.put)
         self.put, self.both = s.put, s.both

@@ -14,7 +14,21 @@ from ._look import LIMITS, Look, drawn
 
 @drawn
 def wheelset(v):
-    return _wheelset(v)
+    model = _wheelset(v)
+    if v.rubber_run:
+        # Keep the flanged wheels for points. The outer tyres turn with
+        # their axle, including in the film. Dimensions in tasks/1045/REF.md.
+        r = v.wheel_r
+        tread = [(r - .09, 1.09), (r - .02, 1.09), (r, 1.12), (r, 1.28), (r - .02, 1.31), (r - .09, 1.31)]
+        if v.close:
+            for y in (1.245, 1.20, 1.155):
+                tread[3:3] = [(r, y - .005), (r - .012, y - .004), (r - .012, y + .004), (r, y + .005)]
+        for name, mat, profile in (("LOAD TYRE", "rubber", tread),
+                                   ("TYRE RIM", "wheelpaint", [(0, .96), (.11, .96), (.11, 1.17), (r - .09, 1.11),
+                                                               (r - .09, 1.29), (r - .12, 1.29), (.10, 1.22), (0, 1.25)])):
+            part = M._revolved(name, mat, profile, v.pick(52, 22, 8))
+            model.parts.extend((part, part.mirrored()))
+    return model
 
 
 def _wheelset(v):
@@ -243,7 +257,7 @@ def top_of(v):
 
 
 MODULES = (
-    Shape("wheelset", "Wheelset", wheelset, version=3, full=True, asks=("wheel_r", "gauge", "driven", "city")),
+    Shape("wheelset", "Wheelset", wheelset, version=3, full=True, asks=("wheel_r", "gauge", "driven", "city", "rubber_run")),
     Gear("electric", "Bogie, two axles, large wheels", bogie, version=2, weight=6, kinds=("rail_loco",), axles=lambda v: (1.5, -1.5), wheel=lambda v: .625, half=lambda v: 2.25, high=1.12, load=22.5, speed=230, mass=16.5,
          driven=lambda v: tuple(range(9)), bend=100, asks=("axles_x", "wheel_r", "gauge", "gear_high")),
     Gear("diesel", "Bogie, two axles", bogie, version=2, weight=5, kinds=("rail_loco",), axles=lambda v: (1.2, -1.2), wheel=lambda v: .5, half=lambda v: 1.85, high=1.02, load=22.5, speed=140, mass=12.0,

@@ -20,6 +20,9 @@ from .gear_loco import spring
 
 B = "bogiegrey"
 FACTS = {"city": Fact("wheelset: does it belong to a bogie that draws its own gear case and has its discs on the axle (metro, tram)", lambda lay: bool(lay.gear.full), False)}
+FACTS["rubber_run"] = Fact("wheelset: load tyres outside the emergency steel wheels",
+                           lambda lay: lay.gear.id == "metro" and lay.sp.get("gear_running") == "rubber", False)
+RUNNING = Field("running", "Running wheels", (Option("rail", "Steel on rails"), Option("rubber", "Rubber with guide rollers", 0)))
 SHOES = Field("shoes", "Shoes for the third rail", (Option("yes", "Yes"), Option("no", "No, a wire above")))
 
 
@@ -124,6 +127,22 @@ def brakes(s, v, r, X, bx, bz, hang=.10):
 
 @drawn
 def metro(v):
+    model = _metro(v)
+    if v.running == "rubber" and v.near:
+        # The small horizontal wheels press outwards on a guide bar. A fork on
+        # the end beam carries each spindle. They steer with the bogie.
+        for sign in (-1, 1):
+            x = sign * 1.66
+            for part in (rbox("GUIDE BEARER", B, (.46, .10, .09), (sign * 1.48, .98, .655), .006, 1),
+                         rbox("GUIDE FORK", B, (.15, .55, .065), (x, .945, .615), .008, 1),
+                         tube("GUIDE PIN", "worn", [(x, 1.18, .32), (x, 1.18, .65)], .041, 12),
+                         revolve("GUIDE ROLLER", "rubber", [(0, .34), (.144, .34), (.16, .36), (.16, .45),
+                                                            (.144, .47), (0, .47)], v.pick(32, 14, 8), "z").moved(t=(x, 1.18, 0))):
+                model.parts.extend((part, part.mirrored()))
+    return model
+
+
+def _metro(v):
     if v.full:
         return pit.metro(v, v.shoes == "yes")
 
@@ -333,7 +352,7 @@ def one(id_, label, make, kinds, weight, base, wheel, half, high, load, speed, m
 
 
 TRACKS = dict(gauges=(*NARROW, *WIDE))
-MODULES = (one("metro", "Bogie, metro", metro, ("rail_metro",), 5, 2.08, .42, 1.5, .88, 15, 100, 5.4, 60, (YES, SHOES)),
+MODULES = (one("metro", "Bogie, metro", metro, ("rail_metro",), 5, 2.08, .42, 1.5, .88, 15, 100, 5.4, 60, (YES, SHOES, RUNNING)),
            one("metro_low", "Bogie, metro, small wheels", low("rubber"), ("rail_metro",), 1, 2.05, .37, 1.45, .56, 13, 90, 4.6, 60, (YES, SHOES)),
            one("tram", "Bogie, tram", tram, ("rail_tram",), 5, 1.85, .30, 1.25, .60, 12, 80, 3.6, 18, **TRACKS),
            one("old_tram", "Bogie, old tram", low("coil"), ("rail_tram",), 1, 1.80, .33, 1.30, .66, 9, 70, 3.0, 15, **TRACKS))

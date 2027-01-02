@@ -304,6 +304,8 @@ coupled on your PC its shapes are made first, up to a minute; the bar at the bot
 - **Save as mine…** keeps the whole train as one.
 
 <a id="inside-a-train"></a>
+**Inside colours.** Pick the body of a metro or tram and choose one of six sets. Each changes the seat cloth, poles, floor, walls and light together. **As built** restores the original colours.
+
 **A camera inside a metro car or a tram.** Click the car in the 3D view, press **Camera inside** in the panel **Vehicles** and choose a place:
 
 - **From a seat** looks across the car, **At the door** along it past the posts, **Along the whole car** from one end to the other, **Behind the driver** over the desk at the way ahead

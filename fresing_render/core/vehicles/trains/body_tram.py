@@ -19,6 +19,7 @@ from ..trains_plain.cars import TRAM, carriage
 from . import body_car as C, side_city
 from ._city import City, Say, screens, seating
 from ._look import LIMITS, Look, drawn
+from ._trim import TRIM, finish
 from ._side import Section, Side, box, grown
 
 DEEP = .40                                     # the trough in the roof
@@ -188,7 +189,7 @@ def tram(v):
     turn_lamps(s, P, v)
     writing(s, A, P, v)
     side_city.tram(s, A, P, v)
-    return s.ready()
+    return finish(s.ready(), v.trim)
 
 
 def inside(P, v, out):
@@ -384,7 +385,7 @@ LOOK = (
 
 
 def made(own):
-    return {**own, "asks": (*own["asks"], "gear_half"), "fields": (*own["fields"], *LOOK), "doors": doors, "close": True, "full": True, "says": ("number", "name", "mark"), "version": 2,
+    return {**own, "asks": (*own["asks"], "gear_half"), "fields": (*own["fields"], *LOOK, TRIM), "doors": doors, "close": True, "full": True, "says": ("number", "name", "mark"), "version": 2,
             "stand": lambda v: v.top - (0 if old(v.bed) else DEEP)}
 
 

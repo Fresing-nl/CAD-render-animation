@@ -39,3 +39,30 @@ ROOM = {
     "room_wool_grey": ("wool",), "room_wool_camel": ("wool",), "room_wool_navy": ("wool",), "room_wool_green": ("wool",), "room_knit_red": ("knit",), "room_knit_cream": ("knit",),
     "room_shell_rust": ("nylon",), "room_shell_teal": ("nylon",), "room_leather": ("leather",), "room_sole": ("rubber",),
 }
+
+# Invented sets, linear RGB. Cloth, grab poles, flooring, wall laminate, lamp light.
+TRIMS = {
+    "walnut": ("Walnut and garnet", (.23, .019, .042), (.56, .28, .045), (.19, .092, .042), (.64, .45, .26), (1., .73, .42)),
+    "fern": ("Fern and cream", (.018, .148, .090), (.81, .49, .11), (.10, .118, .072), (.79, .71, .51), (1., .82, .58)),
+    "indigo": ("Indigo and coral", (.042, .036, .255), (.76, .079, .032), (.075, .087, .13), (.61, .65, .76), (.90, .95, 1.)),
+    "lagoon": ("Lagoon and lemon", (.008, .182, .23), (.87, .65, .008), (.072, .133, .143), (.62, .77, .77), (.80, .96, 1.)),
+    "plum": ("Plum and silver", (.194, .023, .16), (.48, .53, .59), (.132, .090, .13), (.79, .68, .69), (1., .90, .80)),
+    "ember": ("Ember and graphite", (.39, .061, .016), (.043, .065, .072), (.065, .072, .075), (.64, .64, .60), (1., .96, .88)),
+}
+
+
+def _register_trim(key, cloth, post, floor, wall):
+    old = key in ("walnut", "fern")
+    for role, base, colour in (("cloth", "room_cloth", cloth), ("post", "room_steel" if key == "plum" else "room_yellow", post),
+                               ("floor", "room_lino" if old else "room_floor", floor), ("wall", "room_wall", wall)):
+        name = f"room_{role}_{key}"
+        LOOKS[name] = (colour, *LOOKS[base][1:])
+        ROOM[name] = ROOM[base]
+        if role == "cloth":
+            ROOM[name] = ("cloth", tuple(min(.95, c * 1.8 + .03) for c in cloth), wall, post)
+        elif base == "room_lino":
+            ROOM[name] = ("lino", tuple(c * 1.5 for c in floor), tuple(c * .56 for c in floor))
+
+
+for _key, (_label, *_colours, _lamp) in TRIMS.items():
+    _register_trim(_key, *_colours)

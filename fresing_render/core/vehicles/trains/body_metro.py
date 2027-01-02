@@ -13,6 +13,7 @@ from .body_tram import band
 from . import body_car as C, side_city
 from ._city import City, Say, screens, seating
 from ._look import LIMITS, Look, drawn
+from ._trim import TRIM, finish
 from ._side import Side, box
 
 
@@ -87,7 +88,7 @@ def metro(v):
     side_city.metro(s, A, P, v, P.tube)
     if v.close:
         signs(s, A, P)
-    return s.ready()
+    return finish(s.ready(), v.trim)
 
 
 def inside(P, v, out):
@@ -123,7 +124,7 @@ LOOK = (
 
 
 def made(own):
-    return {**own, "asks": (*own["asks"], *(q for q in ("gear_half", "gauge", "wheel_r", "axles_x") if q not in own["asks"])), "fields": (*own["fields"], *LOOK), "doors": C.doors, "close": True, "full": True, "says": ("number", "name", "mark"), "version": 2}
+    return {**own, "asks": (*own["asks"], *(q for q in ("gear_half", "gauge", "wheel_r", "axles_x") if q not in own["asks"])), "fields": (*own["fields"], *LOOK, TRIM), "doors": C.doors, "close": True, "full": True, "says": ("number", "name", "mark"), "version": 2}
 
 
 MODULE = Body("metro_car", "Metro car", metro, weight=5, mass=lambda v: .85 * v.length,
