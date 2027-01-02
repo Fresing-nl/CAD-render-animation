@@ -17,3 +17,81 @@ Ten turns per size and setting. Each turn starts a fresh process for each checko
 **Model.** The frame from `tests/data/test_machine.step`, repeated as separate parts with unique names in groups of 100. One shared mesh. Ten rotating joints. The same saved Real place from `farmland.json`, 1,000 m square, 2 m grid, grass off, or no place. Import starts at the STEP cache and includes creating the objects and Structure list. It excludes reading and meshing the source and generating the place. Save writes an uncompressed project without a thumbnail. Open reads it back.
 
 **What the clock covers.** Start runs from importing bpy through app registration with an empty project. Tab runs the operator from Import to Structure. Click picks P000111 after the face is known, including selection and view update before idle preparation. Panel runs the Structure draw callback with a test layout. Search asks for P000111 and checks that three rows appear. Build bakes the ten moves. Play averages frames 2–6. Picture writes frame 7, 160 × 90, one sample, no denoising. Memory is the process high-water mark, including setup.
+
+## What changed
+
+The baseline is `76d074917` (0.2.750). The join is `a77a7f9c6` from `origin/lead/join-c`, still labelled 0.2.758. This was the specified fallback while main was on 0.2.758. It includes seven tasks. It excludes the separate 1041f world work. The repairs measured here are at `97b4cbcbb`.
+
+### A farm in an older project
+
+The join took more than twice as long to save and reopen the small model on the farm. Worse, the reopened farm had **no faces on five hedges and two gardens**. For a direct check, open the 0.2.750 farm in each build and look at the meshes in the extra pieces collection. [Counts for all seven](farm.jpg).
+
+I traced this to `f3b5d08f5` (1015f, in the 1041a join). The new barrier builder made leaves. The older project had just one foliage material. During refill, where new materials must not be added, the mesh writer declined the result. The empty mesh triggered the same expensive work a second time. In a separate profile of opening the 3,000-part farm, the hedge builder ran 16 times and took 15.2 seconds including its callees. It took another 9.3 seconds during save. Profiling adds overhead.
+
+The fix uses the earlier sweep, including gaps, gate posts and garden edges, when refilling a hedge that carries the original look. The existing material slots, counts and hashes of the vertex coordinates matched 0.2.750 on the seven pieces and the bridge. New hedges and explicit edits still use the current builder. The regression test saves, opens and then changes a hedge. It failed before the fix.
+
+### Three frequent actions in Structure
+
+- **Picking a part.** Building the selection tree read the kind twice per ordinary object. It now reads it once. The measurement includes the view update and the first lookup of the rows, so a change in that work need not produce a proportional change in the whole click.
+- **Drawing Structure.** Keep the parent indices from a rebuild or from indexing the rows. The draw still asks which branches are open each time.
+- **Finding a part.** In `f6faaebcd` (1006f) reading a whole column of parents helped broad searches but charged the same cost for one hit. Keep the lower-case labels with the parents and reuse both. A different scene, load, undo or changed tree invalidates the snapshot. No Blender row is kept alive.
+
+### What starts with an empty project
+
+| Measurement | 0.2.750 | Joined | Mended |
+| --- | ---: | ---: | ---: |
+| App modules after registration | 1,658 | 2,165 | 2,164 |
+| Source bytes in the registration cache | 19,981,089 | 22,057,575 | 22,059,611 |
+| Extension ZIP bytes | 91,573,411 | 98,765,940 | 98,768,603 |
+| Guide, compressed bytes | 24,828,841 | 27,520,557 | 27,520,903 |
+| Core, compressed bytes | 7,825,616 | 10,264,593 | 10,266,178 |
+| Blender code, compressed bytes | 6,553,221 | 7,255,549 | 7,256,281 |
+| Data, compressed bytes | 49,732,558 | 50,954,646 | 50,954,646 |
+
+I recorded Python imports and counted the app modules in a clean process after registration. New imports included 179 vehicle modules, 106 boat modules, 44 barrier kinds, 18 rail bridge kinds, 13 tour sets and 10 rail tunnel kinds. The catalogues and tour register even without a place, truck or boat. The large additions came with 1041c (`e556ba14c`), 1041a (`190f595d6`) and 1041b (`c73b14ccf`).
+
+Registration now finds the panel declarations once. The asset list uses the registered tour instead of parsing those sources again. The standalone reader retains its source lookup. Sampling the cab fronts at startup now uses one pass for centre, bow and lean. A comparison of all 17 slot records on the two affected cabs gave identical values. Most catalogue modules still load. Delaying the entire catalogue would require checking each menu and saved identifier.
+
+I used each checkout's `build_release.stage_extension` and Python ZIP deflate over the staged files, including the guide, template and change log, without wheels. This measures the app payload only. The Windows installer and Blender were outside this test. The guide and vehicle code account for 2.69 and 1.54 MB of the 7.19 MB growth. The guide, lifting models and ground data take about 57 MB together. Their presence in the ZIP alone says nothing about startup time. I kept the offline examples and help.
+
+**Run order here.** At 3,000 parts I ran ten alternating baseline and joined pairs for each setting, then ten mended trials per setting using the same cached model and saved farm. Load on the machine fell by the time of those last trials. Even unaffected actions got quicker. Do not attribute all of that difference to the changes. At 25,000 and 100,000 the driver rotates through all three checkouts together.
+
+## Timings
+
+Medians of ten runs, in milliseconds except where marked. Each percentage compares that column with 0.2.750. Bold marks a rise of more than 10% on the join. The [raw readings](readings.jsonl) use seconds, bytes and MiB.
+
+### 3,000 parts alone
+
+| Action | 0.2.750 | Joined | Change | Mended | Change |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Start | 9,589.50 | 9,382.12 | -2.2% | 5,529.58 | -42.3% |
+| Import | 1,312.40 | 1,115.70 | -15.0% | 602.75 | -54.1% |
+| Save | 536.92 | 398.65 | -25.8% | 262.79 | -51.1% |
+| Open | 985.81 | 761.07 | -22.8% | 513.44 | -47.9% |
+| Tab | 1.93 | 1.36 | -29.4% | 0.44 | -77.2% |
+| First click | 123.84 | 95.02 | -23.3% | 60.01 | -51.5% |
+| Panel draw | 6.23 | 5.39 | -13.5% | 2.48 | -60.2% |
+| Search | 5.52 | 5.63 | +2.0% | 0.22 | -96.0% |
+| Build | 632.83 | 568.01 | -10.2% | 371.82 | -41.2% |
+| Play one frame | 9.61 | 7.31 | -23.9% | 4.08 | -57.6% |
+| Picture | 1,774.44 | 1,613.17 | -9.1% | 834.17 | -53.0% |
+| Peak MiB | 861.15 | 900.67 | +4.6% | 885.51 | +2.8% |
+| Project MB | 15.48 | 14.95 | -3.4% | 14.95 | -3.4% |
+
+### 3,000 parts with a 1 km² farm
+
+| Action | 0.2.750 | Joined | Change | Mended | Change |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Start | 7,778.15 | 7,734.90 | -0.6% | 5,393.87 | -30.7% |
+| Import | 1,056.93 | 916.71 | -13.3% | 620.69 | -41.3% |
+| Save | 4,379.05 | 11,377.18 | **+159.8%** | 2,929.34 | -33.1% |
+| Open | 6,095.52 | 13,432.20 | **+120.4%** | 3,546.08 | -41.8% |
+| Tab | 1.27 | 0.54 | -57.5% | 0.49 | -61.1% |
+| First click | 86.09 | 68.31 | -20.7% | 54.72 | -36.4% |
+| Panel draw | 3.76 | 3.70 | -1.6% | 2.75 | -26.8% |
+| Search | 2.84 | 4.08 | **+43.7%** | 2.35 | -17.3% |
+| Build | 453.75 | 491.75 | +8.4% | 307.26 | -32.3% |
+| Play one frame | 6.70 | 5.60 | -16.5% | 4.56 | -32.0% |
+| Picture | 2,502.16 | 2,669.43 | +6.7% | 1,446.76 | -42.2% |
+| Peak MiB | 1,899.44 | 1,977.58 | +4.1% | 1,936.98 | +2.0% |
+| Project MB | 35.50 | 34.97 | -1.5% | 34.97 | -1.5% |
