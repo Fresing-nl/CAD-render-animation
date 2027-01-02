@@ -1,4 +1,6 @@
 """1051c: only whole, independent entries settle a conflict in the four named places."""
+
+SECS = 15      # until a run has recorded it (task 1022)
 import subprocess
 import sys
 from pathlib import Path

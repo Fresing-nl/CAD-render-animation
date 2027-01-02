@@ -1,5 +1,9 @@
 # 1051c – Two entries at one place settle themselves
 
+- 2 Jan 21:36 UTC – The first run stopped before testing. Recorded the missing time for the new file. All 38 tests passed again and the planner accepted it. Next, check the replacement run.
+
+![Measured test time accepted by the planner](timing.jpg)
+
 - 2 Jan 21:33 UTC – A change to the same check on different lines now shows both versions. All 55 driver tests passed. Next, check the full run and count the entries in the replay.
 
 ![Two edits to one check stay open](guard.jpg)
