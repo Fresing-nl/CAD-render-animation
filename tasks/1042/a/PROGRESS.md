@@ -1,5 +1,7 @@
 # 1042a – Trailers
 
+**00:12 UTC** · Random trailer combinations joined. Next the moving parts.
+
 **00:06 UTC** · Car decks joined. Next the random combinations.
 
 **23:55 UTC** · Wind transports joined. Next are the final car decks.

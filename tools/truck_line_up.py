@@ -53,7 +53,7 @@ def pictures(rows: list, folder: str, width: int, samples: int) -> None:
     from mathutils import Matrix, Vector
     from fresing_render.blender import vehicles as B
     from fresing_render.core import vehicles as V
-    from fresing_render.core.vehicles import spec as SP, truck_uses as U
+    import trailer_line_up as T
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     cam, sun = S._stage(scene)
@@ -63,29 +63,26 @@ def pictures(rows: list, folder: str, width: int, samples: int) -> None:
     r.image_settings.file_format, r.image_settings.quality = "JPEG", 88
     r.threads_mode, r.threads = "FIXED", 2
     for name, sp in rows:
-        d = V.design_of(sp)
-        size, tr = d.size(sp), sp.get("trailer")
-        roots = [B.add(scene, {k: v for k, v in sp.items() if k != "trailer"}, lights=False)]
-        high = size.height
-        if tr:
-            how, at = SP.trait(tr, "hitch")
-            roots.append(B.add(scene, tr, at=(SP.trait(sp, "couplings")[how][0] - at[0], 0, 0), lights=False))
-            high = max(high, V.design_of(tr).size(tr).height)
+        row = T.train(sp) if isinstance(sp, dict) else sp                # (a list: things that stand beside each other, [(spec, x, y)])
+        roots = [B.add(scene, {k: v for k, v in one.items() if k != "trailer"}, at=(x, y, 0), lights=False) for one, x, y in row]
+        sizes = [(V.design_of(one).size(one), x, y) for one, x, y in row]
+        high, front = max(z.height for z, _x, _y in sizes), max(z.front + x for z, x, _y in sizes)
         for root in roots:
             B.set_level(root, "NEAR")
-        long = U.length(sp)
-        half, a = S.SENSOR / S.LENS / 2, math.radians(48)
-        across, deep = long * math.sin(a) + 2.5 * math.cos(a), (long * math.cos(a) + 2.5 * math.sin(a)) / 2
+        long, wide = front - min(z.rear + x for z, x, _y in sizes), max(y for _z, _x, y in sizes) - min(y for _z, _x, y in sizes) + 2.5
+        side_by_side = len({y for _z, _x, y in sizes}) > 1
+        half, a = S.SENSOR / S.LENS / 2, math.radians(24 if side_by_side else 48)
+        across, deep = long * math.sin(a) + wide * math.cos(a), (long * math.cos(a) + wide * math.sin(a)) / 2
         away = max(across / 2, high / 2 / SHAPE) * 1.06 / half + deep * .72
-        middle = size.front - long / 2
-        aim = Vector((middle + long * .035, 0, high * .46))
-        eye = Vector((middle + away * math.cos(a), -away * math.sin(a), 2.6))
+        middle, mid_y = front - long / 2, sum(y for _z, _x, y in sizes) / len(sizes)
+        aim = Vector((middle + long * .035, mid_y, high * .46))
+        eye = Vector((middle + away * math.cos(a), mid_y - away * math.sin(a), 15.0 if side_by_side else 2.6))
         cam.matrix_world = Matrix.Translation(eye) @ (eye - aim).to_track_quat("Z", "Y").to_matrix().to_4x4()
-        side = Vector((eye.x - middle, eye.y, 0)).normalized()
+        side = Vector((eye.x - middle, eye.y - mid_y, 0)).normalized()
         sun.matrix_world = (Matrix.Rotation(math.radians(38), 3, "Z") @ side + Vector((0, 0, .95))).to_track_quat("Z", "Y").to_matrix().to_4x4()
         r.filepath = os.path.join(folder, name)
         bpy.ops.render.render(write_still=True)
-        print(name, words(sp), flush=True)
+        print(name, words(sp) if isinstance(sp, dict) else f"{len(sp)} side by side", flush=True)
         for root in roots:
             B.remove(scene, root)
 

@@ -1317,4 +1317,8 @@ def together(truck, t: Layout) -> list:
             out.append((f"In a bend the truck's rear end swings {m2(need)} behind the king pin; the trailer's legs or neck leave {m2(t.clear())}", ("trailer", "axles", "overhang", "wheelbase")))
         if why := pin_limit(truck, t):
             out.append((why, ("trailer", "axles", "load")))
+        if t.load_at and t.load_at[0] < 0 and t.load_at[1] < truck.size().height:      # (task 0884l: a long tube went through the cab)
+            reach = math.hypot(t.load_at[0], t.L.size(t.load_v())[1] / 2 - .02)
+            if reach > truck.gap + .03:
+                out.append((f"In a bend the load swings {m2(reach)} round the king pin; to the cab {m2(truck.gap)} are free", ("trailer", "wheelbase", "behind", "cab")))
     return out
