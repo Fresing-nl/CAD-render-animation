@@ -1105,7 +1105,7 @@
   "tests/test_train_looks.py": 43.0,
   "tests/test_train_texts.py": 57.5,
   "tests/test_slots_shapes.py": 2600.0,
-  "tests/test_van_frame_fits.py": 592.8,
+  "tests/test_van_frame_fits.py": 1300.0,
   "tests/test_vehicle_found.py": 4.2,
   "tests/test_vehicle_paint.py": 30.4,
   "tests/test_vehicles_machines.py": 21.9,
