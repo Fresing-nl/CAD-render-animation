@@ -1,5 +1,9 @@
 # 1042d · Forklifts and port machines
 
+**2 Jan, 00:06 UTC** · I found where the long frame could catch the cab and where it could swing against the boom. A new stop measures the available space. The checks are running again.
+![Lock from below](../../1042_page/d/img/rs_open_lock.jpg)
+![Behind the right cover](../../1042_page/d/img/rs_open_engine.jpg)
+
 **2 Jan, 00:03 UTC** · The revised driver’s place and lift chain are ready to see. The wider check is now comparing 28,125 stacker positions including the door.
 ![Revised seat and controls](../../1042_page/d/img/rt_new_inside.jpg)
 ![Leaf chain over its wheel](../../1042_page/d/img/rt_new_close.jpg)

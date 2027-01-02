@@ -1071,7 +1071,7 @@ def tall_cab(look, bars=True):
     @drawn
     def cab(v):
         """The driver's cab half way up: ``port_cabs`` with bars before its glass, a cooler behind, its own lamps."""
-        w = SimpleNamespace(**{q: getattr(v, q) for q in ("floor", "seat", "room", "doors", "level", "close", "near", "split", "pick")}, top=v.floor + CAB_HIGH)
+        w = SimpleNamespace(**{q: getattr(v, q) for q in ("floor", "seat", "room", "doors", "level", "close", "near", "full", "split", "pick")}, top=v.floor + CAB_HIGH)
         m = make(w)
         f = port_cabs.Cab(w, look)
         out = []
