@@ -1,5 +1,8 @@
 # 1055b – A whole working day without a fault
 
+**2 Jan, 22:28 Amsterdam** · The crane revision took 43 s beside Stress. Back at the small project the process still used 969 MiB extra. The window test and its GitHub job are ready for a ten-minute trial.  
+![Selected actions beside the full public Stress model](stress.jpg)
+
 **2 Jan, 22:26 Amsterdam** · The 19-action PC check passed. A longer test with 48 halls ended 1,026 MiB above the start and four objects differed on reopening. Next I’ll repeat it and test the window.  
 ![Selected actions on the large place, including the return to the crane](mixed.jpg)
 

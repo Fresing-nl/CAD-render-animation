@@ -52,3 +52,20 @@ def test_pc_line(tmp_path, monkeypatch):
         assert "19 actions" in result.note and "memory change" in result.metrics
     finally:
         fresing_render.unregister()
+
+
+def test_console_crash_and_memory():
+    from tools.long_day import report
+    config = dict(seed=7, model="stress", minutes=60)
+    lines = ['LONG_DAY {"begin":"import","before":465,"seed":7}',
+             'LONG_DAY {"end":"import","gap":2.1,"after":500,"error":""}',
+             'LONG_DAY {"begin":"small","before":1400,"seed":7}',
+             'LONG_DAY {"end":"small","gap":0.1,"after":805,"error":""}',
+             'Traceback (most recent call last):',
+             'LONG_DAY {"begin":"undo","before":805,"seed":8}']
+    result = report(lines, -11, config)
+    assert not result["complete"] and result["errors"] == 1
+    assert result["examples"][0]["begin"] == "undo"
+    assert result["console_count"] == 1 and result["freezes"] == 1 and result["growth_mb"] == 305
+    assert not report(lines[:4], 0, config)["complete"]
+    assert report(lines[:4] + ['LONG_DAY {"done":true,"elapsed":3600}'], 0, config)["complete"]

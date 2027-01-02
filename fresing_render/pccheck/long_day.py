@@ -31,9 +31,7 @@ def plan(seed, model="small", windows=True):
     actions = edits[:split] + ["undo"] * n + ["redo"] * n + edits[split:]
     for pair in visits:
         # Keep non-editing visits together and outside a bunch of undo operations.
-        if rng.randrange(2):
-            actions.extend(pair)
-        elif "make" not in pair:
+        if not rng.randrange(2) and "make" not in pair:
             actions[:0] = pair
         else:
             actions.extend(pair)
@@ -61,12 +59,17 @@ def state(scene):
                   camera=scene.camera and scene.camera.name)
     objects = {}
     for ob in scene.objects:
+        # Blender may not evaluate a hidden floor's matrix. Underwater helpers are
+        # built lazily for cameras. Ignore only the invisible, inactive helpers.
+        if ob.hide_render and ob.hide_viewport and (ob.get("fr_uw_role") or
+                (ob.name == "FR Floor" and ob.get("fr_helper"))):
+            continue
         mesh = ob.data if ob.type == "MESH" else None
         objects[ob.name] = (ob.type, ob.parent and ob.parent.name, ob.get(build.PROP_GROUP),
                             tuple(round(v, 4) for row in ob.matrix_world for v in row),
                             (len(mesh.vertices), len(mesh.polygons)) if mesh else None,
                             tuple(slot.material and slot.material.name for slot in ob.material_slots),
-                            ob.hide_render, ob.instance_collection and ob.instance_collection.name)
+                            ob.hide_render, ob.hide_viewport, ob.instance_collection and ob.instance_collection.name)
     result["objects"] = objects
     return result
 
@@ -187,6 +190,8 @@ class Day:
         elif name == "save_as":
             self.project = self.work / "Shift.blend"
             self.store(self.project, lambda: bpy.ops.fresing.save_as(name="Shift", folder=str(self.work)))
+        elif name == "reopen":
+            self.load(self.project)
         elif name == "save":
             self.store(self.project, bpy.ops.fresing.save)
         elif name == "other":

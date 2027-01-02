@@ -1,0 +1,148 @@
+name: Long day
+
+on:
+  push:
+    branches: [task/1055b-long-day]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Run one ten-minute trial, twenty hours in two groups, or one verification hour
+        type: choice
+        options: [trial, campaign, verify]
+        default: trial
+
+permissions:
+  contents: read
+
+concurrency:
+  group: long-day-1055b
+  cancel-in-progress: false
+
+jobs:
+  shift:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[long day]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        number: ${{ fromJSON((inputs.mode == 'campaign' || contains(github.event.head_commit.message, '[campaign]')) && '[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]' || '[0]') }}
+    env:
+      NUMBER: ${{ matrix.number }}
+      MINUTES: ${{ (inputs.mode == 'campaign' || inputs.mode == 'verify' || contains(github.event.head_commit.message, '[campaign]') || contains(github.event.head_commit.message, '[verify]')) && 60 || 10 }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: tools/requirements-dev.txt
+
+      - name: Blender version (pinned in the installer)
+        id: pin
+        run: |
+          v=$(sed -nE 's/^\$BlenderVersion *= *"([^"]+)".*/\1/p' installer/Install-FresingRender.ps1)
+          test -n "$v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Blender from the cache
+        id: cache-blender
+        uses: actions/cache@v6
+        with:
+          path: ~/blender
+          key: blender-${{ steps.pin.outputs.version }}-linux-x64
+
+      - name: Download Blender (only when not cached)
+        if: steps.cache-blender.outputs.cache-hit != 'true'
+        env:
+          v: ${{ steps.pin.outputs.version }}
+        run: |
+          s=${v%.*}; f=blender-$v-linux-x64.tar.xz
+          cd "$RUNNER_TEMP"
+          curl -sSfL --retry 3 -o "$f" "https://download.blender.org/release/Blender$s/$f"
+          curl -sSfL --retry 3 "https://download.blender.org/release/Blender$s/blender-$v.sha256" | grep " $f\$" > blender.sha256
+          sha256sum -c blender.sha256
+          mkdir -p ~/blender && tar -xJf "$f" -C ~/blender
+
+      - name: Virtual screen
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends xvfb xauth libgl1 libglx-mesa0 libgl1-mesa-dri libegl1 \
+            libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libvulkan1
+
+      - name: Work in the installed app
+        env:
+          BLENDER_VERSION: ${{ steps.pin.outputs.version }}
+        run: |
+          python -m pip install "$(grep -E '^markdown==' tools/requirements-dev.txt)"
+          python -m pip download --only-binary=:all: --no-deps -d "$RUNNER_TEMP/wheels" \
+            cadquery-ocp-novtk==8.0.1.1.0 cadquery-ocp-proxy==8.0.1.1.0 manifold3d==3.5.4 pypdfium2==5.15.2
+          models=(small stress place)
+          python tools/long_day.py --blender ~/blender/blender-$BLENDER_VERSION-linux-x64/blender \
+            --wheels "$RUNNER_TEMP/wheels" --out result --seed "$((1055 + NUMBER))" \
+            --model "${models[NUMBER % 3]}" --minutes "$MINUTES"
+
+      - name: Keep a record even when setup or Blender failed
+        if: always()
+        run: |
+          mkdir -p result
+          test -s result/shift.json || printf '{"complete":false,"error":"setup or process failed before report"}\n' > result/shift.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shift-${{ matrix.number }}
+          path: result/shift.json
+          retention-days: 3
+
+  results:
+    needs: shift
+    if: always() && needs.shift.result != 'skipped' && !cancelled()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            README.md
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: shift-*
+          path: incoming
+      - name: Publish only bounded JSON on the results branch
+        env:
+          REF: refs/heads/task/1055b-long-day-results
+          OUTCOME: ${{ needs.shift.result }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          dest = pathlib.Path("results")
+          dest.mkdir()
+          records = {}
+          for n in range(20):
+              path = pathlib.Path(f"incoming/shift-{n}/shift.json")
+              if path.is_file() and not path.is_symlink() and path.stat().st_size <= 200000:
+                  records[n] = json.loads(path.read_text())
+          doc = json.dumps(dict(commit=os.environ["GITHUB_SHA"], run=os.environ["GITHUB_RUN_ID"],
+                                outcome=os.environ["OUTCOME"], shifts=records), indent=2)
+          if len(doc) > 4500000:
+              raise SystemExit("Results too large")
+          (dest / "report.json").write_text(doc + "\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          parent=()
+          if git ls-remote --exit-code origin "$REF"; then
+            git fetch --depth=1 origin "$REF"
+            parent=(-p FETCH_HEAD)
+          fi
+          blob=$(git hash-object -w results/report.json)
+          tree=$(printf '100644 blob %s\treport.json\n' "$blob" | git mktree)
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "1055b long day results $GITHUB_RUN_ID [skip ci]")
+          git push origin "$commit:$REF"
