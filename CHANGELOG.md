@@ -5,6 +5,35 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.761 – 2 Jan 2027 – A house plot or one tree at a time (1021f) · Check this street, house by house (1046e) · Real place keeps paths through crossings (1050a) · Large generated streets (1050b) · Plot changes on the finished map (1053a)
+
+### A house plot or one tree at a time (task 1021f)
+
+- **Real place… > Improve with AI… > Proposals > Change by hand…** moves a house back or forward, adds a garage or extension and lays out a drive, path, lawn, terrace, shed, cars and a fence or hedge. You can also change one tree or the ground of one area.
+- An AI can propose the same changes. Check the cost on the card and use **Take back this run** to undo the request together. Your hand changes stay.
+
+### Check this street, house by house (task 1046e)
+
+- **Outdoor > Real place…** lets you check levels, windows, doors, finishes, roofs and shops in a live drawing. Keep a local picture beside the house or work from memory. Apply the street together and undo it with Ctrl+Z.
+- A linked AI app can suggest values with your permission. The local picture stays on this PC.
+
+### Real place keeps paths through crossings (task 1050a)
+
+- **Real place** keeps the separate stretches of a path that leaves the square and comes back. Pavements survive a street split at a junction. A footbridge that cannot be detailed keeps its painted route.
+- Adding a path keeps the gravel bed or driveway below it. Grass stays off more paving and road shoulders. A garden follows its front door.
+- On airfields, unlabelled perimeter fences use mesh. **Wear and wet ground** estimates edge lines and centre dashes on long rectangular paved runways.
+- A completed detailed span counts as a bridge even when the simple span could not reach across. The old gap warning goes away.
+- A plain footpath ending squarely at a street stops at its pavement or at the asphalt where there is no kerb. Where a straight road meets a long bridge, detailed joins keep more grass out of the joint.
+- Street trees keep clear of the approaches made with **Drives and front paths**.
+
+### Large generated streets (task 1050b)
+
+- **Build** checks which houses in a tiled street the camera sees during the film. Each keeps one level of detail throughout the move. Outside the shot, zoom in on a square to see its houses.
+
+### Plot changes on the finished map (task 1053a)
+
+- Moving a house keeps the month and details used to make the place. When you make the place again, grass and new street trees leave your paths and drives clear.
+
 ## 0.2.760 – 2 Jan 2027 – The ground shows where people walk and vehicles turn (1020e) · The land beyond a real place (1020h) · Where the bridge meets the road (1020i) · Mountain ridges and cliffs (1035a) · Roads across steep slopes (1035b) · Walks, steps and cycle paths (1035c) · Inside a tunnel (1035d) · Long bridges in Real place (1035e) · From the pavement to the door (1035f) · Canal banks and locks (1035g) · Rivers and waterfalls (1035h) · Local water colours (1035i) · Seasonal planting in Real place (1035j) · Buildings from mapped outlines (1035k) · Places of worship (1035l) · More detail in Real place (1035z) · A saved place keeps its appearance (1041f)
 
 ### The ground shows where people walk and vehicles turn (task 1020e)

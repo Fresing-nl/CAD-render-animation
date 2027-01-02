@@ -9683,7 +9683,7 @@
 "maker.check_street"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.761",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -9753,7 +9753,7 @@
 "maker.world_plot"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.761",
 "changed": "",
 "workspaces": [
 "cnc",

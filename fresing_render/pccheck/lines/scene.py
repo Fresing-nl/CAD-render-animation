@@ -3763,7 +3763,7 @@ def maker_real_place(ctx):
     return f"{note}; made in {MP.TIMES['all']:.1f} s, longest step {MP.TIMES['longest']:.1f} s; render {info['seconds']} s"
 
 
-@line("maker.check_street", "Check this street · change a house by hand", "next",
+@line("maker.check_street", "Check this street · change a house by hand", "0.2.761",
       what="Make the example village offline, change a wall and check that Review lists it.", order=2597)
 def maker_check_street(ctx):
     from ...blender import ops_real_place as O, street_fronts as S
@@ -3806,7 +3806,7 @@ def maker_world_ai(ctx):
     return f"{name} has its old wall colour again"
 
 
-@line("maker.world_plot", "Change by hand · move one house back from its street", "next",
+@line("maker.world_plot", "Change by hand · move one house back from its street", "0.2.761",
       what="Make a village, find a rectangular house with room behind it, move it one metre and check its new position.",
       order=2597)
 def maker_world_plot(ctx):

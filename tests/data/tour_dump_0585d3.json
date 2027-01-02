@@ -1050,7 +1050,7 @@
    ],
    "build": "build_real_place",
    "added": "0.2.747",
-   "changed": "0.2.759"
+   "changed": "0.2.761"
   },
   {
    "id": "beach_waves",
@@ -3318,7 +3318,7 @@
    "title": "Check this street",
    "see": "In Real place… press Check this street. Change the door and window counts. The drawing changes as you go. Move to the next house with the right arrow. Esc drops the drafts. No picture or link is needed.",
    "where": "Fresing > Surroundings maker… (Outdoor > Real place… > Check this street)",
-   "since": "next",
+   "since": "0.2.761",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -3402,7 +3402,7 @@
    "title": "Change a plot by hand",
    "see": "In Improve with AI… press Change by hand… under Proposals. Pick Move house and search Piece for a house. Read the metres from the original position. A positive number moves it away from the street. Try the choices for a driveway and a hedge, then cancel to leave this village as it is.",
    "where": "Fresing > Surroundings maker… (Outdoor > Real place… > Improve with AI…)",
-   "since": "next",
+   "since": "0.2.761",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -13445,7 +13445,7 @@
   "real_place": {
    "fp": "29d7f5075b058589",
    "added": "0.2.747",
-   "changed": "0.2.759",
+   "changed": "0.2.761",
    "models": [
     "test_crane_a.step"
    ],
@@ -13474,7 +13474,7 @@
     },
     "check_street": {
      "fp": "b8f60e8a61d17e3d",
-     "since": "next",
+     "since": "0.2.761",
      "changed": ""
     },
     "world_ai": {
@@ -13484,7 +13484,7 @@
     },
     "world_plot": {
      "fp": "54a255dbf6559bef",
-     "since": "next",
+     "since": "0.2.761",
      "changed": ""
     },
     "world_handoff": {

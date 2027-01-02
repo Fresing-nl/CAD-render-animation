@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import ALL, Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("real_place", "A real place from a map", "test_crane_a.step", added="0.2.747", changed="0.2.759", order=498.5)
+@tour_set("real_place", "A real place from a map", "test_crane_a.step", added="0.2.747", changed="0.2.761", order=498.5)
 def build_real_place(b: Build):
     from .. import ops_extras, ops_real_place
     ops_real_place.set_up_test(b.scene, far=True)
@@ -76,7 +76,7 @@ def _check_street(scene):
 stop("check_street", LOOK, "real_place", "Check this street",
      "In Real place… press Check this street. Change the door and window counts. The drawing changes as you go. "
      "Move to the next house with the right arrow. Esc drops the drafts. No picture or link is needed.",
-     where="Fresing > Surroundings maker… (Outdoor > Real place… > Check this street)", since="next",
+     where="Fresing > Surroundings maker… (Outdoor > Real place… > Check this street)", since="0.2.761",
      check=_check_street, models=ALL, order=296.975)
 
 
@@ -100,7 +100,7 @@ stop("world_plot", LOOK, "real_place", "Change a plot by hand",
      "In Improve with AI… press Change by hand… under Proposals. Pick Move house and search Piece for a house. "
      "Read the metres from the original position. A positive number moves it away from the street. "
      "Try the choices for a driveway and a hedge, then cancel to leave this village as it is.",
-     where="Fresing > Surroundings maker… (Outdoor > Real place… > Improve with AI…)", since="next",
+     where="Fresing > Surroundings maker… (Outdoor > Real place… > Improve with AI…)", since="0.2.761",
      check=_check_world, models=ALL, order=296.985)
 
 

@@ -323,7 +323,7 @@ fn(id="scene.real_place", order=1519, title="Real place: a spot on the map made 
    manual_estimate=("use", 28800, "find heights and a map of the site, model the ground, streets and buildings from them"))  # task 0863c
 fn(id="scene.check_street", order=1519.15, title="Check this street, house by house",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.check_street", guide="check-street",
-   tour=("check_street",), pccheck=("maker.check_street",), since="next", short="Street check",
+   tour=("check_street",), pccheck=("maker.check_street",), since="0.2.761", short="Street check",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 600, "check ten fronts against a street drawing and edit their openings individually"))
 fn(id="scene.world_ai", order=1519.2, title="Improve with AI by folder, link or .frworld list",
@@ -333,7 +333,7 @@ fn(id="scene.world_ai", order=1519.2, title="Improve with AI by folder, link or 
    manual_estimate=("use", 900, "find the houses on the map and change their finishes one by one"))
 fn(id="scene.world_plot", order=1519.3, title="Change a house plot, tree or ground by hand",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.world_plot", guide="world-plot",
-   tour=("world_plot",), pccheck=("maker.world_plot",), since="next", short="Change a plot",
+   tour=("world_plot",), pccheck=("maker.world_plot",), since="0.2.761", short="Change a plot",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 300, "lay out a garden, move a building or find one tree on the map"))
 fn(id="scene.place_pieces", order=1519.5, title="A real place's bridges, tunnels, quays, fences, hedges and gardens, changed one by one",

@@ -1060,11 +1060,11 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
-| 1053a | **The map tasks joined** · tasks/1053/a/REPORT.md | train |
-| 1050b | **A town of thousands of houses stays quick** (1018d); tasks/1050-the-week-to-9-january.md | train |
-| 1046e | **Check this front: a real street, house by house** · tasks/1046/e/REPORT.md | train |
-| 1021f | **Tools the AI missed: yards in parts, houses set back, a second volume, one tree named** · tasks/1021/f/REPORT.md | train |
-| 1050a | **The whole world judged and measured: twelve places** · tasks/1050/a/REPORT.md | train |
+| 1053a | **The map tasks joined** · tasks/1053/a/REPORT.md | 0.2.761 |
+| 1050b | **A town of thousands of houses stays quick** (1018d); tasks/1050-the-week-to-9-january.md | 0.2.761 |
+| 1046e | **Check this front: a real street, house by house** · tasks/1046/e/REPORT.md | 0.2.761 |
+| 1021f | **Tools the AI missed: yards in parts, houses set back, a second volume, one tree named** · tasks/1021/f/REPORT.md | 0.2.761 |
+| 1050a | **The whole world judged and measured: twelve places** · tasks/1050/a/REPORT.md | 0.2.761 |
 | 1041c | **His yes, joined: older ones** (0887b2, 0908b, 0639d, 0927, 0894g, 0889d); tasks/1041-his-yes-of-1-january.md | 0.2.759 |
 | 0889d | **Between bed and load: beams, stools, saddles, lashing; "carry my model"** (owner 25 Dec); tasks/0889-heavy-transporters-you-put-together.md | 0.2.759 |
 | 0894g | **Special trucks: workshop, cable drums, winch, the other new kinds** (owner 25 Dec); tasks/0894-special-trucks-made-again.md | 0.2.759 |

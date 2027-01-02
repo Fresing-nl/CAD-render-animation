@@ -7232,7 +7232,7 @@
   {
    "id": "maker.check_street",
    "title": "Check this street · change a house by hand",
-   "since": "next",
+   "since": "0.2.761",
    "modes": [
     "full"
    ],
@@ -7264,7 +7264,7 @@
   {
    "id": "maker.world_plot",
    "title": "Change by hand · move one house back from its street",
-   "since": "next",
+   "since": "0.2.761",
    "modes": [
     "full"
    ],
