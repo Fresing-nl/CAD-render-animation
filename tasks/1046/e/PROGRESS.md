@@ -1,5 +1,8 @@
 # 1046e · Check this front
 
+**16:51 UTC** · Replaying the ten answers through the on-screen controls took 6 to 15 actions a house, including Next. All ten matched the entries. The script is [here](buttons.py). Next, check the coloured model.<br>
+![Peak choice and attic window](peak.jpg)
+
 **16:49 UTC** · One undo removed all ten changes in Blender. Redo, save, reopen and remake kept the 110 openings in that test. Here is the separate drawing trial as a plain 3D model. Next, check finishes and the full run.<br>
 ![Harbour Lane with the rebuilt roof and opening meshes](clay.jpg)
 
