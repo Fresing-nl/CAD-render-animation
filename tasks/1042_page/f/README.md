@@ -63,6 +63,12 @@ The current technical sheet gives 3.70 m between the inner axles. Measuring the 
 
 ![Wire ropes, moving supply and guides](full/port-spreader.jpg)
 
+#### Where the ropes turn
+
+The earlier ropes ended beside the blocks. Now each pair runs in two grooves around the lower wheels. The spreader carries the curved sections as it rises.
+
+![Two ropes running around their pulleys](full/port-return.jpg)
+
 ### Walk around · Ravel 30
 
 | Original Close-up | Revised Full |

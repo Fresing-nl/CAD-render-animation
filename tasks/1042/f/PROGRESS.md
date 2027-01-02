@@ -1,5 +1,8 @@
 # 1042f – Heavy carriers and straddling machines
 
+**02 Jan 00:17 UTC** · The revised [review page](../../1042_page/f/README.md) has 70 pictures, including both measurement sheets. I checked the picture paths, the 300 kB limit and local links. All 194 core geometry tests passed, and the local precheck passed.<br>
+![Paired ropes around the moving sheaves](../../1042_page/f/full/port-return.jpg)
+
 **02 Jan 00:15 UTC** · Checked the steering and folding arm for contact at 25 steps each. The new [guide](GUIDE.md) shows what turns the pot and where to find the working controls. The speed scales are estimates.<br>
 ![End of lift arm and tipping unit](../../1042_page/f/full/pot-drive.jpg)
 

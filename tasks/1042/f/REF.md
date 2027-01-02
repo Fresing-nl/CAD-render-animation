@@ -82,4 +82,4 @@ On the portal, the fenders and boots follow the wheel photograph. The deep end g
 
 The model uses paired lower sheaves at four points. Each wire runs from a roof socket down and under a moving sheave and back over a fixed wheel to the winch. This gives two supporting runs per wire. The 24 mm rope diameter, 186 mm lower pitch radius, 149 mm upper pitch radius and 71 mm spacing between grooves are illustrative. No service drawing established the rope construction, drum fleet angle or allowable bend radius.
 
-The working scales on the truck instrument faces now end at 30 km/h in the harbour cab and 12 km/h in the steelworks cab. Those are illustrative scales, not published top speeds. The small speed markings, column, glare and shared dial layout remain visible in the close views.
+The working scales on the truck instrument faces now end at 30 km/h in the harbour cab and 12 km/h in the steelworks cab. N gives a nominal travel speed of about 30 km/h in the 3-high column. I did not verify the scale of either instrument or the top speed of the 80 t U frame. The small speed markings, column, glare and shared dial layout remain visible in the close views.
