@@ -1,5 +1,9 @@
 # 1017f – Accessories fixed for real
 
+**17:00 UTC** · The old bonnet now loses its standard horns for a plain fleet. The page’s Back and undo checks pass. Here’s the new roof view, the visor mounts and the steps from higher up. Next come the town cab and the old truck.
+
+![Clear hatch](revised.jpg) ![Visor mounts](visor.jpg) ![Tread and brackets](step.jpg)
+
 **16:57 UTC** · The blue sleeper now has clear sheet above and below each ladder plate. All 152 set and cab-size combinations passed the fit and Back checks. Next I’ll compare the low town cab and the old bonnet.
 
 ![Below the quarter window](rung.jpg) ![Above the locker](ladder.jpg) ![Timber](timber-long_round.jpg)

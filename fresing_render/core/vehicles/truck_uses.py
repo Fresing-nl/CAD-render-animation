@@ -376,7 +376,10 @@ def random_truck(seed: int, hold: Optional[dict] = None, designs: Optional[tuple
         # fittings are chosen for a show truck. Paint remains independent.
         finish = None
         if H.version >= 6 and u.ways[n].kind == "truck":
-            finishes = H.among("cab_set", {"work": 6, "comfort": 3, "show": 1})
+            choices = {"work": 6, "comfort": 3}
+            if H.version == 6 or not H.fleet:
+                choices["show"] = 1
+            finishes = H.among("cab_set", choices)
             finish = pick(seed, "cab set", list(finishes.items()))
         got = _throw(s, k, u, u.ways[n], H, ok, finish)
         if got is not None:
@@ -548,6 +551,10 @@ def _things(s, t: dict, frame, w: Way, H: Hold, finish=None) -> dict:
             if H.fleet:
                 original = {k: v for k, v in original.items() if k not in ("light_bar", "horns", "bull_bar")}
             tables[name] = {**extra, **{k: v for k, v in original.items() if k not in extra}}
+        if H.fleet:
+            # The old bonnet brings its own horns even without a random draw.
+            tables["roof"].update({"-horns": 1., "-light_bar": 1.})
+            tables["front"]["-bull_bar"] = 1.
         if not warning(t):
             tables["roof"] = {k: v for k, v in tables["roof"].items() if k not in WARNING}
             tables["roof"]["-beacons"] = 1.

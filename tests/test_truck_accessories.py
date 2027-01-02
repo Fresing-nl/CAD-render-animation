@@ -82,6 +82,8 @@ def test_random_uses_work_and_locks():
         return {V.entry(e)[0] for e in V.value(sp, "roof")}
 
     fleet = u.several(8, 934, {**ALL, "use": "parcels"}, fleet=True)
+    fleet += u.several(2, 842, {"design": "truck_old_bonnet", "use": "veteran"}, fleet=True)
+    assert all(t["cab_set"] != "show" for t in fleet)
     assert not any(ids(t) & (a.WARNING | {"light_bar", "horns", "show_sign"}) for t in fleet)
     shown = [V.random_spec(i, {**ALL, "use": "showman"}) for i in range(16)]
     assert sum(bool(ids(t) & {"horns", "round_spots", "show_sign"}) for t in shown) >= 8
@@ -99,7 +101,7 @@ def test_random_uses_work_and_locks():
 def test_brackets_follow_the_cab_or_frame():
     for sp in sizes():
         for door in ("closed", "driver"):
-            base = V.change(sp, doors=door)
+            base = V.change(sp, doors=door, **({"drive": "right"} if door == "driver" else {}))
             for field, key in (("side", "ladder"), ("roof", "light_bar"), ("front", "pin_lights"),
                                ("front", "bull_bar"), ("roof", "beacons"), ("roof", "rear_floods")):
                 why = V.why_not(base, field, key)
