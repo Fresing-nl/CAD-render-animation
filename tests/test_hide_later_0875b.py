@@ -282,3 +282,20 @@ def test_a_colour_or_a_look_given_while_hidden_is_there_after_the_show(project, 
     state()
     got = p.evaluated_get(bpy.context.evaluated_depsgraph_get())
     assert got.material_slots[0].material.original == m
+
+
+def test_show_after_idle_on_a_large_unchanged_model_needs_no_rebuild(project, orders, monkeypatch):
+    bpy.ops.wm.open_mainfile(filepath=project)
+    monkeypatch.setattr(hide_later, "LARGE", 1, raising=False)
+    monkeypatch.setattr(hide_later, "rested", lambda: True)
+    p = parts()[6]
+    logic.set_hidden(p, False)
+    before = state()
+    orders.clear()
+    logic.set_hidden(p, True)
+    assert p.name not in state()["drawn"]
+    assert hide_later._tick() is None
+    state()
+    logic.set_hidden(p, False)
+    assert state()["drawn"] == before["drawn"]
+    assert orders == [] and not hide_later.waiting()

@@ -7,6 +7,7 @@ import sys
 import time
 
 from . import core
+from .core import Line as line
 
 WINDOWS = ((1920, 1080), (3840, 2040))
 SWITCHES = {
@@ -28,8 +29,10 @@ def lines(registered):
     """Reuse the Stress import without adding a run to Stress history or timing the whole suite."""
     actions = {"stress.model": make, "stress.import_normal": load}
     setup = [replace(ln, modes=("overlays",), fn=actions[ln.id]) for ln in registered if ln.id in actions]
+    setup[1] = replace(setup[1], title="Import the test machine", what="Read the STEP file once at Normal detail",
+                       shows="The time to prepare the views", not_shown="A second import from the cache")
     for size, window in zip(("small", "large"), WINDOWS):
-        setup.append(core.Line("overlays." + size, "Turning the view · " + size + " window", "next", ("overlays",),
+        setup.append(line("overlays." + size, "Turning the view · " + size + " window", "next", ("overlays",),
                                partial(check, window), requires=("stress.import_normal",),
                                what="Turn the same way with one switch changed each time, then with half the parts",
                                shows="Milliseconds saved per picture, largest first. A negative number means slower.",
@@ -173,6 +176,17 @@ def cases(view, turn):
         for name in (*SWITCHES, "handles"):
             with switched(space, name) as label:
                 changed[label] = measure()
+        # A project made in the background can still have Blender's factory
+        # overlays. Compare the app template as a group as well.
+        defaults = ("show_relationship_lines", "show_bones", "show_motion_paths")
+        old = {key: getattr(space.overlay, key) for key in defaults}
+        try:
+            for key in defaults:
+                setattr(space.overlay, key, False)
+            changed["app defaults"] = measure()
+        finally:
+            for key, value in old.items():
+                setattr(space.overlay, key, value)
         for name in ["all Fresing", *callbacks]:
             _skip.update(callbacks if name == "all Fresing" else [name])
             try:

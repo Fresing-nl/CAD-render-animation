@@ -483,3 +483,10 @@ def test_overlay_check_measures_the_switch_off_and_the_drawing_callback(monkeypa
         assert case["normal"] == case["repeat"] == 20
         assert case["saved"]["extras off"] == 7
         assert case["saved"]["example.fixture off"] == case["saved"]["all Fresing off"] == 3
+
+
+def test_saving_more_time_is_not_a_slowdown():
+    old, new = [_run([_res("overlays.small", metrics={"outline off": (v, "ms saved")})], "overlays")
+                for v in (4., 14.)]
+    core.compare(new, _history(old))
+    assert "slower" not in new.results[0].flags

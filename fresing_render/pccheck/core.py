@@ -303,7 +303,7 @@ def compare(run: Run, history: dict) -> None:
             r.metric_refs[name] = ref
             slow = slow or is_slower(float(value), ref, MIN_SLOWER_METRIC_S, factor)
         for name, (value, unit) in r.metrics.items():          # milliseconds per frame (playback): 2 ms is a jump
-            if isinstance(value, (int, float)) and str(unit).startswith("ms"):
+            if isinstance(value, (int, float)) and str(unit).startswith("ms") and unit != "ms saved":
                 ref = reference_metric(history, run.key, r.id, name)
                 r.metric_refs[name] = ref
                 if is_slower(float(value), ref, 2.0):

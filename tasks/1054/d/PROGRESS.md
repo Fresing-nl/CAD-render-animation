@@ -1,5 +1,8 @@
 # 1054d – What the owner’s PC shows, worst first
 
+**21:18 UTC** · After a pause, Show took about as long as Hide. Both sets of visible objects matched the original. All 110 Hide tests passed. Next I’ll prepare the machine for dragging.
+![Show after a pause on the Stress machine](show.jpg)
+
 **21:14 UTC** · The small test window turned the same scene twice, with 64 and 32 cubes. The check lists each switch and each active drawing function. Next I’ll measure Show after the mouse rests.
 ![One switch per turn](switches.jpg)
 

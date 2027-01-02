@@ -6,7 +6,8 @@ Measured: that last one is 1.2-1.7 s of the 2-2.5 s a Hide took on a ship of 25,
 drag step 65 instead of 90 ms). So in a window the eye **and the switches are written at once** – the project is right the
 moment Hide returns: undo, save, Build, a render, the queue and another project have nothing to finish – and only the new
 order of work waits for a moment in which the mouse has rested (``REST``), nothing plays and no click picker, drag or job
-runs. ``finish`` does it at once (a film starts to play).
+runs. On large models the idle check keeps parts ready for Show while their evaluation is still current. No timer
+runs then. The first change that makes them stale schedules the slow half again. Playback always calls ``finish``.
 
 **Showing.** A part hidden this way still takes part in every update until then, so showing it again needs no new order of
 work either. That is only true while nothing happened since: Blender does not work out what is out of the picture, so a part
@@ -28,6 +29,7 @@ import bpy
 from bpy.app.handlers import persistent
 
 REST = 1.0                          # s without a mouse move, click or key before the slow half is done
+LARGE = 3000                        # keep an unchanged big model ready for Show (1054d)
 STEP = 0.25                         # s between two looks
 _S: dict = {"still_in": set(),      # session ids: disabled, but still in Blender's order of work
             "layer": None,          # (scene, view layer) they belong to
@@ -139,6 +141,10 @@ def written(vl, off: list, on: list, told=()) -> None:
     logic._TREE["gen"] += 1                         # what a hide always made old: 0482's kept panel answers
     panel_cache.changed()
     _S["seen"] = time.monotonic()
+    _schedule()
+
+
+def _schedule():
     if _S["out"] and not bpy.app.background and not bpy.app.timers.is_registered(_tick):
         bpy.app.timers.register(_tick, first_interval=REST, persistent=True)
 
@@ -173,12 +179,22 @@ def finish() -> bool:
     return False
 
 
+def at_rest() -> bool:
+    """Dropping still-current parts would force a second full rebuild on Show.
+    Keep them only while we can prove they are current. All visibility flags are already written.
+    """
+    if _S["still_in"] and _S["out"] == _S["still_in"] and len(bpy.data.objects) >= LARGE:
+        return False
+    return finish()
+
+
 def _tick():
     if not _S["out"]:
         return None
     if not rested():
         return STEP
-    finish()
+    if not at_rest():
+        return None
     from . import hover
     hover.warm()                                    # the new order drops the click's boxes and tree: made in idle time
     return None
@@ -211,6 +227,12 @@ def _nothing_new(depsgraph) -> bool:
     return True
 
 
+def _forget():
+    if _S["still_in"]:
+        _S["still_in"] = set()
+        _schedule()
+
+
 @persistent
 def _watch(scene=None, depsgraph=None):
     """What an update of the scene means for the hidden parts. One that names the collections is Blender's new order of
@@ -221,19 +243,19 @@ def _watch(scene=None, depsgraph=None):
         return
     try:
         if depsgraph is None:
-            _S["still_in"] = set()
+            _forget()
             return
         if _S["layer"] is not None and _layer_of(depsgraph) != _S["layer"]:
             return                                  # another scene's or view layer's: this one's is still to be made
         if not depsgraph.id_type_updated("COLLECTION"):
             if _S["still_in"] and not _nothing_new(depsgraph):
-                _S["still_in"] = set()
+                _forget()
             return
     except (AttributeError, ReferenceError, RuntimeError, TypeError):
-        _S["still_in"] = set()
+        _forget()
         return
-    _S["still_in"] = set()
     _S["out"] = set()
+    _forget()
 
 
 def _layer_of(depsgraph):
@@ -245,7 +267,7 @@ def _layer_of(depsgraph):
 def _on_frame(scene=None, depsgraph=None):
     """Another frame: everything may stand somewhere else."""
     _watch(scene, depsgraph)
-    _S["still_in"] = set()
+    _forget()
 
 
 _on_frame.runs_always = True
@@ -255,7 +277,7 @@ _watch.runs_always = True                             # handlers.pause_live leav
 @persistent
 def _unsure(_dummy=None):
     """An undo or redo: Blender may keep or make its order of work. What is due stays due, nothing is taken as known."""
-    _S["still_in"] = set()
+    _forget()
 
 
 @persistent
