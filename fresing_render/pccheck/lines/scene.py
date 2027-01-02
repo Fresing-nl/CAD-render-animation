@@ -3725,6 +3725,26 @@ def _move_store(scene, M, V, bid):
     return step, max(down, _time.perf_counter() - t0)
 
 
+@line("maker.place_map", "Draw a circle on the map and set its radius", "next",
+      what="Real place > Open the map. Draw around a spot, type 150 m and check the area and undo. No network.",
+      order=2596.9)
+def maker_place_map(ctx):
+    import bpy
+    from ...core.place_map import Editor
+    _check(hasattr(bpy.ops.fresing, "place_map"), "Open the map is missing")
+    editor = Editor(44, -30, 15)
+    editor.tool = "CIRCLE"
+    editor.begin((0, 0))
+    editor.motion((100, 0), end=True)
+    drawn = editor.area
+    editor.change("Radius", 150)
+    shape = editor.area[1]
+    _check(not shape.fault() and abs(shape.area_m2() - math.pi * 150**2) < .01, "The circle has the wrong area")
+    editor.undo()
+    _check(editor.area == drawn, "Undo did not bring the drawn circle back")
+    return "150 m radius, 7.07 hectares. Undo brought back the drawn circle."
+
+
 @line("maker.real_place", "Real place: a village made from a map file, the machine on its meadow", "0.2.747",
       what="Fresing > Surroundings maker…, Outdoor > Real place…: the invented village that ships with the app read from its "
            "map file (nothing is asked on the network), 300 x 300 m made in steps – ground, streets, crossings, plants, "

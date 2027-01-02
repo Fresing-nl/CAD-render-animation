@@ -13,6 +13,7 @@ def build_real_place(b: Build):
     from .. import ops_extras, ops_real_place
     ops_real_place.set_up_test(b.scene, far=True)
     b.scene.camera = ops_real_place.test_camera(b.scene, "Tour real place")
+    _shot(b, "@place_map")
     _shot(b, "@real_place")
     _shot(b, "@world_ai")
     _shot(b, "@world_handoff")
@@ -30,6 +31,27 @@ def _check_far(scene):
 def _check_place(scene):
     from .. import ops_real_place
     return ops_real_place.check_test(scene)
+
+
+def _check_map(scene):
+    from .. import ops_real_place
+    from ...core.place_map import Editor
+    sq = ops_real_place.square(scene)
+    e = Editor(sq.lat, sq.lon, 16)
+    e.tool = "SQUARE"
+    e.begin((0, 0))
+    e.motion((120, 120), end=True)
+    e.change("Width", sq.width)
+    e.change("Depth", sq.depth)
+    return "" if abs(e.area[1].area_m2() - sq.km2 * 1e6) < .01 else "The area differs from the village."
+
+
+stop("place_map", LOOK, "real_place", "Find a town and draw an area",
+     "The village was made from a square. In Real place press Open the map. Read the question first. "
+     "For a new place, type a town and press Enter. Click an answer, choose Circle and drag from the middle. "
+     "Click Radius, type metres and press Enter. Close leaves the village as it was.",
+     where="Surroundings maker… > Outdoor > Real place… > Open the map", since="next", check=_check_map, models=ALL,
+     order=296.949)
 
 
 stop("real_place", LOOK, "real_place", "A real place, made from a map",

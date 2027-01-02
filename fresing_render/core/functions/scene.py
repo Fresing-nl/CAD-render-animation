@@ -316,6 +316,11 @@ fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, sto
    tour=("outdoor_buildings",), pccheck=("maker.buildings",), since="0.2.626", changed="0.2.757", short="Buildings",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "level the ground for each building, model it with its door aprons and place it"))  # task 0630b
+fn(id="scene.place_map", order=1518.95, title="Search for a town or street and draw an area on the map",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.place_map", guide="place-map",
+   tour=("place_map",), pccheck=("maker.place_map",), since="next", short="Open the map",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 180, "find the site and measure the boundary on a separate map"))
 fn(id="scene.real_place", order=1519, title="Real place: a spot on the map made as ground, streets, water, plants and buildings",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.place_make", guide="real-place",
    tour=("real_place",), pccheck=("maker.real_place", "maker.place_things"), since="0.2.747", changed="0.2.750", short="Real place",

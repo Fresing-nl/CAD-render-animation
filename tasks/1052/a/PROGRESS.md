@@ -1,5 +1,8 @@
 # 1052a · The map in the app
 
+**20:17 UTC** · An independent tester found Port Alder, traced the harbour and got the map in 82.8 s. The PC check passed. Next, keep the outline visible over the fetched rectangle and match the test data.
+![Independent test](trial.jpg) ![What needed fixing in step 3](trial-check.jpg)
+
 **20:12 UTC** · 17/17 checks in the Blender 4.3.2 window with local servers. Next, the independent harbour trial and the guide checks.
 ![First question](consent.jpg) ![Search](search.jpg) ![Square](square.jpg) ![750 m typed](size.jpg)
 ![Circle](circle.jpg) ![Corner by corner](corners.jpg) ![By hand](hand.jpg)
