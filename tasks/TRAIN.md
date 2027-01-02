@@ -9,6 +9,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 1036g · task/1036g-houses-in-one · d9405746b2674e5de441598f7659131086139f6e · run 53217472882 · no version · queued 2 Jan 01:46
 
 ## Left the train
 
