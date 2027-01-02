@@ -1,4 +1,77 @@
-# Canals, locks and quays
+# Canals • Round 2
+
+**Meant to reach** a canal where you can see what carries a boat between levels and what holds the swing bridge up.
+
+**Reached** both kinds of ship lift, a bridge that closes the road before it turns, and a lock with a towpath, tree rows and a keeper’s house. Three views show the water dropping between fixed banks.
+
+**Not part of it** are playback controls or flowing water. The examples are smaller than the real lifts, some edges in the grass look too straight and the upper pulleys are hard to see.
+
+**Next** the lead will take your comments on the pictures. After your OK the lead can start the full checks.
+
+> “Look at real-life examples and drawings, and add more details and detailed parts. And more options and configurations of each type.”
+
+## From the boat
+
+![At the upper entrance to the vertical lift, through its open gates](entry-0.jpg)
+
+The two gates above the boat belong to different structures. One closes the canal. The other travels with the water in the trough.
+
+![A ladder from water level beside the rubbing boards, rings and fenders](quay.jpg)
+
+At the brick quay you can still pick out the rings under the timber, the ladder and the tyres.
+
+## How the boat goes down
+
+![Two sections showing the counterweights moving opposite the trough and the deeper downhill end of the carriage](mechanisms.svg)
+
+We used [photos, drawings and three films](../../1043/d/REF.md). These are invented canals. The drawing shows the sizes in these pictures. The slope is much steeper than at Ronquières.
+
+| First round | This round |
+|---|---|
+| ![Earlier vertical lift](lift.jpg) | ![Vertical trough halfway down, between the high canal bridge and lower pound](vertical.jpg) |
+| ![Earlier incline](incline.jpg) | ![Level trough carried by a sloping frame on dry rails](inclined.jpg) |
+
+**Straight down.** Look between the red braces for the stacks of weights. As the trough goes down 11 m, the weights rise 11 m. The windowed machine room and the canal on its piers stay put.
+
+![Ropes, guides and stacked counterweights seen through the bracing](weight.jpg)
+
+**Down a slope.** The wheels follow the rails. The frame gets deeper towards the low end so the water stays level. Here the trough travels 30 m along the canal and drops 6 m.
+
+![Wheels, flanges, axle plates and bracing below the trough](running.jpg)
+
+## How the road gives way
+
+| Road open | Bridge turning | Canal clear |
+|---|---|---|
+| ![Road open and arms raised](swing-0.jpg) | ![Bridge swinging with both arms down](swing-60.jpg) | ![Span parallel to the bank](swing-100.jpg) |
+
+The red lamps come on and both barriers drop. The wedges under the ends slide back before the road turns. The curved joints leave a 6 cm gap at each end. The deck turns on a ring of rollers above the pier. The timber fenders stay by the water.
+
+| [First round](swing_bridge.jpg) | At the stop line | Under the pivot |
+|---|---|---|
+| ![Earlier swing bridge](swing_bridge.jpg) | ![Barrier down before the deck turns](swingarm-25.jpg) | ![Rollers between the bearing rings](swingring-100.jpg) |
+
+## The path down to the lower gate
+
+![A towpath with trees, lights and two short links to the lock](avenue.jpg)
+
+Follow the gravel from the keeper’s garden to the low gate. The bank falls beside the lock. The house, lamps and bollards stay at the same height as the chamber empties.
+
+![The keeper’s house, garden gate and towpath](keeper.jpg)
+
+| Upper gate open | Both shut | Lower gate open |
+|---|---|---|
+| ![Full chamber](pound-0.jpg) | ![Water down 90 centimetres](pound-50.jpg) | ![Water down 1.8 metres](pound-100.jpg) |
+
+Watch the waterline on the left wall. The chamber drops 90 cm by the middle picture and 1.8 m in all. The water nearest the camera stays at the lower level throughout.
+
+The earlier choices of banks, gates and layouts continue below. Choose which bank the bridge turns on. The three lift setups change the number of hoist frames or the length of the slope. The pictures show different settings after rebuilding the scene. The far woods, outer fields and road beyond the ramps complete these examples.
+
+[Progress](../../1043/d/PROGRESS.md) · [Measurements and checks](../../1043/d/REPORT.md)
+
+---
+
+# First round • Canals, locks and quays
 
 > “Look at real-life examples and drawings, and add more details and detailed parts. And more options and configurations of each type.”
 

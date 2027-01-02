@@ -35,8 +35,8 @@ edits = {'way/1': {'bank': 'sheet', 'setup': 3, 'detail': 'near',
 
 Setup 1 / 2 / 3 spaces moorings at 32 / 24 / 18 m with timber / tyre / rubber
 fenders and one / two / three rings. It gives two / three / four chambers on
-a staircase, two / three / four running stations on an incline, three / four /
-five hoist frames, one / two / three pipes, culvert cells, weir bays or wet
+a staircase, at least two / three / four axle stations per rail on an incline,
+three / four / five hoist frames, one / two / three pipes, culvert cells, weir bays or wet
 slips, three / four / five marina berths, and wider decks on crossings.
 A lift or incline uses vertical gates. Ponds replace the bypass. A double
 operates both lanes together. Use a single lock for side ponds. Choose the
@@ -51,7 +51,8 @@ chooses the pivot bank. The bare ID still moves with the deck. Suffixes
 bearing, rollers, wedges, lamps, arms, approaches and fenders name the rest.
 Allow the whole swing on a straight reach and room for the two road ramps.
 
-A lifting trough needs at least 14 m of approach at either end. The fixed
+A lifting trough needs an approach at either end of 14 m or 65% of its
+width, whichever is greater. The incline runs 4 / 5 / 6 m per metre of drop. The fixed
 gates belong to the canal. The other pair travels with the tray. A dry
 station between a gate and an inclined trough has no water level and raises
 ValueError. Use the actual wet intervals in reaches. Work in metres.
