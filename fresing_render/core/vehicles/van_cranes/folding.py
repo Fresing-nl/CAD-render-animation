@@ -168,7 +168,7 @@ FIELDS = (
     Field("support", "Support legs", (Option("one", "One", 4), Option("none", "None", 3), Option("two", "Two", 2))),
     Field("tool", "On the boom", tuple(o for i in ("hook", "winch", "clamshell", "auger") for o in K.TOOLS if o.id == i)),
     Field("control", "Worked from", (Option("levers", "Levers on the column", 4), Option("remote", "Remote control", 3))),
-    K.HOSES, K.POSE, K.LEGS,
+    K.HOSES, K.STATIC_POSE, K.LEGS,
     K.AT_WORK[0], Number("reach", "At work: reach", 1, 10, .25), Number("lift", "At work: hook above the road", 0, 8, .25),
 )
 MODULE = Crane("folding", "Folding crane", lambda v: K.make(v, Work), weight=.6, fields=FIELDS, places=("behind_cab", "rear_right", "rear_left"), gives=("legs",), room=room, across=across, mass=mass,

@@ -304,6 +304,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | pick up a trailer, drop a trailer | #trailer-fetch |
 | rear steering, steer the back axles, crab | #trailer-steer |
 | reverse a truck, dock, loading bay, parking a trailer | #trailer-back-in |
+| loader crane, knuckle boom, lorry crane, HIAB, unload, crane on a truck, offload, legs, outriggers | #truck-crane |
 | swept path, turning space, does it fit round the corner, transport check | #trailer-room |
 | how much room does the transport need | #trailer-room |
 | how far can a joint go before it hits something | #joint-limits |

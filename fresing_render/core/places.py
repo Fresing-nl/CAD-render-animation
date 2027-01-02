@@ -65,6 +65,7 @@ PLACES = {
 
     "FRESING_PT_vehicle_supports": ("FRESING_PT_motion", "Carry my model"),       # task 0889d
     "FRESING_PT_track_sets": ("FRESING_PT_motion", "Machines on track sets"),       # task 0868a
+    "FRESING_PT_truck_crane": ("FRESING_PT_motion", "Truck crane"),
     "FRESING_PT_drive": ("FRESING_PT_motion", "Drive along a path"),       # task 0846c
     "FRESING_PT_cable_run": ("FRESING_PT_motion", "Cable run"),            # task 0879b
     "FRESING_PT_soil": ("FRESING_PT_motion", "Live ground"),               # task 0861b

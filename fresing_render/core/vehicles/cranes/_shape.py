@@ -468,10 +468,15 @@ class Work:
         if not v.near:
             return
         y = c[1] - w / 2                                                # its outer side
+        # Leave the last 240 mm of the frame to the underrun guard and 25 mm for half a holder.
+        rear = c[0] - d * .40
+        if v.crane_at == "rear" and N.asked(v, "to_rear") is not None:
+            rear = max(rear, v.to_rear + self.ahead + .275)
+        straps = (rear, c[0] + d * .40)
         self.base(revolve("OIL FILTER", "black", [(0, 0), (.05, 0), (.05, .06), (.036, .08), (0, .08)], v.pick(24, 10, 6), "y", 30).moved(np.diag([1.0, -1, -1]), (c[0] - d * .28, y, c[2] + h * .22)),
                   revolve("OIL CAP", "galv", [(0, 0), (.035, 0), (.035, .03), (0, .03)], v.pick(20, 8, 6), "y", 30).moved(np.diag([1.0, -1, -1]), (c[0] + d * .28, y, c[2] + h * .25)),
-                  [rbox("TANK STRAP", "galv", (.035, w + .006, h + .006), (c[0] + s * d * .40, c[1], c[2]), .03, 2 if v.close else 1) for s in (-1, 1)],
-                  [rbox("TANK HOLDER", "chassis", (.05, .50, .05), (c[0] + s * d * .40, -.60, -.035 - self.up), .004, 1) for s in (-1, 1)])
+                  [rbox("TANK STRAP", "galv", (.035, w + .006, h + .006), (x, c[1], c[2]), .03, 2 if v.close else 1) for x in straps],
+                  [rbox("TANK HOLDER", "chassis", (.05, .50, .05), (x, -.60, -.035 - self.up), .004, 1) for x in straps])
         if v.close:
             self.base(rbox("OIL GAUGE", "plate_white", (.025, .004, .14), (c[0] + d * .08, y - .001, c[2]), 0, 0), rbox("OIL LABEL", "yellow_hose", (.10, .003, .07), (c[0] - d * .05, y - .001, c[2] - .08), 0, 0))
 
@@ -911,7 +916,7 @@ class Work:
         e = self.last.pin[0]
         rs = self.sheave
         self.add(o.on(self.disc("ROPE SHEAVE", "steel", e, tz + rs, rs, -self.off - .014, -self.off + .014, .005, v.pick(32, 10, 8))))
-        if v.pose != "folded":
+        if v.pose not in N.FOLDED:
             y = -self.off - self.bw / 2 - .035
             self.add(o.on(tube("WINCH ROPE", "steel", [(x, w - .11 * k, z + r + .004), (heads[0], y, tz + .20 * k), (heads[-1], y + .01, tz + 2 * rs), (e, -self.off, tz + 2 * rs + .006)], .006, v.pick(8, 4, 3))))
 
@@ -952,13 +957,13 @@ class Work:
         Over the bed without a jib and at work it hangs straight down."""
         v = self.v
         tool, jib = v.tool, bool(self.p.jib)
-        road = v.pose == "folded" or v.pose == "bed" and (jib or tool in LAID or tip[2] - N.hang(v) < OVER)       # (what would reach the bed's floor lies on it)
+        road = v.pose in N.FOLDED or v.pose == "bed" and (jib or tool in LAID or tip[2] - N.hang(v) < OVER)       # (what would reach the bed's floor lies on it)
         if road and tool in N.TURNED:
             tool = "rotator"                                               # the tool itself rides on the bed
         elif road and tool in LAID:
             tool = "hook"                                                  # it was taken off the hook
         if tool == "winch":
-            if not jib and v.pose != "folded":
+            if not jib and v.pose not in N.FOLDED:
                 return self.rope()
             self.parked()
             if not jib:

@@ -954,7 +954,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1052e | **A steep town by the sea: what gives it away** – pictures for his OK | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
 | 1053a | **The map tasks joined:** 1050a, 1021f, 1046e, 1050b, 1050e | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
 | 1053b | **Film, trucks, boats joined:** 1040f, 1040g, 1050d, 1048a, 1048b, 1042c, 1050z | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1052-his-evening-of-2-january.md |
-| 1048b | **The truck crane’s hook reeled in and out by its rope** (0897b, left out by 1041c) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1021f | **Tools the AI missed: yards in parts, houses set back, a second volume, one tree named** (1021c) | second AI | GPT-6.3 Astra · High | running (second AI) – `task/1021f-tools-it-missed` | tasks/1050-the-week-to-9-january.md |
 | 1045 | **Metro and trams by region and country, one type a city, coloured insides; more bridges, signals, masts by country** (his words 1 Jan on 0905h, 0904i, 0904f2) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1023b | **… all kinds gone through with it** (findings only) | second AI | GPT-6.3 Astra · High | done – findings (30 Dec), its fix rows read by the lead → 1023e, f: `tasks/1023/FOUND-all.md` | tasks/1023-a-built-thing-checks-itself.md |
@@ -1037,6 +1036,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1048b | **The truck crane’s hook reeled in and out by its rope** (0897b, left out by 1041c); tasks/1050-the-week-to-9-january.md | train |
 | 1048a | **The level for far away, for every vehicle of today** (0885a, left out by 1041c); tasks/1050-the-week-to-9-january.md | train |
 | 1050d | **An animator’s day: three films made by hand, what hurts, and the small mends**; tasks/1050-the-week-to-9-january.md | train |
 | 1040g | **The AI looks at the film and proposes a fix** (0749 RV8); tasks/1050-the-week-to-9-january.md | train |

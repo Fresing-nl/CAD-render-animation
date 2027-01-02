@@ -65,12 +65,30 @@ def ropes_of(data: dict) -> int:
     return RV.ropes_in(data.get("reeving") or {}, falls_of(data))
 
 
-def spec(data: dict, rig) -> dict:
+def spec(data: dict, rig, in_model=False) -> dict:
     """The crane file's ``reeving`` table, or one guessed from its rig (an own crane set up before task 0232)."""
     rv = data.get("reeving")
     if isinstance(rv, dict) and "head_r" in rv:
         return rv
-    return RV.guess(rig)
+    sp = RV.guess(rig)
+    if in_model and falls_of(data) == 1 and not getattr(rig, "frame", False):
+        # A plain slide gives no route along the boom. A compact winch on
+        # the last swing keeps the entire lead under the nose, including
+        # when the elbow folds. The dead end stays on the picked axis.
+        j = rig.role["hoist"]
+        carrier = rig.by[j].get("rides_on")
+        if carrier and rig.by[carrier].get("role") == "swing":
+            pin = np.asarray(rig._p[j], float)
+            gap = float((pin - np.asarray(rig.rig_data["hook"]["point"])) @ rig.up)
+            out = pin - rig._p[rig.role["luff"]]
+            out -= (out @ rig.up) * rig.up
+            if gap > 300 and np.linalg.norm(out) > 1:
+                out /= np.linalg.norm(out)
+                r = min(110., gap / 10.)
+                sp.update(head_r=r, block_r=r, rope_d=r / 10, block_above_hook=.53 * gap,
+                          pendant=out.tolist(), drum=dict(joint=carrier, r=r, w=3*r))
+                sp["drum"]["centre"] = (pin - 4*r*out - 2*r*rig.up).tolist()
+    return sp
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -204,6 +222,12 @@ def _frames(scene, crane, rig, sp, vals):
     head_c = np.asarray(rig._p[hoist], float)
     hook = np.asarray(rig.rig_data["hook"]["point"], float)
     block_c = hook + (rig.up if frame else np.array([0.0, 0.0, 1.0])) * float(sp.get("block_above_hook", 800.0))
+    if sp.get("pendant"):
+        r = sp["head_r"]
+        out = np.asarray(sp["pendant"])
+        turn = np.column_stack([out, np.cross(rig.up, out), rig.up])
+        head_c = head_c - r * out - 2*r * rig.up
+        block_c = hook - r * out + sp["block_above_hook"] * rig.up
     drum_c = np.asarray(sp["drum"]["centre"], float)
     out = {}
     rows = [("head", head_joint, head_c), ("block", hoist, block_c), ("drum", drum_joint, drum_c)]
@@ -237,7 +261,7 @@ def reeve(scene, crane) -> dict:
 def _reeve(scene, crane) -> dict:
     rig = lifting.rig_of(crane)
     data = lifting.item_at(lifting.path_of(crane)).data
-    sp = spec(data, rig)
+    sp = spec(data, rig, crane.in_ship)
     falls = falls_of(data)
     rv = RV.from_data(sp, falls)
     unreeve(scene, crane, keep_cad=True)
@@ -280,6 +304,18 @@ def _reeve(scene, crane) -> dict:
             c = (M @ np.r_[0.0, y * s, 0.0, 1.0])[:3]
             pitch = rv.head_pitch if key == "head" else rv.block_pitch
             _disc(vs, fs, c, u, v, w, (r + rv.rope_d * 0.9) * s, 0.42 * pitch * s)
+        if key == "head" and sp.get("pendant"):
+            # A yoke from the slide pin to both axles, outside the flanges.
+            r = rv.head_r * s
+            pin = M[:3, 3] + r*(u + 2*v)
+            for axle in (M[:3, 3], D[:3, 3]):
+                _disc(vs, fs, axle, u, v, w, .19*r, 2.25*r, n=12)
+                arm = pin - axle
+                length = np.linalg.norm(arm)
+                axis = arm / length
+                for sign in (-1, 1):
+                    _disc(vs, fs, axle + .5*arm + sign*2.15*r*w, w, np.cross(axis, w), axis, .13*r, length/2, n=12)
+            _disc(vs, fs, pin, u, v, w, .23*r, 2.3*r, n=12)
         if vs:
             ob = _mesh_object(prefix_ + crane.name, vs, fs, coll, smat)
             _keep_on(ob, targets[key])
@@ -465,12 +501,15 @@ def _draw_rope(name: str, pts, fr: dict, targets: dict, s: float, tube, coll, rv
     return rope
 
 
+def travel_limit(scene, crane, hoist):
+    """Usable travel in metres, with the three reserve turns left on the drum."""
+    hj = joints.find(scene, lifting.prefix(crane) + hoist)
+    return min(max(joints.limits(hj)[1] if hj.use_limits else 60., 1.), 300.)
+
+
 def _drum(scene, crane, rig, rv, D, s, carrier, coll) -> list:
     hoist = rig.role["hoist"]
-    hj = joints.find(scene, lifting.prefix(crane) + hoist)
-    hmax = joints.limits(hj)[1] if hj.use_limits else 60.0
-    hj = None                                       # (an item of a collection that grows below: never kept)
-    hmax = min(max(hmax, 1.0), 300.0)
+    hmax = travel_limit(scene, crane, hoist)
     table = RV.drum_table(rv, hmax)
     origin = Vector(tuple(D[:3, 3]))
     axis = Vector(tuple(D[:3, 1])).normalized()
@@ -757,7 +796,7 @@ def check(scene, crane, travel: float = 1.0) -> str:
     data = lifting.item_at(lifting.path_of(crane)).data
     rig = lifting.rig_of(crane)
     falls = falls_of(data)
-    rv = RV.from_data(spec(data, rig), falls)
+    rv = RV.from_data(spec(data, rig, crane.in_ship), falls)
     got = falls_drawn(scene, crane)
     if got != falls:
         raise ValueError(f"{got} falls drawn, the hook block has {falls}")

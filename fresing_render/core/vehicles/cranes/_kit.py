@@ -11,6 +11,9 @@ from ..truck_frame import BUDGET, Field, Number, Option
 
 
 def make(v, kind=_shape.Work):
+    if v.pose == "moving":
+        from . import moving
+        return moving.still(v)
     m = kind(v).make()
     for lean in (1, 2) if v.close else ():
         if kit.triangles(m.parts) <= BUDGET["crane"][0]:
@@ -69,6 +72,9 @@ def too_long(v, kind=_shape.Work):
 
 def wrong(v, kind=_shape.Work):
     """What of its own does not go together on this truck."""
+    if v.pose == "moving" and v.size in N.STIFF:
+        from ..modular import Values
+        v = Values(v._module, {**v._got, "pose": "bed"}, v.level, v.split)
     yield from too_long(v, kind)
     if _shape.too_wide(v, kind):
         yield f"With a {({'seat': 'high seat', 'stand': 'high stand'}).get(v.control, v.control)} on it this crane is wider than the truck when it lies over the bed: fold it for the road", ("pose", "control", "crane_at", "jib")
@@ -87,7 +93,8 @@ def wrong(v, kind=_shape.Work):
 TOOLS = (Option("hook", "Hook", 8), Option("grab", "Grab with five claws", 1), Option("fork", "Pallet fork", 2), Option("clamshell", "Clamshell", 2), Option("winch", "Rope winch", 1),
          Option("brick", "Brick clamp", 2), Option("timber", "Timber grab", .5), Option("pipe", "Pipe grab", .3), Option("auger", "Earth auger", .3), Option("basket", "Basket for people", .3), Option("magnet", "Magnet", .3))
 CONTROL = (Option("remote", "Remote control", 6), Option("levers", "Levers beside it", 3), Option("seat", "High seat", 2), Option("stand", "High stand", 1), Option("cabin", "Cabin on the column", .3))
-POSE = Field("pose", "Stands", (Option("folded", "Folded for the road", 9), Option("bed", "Lying over the bed", 2), Option("work", "At work", 0)))
+STATIC_POSE = Field("pose", "Stands", (Option("folded", "Folded for the road", 9), Option("bed", "Lying over the bed", 2), Option("work", "At work", 0)))
+POSE = Field("pose", "Stands", (*STATIC_POSE.options, Option("moving", "Ready to lift something", 0)))
 LEGS = Field("legs", "Support legs", (Option("auto", "As it stands", 9), Option("up", "In, swung up", 0), Option("out", "Out, above the road", 0), Option("down", "Down on plates", 0)))
 SWING = Field("swing", "Legs for the road", (Option("up", "Swing up", 6), Option("fixed", "Do not swing up", 2)))
 PAIR = Field("pair", "Second pair of legs", (Option("none", "None", 8), Option("rear", "Under the rear end", 2), Option("front", "Before the bumper", 1)))

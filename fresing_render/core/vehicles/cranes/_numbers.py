@@ -76,6 +76,7 @@ STIFF = {                                                              # (main =
 }
 EVERY = {**SIZES, **TIMBER, **DEMOUNT, **BRICK, **STIFF}
 ON_TRUCKS = tuple(i for i in SIZES if i not in ("t1", "t2", "t4"))
+FOLDED = ("folded", "moving")  # the lifting rig starts on the road, with the hook and tool stowed
 WIDE = 2.50                             # nothing folded stands outside this
 # the knuckle: a cylinder under the main boom turns the outer boom by two pairs of links, so it folds flat (metres from the knuckle's pin, size "l")
 K1, L1, L2, R2, F2 = (-.158, .074), .494, .393, .165, math.radians(67.7)
@@ -222,7 +223,7 @@ def plan(v) -> Plan:
     back = 0.0 if v.crane_at == "rear" else math.pi                    # over the bed: a crane at the rear lies forward
     legs = v.legs if v.legs != "auto" else "down" if v.pose == "work" else "up"
     shut = (0.0,) * n
-    if v.pose == "folded":
+    if v.pose in FOLDED:
         p1, p2, a, b = folded(S)
         tip = along(p2, b, S.outer)
         turn = -math.pi / 2

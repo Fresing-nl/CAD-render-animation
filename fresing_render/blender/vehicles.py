@@ -787,6 +787,9 @@ def add(scene, sp: dict, at=(0.0, 0.0, 0.0), heading: float = 0.0, name: str = "
               family=None if parts else [root])
     _logo(scene, root, sp, lib, new=True)
     root[TEXT] = SP.write(sp)
+    if sp.get("crane_pose") == "moving":
+        from . import loader_crane
+        loader_crane.follow(scene, root)
     return root
 
 
@@ -1055,6 +1058,9 @@ def become(scene, root, sp: dict, last: bool = True) -> dict:
     if marks:
         _put_logos(scene, root, logos)
     root[TEXT] = text
+    if "moving" in (old.get("crane_pose"), sp.get("crane_pose")):
+        from . import loader_crane
+        loader_crane.follow(scene, root)
     if last:
         tidy()
     return sp

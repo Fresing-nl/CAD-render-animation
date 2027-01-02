@@ -117,6 +117,26 @@ def test_carry_with_the_models_own_hook(tmp_path):
     pick = dict(hook=parts["HOOK"].name, part=part.name, point=point)
     assert bpy.ops.fresing.crane_carry(**pick, place=(9., 6., 0.)) == {"FINISHED"}
     assert LP.path_anim(sc).blocks[0].lift_ground
+    roles = [joints.find(sc, b.joint).role for b in LP.path_anim(sc).blocks]
+    assert roles[:3] == ["hoist", "hoist", "slew"]
+    assert roles[-2:] == ["hoist", "hoist"]
+    from fresing_render.blender import animation, lifting_rope
+    crane = cable_lift.crane_at(sc, parts["HOOK"])
+    assert lifting_rope.is_reeved(crane)
+    assert parts["HOOK ROPE"].get(build.PROP_EXCLUDED)
+    animation.bake(sc, LP.path_anim(sc))
+    travel = []
+    for frame in range(sc.frame_start, sc.frame_end+1, 10):
+        sc.frame_set(frame)
+        travel.append(lifting_rope.drum_angle(sc, crane))
+        if frame % 50 == sc.frame_start % 50:
+            line = lifting_rope.evaluated_points(sc, crane)
+            assert np.linalg.norm(line[-1, :2] - line[-2, :2]) < .001
+    assert np.ptp(travel) > 1.
+    animation.clear_keys(sc)
+    assert lifting_rope.is_reeved(crane)
+    lifting_rope.unreeve(sc, crane)
+    assert not parts["HOOK ROPE"].get(build.PROP_EXCLUDED)
 
 
 @pytest.mark.parametrize("button", ["cable", "carry"])

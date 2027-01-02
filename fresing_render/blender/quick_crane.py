@@ -5,6 +5,7 @@ or working ranges inferred from the appearance of a model.
 """
 from __future__ import annotations
 
+import math
 import os
 
 import bpy
@@ -92,6 +93,21 @@ def _data(scene, rows, root, block, rope):
                        source="From model joints. No load chart supplied.")
 
 
+def _straight_rope(root, block, top):
+    """Replace only a uniquely named, straight line on the picked hook's axis."""
+    found = []
+    for part in SC.parts_of([block]):
+        name = SC.name_of(part)
+        if not {"rope", "cable", "kabel"}.intersection(name.lower().replace("_", " ").split()):
+            continue
+        lo, hi = build.world_bounds([part])
+        width = max(hi[0] - lo[0], hi[1] - lo[1])
+        if (hi[2] - lo[2] > 4 * width and abs(hi[2] - top[2]) < width and
+                all(lo[i] <= top[i] <= hi[i] for i in (0, 1)) and len(SC.lookup(root).get(name, [])) == 1):
+            found.append(part)
+    return found[0] if len(found) == 1 else None
+
+
 def register_hook(scene, hook, library="", rope=None):
     """Add missing counter-rotations for a plumb hook and validate the equipment before adopting it."""
     from . import animation
@@ -104,6 +120,8 @@ def register_hook(scene, hook, library="", rope=None):
         lifting._update()
         rows = chain(scene, hook)
         block = _block(scene, rows, hook)
+        if rope is None:
+            rope = _straight_rope(root, block, joints.axis_world(joints.find(scene, rows[-1][0]))[0])
         if rope and build.model_root_of(rope) != root:
             raise ValueError("Pick the rope of this crane in the same model.")
         for ob in (block, rope):
@@ -340,6 +358,35 @@ def _poses(scene, crane, load, proposal):
         lifting.set_values(scene, crane, now)
 
 
+def _pickup_room(scene, crane, load, place):
+    """Choose the reach with room to wind up before attaching the load.
+    Keep the joint limits, chart and clearance selected in Lifting."""
+    from ..core import lifting_path as path
+    from . import lifting_landing
+
+    rig = lifting.rig_of(crane)
+    if getattr(rig, "frame", False):
+        return
+    now = lifting.values(scene, crane)
+    pick = rig.hook(now)
+    z = float(pick @ rig.up)
+    low, _ = build.world_bounds(lifting.load_parts(load))
+    # above_load already includes the load's clearance. Only the difference,
+    # lift-off and 5 mm of solver tolerance remain to be allowed for.
+    rise = max(0., lifting.plan(scene).path_clearance + max(0., place[2] - low[2])
+               + lifting_landing.OFF + .005 - load.clearance)
+    if path.at_height(rig, now, z + rise*1000) is not None:
+        return
+    mass = lifting.load_at(scene, crane, load)
+    high = LR.hook_to(rig, pick + rise*1000*rig.up, now, lifting.charts_of(crane), lifting.setup(scene, crane),
+                      load_kg=mass.load_kg * mass.contingency + mass.rigging_kg,
+                      hook_block_kg=lifting.hook_block_kg(crane), boom_m=lifting.boom_kept(crane))
+    if high.ok:
+        ready = path.at_height(rig, {**now, **high.values}, z)
+        if ready is not None and math.dist(rig.hook(ready), pick) < 1.:
+            lifting.set_values(scene, crane, ready)
+
+
 def carry(scene, hook, part, point, place):
     """Make an ordinary lift path, with both ends on the ground, or leave the previous plan in place."""
     from . import animation, lifting_hook_choice as HC, lifting_path as LP, lifting_rig as RG
@@ -375,6 +422,8 @@ def carry(scene, hook, part, point, place):
         answer = lifting.hook_to(scene, c, target, ld)
         if not answer.ok:
             raise ValueError(f"Cannot pick up '{ld.name}'. {answer.reason} Check the crane position and hoist limits.")
+        if c.in_ship and not HC.in_use(c):
+            _pickup_room(scene, c, ld, place)
         RG.hang(scene, c, ld)
         plan.path_anim = ""
         pr = LP.propose(scene, c, ld, place)
@@ -383,7 +432,22 @@ def carry(scene, hook, part, point, place):
         if not pr.steps or pr.steps[0].kind != "take" or pr.steps[-1].kind != "put":
             end = "pickup" if not pr.steps or pr.steps[0].kind != "take" else "release"
             raise ValueError(f"'{ld.name}' cannot stand at {end}. Check the hoist travel and the surface below the load.")
+        winch = c.in_ship and not HC.in_use(c)
+        if winch:
+            hoist = lifting.rig_of(c).role["hoist"]
+            if any(step.kind == "hoist" and set(step.values) - {hoist} for step in pr.steps):
+                raise ValueError("The rope cannot lift clear at this reach. Check the hoist limits or move the crane closer.")
+            limit = lifting_rope.travel_limit(scene, c, hoist)
+            travel = [v[hoist] / 1000 for step in pr.steps for v in (step.before, step.values) if hoist in v]
+            if any(x > limit + 1.e-6 or x < -1.e-6 for x in travel):
+                raise ValueError(f"Outside the rope travel of 0 to {limit:g} m. Check the hoist limits or choose another landing.")
         _poses(scene, c, ld, pr)
+        if winch and not lifting_rope.is_reeved(c):
+            try:
+                lifting_rope.reeve(scene, c)
+            except Exception:
+                lifting_rope.unreeve(scene, c)
+                raise
         return plan.message
     except Exception:
         na, pose_count, ai, pi = counts
