@@ -508,6 +508,9 @@ ROAD_KINDS = ("road", "junction", "interchange")
 def _roads_by(t, box) -> list:
     """The terrain's roads, junctions and interchanges that come within ``ROAD_FAR`` of ``box``. Their boxes (a road's: one
     per ``roads.AREA_LEN`` metres) are kept on the terrain: a town asks this once per building and tile."""
+    still = getattr(t, "_still", None)
+    if still is not None and getattr(t, "_road_boxes_pass", None) is still:
+        return _near_roads(t._road_boxes, box)
     had = getattr(t, "_road_boxes", None)
     if had is None or had[0] != t.stamps:                               # (the same objects: no field is compared)
         had = [list(t.stamps), [s for s in t.stamps if s.KIND in ROAD_KINDS], None, None, None]
@@ -527,6 +530,12 @@ def _roads_by(t, box) -> list:
                 who.append(i)
         had = [had[0], sts, key, np.array(boxes, float), np.array(who)]
     t._road_boxes = had
+    t._road_boxes_pass = still
+    return _near_roads(had, box)
+
+
+def _near_roads(had, box):
+    sts = had[1]
     b = had[3]
     on = (b[:, 0] <= box[2]) & (b[:, 2] >= box[0]) & (b[:, 1] <= box[3]) & (b[:, 3] >= box[1])
     return [sts[i] for i in sorted(set(had[4][on].tolist()))]
@@ -814,7 +823,8 @@ def _by(t, st) -> list:
     them, or lies closer than ``ROAD_CELLS`` allow."""
     x0, y0, x1, y1 = st.bounds()
     out = []
-    for s in t.stamps:
+    from .place_neighbours import stamps
+    for s in stamps(t, (x0, y0, x1, y1)):
         if isinstance(s, _BesideRoads):
             b = s.bounds()
             if b[0] <= x1 and b[2] >= x0 and b[1] <= y1 and b[3] >= y0 and s._meets(st, t.step):
@@ -861,13 +871,15 @@ def over_ground(t, st, m) -> float:
     top, bare = t.h[win].astype(float), _ground(t, X, Y, skip=ids)
     ox, oy = X[0, 0], Y[0, 0]
     hide = np.zeros((X.shape[0] - 1, X.shape[1] - 1), bool)             # (a ground face under the road is not drawn)
-    rds, cut = R.roads(t), t.win_rect(win)
+    from .place_neighbours import stamps
+    cut = t.win_rect(win)
+    rds = [r for r in stamps(t, cut) if isinstance(r, R.Road) and r.meets(cut)]
     for tx, ty in t._tiles_of(win):
         rows, cols = t.tile_window(tx, ty)
         r0, r1 = max(rows.start, win[0].start), min(rows.stop, win[0].stop) - 1
         c0, c1 = max(cols.start, win[1].start), min(cols.stop, win[1].stop) - 1
         if r1 > r0 and c1 > c0:
-            h = R.hidden_faces(t, [r for r in rds if r.meets(cut)], tx, ty)
+            h = R.hidden_faces(t, rds, tx, ty)
             hide[r0 - win[0].start:r1 - win[0].start, c0 - win[1].start:c1 - win[1].start] = \
                 h[r0 - rows.start:r1 - rows.start, c0 - cols.start:c1 - cols.start]
 
@@ -975,7 +987,8 @@ def _ground(t: T.Terrain, X, Y, skip=()):
     if not H.size:
         return H
     x0, x1, y0, y1 = float(X.min()), float(X.max()), float(Y.min()), float(Y.max())
-    for s in sorted(t.stamps, key=lambda s: s.order):
+    from .place_neighbours import stamps
+    for s in sorted(stamps(t, (x0, y0, x1, y1)), key=lambda s: s.order):
         if s.id in skip:
             continue
         b = s.bounds()                                                  # (outside them a stamp changes nothing)

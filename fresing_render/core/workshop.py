@@ -1537,6 +1537,8 @@ class _Topo:
                 side[h] = sh
             for h in sh.spurs:            # a wall that ends inside the room: the room is on both its sides
                 side[h] = sh
+        from .place_neighbours import Boxes
+        index = Boxes([sh.box for sh in shapes])
         self.around = around = {}         # (piece, forward) -> the room this side stands in (an island's outside)
         for area, loop in self.loops:
             if area > 1e-6 or not shapes:
@@ -1546,7 +1548,8 @@ class _Topo:
             x = (s.ax + s.bx) / 2 - s.dy * sg * 1e-3
             y = (s.ay + s.by) / 2 + s.dx * sg * 1e-3
             encl = None
-            for sh in shapes:
+            for i in index.near((x, y, x, y)):
+                sh = shapes[i]
                 x0, y0, x1, y1 = sh.box
                 if x0 <= x <= x1 and y0 <= y <= y1 and _point_in(sh.poly, x, y) and (encl is None or sh.area < encl.area):
                     encl = sh

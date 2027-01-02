@@ -221,10 +221,18 @@ def marks(t, tile, levels=None, used=()):
         elif st.KIND == "garden":
             entry(*st.door, 1.0, 2.0)
         elif st.KIND == "building":
-            from .workshop_site import poly_dist
+            from .workshop_site import _bbox, poly_dist
 
-            d = poly_dist(x, y, st.polys)
-            np.maximum(wall, np.clip(1.22 - d / max(1.0, t.step), 0, 1), out=wall)
+            # Past the fade radius the old whole-tile calculation added zero.
+            # Clip in grid coordinates so points shared by tiles stay identical.
+            scale = max(1.0, t.step)
+            x0, y0, x1, y1 = _bbox(st.polys, 1.22 * scale)
+            a, b = np.searchsorted(y[:, 0], [y0, y1])
+            c, e = np.searchsorted(x[0], [x0, x1])
+            region = (slice(a, b + 1), slice(c, e + 1))
+            if wall[region].size:
+                d = poly_dist(x[region], y[region], st.polys)
+                np.maximum(wall[region], np.clip(1.22 - d / scale, 0, 1), out=wall[region])
             for _, a, b, u, v, hw, depth, *_ in st.aprons:
                 entry(a + depth * u, b + depth * v, u, v, 2 * hw, 6.0)
         else:

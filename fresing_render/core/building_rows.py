@@ -308,10 +308,13 @@ def _settle(bs: list) -> None:
             if not p.on and p.body != "posts":
                 q = B.to_world(b, p.outline)
                 boxes.append((id(b), q, S.bbox(q), B.eaves(p) + b.level))
+    from .place_neighbours import Boxes
+    index = Boxes([item[2] for item in boxes])
     for i, b in enumerate(bs):
         x0, y0, x1, y1 = S.bbox([q for o in B.outline(b) for q in o])
         m = G.NEAR
-        near = [(S.in_frame(q, b.at, b.turn), h - b.level) for k, q, c, h in boxes
+        candidates = index.near((x0 - m, y0 - m, x1 + m, y1 + m))
+        near = [(S.in_frame(q, b.at, b.turn), h - b.level) for k, q, c, h in (boxes[j] for j in candidates)
                 if k != id(b) and c[0] < x1 + m and c[2] > x0 - m and c[1] < y1 + m and c[3] > y0 - m]
         if near:
             bs[i] = G.beside(b, near)

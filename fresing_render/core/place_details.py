@@ -509,7 +509,11 @@ class Drawing:
         nearby = list(self.street_index().near(centre, 48))
         if not nearby:
             return
-        origin = min(nearby, key=lambda a: np.linalg.norm(a[0]-centre))[0]
+        # Shortlist in bulk. Keep the original norm and input order for ties.
+        points = np.asarray([sample[0] for sample in nearby])
+        dist = np.sum((points-centre)**2, axis=1)
+        close = points[dist <= dist.min() * (1 + 1e-12)]
+        origin = min(close, key=lambda p: np.linalg.norm(p-centre))
         if np.linalg.norm(origin-centre) < .1:
             return
         aim = (origin-centre)/np.linalg.norm(origin-centre)

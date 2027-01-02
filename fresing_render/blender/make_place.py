@@ -439,8 +439,9 @@ def _put(scene, j: Job):
                 if MR._write_one(ob, t, r, rds, rd.ribbons.get(r.id)):
                     ob[MR.KEY] = MR._key(t, r)
                 yield W2, clock.up("roads")
+            batch = MR.hole_inputs(t, coll, show)
             for tid in t.tile_ids():
-                MR.holes(tmp, [tid], t)
+                MR.holes(tmp, [tid], t, batch=batch)
                 yield W2, clock.up("holes")
     # ---- bridges, quays, fences, gardens (task 1015a)
     if rd.pieces:

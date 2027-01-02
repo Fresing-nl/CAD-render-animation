@@ -641,9 +641,10 @@ def _key(t: T.Terrain, road) -> str:
     parts = [road.to_data()]
     if isinstance(road, J.Junction):
         parts.append(road.key())                       # (the roads on it)
-    if isinstance(road, R.Road):                       # task 0629e: the roads its bridges pass over
+    if isinstance(road, R.Road) and road.over:         # task 0629e: the roads its bridges pass over
         parts += [st.to_data() for st in t.stamps if st.id in road.over]
-    for st in t.stamps:
+    from ..core.place_neighbours import stamps
+    for st in stamps(t, (x0, y0, x1, y1)):
         if st is road or st.order <= road.order:
             continue
         if st.KIND == "rails":                         # task 0904c: only the tracks near it
@@ -793,15 +794,20 @@ def _hole_group(new: bool = True):
     return g
 
 
-def holes(scene, ids, t=None) -> int:
+def hole_inputs(t, coll, ribbons):
+    """One batch on a fixed terrain. No Blender references survive the batch."""
+    from ..core.place_neighbours import Boxes
+    return MT._tile_map(coll), ribbons, Boxes([r.bounds() for r in ribbons])
+
+
+def holes(scene, ids, t=None, *, batch=None) -> int:
     """The tiles ``ids``' faces under a ribbon marked ``fr_hide`` (the modifier put on a tile the first time it has
     one); returns how many faces are hidden on them."""
     t = t or MT.current(scene)
     coll = MT.collection(scene)
     if t is None or coll is None:
         return 0
-    rds = drawn(t)
-    have = MT._tile_map(coll)
+    have, rds, index = batch or (MT._tile_map(coll), drawn(t), None)
     g = None
     n = 0
     step = t.step * T.TILE
@@ -811,8 +817,9 @@ def holes(scene, ids, t=None) -> int:
         if ob is None or not MT._full(ob):
             continue
         tx, ty = tid
-        near = [r for r in rds if r.meets((tx * step - 1.0, ty * step - 1.0, (tx + 1) * step + 1.0,
-                                           (ty + 1) * step + 1.0))]
+        box = (tx * step - 1.0, ty * step - 1.0, (tx + 1) * step + 1.0, (ty + 1) * step + 1.0)
+        candidates = rds if index is None else (rds[i] for i in index.near(box))
+        near = [r for r in candidates if r.meets(box)]
         mask = R.hidden_faces(t, [r for r in near if isinstance(r, R.Road)], tx, ty) if near else None
         if mask is not None and mask.any() and t.stamp("rails") is not None:       # task 0904c
             from ..core import rail_ways

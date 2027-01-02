@@ -238,3 +238,24 @@ def test_a_concrete_apron_loses_stray_asphalt_but_keeps_its_painted_parking():
     wear.marks(t, (0, 0), levels, {1, 3, 4})
     assert levels[3, 4, 9] == 0 and levels[4, 4, 9] == 1
     assert levels[3, 4, 10] > 0.8
+
+
+def test_town_wall_wear_matches_whole_tile(monkeypatch):
+    from fresing_render.core import workshop_site
+
+    t = terrain.Terrain.new(128, 128, 1.)
+    poly = (((-1.6, 8), (9, -3), (3, 10), (0, 14)),)
+    t.add_stamp(BuildingStamp(polys=poly))
+    full = workshop_site.poly_dist
+    counts = []
+
+    def measured(x, y, polys):
+        counts.append(x.size)
+        return full(x, y, polys)
+
+    monkeypatch.setattr(workshop_site, "poly_dist", measured)
+    for tile in t.tile_ids():
+        x, y = t.grid(t.tile_window(*tile))
+        expected = np.clip(1.22 - full(x, y, poly), 0, 1).astype(np.float32)
+        assert np.array_equal(wear.marks(t, tile)[..., 3], expected)
+    assert counts and max(counts) < x.size // 4

@@ -1244,13 +1244,21 @@ def _gardens(t, pl, g: _Ground, names, out: Extras) -> list:
         return new
     spots, edge = np.vstack(spots), np.concatenate(edge)
     free_of = (g.street < 0.9) | (g.path < 0.5) | (g.rail < 1.5) | (g.wall < 0.7) | g.wet | g.busy | raw.works | raw.kept | raw.quay
+    from .place_neighbours import Boxes
+    index = Boxes([(x-w, y-w, x+w, y+w) for (x, y), w in zip(spots, edge)])
     g.taken = free_of
     g.edges = np.full(g.g.shape, np.inf, np.float32)         # m to a garden's hedge or fence
     for n in np.nonzero(keep)[0].tolist():
         h = homes[n]
-        d = np.hypot(*(spots - C[n]).T) - edge
-        k = int(d.argmin())
-        if d[k] > STREET_NEAR:
+        x, y = C[n]
+        r = STREET_NEAR + 1e-6
+        candidates = index.near((x-r, y-r, x+r, y+r))
+        if not candidates:
+            continue
+        d = np.hypot(*(spots[candidates] - C[n]).T) - edge[candidates]
+        best = int(d.argmin())
+        k = candidates[best]
+        if d[best] > STREET_NEAR:
             continue
         st = _one_garden(t, g, h, C[n], spots[k])
         if st is None:

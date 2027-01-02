@@ -191,7 +191,12 @@ def land(pl, sc, source, country: str = "", water=None) -> Done:
             t.stamps.append(st)
             st.on_ground(t)
             done.counts["fence"] += 1
-    t.refresh_all()
+    # A plant layer changes scatter only. Replaying all the streets and
+    # buildings is needed only if a piece can change the ground itself.
+    if deep or any(p["kind"] in ("paint", "fence") for p in pieces):
+        t.refresh_all()
+    else:
+        t._dirty(t.whole())
     for p, key, at, k in trees:
         done.add("hedge" if p["role"] == "hedge" else "tree",
                  Thing(key, ("plant", p["plant"], int(k) % 4), (*at, float(t.height(*at))), p["turn"] + 2.4 * k, high=p["size"][2]))

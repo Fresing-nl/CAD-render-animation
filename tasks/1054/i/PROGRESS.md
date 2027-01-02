@@ -1,5 +1,8 @@
 # 1054i · A quicker Make
 
+**21:04 UTC** · For 1,003 boxes the search now visits 3,653 candidates and finds the same neighbours in order. Wall wear also matches the whole tile. Next I am measuring Blender mesh creation.
+![Search visits before and after](near.jpg)
+
 **21:00 UTC** · Ten reads of a 4 MB test record fell from 3.24 s to 0.24 s. Cancel now releases the temporary ground. Next I am timing searches for neighbours.
 ![The first read still counts](reads.jpg)
 
