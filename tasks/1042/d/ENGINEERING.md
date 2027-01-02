@@ -73,7 +73,16 @@ These are the model's design intervals, including 4 mm beyond each end. The rod 
 | | | | Cab | 0.906 | 1.464 |
 | | | | Both cover stays | 0.632 | 1.075 |
 
-Each pair of controls runs through a 25 × 25 grid. Those checks follow the actual rig, its cylinders, chain lengths, guide travel, gate order, reel payout, cover symmetry and frame attitude. They do not intersect every triangle at all the grid points. The separate Full mesh check sampled four truck and six stacker poses, including both steering locks, openings at 50 and 100 percent, lift with reach, tilt and shift, and maximum boom with the long frame. It found no reported clashes. The checker has no new exceptions. Small contacts and parts grouped on one joint still need the visual check.
+Run `python3 tools/reach_sweep.py` to check the Full rigid parts. It evaluates every pair of controls over a 25 × 25 grid including the door. It takes the parts on each pair of joints, holds one group fixed and brings the other through all the distinct relative positions. It applies the same detailed candidate and mesh overlap checks as the project checker. Equal relative transforms count once, rounded to eight decimal places. The test uses the original matrix.
+
+The first stacker sweep reported 35 combinations of joint and part names. Turning the 40 ft frame brought its corners through the cab. At a steep angle a corner could cross the box of the boom. A low frame could strike the front tyres. The rotator now stops at the available clearance. Its radius depends on the frame length and shift. The wheel, cab and boom clearances depend on the head position, cab travel, boom angle and the depth of the load. This is a conservative animation stop inferred from geometry. A separate test checks that the frame can still turn through its full range in free space.
+
+| Stock machine | Positions checked | Remaining reported pairs |
+| --- | ---: | ---: |
+| Truck | 13,125 | 0 |
+| Stacker with door | 28,125 | 0 |
+
+Rams and flexible lines change shape. Separate pair tests follow the actual cylinder lengths, chain paths, guide travel, gate order, reel payout, cover symmetry and frame attitude. The complete Full checker also sampled four truck and six stacker poses, including both steering locks, openings at 50 and 100 percent, lift with reach, tilt and shift, and maximum boom with the long frame. It found no reported clashes. No exceptions were added. The grid does not run the complete checker on every flexible part, prove every routing, or cover every accessory combination. Small contacts and parts welded to a common moving group still need the visual check.
 
 ## Cost to make one machine
 
