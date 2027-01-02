@@ -3,7 +3,7 @@
 **Why now:** his limit at the second AI is full again until 9 January. His list of 1 January stands: **map generation · trucks · animation tools · speed · AI and the review mode · his January job.** Every part below belongs to one of them.
 **Who:** second AI, one new chat a part, side by side · **Model:** GPT-6.3 Astra · High unless a part says Medium · do not queue, do not merge into `main`: the lead does · end with "READY FOR THE LEAD: <number>"
 
-**Starts from:** `main` when 0.2.759 is on it, else **`origin/lead/join-b`** (1044c, 1041a, b, c, e, f, 1040d, 1021d in one; its full run goes). Another start is named at the part. `main` once more at the end.
+**Starts from:** `main` when 0.2.759 is on it, else **`origin/lead/join-c`** (1044c, 1041a, b, c, e, 1040d, 1021d in one; its full run goes). **Five parts need the new world: 1050a, 1050b, 1037k, 1046e, 1021f** start from `main` when 1041f is on it, else from **`origin/lead/join-b`**, the same with 1041f; four tests there are red, 1041f's round 3 mends them and nobody else does. Another start is named at the part. `main` once more at the end.
 
 | His point | Part | What | Branch |
 | --- | --- | --- | --- |
@@ -109,7 +109,7 @@ Starts from `origin/task/1046a-block-to-building`.
 
 # 1045 – Metro, trams and railway things by country
 
-His words of 1 January: types by region and country, one type a city, coloured insides; more bridges, signals and masts by country. Read `tasks/0904*`, `tasks/0905*`, 1041b's report. Starts from `origin/lead/join-b`.
+His words of 1 January: types by region and country, one type a city, coloured insides; more bridges, signals and masts by country. Read `tasks/0904*`, `tasks/0905*`, 1041b's report.
 1. **Metro and tram:** eight of each, each as one finds them in a region (wide or narrow body, height of floor, one or two cabs, doors, bogies, rail or rubber tyres, third rail or wire). Invented liveries and names; no real line's look. **A city has one or two types, not ten:** the place decides, can be changed.
 2. **Insides with colour:** six sets (seat cloth, poles, floor, lamps, walls) that fit together; older and newer.
 3. **Railway things by country,** ten countries: masts and arms, signals, signs, buffers, platform edges and lamps, crossings, noise walls, relay houses, and five more bridges. Sizes from guidelines.
