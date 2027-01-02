@@ -11,15 +11,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 task 1041e · task/1041e-speed-and-review · cda38c8a1a3364979b7ea85539650b08802939f2 · run 53223524500 · queued 2 Jan 02:15
 
-## On the train
-
-train 0.2.758 · train/0.2.758 · e7e8de9db7c81988b9f5c621ccb4e79dbe17008d · tasks 1044b, 1044a · started 2 Jan 02:19 · re-runs 1
-task 1044b · task/1044b-joints-and-built-in-crane · b8ee50f183952029e47f2480afc1eb271b6ae690 · run 53221528016 · queued 2 Jan 01:58
-task 1044a · task/1044a-model-update-holds · 59942f449c975ee97ff0007008ff8832ddf8c027 · run 53220339537 · queued 2 Jan 02:10
-
 ## Left the train
 
-- 31 Dec 05:48 task 1018k sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 31 Dec 06:08 train 0.2.744 landed on main: tasks 1018i, 1018q, 1013e, 1029 (4c8ed59)
 - 31 Dec 06:10 task 1018l sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 31 Dec 06:10 task 1018m sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
@@ -49,3 +42,4 @@ task 1044a · task/1044a-model-update-holds · 59942f449c975ee97ff0007008ff8832d
 - 2 Jan 00:33 train no version landed on main: tasks 1040e (b879c14)
 - 2 Jan 02:17 train no version landed on main: tasks 1036g (74d349a)
 - 2 Jan 02:19 task 1041e waits for the next train: a conflict with task(s) 1044b, 1044a in fresing_render/pccheck/lines/motion.py, which are not on main yet
+- 2 Jan 03:18 train 0.2.758 landed on main: tasks 1044b, 1044a (61315fb)
