@@ -16,7 +16,7 @@ from ._kit import Bench
 DEEP, THICK, AXIS, OFF = 1.75, .075, .50, .105            # the platform; how far the arms' upper pins lie under the frame's edge; clear of the doors' handles
 
 
-def platform(b, node, z, deep, wide, x):
+def platform(b, node, z, deep, wide, x, moves=False):
     """Lying: hollow aluminium planks in a frame, thin at its far edge, a grip pattern, two flaps that stop a trolley, foot switches, the lugs it hangs on."""
     s = [(x, z - THICK), (x, z), (x - deep, z - .010), (x - deep, z - .024), (x - deep * .72, z - THICK)]
     b.add(plate("LIFT PLATFORM", "alu", s, SIDE, -wide / 2 + .005 * b.near, wide / 2 - .005 * b.near, 0, node))          # (inside its edges: two faces in one plane render black)
@@ -38,14 +38,21 @@ def platform(b, node, z, deep, wide, x):
         if close:
             b.add(tube("LIFT FLAP", "steel", [(x - deep + .355, y - .41, z + .0005), (x - deep + .355, y + .41, z + .0005)], .006, 8, node))
             b.add(rbox("LIFT FLAP", "dark", (.018, .055, .003), (x - deep + .272, y, z + .0025), .001, 0, node))
-    b.pair([rbox("LIFT FLAG", "lens_red", (.004, .20, .16), (x - deep - .006, wide / 2 - .12, max(z - .085, -b.v.frame_z + .09)), 0, 0, node)])
+    tall, at = (.05, z - .035) if moves else (.16, max(z - .085, -b.v.frame_z + .09))
+    b.pair([rbox("LIFT FLAG", "lens_red", (.004, .20, tall), (x - deep - .006, wide / 2 - .12, at), 0, 0, node)])
     if close:
-        b.pair([rbox("LIFT FLAG", "reflector", (.0046, .20, .045), (x - deep - .006, wide / 2 - .12, max(z - .085, -b.v.frame_z + .09) + q), 0, 0, node) for q in (-.045, .045)])
+        b.pair([rbox("LIFT FLAG", "reflector", (.0046, .20, .045), (x - deep - .006, wide / 2 - .12, at + q), 0, 0, node) for q in ((0.,) if moves else (-.045, .045))])
         for y in (-wide / 2 + .22, -wide / 2 + .42):                         # two foot switches
             b.add(revolve("LIFT SWITCH", "black", [(.045, 0), (.045, .010), (.034, .018), (0, .018)], 20, "z", node=node).moved(t=(x - .34, y, z - .004)))
     low = max(z - THICK / 2 - .12, -b.v.frame_z + .006)
     for y in (.56, -.56):                                                    # its lugs, two sheets each, with the pin
         for q in (-.045, .035):
+            if moves:
+                # The powered platform lands flat. Its hinge ears wrap the
+                # pivot in the thickness of the deck, clear of the ground.
+                b.add(plate("LIFT LUG", "chassis", [(x - .11, z - .023), (x + .03, z - .023), (x + .07, z - .047),
+                       (x + .04, z - THICK - .006), (x - .09, z - THICK)], SIDE, y + q, y + q + .010, .001 if close else 0, node))
+                continue
             b.add(plate("LIFT LUG", "chassis", [(x - .115, z - THICK + .002), (x + .02, z - THICK + .002), (x + .085, z - THICK / 2 - .055), (x + .085, low + .01), (x + .02, low), (x - .045, max(low, z - THICK - .040)), (x - .105, max(low, z - THICK - .026)), (x - .115, max(low, z - THICK - .018))] if close else
                         [(x - .115, z - THICK + .002), (x + .02, z - THICK + .002), (x + .085, low + .02), (x + .02, low), (x - .11, max(low, z - THICK - .025))], SIDE, y + q, y + q + .010, .001 if close else 0, node))
 
@@ -105,6 +112,9 @@ def lift(v):
         b.boxes = [((.66, wide, .16), (.40, 0, zf - .04))]
     else:
         tip = (x + .05, z - THICK / 2 - .02)
+        shut = pose == "stowed"                           # then it can go down (task 0884j): its arms swing along, its foot goes with it
+        arm, foot = ("tail_arm", "tail_foot") if shut else ("body", "body")
+        begin = len(b.out)
         for s in (1, -1):
             beam(b, "LIFT ARM", "chassis", root, tip, s * y, .062, min(.046, tip[1] + v.frame_z - .008), .055)
             if v.near:                                                       # the ram that lifts it, the one that tips the platform
@@ -112,15 +122,24 @@ def lift(v):
                 ram(b, (root[0] + .03, root[1] - .105), (on[0], on[1] - .045), s * (y - .085), .034)
                 up = max(-.15, -v.frame_z + .050 - tip[1])
                 ram(b, (root[0], root[1] - .06), (tip[0], tip[1] + up), s * (y - .185), .038)
-        low = max(z - .28, -v.frame_z + .02)
+        for part in b.out[begin:]:
+            part.node = arm
+        low = max(z - (THICK if shut else .28), -v.frame_z + .02)
         if v.near:
             b.pair([plate("LIFT FOOT", "chassis", [(x + .005, z - .03), (x + .10, z - .03), (x + .115, (z + low) / 2), (x + .09, low), (x + .02, low), (x + .005, (z + low) / 2)], SIDE, y - q - .008, y - q + .008, .002 if v.close else 0) for q in ((.135, .235) if v.close else (.185,))])
+            for part in b.out[begin:]:
+                if part.name == "LIFT FOOT":
+                    part.node = foot
+        if shut:
+            pin = (tip[0], 0.0, tip[1])
+            b.doors[arm] = Door(pin, "arm", {"tube": [root[0] - pin[0], 0.0, root[1] - pin[2]], "by": "tail_lift"})
+            if v.near:
+                b.doors[foot] = Door(pin, "arm", {"tube": None, "by": "tail_lift"})
         node = "tail_lift"
-        platform(b, node, z, deep, wide, x)
+        platform(b, node, z, deep, wide, x, shut)
         if pose == "level" and v.near:                                # the lip that reaches the floor
             b.block("LIFT LIP", "galv", (OFF + .02, wide - .10, .010), (-OFF / 2, 0, z + .006), .003, 1)
         b.doors[node] = Door((x + .02, 0.0, z - THICK), "y", -88.5)
-        shut = pose == "stowed"
         b.out = opened(b.out, b.doors, {node: 1.0 if shut else 0.0})
         b.boxes = [((THICK, wide, deep), (x - .06, 0, z + deep / 2 - .06))] if shut else [((deep, wide, THICK), (x - deep / 2, 0, z - THICK / 2))]
         if v.near:
@@ -141,7 +160,7 @@ def room(v):
     return (1.34 if v.kind == "under" else DEEP + .02) + OFF if lying else (.05 if v.kind == "under" else .20)
 
 
-MODULE = Thing("tail_lift", "Tail lift", lift, version=3, weight=2, where="rear", asks=("frame_z", "floor", "rear_open"), slots=("floor", "low"), room=room, mass=lambda v: .75 if v.kind == "under" else 1.0,
+MODULE = Thing("tail_lift", "Tail lift", lift, version=4, weight=2, where="rear", asks=("frame_z", "floor", "rear_open"), slots=("floor", "low"), room=room, mass=lambda v: .75 if v.kind == "under" else 1.0,
                fields=(Field("kind", "Kind", (Option("doors", "Closes against the doors", 4), Option("under", "Folds away under the floor", 2))),
                        Field("pose", "Platform", (Option("auto", "Put away", 12), Option("level", "At the floor", 0), Option("ground", "On the ground", 0)))),
                needs=(("floor", "A tail lift needs a loading floor at the rear"),))

@@ -23462,6 +23462,12 @@
    ],
    "kind": "name"
   },
+  "fr_how_vehicle_moves": {
+   "files": [
+    "blender/ui_vehicle_moves.py"
+   ],
+   "kind": "name"
+  },
   "fr_how_vehicles": {
    "files": [
     "blender/ui_vehicle_rig.py",
@@ -24563,6 +24569,12 @@
   "fr_mount_z": {
    "files": [
     "blender/coolant.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_moves": {
+   "files": [
+    "blender/vehicle_moves.py"
    ],
    "kind": "derived"
   },
@@ -28075,6 +28087,7 @@
     "blender/moving_water.py",
     "blender/ops_track_ride.py",
     "blender/soil.py",
+    "blender/tour_sets/vehicle_moves.py",
     "blender/tour_sets/vehicle_ride.py"
    ],
    "kind": "derived"

@@ -738,7 +738,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0836h | **Vehicles: line-up, guide, lesson** | worker | Sonnet · Medium | open – after 0836g, 0883l, m and the types so far | tasks/0836-vehicles-build.md |
 | 0883a | **The frame of a truck: put together from modules, and what fits (length, axles, space, legal sizes)** (owner 25 Dec) | worker | Opus · High | built, `[full run]` green (25 Dec), **can queue now: 0836d1 is on `main` (0.2.680)** – `claude/gracious-mccarthy-qlbccp` | tasks/0883-trucks-you-put-together.md |
 | 0883f | **Things on the truck: bull bars, lights all round, beacons, boxes, skirts, signs …** (owner 25 Dec) | worker | Opus · Medium | **his OK (29 Dec)**: merge `main`, mend its lines, one `[full run]`, queue – after 0894f – `tasks/answers/2026-12-29.md`, "Tenth part" – `claude/exciting-curie-tksxn4` | tasks/0883-trucks-you-put-together.md |
-| 0884j | **Ready moves for trailers and trucks: doors, ramps, tipping, uncoupling, boat into the water …** – clip for his OK (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: same level as the trucks → 1042a joins them and lifts them** | tasks/0884-trailers-you-put-together.md |
 | 0885 | **Simple and detailed: every vehicle for close-ups, for traffic and for the distance** (owner 25 Dec) – the table of four levels **and the depth rule** hold for all vehicle tasks now | worker | Opus · High | split 25 Dec → 0885a, b | tasks/0885-simple-and-detailed-vehicles.md |
 | 0885a | **Traffic made better, and one more level for further away** (owner 25 Dec) – pictures from 25 to 400 m for his OK | worker | Opus · High | **his OK (1 Jan): goes in with 1041c** | tasks/0885-simple-and-detailed-vehicles.md |
 | 0885b | **The level chosen by itself, by the camera, or by hand** (owner 25 Dec) | worker | Opus · High | open – after 0885a, and 0883b, 0887b on `main` | tasks/0885-simple-and-detailed-vehicles.md |
@@ -1061,6 +1060,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0884j | **Ready moves for trailers and trucks: doors, ramps, tipping, uncoupling, boat into the water …** – clip for his OK (owner 25 Dec); tasks/0884-trailers-you-put-together.md | train |
 | 0884l | **The trailer randomizer, alone and behind a truck that fits** (owner 25 Dec); tasks/0884-trailers-you-put-together.md | train |
 | 0894c | **The car transporter made again** – decks in tilting pieces with punched tracks, posts, arms or scissors, ramps, straps; 5.00 – 9.40 m on two to four axles, 3 – 5 cars; it finds the deck angles itself, stays under 4.00 m and says who does not fit; places as data, so 0895's planner drives cars on; the deck as a kit for trailers: tasks/0894/DECK-API.md; no button yet; tasks/0894-special-trucks-made-again.md | train |
 | 0884n | **Wind turbines on the road: three blade carriers, tower adapters, nacelle, hub, the whole convoy** (owner 25 Dec); tasks/0884-trailers-you-put-together.md | train |

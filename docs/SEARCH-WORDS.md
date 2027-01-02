@@ -22,6 +22,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | hinge in the print, pin, M2 screw, printed joint | #print-joints |
 | too thin to print, wall thickness, glue the pieces | #print-pieces |
 | name plate, logo on the plate, ground plate | #print-base |
+| does the ramp hit the ground, ramp hits the ground, door hits the wall | #vehicle-way |
 | lay a cable, cable-lay lesson, cable laying lesson, lay from a carousel | #learn-lay |
 | lesson sea cable, cable lesson, lesson cable into the sea, learn to lay a cable into the sea, sea cable lesson, cable into the sea lesson | #learn-into-sea |
 | monitor, tv, television, hmi, touch panel, pendant, tablet, control desk, console, video wall, display | #screens-ready |

@@ -129,6 +129,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       view (view_trains) is 2_send.png of tools/ui_test_rail_drive.py, cropped.
   drive_panel   the panel 4 Motion > Drive along a path (panel_drive; as "panels", on the test crane, task 0846c).
   trailer_panel   its fold Trailer with a coupled trailer, steered by hand (panel_trailer; as "panels", task 0884c).
+  vehicle_moves_panel   4 Motion > Ready moves with a refrigerated trailer (panel_vehicle_moves; as "panels", task 0884j).
   moving_water_panel   5 Scene & Render > Moving water (panel_5_moving_water; as "panels", the pile, rock and wheel in the test
       river, task 0862b).
   vehicle_cab  a tractor with its cab tilted (view_vehicle_cab.jpg; as "decals", task 0886);  vehicle_cab_panel  its panel
@@ -1596,7 +1597,7 @@ elif MODE == "update":
 
 elif MODE in ("cable_lift_panel", "moving_water_panel", "vehicle_presets_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "trains_panel", "trailer_panel", "vehicle_panel", "vehicle_loads_panel", "vehicle_cab_panel", "transporter_panel", "big_ships_panel", "float_panel", "parts_panel", "soil_panel",
+              "second_end_panel", "drive_panel", "trains_panel", "trailer_panel", "vehicle_moves_panel", "vehicle_panel", "vehicle_loads_panel", "vehicle_cab_panel", "transporter_panel", "big_ships_panel", "float_panel", "parts_panel", "soil_panel",
               "wading_panel", "ground_cut_panel", "run_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
@@ -1618,7 +1619,7 @@ elif MODE in ("cable_lift_panel", "moving_water_panel", "vehicle_presets_panel",
                 "soil_panel": os.path.join(DATA, "test_soil.step"),
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
-                "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "trains_panel": CRANE, "trailer_panel": CRANE, "parts_panel": CRANE,
+                "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "trains_panel": CRANE, "trailer_panel": CRANE, "vehicle_moves_panel": CRANE, "parts_panel": CRANE,
                 "vehicle_panel": os.path.join(DATA, "test_truck.step"), "transporter_panel": CRANE, "big_ships_panel": CRANE,
                 "vehicle_cab_panel": os.path.join(DATA, "test_truck.step"),
                 "vehicle_presets_panel": os.path.join(DATA, "test_truck.step"),
@@ -2037,6 +2038,25 @@ elif MODE in ("cable_lift_panel", "moving_water_panel", "vehicle_presets_panel",
         step(_loads_setup)
         _grab("panel_vehicle_loads", [("FRESING_PT_vehicle_loads", False, True)])
 
+    elif MODE == "vehicle_moves_panel":
+        # task 0884j: a refrigerated trailer behind a truck, its moves found, its tail lift half down
+        def _moves_setup():
+            sc, VC, VM, T = bpy.context.scene, mod("blender.vehicle_combos"), mod("blender.vehicle_moves"), mod("blender.tour_sets.trailers")
+            with override():
+                for r in list(mod("blender.build").model_roots(sc)):
+                    r.location = (0.0, 60.0, 0.0)
+                truck = T._vehicle(sc, "truck", (0.0, 0.0), body="tractor")
+                trailer = T._vehicle(sc, "semi_reefer", (-14.0, 0.0), design="semi_reefer_town")
+                VC.couple(sc, truck, trailer)
+                rig = VM.make(sc, trailer)
+                VM.move(sc, rig, "tail_lift").position = 52.0
+                select_only()
+                rig.top.select_set(True)
+                bpy.context.view_layer.objects.active = rig.top
+                sc.fresing.last_message = ""
+            return 1.0
+        step(_moves_setup)
+        _grab("panel_vehicle_moves", [("FRESING_PT_vehicle_moves", False, True)])
     elif MODE == "soil_panel":
         # task 0861b: 4 Motion > Live ground on the invented trencher, its film worked out, the share clicked
         def _soil_setup():

@@ -64,7 +64,10 @@ NEW: dict = {}                      # kind -> fn(scene, thing, drive): a new pat
 NOT_GROUND: list = []               # [fn(scene) -> objects that never are ground] (task 0889c: a transporter and its load)
 
 MOVES: list = []                    # [fn(scene) -> names]: what goes along with a thing that drives, so it is no ground (task 0884c)
+GROUNDS: list = []                  # [fn(scene, item) -> ground_drag.Ground or None]: another ground for one path (task 0884j: up the ramps of a trailer)
 GONE: list = []                     # [fn(scene, item)]: this drive is about to be removed (task 0884c: the strip of the room it needs)
+REFUSES: list = []                  # [fn(scene, ob, item, k, b, f0, f1) -> ""]: why a thing cannot drive then, in words (task 0884j: its tail lift is on the ground); by
+                                    # hand: item, k and b are None
 BAKED: list = []                    # [fn(k)]: every drive of the film has its keys (task 0884c: the trailers, as time goes)
 CLEARED: list = []                  # [fn(scene)]: a built animation came off (task 0884c: trailers go back too)
 PICK: dict = {"drive": "", "id": None}     # the picked dot: ("point", piece, point) | ("speed" / "heading", piece, dot)
@@ -403,6 +406,9 @@ def moving(scene) -> set:
 
 def _ground(scene, item=None):
     from . import ground_drag as GD
+    own = next((g for g in (fn(scene, item) for fn in GROUNDS) if g is not None), None) if item is not None else None
+    if own is not None:
+        return own
     names = moving(scene)
     if item is not None and item.thing is not None and item.thing.name not in names:
         names |= set(GD.members(scene, [item.thing]))
@@ -637,7 +643,7 @@ def prepare(scene, anim, b, warnings) -> None:
         if afloat:
             drive_sea.before_build(scene)
         with vessel_motion.at_rest(scene):
-            ground = None if afloat else _ground(scene)
+            ground = None if afloat else _ground(scene, item)
             measure(scene, item, ground=ground)
             track = _elsewhere(scene, item, animation.fps_of(anim), ground)
             if track is None:
@@ -671,8 +677,13 @@ def bake(k, b, f0, _f1) -> None:
     item = get(k.scene, name)
     ob = thing_of(k.scene, item)
     label = animation.block_label(b)
-    mine = k.driven.setdefault(ob.name, [])
     last = f0 + len(track) - 1
+    why = refused(k.scene, ob, item, k, b, f0, last)
+    if why:
+        k.warnings.append(f"'{label}': '{shown_name(ob)}' stays where it is: {why}")
+        _all_done(k)
+        return
+    mine = k.driven.setdefault(ob.name, [])
     carried = read(item).kind in CARRIED
     if ob.name in k.okeys and not mine and not carried:
         k.warnings.append(f"'{label}': another step moves '{shown_name(ob)}' too; the drive takes over")
@@ -699,10 +710,7 @@ def bake(k, b, f0, _f1) -> None:
     from . import vehicle_blur
     vehicle_blur.note(k, b, f0, last)                                  # task 0847e: motion blur while it drives
     STATS.update(keys=0 if carried else len(k.okeys[ob.name]), frames=len(track))
-    if not any(x.enabled and x.as_pointer() in _READY for x in k.anim.blocks):         # that was the last one
-        for fn in BAKED:
-            fn(k)
-
+    _all_done(k)
 
 def _key_places(k, item, ob, G, f0: int) -> None:
     """The thing's own keys at the places ``G``."""
@@ -725,6 +733,17 @@ def _key_places(k, item, ob, G, f0: int) -> None:
     keys[-1] = (last, rows[-1], "CONSTANT", "AUTO")
     if not ob.get(build.PROP_ROOT) and ob.get(build.PROP_KIND) in build.MODEL_KINDS:
         k.ostate[ob.name] = rows[-1]                     # a later step that moves this part starts from here
+
+
+def _all_done(k) -> None:
+    if not any(x.enabled and x.as_pointer() in _READY for x in k.anim.blocks):         # that was the last one
+        for fn in BAKED:
+            fn(k)
+
+
+def refused(scene, ob, item=None, k=None, b=None, f0: int = 0, f1: int = 0) -> str:
+    """Why ``ob`` cannot drive then, in words, or "" (``REFUSES``)."""
+    return next((w for fn in REFUSES for w in [fn(scene, ob, item, k, b, f0, f1)] if w), "")
 
 
 def _bake_leads(k, item, label: str, track, f0: int) -> None:

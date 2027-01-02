@@ -604,6 +604,9 @@
 "motion.train_own",
 "motion.train_put",
 "motion.train_step",
+"motion.vehicle_moves",
+"motion.vehicle_scenes",
+"motion.vehicle_way",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -1004,6 +1007,9 @@
 "motion.train_own",
 "motion.train_put",
 "motion.train_step",
+"motion.vehicle_moves",
+"motion.vehicle_scenes",
+"motion.vehicle_way",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -1168,6 +1174,9 @@
 "motion.train_own",
 "motion.train_put",
 "motion.train_step",
+"motion.vehicle_moves",
+"motion.vehicle_scenes",
+"motion.vehicle_way",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -13875,6 +13884,87 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Run in pieces"
+},
+{
+"id": "motion.vehicle_moves",
+"title": "Ready moves of a truck, trailer or van: doors, ramps, tail lift, tipping body, legs, air springs, lifting axle – each a slider, with one press",
+"family": "motion",
+"panel": "FRESING_PT_vehicle_moves",
+"fold": "",
+"button": "fresing.moves_find",
+"text": "",
+"prop": "",
+"guide": "vehicle-moves",
+"tour": [
+"moves_tip"
+],
+"pccheck": [
+"motion.vehicle_moves"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1500,
+"find each door, ramp and ram, give it a joint with its axis and limits, and couple the ones that move together"
+],
+"headline": true,
+"short": "Ready moves"
+},
+{
+"id": "motion.vehicle_scenes",
+"title": "Ready sequences: tip and drive on; ramps down and a machine drives on; back in, unload, drive away – as ordinary steps you can change",
+"family": "motion",
+"panel": "FRESING_PT_vehicle_moves",
+"fold": "",
+"button": "fresing.moves_scene",
+"text": "",
+"prop": "",
+"guide": "vehicle-scenes",
+"tour": [
+"moves_load",
+"moves_deliver"
+],
+"pccheck": [
+"motion.vehicle_moves"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+2400,
+"draw every path, time every door and ramp to it, and key what stands on the trailer"
+],
+"headline": true,
+"short": "Ready sequences"
+},
+{
+"id": "motion.vehicle_way",
+"title": "Is anything in the way of a vehicle's moves: a door into a wall, a ramp into the ground",
+"family": "motion",
+"panel": "FRESING_PT_vehicle_moves",
+"fold": "",
+"button": "fresing.moves_check",
+"text": "",
+"prop": "",
+"guide": "vehicle-way",
+"tour": [
+"moves_deliver"
+],
+"pccheck": [
+"motion.vehicle_moves"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "In the way?"
 },
 {
 "id": "view.measure",

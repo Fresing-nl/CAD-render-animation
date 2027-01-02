@@ -4305,3 +4305,48 @@ def motion_cable_run(ctx):
     bpy.context.view_layer.update()
     return (f"{w.run.length:.0f} m of line, {r['pieces']} pieces of film, {info['frames']} pictures; pit {r['pit']:.1f} m deep with "
             f"{r['ends']} cable ends, {r['turf']} pieces of torn grass")
+
+
+@line("motion.vehicle_moves", "Ready moves: a tipper tips, a digger drives up on a low loader, a trailer is unloaded and left", "next",
+      what="Three vehicles get their sliders with one call each, and three ready sequences are built. The ram must stay in its pins, the digger must stand on the "
+           "bed and go along, the tail lift must reach the ground and the trailer stay on its legs; nothing may be in the way in the film, Stop puts everything back. "
+           "Rendered small (processor, draft): judge the digger on the ramps", order=720)
+def motion_vehicle_moves(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, render, vehicle_moves as VM, workspaces
+    from ...blender.tour_sets import trailers as T, vehicle_moves as M
+    from ...blender.tour_sets.vehicle_ride import side_camera
+    notes = []
+    for key, make, check in (("tip", M.tips, M.check_tip), ("load", M.loads, M.check_load), ("deliver", M.delivers, M.check_deliver)):
+        bpy.ops.wm.read_homefile(use_empty=True)
+        workspaces.use_all(bpy.context.scene)
+        scene = bpy.context.scene
+        s = scene.fresing
+        T.yard(scene)
+        t0 = time.time()
+        a = make(scene)
+        ctx.metric(f"ready moves, {key}: set up", time.time() - t0, "s")
+        bpy.context.view_layer.update()
+        home = {o.name: np.array(o.matrix_world) for o in scene.objects if not o.hide_viewport}
+        t0 = time.time()
+        animation.bake(scene, a)
+        ctx.metric(f"ready moves, {key}: Build", time.time() - t0, "s")
+        notes.append(check(scene))
+        got = VM.in_the_film(scene, a)
+        _check(not got, f"{key}: " + "; ".join(m.words for _n, _at, m in got))
+        if key == "load":
+            scene.frame_set(int(scene.frame_end * 0.42))
+            x, y = M.LOAD_AT
+            side_camera(_Scene(scene), "PC check ramps", (x - 27.0, y - 13.0, 5.5), (x - 13.0, y + 0.5, 1.2), 27.0)
+            _small_output(s)
+            s.use_gpu = False
+            path = os.path.join(ctx.work, "vehicle_moves.png")
+            render.render_still(scene, s, "draft", filepath=path)
+            ctx.picture(path, "vehicle_moves", "A digger drives up the ramps of a low loader (processor, draft)")
+        animation.clear_keys(scene)
+        bpy.context.view_layer.update()
+        off = max(float(np.abs(np.array(scene.objects[n].matrix_world) - m).max()) for n, m in home.items())
+        _check(off < 1e-5, f"Stop leaves something {off * 1000:.2f} mm off ({key})")
+    return "; ".join(notes)

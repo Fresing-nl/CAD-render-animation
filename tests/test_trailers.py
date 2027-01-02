@@ -121,6 +121,13 @@ MOVING = {"semi_reefer_town": {"door_rl", "door_rr", "door_side", "tail_lift"}, 
 RAMS = {"RAM", "RAM STAGE", "RAM PIN", "RAM FRAME", "RAMP RAM"}                                            # drawn for the state: no parts of their own yet
 
 
+def follows(m) -> set:
+    """The parts nobody moves by hand (task 0884j): a tipping body's ram and its stages, the arms under a tail lift. Each names what it goes along with."""
+    got = {n: d for n, d in m.doors.items() if d.how in ("ram", "arm")}
+    assert all(d.far["by"] in m.doors for d in got.values())
+    return set(got)
+
+
 @pytest.mark.parametrize("i", DESIGNS)
 def test_in_parts_it_is_the_same_trailer(i):
     """Made in parts and each part put where the choices have it = the whole one; every part that moves has a hinge, every hinge a part."""
@@ -130,7 +137,7 @@ def test_in_parts_it_is_the_same_trailer(i):
         nodes = {p.node for p in m.parts}
         legs = {"legs"} if d.kind != "semi_heavy" else set()
         box = {"door_rl", "door_rr"} if str(sp.get("load")) in ("c20", "c30", "c40", "c45") else set()      # (a container's own doors: 0884f; test_trailer_bodies_f)
-        assert set(m.doors) == MOVING.get(i, set()) | legs | box and set(m.doors) <= nodes, (V.title(sp), set(m.doors), nodes)
+        assert set(m.doors) - follows(m) == MOVING.get(i, set()) | legs | box and set(m.doors) <= nodes, (V.title(sp), set(m.doors), nodes)
         assert {n for n in nodes if not n.startswith("wheel_")} - {"body"} == set(m.doors) | (nodes & {"legs"})
         assert all(e.on in ("", *m.doors) for e in m.doors.values())
         there = opened(m.parts, m.doors, V.get(d.kind).pose(sp))

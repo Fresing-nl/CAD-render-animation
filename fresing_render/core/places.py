@@ -60,6 +60,7 @@ PLACES = {
     "FRESING_PT_spools": ("FRESING_PT_motion", "Drums and carousels"),
     "FRESING_PT_tracks": ("FRESING_PT_motion", "Tracks and belts"),
     "FRESING_PT_vehicles": ("FRESING_PT_motion", "Vehicles on their wheels"),
+    "FRESING_PT_vehicle_moves": ("FRESING_PT_motion", "Ready moves"),       # task 0884j
     "FRESING_PT_transporters": ("FRESING_PT_motion", "Heavy transporters"),
     "FRESING_PT_big_ships": ("FRESING_PT_motion", "Big ships"),
     "FRESING_PT_track_sets": ("FRESING_PT_motion", "Machines on track sets"),       # task 0868a
