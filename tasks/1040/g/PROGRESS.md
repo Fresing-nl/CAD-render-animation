@@ -1,5 +1,8 @@
 # 1040g · The AI looks at the film
 
+16:46 UTC · Main’s task documents are on this branch. The panel now shows exactly what was prepared. The PC check and tour stop passed. Next are the final checks.
+![Question totals on the first practice film, isolated Blender panel](panel.jpg)
+
 16:41 UTC · [Five found and five missed](PAGE.md). I matched 37 of 50 mistakes exactly. Ten brief obstructions fell between stills. Next I’ll check the panel and guide.
 ![Examples found](found.jpg) ![Examples missed](missed.jpg)
 
