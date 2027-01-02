@@ -7,9 +7,9 @@ from functools import lru_cache
 import numpy as np
 
 from .. import fit as F, plain as PL, ship_kit as K, steel_house as S
-from ...vehicles.kit import part
+from ...vehicles.kit import part, triangles
 from ..model import Model
-from ..ship_frame import Field, Load, Number, Option, Unit
+from ..ship_frame import BUDGET, Field, Load, Number, Option, Unit
 from ..ship_goods import BELOW, Cargo, bottom
 from .loads import _ceiling, _pick
 
@@ -227,7 +227,29 @@ def _box(v):
             out += _letters(code, .15, (-s * (l - 1.25), w - .018, h - .44), s, t9)
             out += [PL.slab("CONTAINER PRINT", t9, *sorted((-s * (l - .45), -s * (l - .45 - q))), *sorted((s * (w - .024), s * (w - .016))), h - .60 - .10 * j, h - .57 - .10 * j, 0) for j, q in enumerate((.9, .6))]
         out += [PL.slab("CONTAINER PRINT", t9, -l + .03, -l + .037, -.95, -.95 + q, h - .42 - .09 * j, h - .38 - .09 * j, 0) for j, q in enumerate((.62, .5, .36, .6, .44, .55, .3))]
+    # Do this only for an unthinned unit. Changing the count before slim()
+    # could change how it draws the sign, or move a joint out of its socket.
+    limit = BUDGET["unit"][0] * BOX.fine if v.close else BUDGET["unit"][1] * BOX.normal
+    if triangles(out) <= limit:
+        for p in out:
+            _buried_ends(p)
     return Model(S._joined(out))
+
+
+# The posts finish inside the eight corner castings. The rails and beams
+# meet those castings and posts, the front ends inside the posts, and the
+# door bars end inside the beams. The tank frame is built differently.
+_BURIED = {"CONTAINER POST": 2, "CONTAINER RAIL": 0, "CONTAINER BEAM": 1,
+           "CONTAINER FRONT": 1, "CONTAINER BAR": 2}
+
+
+def _buried_ends(p):
+    axis = _BURIED.get(p.name)
+    if axis is None:
+        return
+    keep = np.ptp(p.V[p.T, axis], axis=1) > 0
+    used, index = np.unique(p.T[keep], return_inverse=True)
+    p.V, p.N, p.T = p.V[used], p.N[used], index.reshape(-1, 3)
 
 
 def _letters(text, h, at, s, mat):
@@ -270,7 +292,7 @@ def _rods(v):
     return Model(out)
 
 
-BOX = Unit("cargo_box", "Container", _box, fine=2.0, normal=1.5, fields=(Number("long", "Length", 5, 14, .01), Number("tall", "Height", 2, 3, .001), Field("kind", "Kind", tuple(Option(i, i) for i in ("dry", "cold", "tank", "canvas"))), Field("tone", "Colour", tuple(Option(t, t) for t, _w in LINES)),
+BOX = Unit("cargo_box", "Container", _box, version=2, fine=2.0, normal=1.5, fields=(Number("long", "Length", 5, 14, .01), Number("tall", "Height", 2, 3, .001), Field("kind", "Kind", tuple(Option(i, i) for i in ("dry", "cold", "tank", "canvas"))), Field("tone", "Colour", tuple(Option(t, t) for t, _w in LINES)),
                                                                        Field("mark", "Name on it", tuple(Option(m, m) for m in ("m0", "m1", "m2")))), size=lambda v: (v.long, 2.44, v.tall))
 RODS = Unit("lash_rods", "Lashing rods", _rods, size=lambda v: (.2, 2.2, 2.8))
 RIVER = _load("river_boxes", "Containers in the hold", 12.42, lambda f: 3, False, (38, 140))

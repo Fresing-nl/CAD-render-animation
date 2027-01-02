@@ -41,3 +41,30 @@ def test_rest_and_empty_fields_are_shared_even_after_loading(tmp_path):
     assert np.array_equal(a["rest"], (p.V + 1).astype("f4"))
     assert np.array_equal(a["uv"], p.uv.astype("f4"))
     assert not np.shares_memory(a["rest"], a["V"])
+
+
+def test_container_ends_inside_castings_stay_out_of_the_mesh():
+    from fresing_render.core.boats import ship_frame
+    for level in ("near", "close"):
+        unit = ship_frame.unit("cargo_box", dict(long=12.19, tall=2.896, kind="dry", tone="box_blue", mark="m0"))
+        model = ship_frame.model_of(unit, level)
+        by_name = {p.name: p for p in model.parts}
+        for label in ("POST", "BEAM", "RAIL", "BAR"):
+            p = by_name["CONTAINER " + label]
+            assert len(p.T) == (32 if label != "BAR" else 48 if level == "close" else 40)
+            assert len(np.unique(p.T)) == len(p.V)
+        assert len(by_name["CONTAINER CASTING"].T) == 96
+        assert np.allclose(np.ptp(np.concatenate([p.V for p in model.parts]), axis=0), [12.19, 2.438, 2.896])
+
+
+def test_window_has_no_paired_faces_inside_the_sill():
+    from fresing_render.core import building_pieces as pieces
+    b = pieces.opening("window", 1.36, 1.55, pieces.CLOSE, {"opens": "casement"})[1].body
+    ends = np.cumsum(b.N)
+    sill = set()
+    for lo, hi, tag in zip(ends - b.N, ends, b.tag):
+        if tag in (pieces.WHAT["ledge"], pieces.WHAT["box"]):
+            q = tuple(sorted(map(tuple, np.round(b.V[lo:hi], 7))))
+            assert q not in sill
+            sill.add(q)
+    assert sill
