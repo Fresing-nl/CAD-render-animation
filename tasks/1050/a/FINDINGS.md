@@ -19,3 +19,7 @@ The [yard](rail-1-defaults-drone.jpg) has eight tracks on the map. Real place ma
 * At a 10 × 9 m home centred at (1, 16), the path met the opening but the garden still put its door 1.5 m to the side. The centre of the adjacent drive at (4.55, 8.02) had full grass density. The plan had reserved only its worn marks.
 * At a 7.5 m road with 1.5 m gravel shoulders the last quarter metre blends with a grass-bearing vertex. Test both vertices of that last metre. Keep the verge past it.
 * The [polder](polder-1-defaults-drone.jpg) now carries the tagged bridge. The snow mountains in its [eye view](polder-1-defaults-eye.jpg) come from the invented horizon used in the test. The square end of the broad river still shows where the supplied river ends.
+
+## The crossing that was reported missing
+
+The [river](bridge-1-all-drone.jpg) has a 250 m truss in both runs. Make still said “1 bridge left open” because the simpler deck could not cross it. The summary counted zero. The control builds the same span once without the detailed bridge and once with it. Only the first should warn. A namesake and a second half still missing must keep their warnings.

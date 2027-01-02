@@ -361,6 +361,7 @@ class Drawing:
                 if self.t.detail_seams and plan.deck.foot and not plan.deck.water:
                     self.bridge_paths(plan)
                 self.reserve(b.points, max(b.width, 2 * plan.deck.half) + 6.)
+            self.rd.extras.covered({plan.key for plan in self.bridges})
         if "tunnels" not in self.on:
             return
         for tun in self.pl.tunnels:

@@ -1,5 +1,8 @@
 # 1050a · Twelve places
 
+**2 Jan · 16:41 UTC** · A truss that Make called a missing bridge now counts correctly. All 17 controls pass, including two equally named gaps. Next, check what the harbour has beside the water.
+![bridge 1 all drone](bridge-1-all-drone.jpg) ![port 1 defaults drone](port-1-defaults-drone.jpg)
+
 **2 Jan · 16:35 UTC** · The 250 m crossing has a truss, piers and a clear channel. The river stops at the square. Runway line checks passed for four directions. Next, compare the airfield in the app.
 ![bridge 1 defaults drone](bridge-1-defaults-drone.jpg) ![bridge 1 defaults eye](bridge-1-defaults-eye.jpg)
 

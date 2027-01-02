@@ -135,3 +135,42 @@ def test_no_stripes_guessed_over_grass_or_explicitly_unmarked_paving():
     m.area(m.box(0, -20, 800, 30), aeroway="runway", surface="grass")
     m.area(m.box(0, 20, 800, 30), aeroway="runway", surface="concrete", markings="no")
     assert not fit(m).details.meshes
+
+
+def test_made_truss_is_counted_and_no_longer_reported_as_a_gap():
+    from fresing_render.blender.make_place import result_words
+    from fresing_render.core import terrain
+
+    m = sample._new(1)
+    m.street([(-220, 0), (-125, 0)], "secondary")
+    m.street([(-125, 0), (125, 0)], "secondary", bridge="yes", layer=1, bridge__structure="truss")
+    m.street([(125, 0), (220, 0)], "secondary")
+    m.way([(0, -220), (0, 0), (0, 220)], waterway="river", width=154)
+    t = terrain.Terrain.new(320, 320, 1)
+    x, y = t.grid(t.whole())
+    z = 10 + 7*np.clip((abs(x)-78)/45, 0, 1) + .001*y
+    data = mapdata.read(json.dumps(m.data()).encode())
+
+    def draw(on):
+        return place_fit.work_out(lambda: real_place.make(data, sample.LAT, sample.LON, 320, ground=z),
+                                  details=place_details.Options(frozenset(on)))
+
+    off = draw([])
+    assert any("bridge left open" in note for note in off.notes)
+    rd = draw(["bridges"])
+    assert len(rd.details.bridges) == 1
+    assert not any("bridge left open" in note for note in rd.notes)
+    assert "1 bridge" in result_words(rd.place, rd)
+
+
+def test_a_second_gap_with_the_same_name_and_a_half_built_span_still_count():
+    from fresing_render.core.place_extras import Extras
+
+    e = Extras()
+    for ids in ({"a"}, {"b"}, {"c", "d"}):
+        e.bridge_gaps[len(e.left.get("bridge", ()))] = ids
+        e.leave("bridge", "a bridge", "too long")
+    e.covered({"a", "c"})
+    assert len(e.left["bridge"]) == 2
+    e.covered({"c", "d"})
+    assert len(e.left["bridge"]) == 1

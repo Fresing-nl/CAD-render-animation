@@ -765,7 +765,11 @@ def result_words(pl, rd) -> str:
     if n:
         bits.append(plural(n, "water"))
     e = rd.extras                                          # task 1015a
-    bits += [plural(len(v), w) for v, w in ((e.bridges, "bridge"), (e.quays, "quay"), (e.gardens, "garden")) if v]
+    d = rd.details
+    bridges = len(set(e.bridges) - d.skip) + len(d.bridges) if d else len(e.bridges)
+    if bridges:
+        bits.append(plural(bridges, "bridge"))
+    bits += [plural(len(v), w) for v, w in ((e.quays, "quay"), (e.gardens, "garden")) if v]
     if c.get("trees"):
         bits.append(f"{c['trees']:,} {'tree' if c['trees'] == 1 else 'trees'}")
     return " · ".join(bits)

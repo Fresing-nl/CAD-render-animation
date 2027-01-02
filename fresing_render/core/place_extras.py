@@ -61,6 +61,21 @@ class Extras:
     by_house: dict = field(default_factory=dict)  # fitted room id -> its garden, during Make
     removed_fences: set = field(default_factory=set)  # source lines actually skipped
 
+    bridge_gaps: dict = field(default_factory=dict)  # index in left["bridge"] -> original map pieces
+    bridge_sources: dict = field(default_factory=dict)  # simple deck -> original map pieces
+
+    def covered(self, keys) -> None:
+        """A detailed span may succeed after the simple bridge failed. Names alone are often identical."""
+        rows = self.left.get("bridge")
+        if not rows or not keys:
+            return
+        keep = [i for i in range(len(rows)) if not self.bridge_gaps.get(i) or not self.bridge_gaps[i] <= keys]
+        self.bridge_gaps = {j: self.bridge_gaps[i] for j, i in enumerate(keep) if i in self.bridge_gaps}
+        if keep:
+            self.left["bridge"] = [rows[i] for i in keep]
+        else:
+            del self.left["bridge"]
+
     def leave(self, what: str, name: str, why: str) -> None:
         self.left.setdefault(what, []).append((name, why))
 
@@ -233,6 +248,8 @@ def _drop(t, pl, new: list, out: Extras, st, why: str) -> None:
     ids.remove(st.id)
     end = np.array(st.points[-1])
     row = min(all_, key=lambda b: min(np.hypot(*(np.array(p) - end)) for p in (b.points[0], b.points[-1])))
+    if what == "bridge" and st.id in out.bridge_sources:
+        out.bridge_gaps[len(out.left.get("bridge", ()))] = out.bridge_sources.pop(st.id)
     out.leave(what, row.name or f"a {what}", why)
 
 
@@ -407,10 +424,15 @@ def _bridges(t, pl, g: _Ground, names, out: Extras) -> list:
     for q, bs in rows:
         st, why = _one_bridge(t, g, q, bs, decks, names)
         if st is not None and _made(st, out.bridges, new):
+            out.bridge_sources[st.id] = {b.id for b in bs}
             decks.append(st)
             st.on_ground(t)
         else:
-            for said in dict.fromkeys(b.name or ("a footbridge" if b.path else "a bridge") for b in bs):
+            groups = {}
+            for b in bs:
+                groups.setdefault(b.name or ("a footbridge" if b.path else "a bridge"), set()).add(b.id)
+            for said, ids in groups.items():
+                out.bridge_gaps[len(out.left.get("bridge", ()))] = ids
                 out.leave("bridge", said, why or "its line folds")
     for st in decks:
         ln = st.road().line()
