@@ -1,9 +1,12 @@
 # 1050c · People close by
 
 **Meant to reach** — Workers who look convincing from two metres and still move with the machine.
-**Reached** — The hands, necks, shoulder tape and boots have a second cut. There are now twenty looks and three distances.
+**Reached** — Twenty people in work clothes, everyday jackets and uniforms. The first movement and seat tests are running.
 **Not part of it** — These are invented people. The references show real workwear.
-**Next** — Check a crowd, seating and motion.
+**Next** — Measure the four seat fits and check the films.
+
+**16:45 UTC** · All twenty looks together at close detail. Two rows make the faces and hands visible.
+![Twenty different people](group.jpg)
 
 **16:38 UTC** · First independent comparison led to curled thumbs, a softer jaw, higher collars and shaped safety toes. The latest height and knee corrections follow these pictures.
 ![After first comparison](revised.jpg) ![Back and side](revisedback.jpg) ![Jaw and collar](revisedface.jpg)
