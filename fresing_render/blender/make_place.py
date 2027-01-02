@@ -30,7 +30,7 @@ from bpy.app.handlers import persistent
 from ..core import place_fit as PF
 from ..core import terrain as T
 from ..core.words import plural
-from . import place_changes
+from . import place_changes, place_outline
 
 BUILDER = "FR place being made"
 BUILDER_TAG = "fr_place_making"
@@ -58,6 +58,10 @@ class Job:
 
     def __init__(self, scene, make, square=None, country=None, region=None, on_done=None, credit=(), approved=None):
         from . import maker_world_parts
+        try:
+            self.outline = _selection(scene)
+        except ValueError as ex:
+            raise PlaceRefused(str(ex)) from ex
         self.details = maker_world_parts.options(scene.fresing.maker)
         self.gardens = bool(scene.fresing.maker.place_gardens)             # task 1015a
         self.street, self.land_too = str(scene.fresing.maker.place_street), bool(scene.fresing.maker.place_land)       # task 1031b
@@ -112,7 +116,7 @@ class Job:
         end, error = "failed", ""
         try:
             self.ready = PF.work_out(self.make, self.country, self.region, self._say, lambda: self._stop, self.gardens,
-                                     self.street, self.land_too, edits=self.world.write, details=self.details)
+                                     self.street, self.land_too, edits=self.world.write, details=self.details, outline=self.outline)
             self.world.finish(self.ready)
             self._far_land()
             end = "ready"
@@ -351,6 +355,7 @@ def clear_builder() -> None:
     for c in [c for c in bpy.data.collections if c.get(MS.SHAPES_TAG) is not None and c.library is None and not c.users
               and not c.objects and not c.children]:
         bpy.data.collections.remove(c)
+    place_outline.clean()
     had, _HAD[0] = _HAD[0], None
     if had is not None:                                        # looks and pictures made for it that nothing shows
         for _ in range(6):
@@ -477,6 +482,8 @@ def _put(scene, j: Job):
     from . import maker_things
     for _ in maker_things.put_steps(tmp, rd.things):
         yield "Lamps, signs, cars and trees", clock.now
+    if t.outline is not None:
+        place_outline.install(tmp, t, rd.details)
     # ---- the switch
     yield "Putting it in the project", BEFORE_SWITCH
     # No yield between the last comparison and unlinking. An answer approves exactly
@@ -665,6 +672,8 @@ def _after(scene, j: Job):
     else:
         do("The last photo", place_photo.apply, scene, None)
     do("The ground round the place", surroundings.refresh_ground, scene, t.tile_ids())
+    if t.outline is not None and pl.sea is not None:
+        do("The sea at the edge", place_outline.sea, scene)
     yield words, 1.0
 
 
@@ -685,6 +694,7 @@ def _things_go(scene, _put_back) -> None:
     """``maker_terrain.BEFORE_REMOVE``: the lamps, cars and single trees go with the ground they stand on (task 1031b)."""
     from . import maker_things
     from . import maker_world_parts
+    place_outline.detach_sea(scene)
     detail = maker_world_parts.collection(scene)
     if detail:
         _drop_collections([detail])
@@ -727,11 +737,21 @@ def _remember(scene) -> None:
         coll[MT.TOOK] = json.dumps(took)
 
 
+def _selection(scene):
+    from ..core.place_outline import read
+    mk = scene.fresing.maker
+    return read(getattr(mk, "place_shape", "") or mk.get("place_shape", ""))
+
+
 def _stamp(scene, fresh=False) -> dict:
     from . import maker_scatter as MS
     from . import maker_terrain as MT
     from . import maker_workshop as MW
-    return place_changes.stamp(scene, PF.stamp(MT.current(scene), MS.layers(scene), MW.get(scene), MS.region(scene)), fresh)
+    stamp = place_changes.stamp(scene, PF.stamp(MT.current(scene), MS.layers(scene), MW.get(scene), MS.region(scene)), fresh)
+    mk = scene.fresing.maker
+    if text := getattr(mk, "place_shape", "") or mk.get("place_shape", ""):
+        stamp["selection"] = text
+    return stamp
 
 
 def _put_down(scene, pl) -> None:
@@ -746,14 +766,16 @@ def _put_down(scene, pl) -> None:
         return
     x, y, r = _middle(scene, roots, True)
     w = maker_water.water(scene)
-    dry = PF.dry_spot(pl, w, x, y, min(r, 40.0)) if w is not None and pl.terrain.window(x, y, x, y) is not None else None
+    dry = PF.dry_spot(pl, w, x, y, min(r, 40.0)) if w is not None and (
+        pl.terrain.outline is not None or pl.terrain.window(x, y, x, y) is not None) else None
     if dry is False:
         pl.notes.append("There is no dry ground here: the machine was left where it was")
         return
     if BUILD_OFF in put_machine(scene, roots, dry):
         pl.notes.append(BUILD_OFF)
     if dry is not None:
-        pl.notes.append("The machine stands on the nearest dry ground: the middle of the square is water")
+        pl.notes.append("The machine stands on the nearest dry ground inside the outline" if pl.terrain.outline else
+                        "The machine stands on the nearest dry ground: the middle of the square is water")
 
 
 def result_words(pl, rd) -> str:
@@ -821,7 +843,9 @@ def put_machine(scene, objs, at, lean: bool = False) -> str:
     """The machine (``objs``) with its middle at ``at`` = (x, y) on the ground, upright or leaning with the slope (task
     0797's drag); ``at`` None: where it stands, put down on the ground. Returns what it stands on, in words."""
     from ..core import ground_place as G
-    from . import ground_drag
+    from . import ground_drag, maker_terrain
+    if at is not None and (t := maker_terrain.current(scene)) and t.outline and not t.inside(*at):
+        return "Pick a point inside the place"
     bpy.context.view_layer.update()
     dr = ground_drag.Drag(scene, list(objs))
     dr.mode = G.FOLLOW if lean else G.UPRIGHT
@@ -865,6 +889,8 @@ def changes(scene, now=None) -> list:
     from . import world_ai
     now = now if now is not None else _stamp(scene)
     rows = place_changes.changed(was, now) if was else []
+    if was and was.get("selection") != now.get("selection"):
+        rows.append("the area outside the new outline")
     return world_ai.question(scene, rows)
 
 

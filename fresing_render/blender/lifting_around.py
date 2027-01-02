@@ -19,7 +19,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 from ..core import lifting_around as A
-from . import build, lifting, swing
+from . import build, lifting, place_outline, swing
 
 ENV_TAG = "fr_env"
 WATER, PHOTO, SMALL_PLANTS = "the water", "the photo around it", "grass and small stones"
@@ -82,8 +82,11 @@ def shape_print(ob) -> bytes:
     role = ob.get(ENV_TAG)
     if role in NOT_LOOKED or role in NOTHING:
         return b""
-    v = np.empty(len(ob.data.vertices) * 3, np.float32)
-    ob.data.vertices.foreach_get("co", v)
+    me = ob.data
+    if place_outline.MOD in ob.modifiers:
+        me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    v = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", v)
     return hashlib.blake2b(v.tobytes(), digest_size=8).digest()
 
 
@@ -190,11 +193,17 @@ class Around:
         if any(m.name.startswith(("FR flex", "FR cable", "FR spool")) for m in ob.modifiers):
             self._not(DRAWN)                                  # looked at where the CAD has it
         if ground:
-            v, t = _placed(ob.data, np.array(ob.matrix_world))
+            me = ob.data
+            if place_outline.MOD in ob.modifiers:
+                self._dg = self._dg or bpy.context.evaluated_depsgraph_get()
+                me = ob.evaluated_get(self._dg).data
+                if not len(me.polygons):
+                    return []
+            v, t = _placed(me, np.array(ob.matrix_world))
             x = A.crop(v[t], *self.box)
             return [A.Piece(ground, x, "ground", ob.name, True)] if len(x) else []
         own = ob.name.startswith("FR ") and ws is not None
-        if (own and len(ob.modifiers)) or ob.type != "MESH" or modified(ob):   # a roller door's curtain, a row of copies
+        if (own and len(ob.modifiers)) or ob.type != "MESH" or modified(ob) or place_outline.MOD in ob.modifiers:   # a roller door's curtain, a row of copies
             self._dg = self._dg or bpy.context.evaluated_depsgraph_get()
             ev = ob.evaluated_get(self._dg)
             me = ev.to_mesh()

@@ -623,8 +623,7 @@ class Ground:
         high = float(start.max()) if n else 0.0
         z, who = np.full(n, -np.inf), np.full(n, -2, dtype=np.int64)
         if self.terrain is not None and n:
-            x0, y0, x1, y1 = self.terrain.rect
-            inside = (xy[:, 0] >= x0) & (xy[:, 0] <= x1) & (xy[:, 1] >= y0) & (xy[:, 1] <= y1)
+            inside = self.terrain.inside(*xy.T)
             if inside.any():
                 z[inside] = self.terrain.height(xy[inside, 0], xy[inside, 1])
                 who[inside] = -1
@@ -746,6 +745,9 @@ class Ground:
             w = t.window(lo[0], lo[1], hi[0], hi[1], 1)
             if w is not None and (w[0].stop - w[0].start) * (w[1].stop - w[1].start) < 400_000:
                 X, Y = t.grid(w)
+                if t.outline is not None:
+                    keep = t.inside(X, Y)
+                    X, Y = X[keep], Y[keep]
                 out.append(np.column_stack([X.ravel(), Y.ravel(), t.height(X.ravel(), Y.ravel())]))
         if len(self.lo):
             k = np.nonzero((self.lo[:, 0] <= hi[0]) & (self.hi[:, 0] >= lo[0]) & (self.lo[:, 1] <= hi[1])

@@ -82,8 +82,7 @@ def start_at(ground, x: float, y: float, z: float | None = None) -> float:
     """The height to look down from: the ground itself where there is a terrain, else ``z`` or the floor."""
     t = ground.terrain
     if t is not None:
-        x0, y0, x1, y1 = t.rect
-        if x0 <= x <= x1 and y0 <= y <= y1:
+        if t.inside(x, y):
             return max(float(t.height(np.array([x]), np.array([y]))[0]), -1e9 if z is None else z)
     return ground.floor if z is None else z
 

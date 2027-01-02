@@ -102,6 +102,8 @@ class Feel:
     def __call__(self, x, y):
         t = self.t
         out = G.height(t, x, y)
+        if t.outline is not None:
+            out = np.where(t.inside(x, y), out, np.nan)
         if not self.roads:
             return out
         i = np.clip(np.floor(x / t.step), t.tiles[0] * T.TILE, t.tiles[2] * T.TILE - 1).astype(np.int64)
@@ -130,8 +132,7 @@ def grip(ground, x, y, z=None):
     x, y = np.asarray(x, float), np.asarray(y, float)
     if t is None:
         return np.ones(x.shape)
-    x0, y0, x1, y1 = t.rect
-    on = (x >= x0) & (x <= x1) & (y >= y0) & (y <= y1)
+    on = t.inside(x, y)
     if z is not None:
         on &= np.abs(t.height(x, y) - z) < 0.25
     return np.where(on, np.minimum(t.grip_at(x, y) / T.KINDS["asphalt"].grip, 1.0), 1.0)
@@ -348,8 +349,7 @@ def fill(scene, points, reach: float) -> int:
 
 def _inside(t, points) -> np.ndarray:
     P = np.asarray(points, float).reshape(-1, 2)
-    x0, y0, x1, y1 = t.rect
-    P = P[(P[:, 0] >= x0) & (P[:, 0] <= x1) & (P[:, 1] >= y0) & (P[:, 1] <= y1)]
+    P = P[t.inside(*P.T)]
     if not len(P):
         raise T.TerrainError("That is beside the terrain")
     from ..core import workshop_site as S
@@ -428,6 +428,8 @@ def ford(t, xy, z) -> tuple | None:
         fi, fj = (xy[:, 0] - t.origin[0]) / t.step - c.start, (xy[:, 1] - t.origin[1]) / t.step - r.start
         i, j = np.round(fi).astype(np.int64), np.round(fj).astype(np.int64)
         on = (i >= 0) & (j >= 0) & (i < b.wet.shape[1]) & (j < b.wet.shape[0])
+        if t.outline is not None:
+            on &= t.inside(*xy.T)
         on[on] = b.wet[j[on], i[on]]
         if not on.any():
             continue

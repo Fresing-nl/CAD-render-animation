@@ -266,6 +266,9 @@ def put(scene, land, credit=()) -> None:
     coll[TAG] = json.dumps({"v": VERSION, "photo": land.photo, "zero": round(land.zero, 3), "sea": land.sea, "asked": bool(land.asked), "around": land.around,
                             "edge": land.edge, "rect": [round(v, 3) for v in edge.rect], "key": _key(edge), "credit": [str(v) for v in credit],
                             "triangles": land.triangles, "notes": list(land.notes)})
+    from . import place_outline
+    if MT.current(scene).outline is not None:
+        place_outline.extend(scene, coll)
     s = scene.fresing
     if s.live_update:
         surroundings.ensure(scene, s)                          # (the app's own open ground goes)
@@ -339,6 +342,9 @@ def remove(scene) -> bool:
     from . import surroundings
     if not _drop(scene):
         return False
+    from . import place_outline
+    place_outline.sea(scene)
+    place_outline.clean()
     if scene.fresing.live_update:
         surroundings.ensure(scene, scene.fresing)
     return True
@@ -409,6 +415,9 @@ def _sea_moved(obs, sea: float, by: float) -> None:
 def after_surroundings(scene) -> None:
     """``surroundings.ensure``: another level of the sea, a sea that came or went. Nothing while a place is made."""
     from . import maker_water, make_place
+    if not make_place.busy() and MT.collection(scene) and make_place.PART in MT.collection(scene):
+        from . import place_outline
+        place_outline.sea(scene)
     if collection(scene) is None or busy() or make_place.busy():
         return
     d = about(scene)
