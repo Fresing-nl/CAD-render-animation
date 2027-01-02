@@ -1,5 +1,8 @@
 # 1050e – The joined app measured
 
+2 Jan, 21:49 UTC · At 25,000 parts alone the joined build was slower to start, import and search. All three are within 3.1% of the old time or faster after repairs. Next, finish the farm repeat.
+![25,000 parts, final builds in turn](last25.jpg)
+
 2 Jan, 21:14 UTC · All three builds in turn at 3,000 parts. On the farm, median save took 2.80 s, 8.73 s and 2.94 s. Next, finish the 25,000-part repeat and check save without a place.
 ![3,000 parts, final builds in turn](last3.jpg)
 ![3,000 parts on the farm, final builds in turn](lastfarm3.jpg)
