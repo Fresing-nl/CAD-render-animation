@@ -1,5 +1,8 @@
 # 1046b · What hangs on a wall
 
+**13:51 UTC** · The [picture page](../../1046_page/b/README.md) and [report](REPORT.md) are ready. The 200-house check stayed inside both limits. Next comes the lead’s comparison with photos and the live controls check.
+![scaffold10](../../1046_page/b/scaffold10.jpg) ![mill](../../1046_page/b/mill.jpg)
+
 **13:50 UTC** · The same stems show through the seasons. A top pick at the roots and a cable through the back of a wall now give guidance. Next I’ll check every picture link.
 ![winter1](../../1046_page/b/winter1.jpg) ![summer1](../../1046_page/b/summer1.jpg) ![vine1](../../1046_page/b/vine1.jpg)
 
