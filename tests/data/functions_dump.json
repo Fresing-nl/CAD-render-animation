@@ -548,12 +548,14 @@
 "looks.light_look",
 "machines.ball_ends",
 "machines.big_ships",
+"machines.carry_model",
 "machines.cylinder",
 "machines.digging_chain",
 "machines.loops",
 "machines.mechanism",
 "machines.platform",
 "machines.platform_still",
+"machines.supports_by_hand",
 "machines.swashplate",
 "machines.track_make",
 "machines.track_sets",
@@ -943,6 +945,7 @@
 "looks.rules",
 "machines.ball_ends",
 "machines.big_ships",
+"machines.carry_model",
 "machines.chains",
 "machines.cylinder",
 "machines.digging_chain",
@@ -951,6 +954,7 @@
 "machines.mechanism",
 "machines.platform",
 "machines.platform_still",
+"machines.supports_by_hand",
 "machines.swashplate",
 "machines.track_make",
 "machines.track_sets",
@@ -5172,6 +5176,59 @@
 ],
 "headline": false,
 "short": "Big ships"
+},
+{
+"id": "machines.carry_model",
+"title": "Your model on a heavy transporter: beams, stools, saddles and chains by themselves",
+"family": "machines",
+"panel": "FRESING_PT_vehicle_supports",
+"fold": "",
+"button": "fresing.supports_carry",
+"text": "",
+"prop": "",
+"guide": "carry-my-model",
+"tour": [
+"carry_ship_section",
+"carry_and_leave"
+],
+"pccheck": [
+"motion.carry_model"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+5400,
+"model the beams and stools to the load's underside, draw the chains, hang all of it on the transporter"
+],
+"headline": false,
+"short": "Carry my model"
+},
+{
+"id": "machines.supports_by_hand",
+"title": "Supports under a load by hand: moved with their height, sizes, materials, tonnes on each",
+"family": "machines",
+"panel": "FRESING_PT_vehicle_supports",
+"fold": "",
+"button": "fresing.supports_move",
+"text": "",
+"prop": "",
+"guide": "supports-by-hand",
+"tour": [
+"carry_by_hand"
+],
+"pccheck": [
+"motion.carry_model"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Supports by hand"
 },
 {
 "id": "offshore.cables",

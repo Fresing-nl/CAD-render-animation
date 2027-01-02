@@ -761,7 +761,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0888e | **Inside a bus: seats, poles, driver's place, lights, people** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: again, as real ones and the metros → 1042h** | tasks/0888-buses-and-coaches-you-put-together.md |
 | 0888f | **What moves on a bus: doors, kneeling, ramp, flaps, the bend in the middle, charging** – clip for his OK (owner 25 Dec) | worker | Opus · Medium | **round 2 built, waits for his look** (28 Dec): the four points done; clip `0888f/clip.mp4` in `fresing-render-clips` – `claude/adoring-davinci-hb4vs9`, from `claude/admiring-feynman-jct30p` | tasks/0888-buses-and-coaches-you-put-together.md |
 | 0889b | **Other self-propelled carriers: yard, factory, steel works, port, reels, tubes** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: engineering, details, inside → 1042f** | tasks/0889-heavy-transporters-you-put-together.md |
-| 0889d | **Between bed and load: beams, stools, saddles, lashing; "carry my model"** (owner 25 Dec) | worker | Opus · Medium | **his OK (1 Jan): goes in with 1041c** | tasks/0889-heavy-transporters-you-put-together.md |
 | 0889e | **Straddling machines: boat lift, straddle carrier, gantry on tyres** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: engineering, details, inside → 1042f** | tasks/0889-heavy-transporters-you-put-together.md |
 | 0889f | **Transporters at random by use, on the page, twelve ready sets** (owner 25 Dec) | worker | Opus · Medium | open – after 0883l, m, 0889b and d | tasks/0889-heavy-transporters-you-put-together.md |
 | 0890c | **Semi-submersible platforms: crane vessel, drilling, living quarters** (owner 25 Dec) | worker | Opus · High | **round 3 built, waits for his OK** on the page (30 Dec; https://claude.ai/artifact/RPLcdaZoJkFSbTXntErNcz) – `claude/keen-cerf-d10wkl` | tasks/0890-big-ships-you-put-together.md |
@@ -1066,6 +1065,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0889d | **Between bed and load: beams, stools, saddles, lashing; "carry my model"** (owner 25 Dec); tasks/0889-heavy-transporters-you-put-together.md | train |
 | 0894g | **Special trucks: workshop, cable drums, winch, the other new kinds** (owner 25 Dec); tasks/0894-special-trucks-made-again.md | train |
 | 0927 | **Keep open: place many things without opening the window again** (owner 28 Dec) – one tick for every window things are placed from; clip for his OK; tasks/0927-keep-the-placing-window-open.md | train |
 | 0639d | **The small workshop** (owner 22 Dec) – a row Size: Crane hall · Small workshop; a close room with a light crane; pictures for his OK; tasks/0639-workshop-with-crane.md | train |

@@ -145,6 +145,9 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   transporter_panel  the panel 4 Motion > Heavy transporters with a transporter and its load (panel_transporters; as "panels", task 0889c).
       Its wide picture view_transporter.jpg is a frame of tools/spmt_clip.py.
       view_ready_manoeuvres.jpg (task 0843c) is a frame of tools/manoeuvre_clip.py, shot bow1.
+
+  supports_panel  the panel 4 Motion > Carry my model with a ship section carried (panel_vehicle_supports; as "panels", task 0889d).
+      Its wide picture view_carry_my_model.jpg is one of tools/support_sheet.py.
   vehicle_tyres  the test truck's twin tyres, round and soft (view_vehicle_tyres.jpg, task 0847e; as "render").
   vehicle  the test car on its wheels: steered, a wheel up, a wheel down (view_vehicle.jpg, task 0847a; as "render"). Its
       Set-up window's picture (setup_vehicle_wheels.png) is ``car_2.png`` of tools/ui_test_vehicle.py.
@@ -1595,7 +1598,7 @@ elif MODE == "update":
 
 elif MODE in ("cable_lift_panel", "moving_water_panel", "vehicle_presets_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "trains_panel", "trailer_panel", "vehicle_panel", "vehicle_cab_panel", "transporter_panel", "big_ships_panel", "float_panel", "parts_panel", "soil_panel",
+              "second_end_panel", "drive_panel", "trains_panel", "trailer_panel", "vehicle_panel", "vehicle_cab_panel", "transporter_panel", "supports_panel", "big_ships_panel", "float_panel", "parts_panel", "soil_panel",
               "wading_panel", "ground_cut_panel", "run_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
@@ -1618,7 +1621,7 @@ elif MODE in ("cable_lift_panel", "moving_water_panel", "vehicle_presets_panel",
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
                 "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "trains_panel": CRANE, "trailer_panel": CRANE, "parts_panel": CRANE,
-                "vehicle_panel": os.path.join(DATA, "test_truck.step"), "transporter_panel": CRANE, "big_ships_panel": CRANE,
+                "vehicle_panel": os.path.join(DATA, "test_truck.step"), "transporter_panel": CRANE, "supports_panel": CRANE, "big_ships_panel": CRANE,
                 "vehicle_cab_panel": os.path.join(DATA, "test_truck.step"),
                 "vehicle_presets_panel": os.path.join(DATA, "test_truck.step"),
                 "wading_panel": os.path.join(DATA, "test_sea_box.step"),
@@ -2101,6 +2104,20 @@ elif MODE in ("cable_lift_panel", "moving_water_panel", "vehicle_presets_panel",
             return 2.0
         step(_big_ships_setup)
         _grab("panel_big_ships", [("FRESING_PT_big_ships", False, True)])
+    elif MODE == "supports_panel":
+
+        def _supports_setup():
+            sc = bpy.context.scene
+            top = mod("blender.vehicle_supports_example").section(sc, 60.0)
+            SU = mod("blender.vehicle_supports")
+            root = next(o for _t, o, q in SU.listed(top) if q["kind"] == "stool")         # one support picked: its box shows
+            for o in bpy.context.selected_objects:
+                o.select_set(False)
+            root.select_set(True)
+            bpy.context.view_layer.objects.active = root
+            return 2.0
+        step(_supports_setup)
+        _grab("panel_vehicle_supports", [("FRESING_PT_vehicle_supports", False, True)])
 
     elif MODE == "vehicle_presets_panel":
         # task 0847b: the AT-40 ready for the road, on site

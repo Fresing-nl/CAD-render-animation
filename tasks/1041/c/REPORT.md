@@ -24,3 +24,10 @@
 - 0894g kept the fire and rescue guide alongside the new trucks and kept both 0894d and 0894g reports.
 - The service trucks reused the freight container colour name with a different finish. A registry import test failed with both installed. Kept box_blue on trains and named the trucks’ paint service_blue.
 - All 69 special truck checks passed with both sets of colours loaded.
+- 0889d kept both lamp glows and ties out of the ground calculation and retained vehicle deletion alongside the shortcut for support pieces.
+- Kept the bed rebuild and load handling from main. Added support capture and reattachment around the rebuild. Put the keyframes for held objects and tie visibility into the current transporter_load path.
+- Kept both panel locations, both tour entries, both PC checks, and both sets of guide screens and colour checks. Retained the newer CI planner and regenerated the shared lists.
+- All four support test files failed collection because trains already use tread. Kept the train finish, named the new one support_tread and updated the stair, flange and lashing parts with its grain.
+- The column film failed because contact rays missed its saddle. Recognise the explicit pairing when both are held by the same bed. The transformer film estimated a hollow load as solid steel. The line calculation and weight snapshot now use the support plan’s tonnes plus the supports, with typed transporter totals still taking precedence. Both failing films and two existing overload checks passed.
+- Precheck caught duplicate function positions for Big ships and Carry my model, and for Save as mine and Keep open. Gave the incoming entries unused positions between their neighbours.
+- Passed 89 support checks, three existing transporter checks and the function list check. One automatic-plan shape check skipped a click-only piece. Verified the transformer line total against the planned load plus support weight.
