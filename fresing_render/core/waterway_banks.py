@@ -337,7 +337,7 @@ def build(name, line, tags, *, country='', year=None, style=None, level=0., fall
             banks.reach(lambda part: make(f'{name}/{key}/{part}'), plan.section, cursor, end, plan.level,
                         stations, f'{seed}/{name}/{key}', detail, blocked)
             if landscaped:
-                land.approach(plan, lambda part: make(f'{name}/{key}/{part}'), plan.section, cursor, end,
+                land.approach(plan, f'{name}/{key}/avenue', plan.section, cursor, end,
                               plan.level, blocked, detail, month)
         if w is None:
             break

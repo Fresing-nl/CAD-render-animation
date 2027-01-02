@@ -225,7 +225,7 @@ class Drawing:
         outer = half+s.run+.46+1.6
         reach = outer+s.path+3*t.step+max((max(row[3]) for row in plan.pockets), default=0.)
         if plan.sites:
-            reach = max(reach, max(site[5] for site in plan.sites)+3*t.step)
+            reach = max(reach, max(site.outer for site in plan.sites)+3*t.step)
         win = t.window(*(xy.min(0)-reach), *(xy.max(0)+reach))
         if win is None:
             return

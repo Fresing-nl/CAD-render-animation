@@ -1,10 +1,13 @@
 """Public examples. Run with the same bpy environment as render.py."""
 import sys
+import random
+import numpy as np
 import time
 import resource
 
 import bpy
 from render import draw, fresing_render, mesh, wb, OUT
+from fresing_render.core import green_plan
 
 
 def example(name):
@@ -19,7 +22,7 @@ def example(name):
     if kind == 'entry':
         eye, aim, lens = (63,-1,1.8), (86,0,2.8), 32
     if kind == 'weight':
-        eye, aim, lens = (96,-15,2.4), (96,-5,2.5), 33
+        eye, aim, lens = (96,-17.5,1.7), (96,-5,1), 32
     if incline:
         eye, aim, lens = (131,-65,22), (100,0,-3), 35
     if kind == 'running':
@@ -35,11 +38,11 @@ def example(name):
         site.update(layout='single', drop=1.8, length=42)
         eye, aim, lens = (135,-56,48), (100,5,0), 39
         if kind == 'keeper':
-            eye, aim, lens = (96,12.4,2.15), (84,19.5,2), 32
+            eye, aim, lens = (91,13.4,2.05), (80,21.5,2.1), 32
         if kind == 'quay':
-            eye, aim, lens = (23,3.8,1.55), (31,6.6,.64), 31
+            eye, aim, lens = (26,4.3,.96), (31,6.98,.49), 33
         if kind == 'pound':
-            eye, aim, lens = (132,-9,6.5), (109,0,-.7), 36
+            eye, aim, lens = (131,4.4,6.4), (115,0,-.7), 37
     z = 0
     start = time.perf_counter()
     plan = wb.build('reach', [(0,0),(200,0)], {'width':14,'bank':'brick'},
@@ -48,26 +51,43 @@ def example(name):
     # Surrounding field continues the two outer edges of the generated site.
     land = mesh.Mesh('Outside')
     first, last = plan.reaches[0][1], plan.reaches[-1][0]
+    # A distant wood beyond the plot, on the same grade as the two fields.
+    trees = list(plan.trees)
+    rng = random.Random(56)
+    def field(x):
+        if swing:
+            return .44
+        site_grade = plan.sites[0]
+        return np.interp(x, (site_grade.start,site_grade.end), (site_grade.high,site_grade.low))
     for sign in (-1, 1):
+        for i in range(108):
+            x = rng.uniform(-60,260)
+            y = sign*rng.uniform(48,85)
+            row = green_plan.from_key(f'green:beech:{i%3}:FAR:trees:6')
+            row.update(place=[x,y,field(x)-.19], size=[1,1,rng.uniform(8,19)], turn=rng.random()*6)
+            trees.append(row)
+        for i in range(36):
+            x = (225 if sign > 0 else -25)+rng.uniform(-7,7)
+            y = rng.uniform(-54,54)
+            row = green_plan.from_key(f'green:oak:{i%3}:FAR:trees:6')
+            row.update(place=[x,y,field(x)-.13], size=[1,1,rng.uniform(10,21)], turn=rng.random()*6)
+            trees.append(row)
         for a,b,h,k in (plan.reaches if swing else (plan.reaches[0], plan.reaches[-1])):
             edge = 7+2.06+(1.6 if sign > 0 else 0)
             land.box('grass', (a+b)/2, sign*(edge+160), h-1.56, b-a, 320, 2)
         if swing:
             continue
-        for u,v in ((-80,0),(280,-site['drop'])):
-            land.box('grass', u, 0, v-1.56, 160, 650, 2)
         _,a,b,_,edge,outer,start_x,end_x,hi,lo,_ = plan.sites[0]
         for u,v,h,k in ((first,start_x,hi,hi),(start_x,end_x,hi,lo),(end_x,last,lo,lo)):
             if v > u:
                 land.face('grass', *[(u,sign*outer,h),(v,sign*outer,k),
                                      (v,sign*330,k-.4),(u,sign*330,h-.4)][::sign])
-    if swing:
-        for u in (-80,280):
-            land.box('grass', u, 0, -1.56, 160, 650, 2)
+    for u in (-80,280):
+        land.box('grass', u, 0, field(u)-2.02, 160, 650, 2)
     pieces = plan.pieces+[land]
     made = time.perf_counter()
     weather = 'grey' if kind in ('swingring','entry') else 'morning' if kind in ('keeper','running') else 'noon'
-    draw(name, pieces, eye, aim, weather, lens, plan.trees)
+    draw(name, pieces, eye, aim, weather, lens, trees)
     print(name, sum(len(m.faces) for m in pieces), 'faces, make', round(made-start, 3),
           's, picture', round(time.perf_counter()-made, 3), 's, peak',
           resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, 'KiB,', (OUT/(name+'.jpg')).stat().st_size, 'bytes')

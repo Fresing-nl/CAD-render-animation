@@ -2,11 +2,26 @@
 import math
 import random
 from types import SimpleNamespace
+from typing import NamedTuple
 
 import numpy as np
 
 from . import details
 from .mesh import LOOKS
+
+
+class Site(NamedTuple):
+    first: float
+    a: float
+    b: float
+    last: float
+    edge: float
+    outer: float
+    start: float
+    end: float
+    high: float
+    low: float
+    floor: float | None
 
 
 def _append(m, vertices, faces, colours):
@@ -49,8 +64,8 @@ def _plot(make, x, y, h, detail):
     buf = road_decks.Mesh()
     barrier_kinds.draw(buf, no, grid, points, False, 'picket', .94, level='NORMAL')
     data = buf.arrays()
-    for key in ('faces', 'tris'):
-        _append(fence, data['co'], data[key], ['white']*len(data[key]))
+    faces = [*data['faces'], *data['tris']]
+    _append(fence, data['co'], faces, ['white']*len(faces))
 
 
 def _lamp(m, x, y, z):
@@ -71,8 +86,8 @@ def _trees(plan, name, positions, detail, month):
         plan.trees.append(p)
 
 
-def approach(plan, make, section, a, b, level, blocked, detail, month):
-    """Continue the verge past the works. Leave rooms for the roads and swing."""
+def approach(plan, name, section, a, b, level, blocked, detail, month):
+    """Continue the verge past the works. Leave room for the roads and swing."""
     if section.style in ('rice','french','venice') or b-a < 6:
         return
     rng = random.Random(f'{a}/{b}')
@@ -80,12 +95,12 @@ def approach(plan, make, section, a, b, level, blocked, detail, month):
     for sign in (-1,1):
         path = section.path if sign == 1 or section.style == 'town' else 0
         edge = section.width/2+section.run+path+2.06
-        for i in range(math.ceil((b-a)/10)):
-            x = a+5+10*i+rng.uniform(-.7,.7)
+        for i in range(math.ceil((b-a)/7)):
+            x = a+4+7*i+rng.uniform(-.7,.7)
             if x > b-3 or any(u-2 <= x <= v+2 for u,v in blocked):
                 continue
             positions.append((x,sign*(edge-.7),level(x)+section.freeboard-.04))
-    _trees(plan, make('avenue').name, positions, detail, month)
+    _trees(plan, name, positions, detail, month)
 
 
 def lock(plan, make, item, state, detail, month):
@@ -117,7 +132,22 @@ def lock(plan, make, item, state, detail, month):
     _plot(make, hx, lane+4.6, high, detail)
     # Road approach and towpath builders use the same path mesh as mapped footways.
     line = [(x,lane,grade(x)+.026) for x in (first,start,end,last)]
-    _path(make('path'), line, 1.85, detail)
+    path = make('path')
+    _path(path, line, 1.85, detail)
+    # A short cross path at each abutment meets the existing waterside
+    # track. Follow the splayed wall and the changing height of the shoulder.
+    for sign, x, z in ((1,first,high),(-1,last,low)):
+        u = x+sign*1.52
+        invert = (floor if moving else high if sign > 0 else low+item['drop']/item['stages'])
+        h = z+(invert-z)*1.52/(a-first)
+        y = sec.width/2+1.28
+        if moving:
+            path.box('stone', (u+x)/2, (edge+y)/2, h-.1, abs(u-x), edge-y, z-h+.12)
+            path.face('stone', (u,edge,h-.1), (u,top,z-.03), (u,top,z+.02), (u,edge,z+.02))
+            h = z
+        for r,s,lo,hi in ((y,edge,h,h),(edge,top,h,grade(u)),(top,lane-.87,grade(u),grade(u))):
+            if s-r > .01:
+                path.face('gravel', *[(x,r,z+.025),(u,r,lo+.025),(u,s,hi+.025),(x,s,z+.025)][::sign])
     positions = []
     n = item['stages']
     stations = [first, a, *[a+(b-a)*i/n for i in range(1,n)], b, last]
@@ -138,11 +168,13 @@ def lock(plan, make, item, state, detail, month):
             if not moving and a < v < b and any(abs(v-(a+(b-a)*j/n)) < 1e-5 for j in range(1,n)):
                 earth.face('stone', (v,side*edge,inside(v)), (v,side*edge,inside(v)-item['drop']/n),
                            (v,side*top,grade(v)))
+    rng = random.Random(earth.name)
     for side in (-1,1):
-        for x in np.arange(first+4,last-2,9):
+        for x in np.arange(first+4,last-2,6.6):
+            x += rng.uniform(-.6,.6)
             if side > 0 and abs(x-hx) < 7:
                 continue
-            positions.append((x,side*(outer-2.1),grade(x)-.02))
+            positions.append((x,side*(lane+3+rng.uniform(-.45,.65)),grade(x)-.02))
     _trees(plan, earth.name, positions, detail, month)
     if detail != 'far':
         lamps = make('lamps')
@@ -157,7 +189,7 @@ def lock(plan, make, item, state, detail, month):
                 sign.box('white', x,y,h+1.32,.13,.62,.12)
                 sign.rod('go' if (state.upper if d<0 else state.lower)==1 else 'stop',
                          (x,y,h+1.97),(x+.18*d,y,h+1.97),.14,12)
-    plan.sites.append((first,a,b,last,edge,outer,start,end,high,low,floor if moving else None))
+    plan.sites.append(Site(first,a,b,last,edge,outer,start,end,high,low,floor if moving else None))
 
 
 def fit(plan, along, dist, grade, weight, off, step):
