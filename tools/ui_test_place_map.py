@@ -1,5 +1,5 @@
 """1052a. A local harbour, input through the real maker window, including the two separate questions."""
-META = {"key": "place_map", "checks": 18, "run": "app",
+META = {"secs": 72, "key": "place_map", "checks": 18, "run": "app",
         "about": "Real app: search a town, draw four areas, edit and get one, then paste or type coordinates."}
 
 import json

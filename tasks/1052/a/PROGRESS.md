@@ -1,5 +1,8 @@
 # 1052a · The map in the app
 
+**20:36 UTC** · GitHub stopped at the missing times for three new tests. The editor and shape tests were timed separately. The clean window run measured 72 s. The branch timing check passes now. Next, rerun GitHub.
+![Local window run](check.jpg)
+
 **20:33 UTC** · 18/18 in the final window run and Blender quit cleanly with the local server stopped. Narrower views put the measurements above the estimate. Next, check GitHub and finish the report.
 ![Draw the area](corners.jpg) ![Check the fetched area](check.jpg)
 
