@@ -366,6 +366,11 @@ fn(id="scene.rail_tracks", order=1518.35, title="Railway tracks: drawn with clic
    tour=("rail_tracks",), pccheck=("scene.rail_tracks",), since="0.2.737", short="Railway tracks",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 14400, "look up rails, sleepers and turnouts, model them and lay them along a curve on the ground"))  # task 0904c
+fn(id="scene.rail_equipment", order=1518.352, title="Line equipment by country and the local metro and tram fleet",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.rail_equip", guide="rail-equipment",
+   tour=("rail_tracks",), pccheck=("scene.rail_tracks",), since="next", short="Line equipment",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 3600, "choose matching signals, lamps, signs and trains for the railway"))  # task 1045
 fn(id="scene.rail_turnouts", order=1518.355, title="Railway turnouts and crossings: made where a track ends on another one or lies across it, changed with one pick, looking as in the country you choose",
    family="scene", panel="FRESING_PT_maker_window", prop="rail_row", guide="railway-turnouts",
    tour=("rail_tracks",), pccheck=("scene.rail_tracks",), since="0.2.737", short="Railway turnouts", changed="0.2.757",

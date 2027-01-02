@@ -76,6 +76,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | open the garage door in the animation, garage door | #maker-doors |
 | concrete mixer, mixer truck, cement mixer, truck mixer, refuse collector, garbage truck, bin lorry, dustcart, own logo on a truck, company name on a truck, livery, paint scheme, vuilniswagen, betonmixer, Fahrmischer, Müllwagen | #vehicle-paint |
 | parking, car park, parking lot, parking garage, multi-storey, parking bay, lorry yard, truck parking, carpark, parkeerplaats, parkeergarage, Parkplatz, Parkhaus | #car-parks |
+| line equipment, local fleet, metro fleet, tram fleet, rubber tyres, guide bars, crossing sign | #rail-equipment |
 | railway, railroad, rails, rail track, train track, tram, tramway, light rail, metro, crane rail, narrow gauge, sleepers, ties, ballast, spoor, spoorlijn, rails in de straat, kraanbaan, Gleis, Schiene, Bahn, Straßenbahn | #railway-tracks |
 | turnout, American railway, switch stand, British track, Japanese track, desert railway, ore line, railway switch, points of a track, frog, railway crossing, diamond crossing, wissel, kruising van sporen, Weiche | #railway-turnouts |
 | which railway bridge over a river, kinds of railway bridge, viaduct, arch bridge for trains, truss bridge, lift bridge, swing bridge, trestle, tunnel portal, old stone tunnel entrance, spoorbrug, viaduct spoor, tunnelmond, Eisenbahnbrücke, Tunnelportal | #railway-bridge-kinds |

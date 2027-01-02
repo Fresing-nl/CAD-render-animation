@@ -427,6 +427,21 @@ Right click the point again, or press its pin, to let it go. A joined end is yel
 Step **10 Railway tracks** of the **Outdoor** tab lays real tracks: a main line past your machine, a yard, a tram in a street, rails
 on a quay or in a hall. It works on a terrain and without one.
 
+<a id="rail-equipment"></a>
+**Line equipment by country.** When you make a real place with no tracks of your own, the railway comes from the map.
+Click a track and choose **Line equipment**. Press **This line** for the selected track or **All lines** for the whole railway.
+Try Germany on one Dutch track and compare the signals, boards, platform lamps and relay house.
+**From the place** restores the local choice. A wire you set by hand stays in place. To follow the train again, click **Automatic power** under **More**.
+
+On a metro or tram track, **Train** sets the local fleet. **All lines** applies that train to the same kind of line only.
+Select the track and choose **Random** for that kind of train. Pick Petal for rubber tyres and guide bars, or Lyre for an overhead wire.
+A train already in the scene keeps its colours. You can also pick any of the sixteen trains ready-made and change the colours inside each car.
+
+Under **More**, pick a point and press **Platform**, **Local noise wall**, **Relay house** or **Crossing sign**.
+An end point puts the fitting halfway along the track. Press the same button again at that point to remove it.
+A local noise wall follows the country when you change it. Crossing signs have fixed lights.
+Five more bridges appear with the other bridge pictures. A bridge you have picked keeps its shape when you change equipment.
+
 <img src="img/rail_tracks.jpg" alt="A yard of four tracks beside a main line with two tracks; a street with cycle paths stops at the stones on both sides of the main line">
 
 1. **For**: pick what the track is for – **Main line**, **Yard**, **Port**, **Tram**, **Crane rail** … This decides how wide the bends

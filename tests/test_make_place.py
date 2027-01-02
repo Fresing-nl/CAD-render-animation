@@ -507,3 +507,20 @@ def test_tracks_drawn_before_a_real_place_are_laid_in_its_ground():
     assert rails.collection(sc).name in MT.collection(sc).children
     assert [track.id for track in rails.net(sc).tracks] == list(ids)
     assert not maker_rails.into_ground(sc) and MP.changes(sc) == []
+
+
+def test_a_mapped_line_is_editable_with_its_local_equipment():
+    import rail_maps as RM
+    from fresing_render.blender import rail_beside, rail_side, rails
+
+    sc = scene()
+    m = RM.new()
+    m.way([(-75, 0), (75, 0)], railway="rail", electrified="contact_line")
+    m.way([(-52, 4), (25, 4)], railway="platform")
+    pl = RM.place(m, 180, country="SE")
+    result = MP.make_now(sc, lambda: pl, P.Square.of(TP.LAT, TP.LON, 180), country="SE", region="")
+    assert not [s for s in result["warnings"] if "could not be set up" in s]
+    assert rails.net(sc).country == "SE"
+    assert set(rail_beside.overhead(sc).kinds.values()) == {"se_main"}
+    assert any(p.kind == "platform" for p in rail_side.choices(sc).longs)
+    assert MP.changes(sc) == []

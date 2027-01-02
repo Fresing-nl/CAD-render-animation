@@ -421,7 +421,16 @@ def make(scene, sure: bool = False, on_done=None):
     st.pop("marks", None)
     try:
         level = water(scene)
-        return MP.start(scene, (lambda: k.make(level)) if k.coast is not None else k.make, k.square, country(scene), None, lambda j: _made(j, on_done),
+        from . import rails
+        region = country(scene)
+        options = {"rails": True, "country": region} if rails.net(scene) is None else {}
+        if region is None:
+            options.pop("country", None)
+
+        def build():
+            return k.make(level, **options) if k.coast is not None else k.make(**options)
+
+        return MP.start(scene, build, k.square, region, None, lambda j: _made(j, on_done),
                         k.credits(), far=_far(scene, k), photo=_photo(scene, k), approved=now)
     except MP.PlaceRefused as ex:
         st["error"] = str(ex)

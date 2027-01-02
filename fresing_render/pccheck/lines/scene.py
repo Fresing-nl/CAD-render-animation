@@ -5236,6 +5236,11 @@ def scene_rail_tracks(ctx):
     t0 = time.perf_counter()
     M.example(scene)
     ctx.metric("rail_tracks.make", time.perf_counter() - t0, "s")
+    from ...core import rail_country as RC
+    _check(hasattr(bpy.ops.fresing, "rail_equip"), "Set line equipment is missing")
+    net = M.kept(scene)
+    changed = RC.changed(net, "t1", False, "JP", "keep")
+    _check(changed.track("t1").style == "JP" and changed.track("t2") == net.track("t2"), "A country change crossed to another line")
     note = M.check_example(scene)
     _update()
     blend = os.path.join(ctx.work, "tracks.blend")

@@ -63,9 +63,12 @@ def collection(scene):
 def _make_coll(scene):
     c, home = collection(scene), MT.collection(scene) or scene.collection
     if c is None:
-        c = bpy.data.collections.new(COLL)
+        # Undo must keep the link to the parent. Reuse an empty collection from remove().
+        c = next((child for child in home.children if child.get(COLL_TAG) == 0 and not child.objects and child.users == 1), None)
+        if c is None:
+            c = bpy.data.collections.new(COLL)
+            home.children.link(c)
         c[COLL_TAG] = 1
-        home.children.link(c)
     elif c.name not in home.children:                      # a terrain was made after the tracks: they went into it, so does this
         scene.collection.children.unlink(c)
         home.children.link(c)
@@ -511,8 +514,16 @@ def remove(scene) -> None:
     """Everything beside and above the tracks away."""
     coll = collection(scene)
     if coll is not None:
-        MT._remove_objects(list(coll.objects))
-        bpy.data.collections.remove(coll)
+        if coll.users > 1:
+            for parent in (MT.collection(scene), scene.collection):
+                if parent is not None and coll.name in parent.children:
+                    parent.children.unlink(coll)
+                    break
+        else:
+            MT._remove_objects(list(coll.objects))
+            for key in list(coll.keys()):
+                del coll[key]
+            coll[COLL_TAG] = 0
         _drop_shapes()
 
 

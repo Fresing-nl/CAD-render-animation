@@ -156,6 +156,14 @@ def draw_track(col, scene, mk, t, more: bool) -> None:
             row.prop(mk, "rail_follow")
             if t.start or t.end:
                 row.operator("fresing.rail_loose", icon="UNLINKED")
+    if more:
+        c = col.column(align=True)
+        for pair in ((("platform", "Platform"), ("wall_local", "Local noise wall")),
+                     (("house", "Relay house"), ("crossbuck", "Crossing sign"))):
+            row = c.row(align=True)
+            for key, label in pair:
+                row.operator("fresing.rail_fitting", text=label).kind = key
+        c.operator("fresing.rail_fitting", text="Automatic power").kind = "supply"
     if maker_workshop.has_workshop(scene):
         col.operator("fresing.rail_doors", icon="MOD_BUILD")
     if more:

@@ -578,6 +578,18 @@ def _parts(scene) -> list:
     return [c for c in (MT.collection(scene), MW.collection(scene, make=False), MS.collection(scene)) if c is not None]
 
 
+def _railway(scene, place):
+    from . import maker_rails, rails, rail_beside, rail_side
+    from ..core import rail_country
+    got = place.rails
+    if got is None or not got.net.tracks:
+        return maker_rails.into_ground(scene)
+    net, wire, side = rail_country.from_map(got)
+    rails.put(scene, net)
+    rail_beside.put(scene, wire)
+    rail_side.put(scene, side)
+
+
 def _after(scene, j: Job):
     """The light, the sea, the cameras and the machine – each on its own: the place is in the project now, so a fault in one
     of them is said and the others go on."""
@@ -617,8 +629,7 @@ def _after(scene, j: Job):
         from . import place_far
         do("The far land", place_far.put, scene, j.land, j.far[0].far_credits(j.land.photo))
     # As in Make terrain, settle existing tracks before recording the new ground.
-    from . import maker_rails
-    do("The railway tracks", maker_rails.into_ground, scene)
+    do("The railway tracks", _railway, scene, pl)
     j.result = {"notes": list(rd.notes) + list(pl.notes), "warnings": faults + list(pl.warnings), "counts": dict(pl.counts),
                 "words": result_words(pl, rd)}
     j.world.data.update(water=j.world.water, gardens=j.gardens, street=j.street, land=j.land_too)

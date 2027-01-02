@@ -10381,6 +10381,62 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.rail_equipment": {
+   "default": "keep",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "BE": 4,
+    "DE": 3,
+    "DK": 10,
+    "FR": 5,
+    "GB": 6,
+    "JP": 11,
+    "NL": 2,
+    "NO": 9,
+    "SE": 8,
+    "US": 7,
+    "auto": 1,
+    "keep": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_fleet_metro": {
+   "default": "keep",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "auto": 1,
+    "burrow": 5,
+    "fjord": 8,
+    "keep": 0,
+    "kiln": 6,
+    "lyre": 7,
+    "petal": 4,
+    "reed": 2,
+    "ripple": 9,
+    "spindle": 3
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_fleet_tram": {
+   "default": "keep",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "auto": 1,
+    "chime": 4,
+    "cove": 8,
+    "dune": 6,
+    "flint": 5,
+    "keep": 0,
+    "kite": 3,
+    "linden": 7,
+    "polder": 2,
+    "skein": 9
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
   "FRMaker.rail_follow": {
    "default": false,
    "file": "blender/ops_maker_rails.py",

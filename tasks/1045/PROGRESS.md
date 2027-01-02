@@ -1,5 +1,9 @@
 # 1045 – Rail by country
 
+**16:51 UTC** · Made a Swedish line and platform from an invented map in the app. It has the right power supply and remains editable. All four fitting buttons add and remove their parts, and the empty track collection is reused. Next I’ll finish the side views and check the boards in the left-running countries.
+
+![A Belgian approach](BE.jpg) ![Norway](NO.jpg) ![Fjord](fjord.jpg) ![Cove](cove.jpg)
+
 **16:48 UTC** · All five bridge designs now render over the same valley and have pictures in the bridge picker. Next I’ll check the train and wire clearances and the equipment from the map.
 
 ![Howe](howe.jpg) ![Double intersection](whipple.jpg) ![Lattice](lattice.jpg) ![Camelback](camel.jpg) ![K truss](k_frame.jpg)

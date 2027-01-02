@@ -96,11 +96,35 @@ def test_buttons_in_the_registered_app():
         assert bpy.ops.fresing.rail_equip() == {"FINISHED"}
         assert rails.net(scene).track("m").fleet == "petal"
         assert rail_side.choices(scene) and rail_beside.choices(scene)
+        for key in ("platform", "wall_local", "house", "crossbuck"):
+            for _ in range(2):
+                assert bpy.ops.fresing.rail_fitting(kind=key) == {"FINISHED"}
+            assert not rail_side.choices(scene).longs and not rail_side.choices(scene).own
         mk.rail_equipment = mk.rail_fleet_metro = "auto"
         assert bpy.ops.fresing.rail_equip(all_lines=True) == {"FINISHED"}
         assert not rails.net(scene).track("m").style and not rails.net(scene).track("m").fleet
+        coll = rails.collection(scene)
+        net = rails.net(scene)
+        rails.remove(scene)
+        assert not coll.objects and rails.collection(scene) is None
+        rails.put(scene, net)
+        assert rails.collection(scene) == coll
     finally:
         op.FORM.update(style="keep", metro="keep")
         bpy.ops.wm.read_homefile(use_empty=True)
         if mine:
             fresing_render.unregister()
+
+
+def test_map_signals_crossings_and_bridge():
+    import rail_maps as RM
+    from fresing_render.core import rail_country as C, rail_net as N, rail_side as S, rail_wire as W
+    got = RM.rails(RM.T.made("country"), RM.T.SIZE["country"], "DE")
+    line = max(got.net.tracks, key=lambda t: got.worked.tracks[t.id].length)
+    got.bridges = [(line.id, 100., 180., "water", (8., 8.))]
+    net, wire, side = C.from_map(got)
+    assert {"crossbuck", "km", "signal"} <= {k for k, *_ in side.own}
+    assert W.from_dict(W.to_dict(wire)) == wire
+    assert S.from_dict(S.to_dict(side)).own == side.own
+    assert net.works[0].kind == "howe"
+    assert N.work(N.from_text(N.to_text(net))).net.works == net.works

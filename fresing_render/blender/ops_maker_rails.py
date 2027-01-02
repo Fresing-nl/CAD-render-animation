@@ -412,6 +412,53 @@ class FRESING_OT_rail_equip(_OnTrack, bpy.types.Operator):
         return "Line equipment set"
 
 
+class FRESING_OT_rail_fitting(_OnTrack, bpy.types.Operator):
+    """Add a fitting at the selected point, or halfway along the track when an end is selected. Press again to remove it"""
+
+    bl_idname = "fresing.rail_fitting"
+    bl_label = "Trackside equipment"
+
+    kind: EnumProperty(name="Equipment", description="What stands by the selected track",
+                       items=[("platform", "Platform", "A platform up to 60 m long on the left"),
+                              ("wall_local", "Local noise wall", "A noise wall up to 60 m long on the right"),
+                              ("house", "Relay house", "The local type of equipment house"),
+                              ("crossbuck", "Crossing sign", "A pair of warning crosses on either side of a road"),
+                              ("supply", "Automatic power", "Reset the power supply of this track to the usual one")])
+
+    def work(self, scene):
+        from . import rail_beside, rail_side
+        from ..core import rail_side as S
+
+        t = track(scene)
+        if self.kind == "supply":
+            rail_beside.set_kind(scene, t.id, "")
+            return "Track power follows the usual choice"
+        length = W.worked(scene).tracks[t.id].length
+        m = point_metre(scene) if t.closed or 0 < point_of(scene) < len(t.points)-1 else length / 2
+        side = rail_side.choices(scene) or S.Side()
+        if self.kind in ("platform", "wall_local"):
+            a, b = max(0., m-30.), min(length, m+30.)
+            if b-a < 10:
+                raise RailError("Choose a longer track for this")
+            existing = next((v for v in side.longs if v.on == t.id and v.kind == self.kind and abs(v.a-a) < .02 and abs(v.b-b) < .02), None)
+            if existing:
+                rail_side.remove_along(scene, existing.id)
+                return "Removed"
+            rail_side.add_along(scene, self.kind, t.id, a, b, 1 if self.kind == "platform" else -1)
+            result = rail_beside.beside(scene)
+        else:
+            if self.kind == "crossbuck" and not 4.5 < m < length - 4.5:
+                raise RailError("Choose a point with room for signs on both sides")
+            rows = tuple(("crossbuck", t.id, round(m + k*4.5, 2), k, 1) for k in (-1, 1)) if self.kind == "crossbuck" else (
+                ("house", t.id, round(m, 2), -1, 1),)
+            remove = all(q in side.own for q in rows)
+            own = tuple(q for q in side.own if q not in rows) if remove else side.own + rows
+            result = rail_side.change(scene, own=own)
+            if remove:
+                return "Removed"
+        return result.problems[0].words if result and result.problems else "Trackside equipment added"
+
+
 class FRESING_OT_rail_pick(_Do, bpy.types.Operator):
     """Picks this track, turnout, crossing or bridge: its settings show under the list and its points show in the view. A click on it in the view
     does the same"""
@@ -944,5 +991,5 @@ def draw_map(scene) -> None:
         SV._lines(pts, (0.35, 0.75, 1.0, 1.0) if i == on else (0.95, 0.95, 0.95, 1.0), 2.0, "LINE_STRIP")
 
 
-CLASSES = (FRESING_OT_rail_pick, FRESING_OT_rail_equip, FRESING_OT_rail_remove, FRESING_OT_rail_split, FRESING_OT_rail_loose, FRESING_OT_rail_point_remove,
+CLASSES = (FRESING_OT_rail_fitting, FRESING_OT_rail_pick, FRESING_OT_rail_equip, FRESING_OT_rail_remove, FRESING_OT_rail_split, FRESING_OT_rail_loose, FRESING_OT_rail_point_remove,
            FRESING_OT_rail_show, FRESING_OT_rail_draw, FRESING_OT_rail_yard)

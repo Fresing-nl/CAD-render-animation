@@ -9230,6 +9230,40 @@
 "short": "Railway tracks"
 },
 {
+"id": "scene.rail_equipment",
+"title": "Line equipment by country and the local metro and tram fleet",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.rail_equip",
+"text": "",
+"prop": "",
+"guide": "rail-equipment",
+"tour": [
+"rail_tracks"
+],
+"pccheck": [
+"scene.rail_tracks"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+3600,
+"choose matching signals, lamps, signs and trains for the railway"
+],
+"headline": false,
+"short": "Line equipment"
+},
+{
 "id": "scene.rail_turnouts",
 "title": "Railway turnouts and crossings: made where a track ends on another one or lies across it, changed with one pick, looking as in the country you choose",
 "family": "scene",
