@@ -84,7 +84,7 @@ def _object(col, key, data):
     return ob
 
 
-def _plants(col, rows):
+def _plants(col, rows, walls=()):
     """Reuse the rock instancer. One copy of a plant mesh per variant and season."""
     from . import green_finish, green_wind, maker_scatter as MS
     from ..core import green_plan
@@ -118,7 +118,7 @@ def _plants(col, rows):
     def values(name, data):
         me.attributes.new(name, "FLOAT", "POINT").data.foreach_set("value", np.asarray(data, np.float32))
 
-    values("fr_flex", [green_wind.flexibility(p) for p in rows])
+    green_wind.prepare(me, rows, walls)
     values("fr_yaw", rotations[:, 2])
     values("fr_age", [.14 if p["role"] in ("young", "saplings") else .83 if p["role"] == "old_tree"
                       else .5 for p in rows])
@@ -191,7 +191,13 @@ def draw(tmp, parent, d):
             ob[KEY] = label
             yield
     if d.green:
-        yield from _plants(col,d.green)
+        walls = []
+        for ob in col.objects:
+            if ob.get(KEY) in d.houses and len(ob.data.vertices):
+                xyz = np.empty((len(ob.data.vertices), 3), np.float32)
+                ob.data.vertices.foreach_get("co", xyz.ravel())
+                walls.append((xyz.min(0)+ob.location[:], xyz.max(0)+ob.location[:]))
+        yield from _plants(col, d.green, walls)
 
 
 def collection(scene):

@@ -53,6 +53,17 @@ def fill(me, buf, season):
         return
     names = sorted({m for f, m, u in buf._f})
     leaf = {"leaf_holly", "leaf_box", "leaf_laurel", "leaf_ivy", "leaf_nettle", "leaf_fallen", "leaf_bramble"}
+    if hasattr(buf, "corners") and any(n.startswith("leaf_") for n in names):
+        # Folded leaves have four vertices per row, right, rib, rib, left.
+        mesh_points = buf.verts()
+        wing = np.zeros(len(mesh_points), np.float32)
+        for (faces, material, _), uv in zip(buf._f, buf._uv):
+            if material.startswith("leaf_") and np.isin(uv[:, 0], (-1, 0, 1)).all():
+                ids = faces.ravel()
+                side = uv[:, 0].astype(int)
+                wing[ids] = side*np.linalg.norm(mesh_points[ids]-mesh_points[ids+side], axis=1)
+        attr = me.attributes.get("fr_wing") or me.attributes.new("fr_wing", "FLOAT", "POINT")
+        attr.data.foreach_set("value", wing)
     veins = hasattr(buf, "corners") and bool(leaf.intersection(names))
     if veins:
         uv = buf.corners()
