@@ -33,7 +33,7 @@ import numpy as np
 
 try:                                   # inside the package (tests, Blender)
     from . import packed
-    from . import step_meta
+    from . import step_meta, step_revision
     from . import tube_mesh
     from ..core import cad_materials
     from ..core import fasteners
@@ -43,6 +43,7 @@ try:                                   # inside the package (tests, Blender)
 except ImportError:                    # run as a script by the import job
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "core"))
     import packed                      # noqa: E402  (next to this file)
+    import step_revision               # noqa: E402
     import step_meta                   # noqa: E402
     import tube_mesh                   # noqa: E402
     import cad_materials               # noqa: E402
@@ -1446,14 +1447,34 @@ def read_step(path: str, out_dir: str, quality: str = "normal", workers: int | N
             workers = 0
     helpers = _Helpers(workers) if workers >= 2 else None
     try:
-        return _read_step(path, out_dir, quality, helpers, reuse_dir, leave)
+        os.makedirs(out_dir, exist_ok=True)
+        index, hits, source = {}, {}, path
+        t0 = time.time()
+        if not leave_options(leave):
+            index, hits, source = step_revision.prepare(path, out_dir, reuse_dir, quality, CACHE_VERSION)
+        elapsed = time.time() - t0
+        try:
+            info = _read_step(path, out_dir, quality, helpers, reuse_dir, leave, source, hits, elapsed)
+        except Exception:
+            if not hits:
+                raise
+            # A missing array, an unexpected transfer or a damaged index must
+            # never turn a stand-in into a part of the project.
+            emit("read", 2, "Reading the full revision")
+            info = _read_step(path, out_dir, quality, helpers, reuse_dir, leave)
+        finally:
+            if source != path:
+                os.remove(source)
+        step_revision.save(out_dir, index, info["meshes"])
+        return info
     finally:
         if helpers is not None:
             helpers.close()
 
 
 def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None", reuse_dir: str | None = None,
-               leave: dict | None = None) -> dict:
+               leave: dict | None = None, source=None, hits=None, index_time=0.0) -> dict:
+    hits = hits or {}
     t0 = time.time()
     occ = _occ()
     lin_rel, ang = QUALITY.get(quality, QUALITY["normal"])
@@ -1469,9 +1490,9 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
     reader.SetNameMode(True)
     reader.SetLayerMode(False)
     reader.SetPropsMode(False)
-    plain = packed.plain(path, out_dir)        # task 0848: the app's own crane files are shipped packed
+    plain = packed.plain(source or path, out_dir)        # task 0848: the app's own crane files are shipped packed
     status = reader.ReadFile(plain)
-    if plain != path:
+    if plain != (source or path):
         os.remove(plain)
     if status != occ["IFSelect_RetDone"]:
         raise RuntimeError(f"Could not read STEP file (status {status})")
@@ -1499,9 +1520,13 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
     mesh_index: dict[str, int] = {}      # label entry -> mesh id
     mesh_labels: list = []               # mesh id -> referred label
     mesh_names: list[str] = []
+    stored_keys = {}
 
     def add_node(label, parent: int, trsf, inst_label, sibling_counts: dict):
         own_name = _label_name(occ, label)
+        stored = hits.get(own_name)
+        if stored:
+            own_name = stored[0]
         name = own_name or (_label_name(occ, inst_label) if inst_label is not None else "") or "Unnamed"
         count = sibling_counts.get(name, 0) + 1
         sibling_counts[name] = count
@@ -1560,6 +1585,8 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
                 mesh_index[entry] = len(mesh_labels)
                 mesh_labels.append(label)
                 mesh_names.append(name)
+                if stored:
+                    stored_keys[mesh_index[entry]] = stored[1]
             node["mesh"] = mesh_index[entry]
         return idx
 
@@ -1631,7 +1658,15 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
     th = time.time()
     blobs: list = [None] * len(shapes)
     keys = [""] * len(shapes)
+    skipped = set(stored_keys)
+    if hits and (faceless or len(skipped) != len(hits)):
+        raise step_revision.Mismatch
     for mid in range(len(shapes)):
+        if mid in skipped:
+            keys[mid] = stored_keys[mid]
+            if face_colours[mid] or body_info[mid]:
+                raise step_revision.Mismatch
+            continue
         try:
             blob = _part_blob(occ, shapes[mid])
         except Exception:                               # (out of memory...) no key: meshed, never taken from old
@@ -1665,6 +1700,8 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
         if reused:
             emit("mesh", 30 + 65 * len(reused) / total, f"{len(reused)} of {total} parts unchanged: kept")
 
+    if not skipped <= reused:
+        raise step_revision.Mismatch
     t_compare = time.time() - t_compare
     part_seconds: list = []                     # task 0366: how long each part took to mesh (in a helper or here)
 
@@ -1826,6 +1863,8 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
             "unique_parts": len(mesh_meta),
             "placed_parts": n_parts,
             "triangles_unique": int(tri_total),
+            "seconds_index": round(index_time, 2),
+            "solids_skipped": len(skipped),
             "seconds_read": round(t_read, 1),
             "seconds_parse": round(t_parse, 2),             # task 0366: ReadFile (one core)
             "seconds_transfer": round(t_read - t_parse, 2),  # Transfer: shapes, names, colours, tree (one core)
@@ -1848,7 +1887,7 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
             "seconds_bodies": round(t_bodies, 3),           # task 0760: counting each part's bodies
             "parts_with_bodies": sum(1 for m in mesh_meta if m.get("bodies")),
             "hidden_cell_mm": hidden_numbers.get("cell_mm", 0.0),
-            "seconds_total": round(time.time() - t0, 1),
+            "seconds_total": round(time.time() - t0 + index_time, 1),
         },
     }
     with open(os.path.join(out_dir, "tree.json"), "w", encoding="utf-8") as fh:

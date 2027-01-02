@@ -617,11 +617,12 @@ def stress_model(ctx):
 
 
 def _reader_metrics(ctx, stats):
-    for key, title in (("parse", "read STEP"), ("transfer", "make shapes"), ("tree", "walk assembly"),
+    for key, title in (("index", "check solid records"), ("parse", "read STEP"), ("transfer", "make shapes"), ("tree", "walk assembly"),
                        ("hash", "make part keys"), ("compare", "compare and load stored meshes"),
                        ("mesh", "all mesh work including keys and reuse"), ("write", "write meshes")):
         if "seconds_" + key in stats:
             ctx.metric("reader: " + title, stats["seconds_" + key], "s")
+    ctx.metric("solid transfers skipped", stats.get("solids_skipped", 0), "")
     ctx.metric("mesh helpers used", stats.get("mesh_helpers", 0), "")
 
 
