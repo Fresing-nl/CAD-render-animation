@@ -1876,8 +1876,8 @@ def app_search(ctx):
 
 @line("app.lessons", "Lessons: the crane in Build it yourself to the end, Show me's first four steps", "0.2.189",
       what="Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes "
-           "on by itself once the project shows each done (17 steps: Find joints, joints, the review, camera, scene, animation, Build, "
-           "exploded view, the queue, a lead motion); Show me points, does steps 2 to 5 itself and waits for Next; a boom joint "
+           "on by itself through all 19 steps, including film notes and Look through my film. "
+           "Show me points, does steps 2 to 5 itself and waits for Next. A boom joint "
            "that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs "
            "after Stop", order=2210)
 def app_lessons(ctx):
@@ -1888,7 +1888,9 @@ def app_lessons(ctx):
     from ...blender import highlight, lesson, ui_topbar
     _check("fresing.learn_lessons" in ui_topbar.entries(), "Learn… is not in the Fresing menu")
     les = lesson.LESSONS.get("crane")
-    _check(les is not None and len(les.steps) == 17, "the crane lesson is missing or not 17 steps")
+    _check(les is not None and len(les.steps) == 19, "Expected 19 steps in the crane lesson")
+    _check([st.function for st in les.steps[-2:]] == ["motion.film_notes", "motion.film_remarks"],
+           "Expected film notes and Look through my film at the end of the crane lesson")
     t0 = time.time()
     scene = ctx.fresh(CRANE_A)
     lesson.start(scene, "crane", "BUILD")
@@ -1903,6 +1905,7 @@ def app_lessons(ctx):
             lesson.tick(scene, now=now + lesson.DONE_PAUSE + 0.1)       # "Done", then on by itself
             k += 1
             _check(lesson.state()["step"] == k or lesson.step() is None, f"the lesson did not go on after step {k}")
+        done_steps = k - 1
         build_s = time.time() - t0
         s = scene.fresing
         _check(len(s.joints) >= 2 and len(s.shots) >= 1 and len(s.exploded_views) == 1 and s.anim_baked
@@ -1951,7 +1954,7 @@ def app_lessons(ctx):
     finally:
         lesson.stop(forget=True)
     ctx.metric("lesson build", build_s, "s")
-    return (f"Build it yourself: {k - 1} steps done for you in {build_s:.1f} s; Show me: steps 2–5 in "
+    return (f"Build it yourself: {done_steps} steps done for you in {build_s:.1f} s; Show me: steps 2–5 in "
             f"{time.time() - t1:.1f} s; a boom joint pointing down refused and flipped; nothing left running")
 
 

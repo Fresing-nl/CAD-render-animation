@@ -1,5 +1,7 @@
 # 1040d · Look through my film
 
+02 Jan 00:33 UTC · Repaired the lesson checks and refreshed the registered lists after GitHub found omissions. All 60 local tests in those groups passed. One repair run comes next.
+
 23:37 UTC · Report ready. The tests found all ten planted faults and all thirteen from the independent tester. Local precheck passed. The full run and lead review come next.
 
 23:36 UTC · Show measurements in ordinary decimals. The tour exposed tiny rounding errors that appeared as fractions of a microsecond. All seven review tests pass.

@@ -44,4 +44,13 @@ The app reads only a current result from Clash check for the same film, includin
 - Seven film-review tests and 13 existing film-note tests passed. Eight selected tour and lesson checks passed. The Full PC line and the scaled Heavy line passed. The new test file has a recorded time.
 - The guide builds. Guide, search, settings, undo, client-view and tour checks passed across the runs. The installed Chromium command timed out even on a tiny page. I used a temporary Chromium headless shell through Playwright with the same local test page, viewport and assertions, allowing eight seconds of real time. The expanded Motion and Scene contents overflowed. Closer row spacing on short desktop screens brought both inside 1080p. Browser navigation, fixed-height rows and print checks passed.
 - The worker built the feature and integration. The independent tester touched no repository files. No subagent changes needed merging. The brief assigned **GPT-6.3 Astra · High**. The runtime identifies itself as Codex based on GPT-6 and does not expose a more precise model or effort setting. High was appropriate for the geometry and retiming checks.
-- Local precheck passed. One full GitHub run requested by the final push. Its result has to be checked on GitHub. No queue or merge by the worker.
+
+## GitHub and repairs
+
+The [first full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53217428870) found integration errors. The PC check and the desktop test still stopped at step 17. The base branch had added step 18 for Film notes and this branch adds step 19 for Look through my film. I extended both checks, kept the count of steps done before the Show me pass and checked both final step IDs. The three new UI names are marked as names in the compatibility inventory. The exposure reader is listed as reading output pixels in the colour inventory.
+
+I rewrote the function, PC check and tour references with the three split tests’ `--write` commands. They include both film features from this branch and its base. I checked the differences by ID. Existing stops only changed number. Only the crane set fingerprint changed. The only existing PC line that changed was app.lessons.
+
+Locally, 31 lesson and film review tests, 11 inventory and split tests and 18 compatibility checks passed. The two Full and four scaled Heavy lines all passed, and the two final lesson operators reached the end from a fresh crane import. GitHub also reported a Windows installation timeout and a slow heavy.work measurement. The latter passed locally twice. I left those unrelated timings and limits alone.
+
+One repair run requested under the red-run rule in SECOND-AI.md. No queue or merge by the worker.
