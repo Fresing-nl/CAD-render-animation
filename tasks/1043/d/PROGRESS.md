@@ -1,5 +1,8 @@
 # 1043d · Canals and waterways
 
+**2 Jan 16:56 UTC** · [Pictures for your OK](../../1043_page/d/README.md) and [round two report](REPORT.md) ready. All 59 canal tests passed. The wider rebuild stops for review of two edits on both branches. Next is your look with the lead.
+![vertical](../../1043_page/d/vertical.jpg) ![inclined](../../1043_page/d/inclined.jpg) ![swing-100](../../1043_page/d/swing-100.jpg) ![avenue](../../1043_page/d/avenue.jpg)
+
 **2 Jan 16:51 UTC** · [The picture page](../../1043_page/d/README.md) shows both lifts beside round one. All 2,424 water surfaces and 420 dry spots passed [the checks](../../1043_page/d/check_levels.py). Next I’ll compare the rebuild warning with the lead’s branch.
 ![entry-0](../../1043_page/d/entry-0.jpg) ![swing-60](../../1043_page/d/swing-60.jpg) ![pound-50](../../1043_page/d/pound-50.jpg)
 
