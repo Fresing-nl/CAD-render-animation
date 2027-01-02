@@ -1,5 +1,8 @@
 # 1047a · Plants that bend
 
+**2 Jan, 01:37 UTC** · The excavator leaves two tracks. A load presses down the reed. Save, reopen and clear passed. Next, check costs and review all five films.
+![Draft frames at the start, middle and end](contact.jpg)
+
 **2 Jan, 01:31 UTC** · The same wind now moves the field, branches and leaf edges. Roots stay put. Next, follow tracks and loads through the film.
 ![First gust in the app, at two seconds](meadow.jpg)
 

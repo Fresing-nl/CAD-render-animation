@@ -67,3 +67,57 @@ def test_near_bends_above_a_fixed_foot_and_far_stays_instanced():
     assert np.abs(dx[z < .02]).max() < .003
     assert dx[z > .5].mean() > .035
     assert np.ptp((dx/z.clip(.01))[z > .1]) > .05
+
+
+def test_contact_map_from_built_movement_survives_reopen_and_clears(tmp_path):
+    import bpy
+    from fresing_render.blender import maker_world_parts, plant_touch
+    from fresing_render.core import green_plan
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    p = green_plan.from_key("green:reed:0:LIGHT:low:6")
+    p.update(role="herbs", size=[.03, .03, 1.2], turn=.3, place=[0., 0., 0.])
+    list(maker_world_parts._plants(sc.collection, [p, dict(p, place=[0., 5., 0.])]))
+    bpy.ops.mesh.primitive_cube_add(size=.6)
+    box = bpy.context.object
+    box["fr_kind"] = "part"
+    for f, x in [(1, -3.), (25, 0.), (49, 3.)]:
+        box.location = x, 0, .3
+        box.keyframe_insert(data_path="location", frame=f)
+    sc.frame_set(9)
+    plant_touch.bake(sc, 100)
+    assert sc.frame_current == 9
+
+    def press(f):
+        s = bpy.context.scene
+        s.frame_set(f)
+        ob, = plant_touch.planters(s)
+        a = ob.data.attributes["fr_push"]
+        assert a.data[1].vector.length == 0
+        return a.data[0].vector.z
+
+    assert press(1) == 0 and press(25) == 1
+    assert 0 < press(70) < .5
+    fn = str(tmp_path/"motion.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=fn)
+    bpy.ops.wm.open_mainfile(filepath=fn)
+    sc = bpy.context.scene
+    assert press(25) == 1
+    box = sc.objects["Cube"]
+    box["fr_name"] = "TRACK L"
+    plant_touch.bake(sc, 100)
+    assert press(90) == 2 and press(1) == 0
+    plant_touch.clear(sc)
+    assert press(25) == 0
+
+
+def test_machine_air_and_swept_load():
+    field = motion.Field(np.array([[0., 0., 0.], [1.5, 0., 0.]]), [1., 1.], [True, False])
+    lo, hi = np.array([-.3, -.3, 0.]), np.array([.3, .3, 1.])
+    field.visit(1, lo, hi, np.zeros(3), "vehicle")
+    assert set(field.touches) == {0}
+    for i, kind in enumerate(("vehicle", "rotor", "exhaust")):
+        field.visit(i+2, lo, hi, np.array([12, 0, 0]), kind)
+        assert field.touches[1][-1][0] == i+2
+        assert field.touches[1][-1][1] > 0 and not field.touches[1][-1][3]

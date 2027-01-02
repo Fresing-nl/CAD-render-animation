@@ -2056,6 +2056,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
                 kind.cleared(scene)
         from . import soil
         soil.after_clear(scene)                    # task 0861b: the live ground follows the parts by hand again
+        from . import plant_touch
+        plant_touch.clear(scene)
         from . import ground_cut
         ground_cut.after_clear(scene)              # task 0869b: and the look into the ground
         from . import linkages
@@ -3077,6 +3079,8 @@ def _bake(scene, anim) -> dict:
     fit_timeline(scene)
     from . import soil
     warnings += soil.after_build(scene)       # task 0861b: the live ground follows this movement (worked out after Build)
+    from . import plant_touch
+    plant_touch.bake(scene, f_end)
     from . import ground_cut
     warnings += ground_cut.after_build(scene)  # task 0869b: the look into the ground: its slot as deep as this movement digs
     return {"frames": f_end, "seconds": seconds, "warnings": warnings, "notes": notes}

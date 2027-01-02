@@ -107,3 +107,56 @@ def response(seconds, touches, soft):
         if stop < len(out) and seconds[stop]-seconds[i] <= .55:
             out[tail] = out[i]
     return out
+
+
+class Field:
+    """Collect only feet within reach of swept boxes. Work in the planter's axes."""
+
+    def __init__(self, roots, heights, soft):
+        from collections import defaultdict
+        self.roots, self.heights, self.soft = roots, heights, soft
+        self.cells = defaultdict(list)
+        self.touches = defaultdict(list)
+        self.parked = {}
+        for i, key in enumerate(np.floor(roots[:, :2]/4).astype(int)):
+            self.cells[tuple(key)].append(i)
+
+    def visit(self, frame, lo, hi, velocity, kind="solid", parked=False):
+        """Wind from a vehicle, rotor or pipe falls off outside the footprint."""
+        speed = np.linalg.norm(velocity[:2])
+        air = {"rotor": 7., "exhaust": 2.5, "vehicle": min(4., speed*.25) if speed > 6 else 0}.get(kind, 0)
+        reach = max(air, 1.8)
+        x, y = np.floor((lo[:2]-reach)/4).astype(int)
+        u, v = np.floor((hi[:2]+reach)/4).astype(int)
+        for a in range(x, u+1):
+            for b in range(y, v+1):
+                for i in self.cells.get((a, b), ()):
+                    p, h = self.roots[i], self.heights[i]
+                    if p[2] > hi[2] or p[2]+h+air < lo[2]:
+                        continue
+                    d = p[:2]-np.clip(p[:2], lo[:2], hi[:2])
+                    gap = np.linalg.norm(d)
+                    radius = min(.18 if self.soft[i] else 1.8, .26*h)
+                    if gap > max(radius, air):
+                        continue
+                    if gap < .001:
+                        d = p[:2]-(lo[:2]+hi[:2])*.5
+                    if self.soft[i] and speed > .04:
+                        d = velocity[:2]
+                    length = np.linalg.norm(d)
+                    direction = d/length if length > .001 else np.array([1., 0.])
+                    if gap < radius and p[2]+h >= lo[2]:
+                        pressure = 2 if kind == "track" and lo[2]-p[2] < .12 else 1
+                        bend = 1.25 if self.soft[i] else min(.78, (radius-gap+.09)/max(.2, h*.53))
+                    elif air:
+                        pressure = 0
+                        distance = np.hypot(gap, max(0, lo[2]-p[2]-h))
+                        bend = (.52 if self.soft[i] else .11)*max(0, 1-distance/air)
+                        if not bend:
+                            continue
+                    else:
+                        continue
+                    event = (*direction*bend, pressure)
+                    if parked and pressure:
+                        self.parked[i] = event
+                    self.touches[i].append((frame, *event))
