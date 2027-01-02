@@ -33,6 +33,10 @@ fn(id="scene.bg_workshop_crane", order=1456, title="Background: a workshop with 
    short="Crane workshop", family="scene", panel="FRESING_PT_scene", prop="background", guide="bg-workshop-crane",
    tour=("bg_workshop",), pccheck=("scene.bg_workshop",), since="0.2.651",
    manual_estimate=("use", 7200, "model a workshop with an overhead crane round the machine"))              # task 0639a
+fn(id="scene.bg_workshop_small", order=1456.5, title="Size: a small workshop close round the machine, with a light crane",
+   short="Small workshop", family="scene", panel="FRESING_PT_scene", prop="env_workshop_size", guide="bg-workshop-size",
+   tour=("bg_workshop_small",), pccheck=("scene.bg_workshop_small",), since="next",
+   manual_estimate=("use", 5400, "model a small workshop with a bench wall and a light crane round a machine"))   # task 0639d
 fn(id="scene.outdoor_look", order=1457, title="Outdoors as a real place: ground to the horizon, a real ship, a quay in use",
    short="Real outdoors", family="scene", panel="FRESING_PT_scene", prop="env_look", guide="outdoor-look",
    tour=("outdoor_look",), pccheck=("scene.outdoor_look",), since="0.2.625",
@@ -85,6 +89,9 @@ fn(id="scene.vehicles_paint", order=1475, title="Vehicle paint: ready paints, a 
 fn(id="scene.vehicles_fire", order=1477.25, title="Fire and rescue trucks: fire engine, aerial ladder, rescue truck, tank engine, command vehicle", short="Fire trucks",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_page", guide="fire-trucks", tour=("road_vehicles",),
    pccheck=("scene.vehicles",), since="0.2.757", workspaces=("offshore", "product", "education", "lifting"))             # task 0894d
+fn(id="scene.keep_open", order=1476.5, title="Keep open: place one thing after another without opening the window again", short="Keep open",
+   family="scene", panel="FRESING_PT_props", prop="keep_placing", guide="keep-open", tour=("keep_open",), pccheck=("scene.keep_open",),
+   since="next", workspaces=("cnc", "offshore", "product", "education", "lifting"))             # task 0927
 fn(id="scene.props_detail", order=1490, title="Props: detail by distance", family="scene", panel="FRESING_PT_props",
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))

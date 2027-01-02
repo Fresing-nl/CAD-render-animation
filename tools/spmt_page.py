@@ -117,8 +117,10 @@ def main(argv=None) -> int:
     if a.pictures and (bad := pictures(os.path.join(a.folder, "img"), a.only, a.jobs, a.width, a.samples)):
         return bad
     sys.path.insert(0, a.folder)
-    from page_text import END, LEAD, PARTS, TITLE                                             # the words lie beside the page
-    text = page(a.folder, TITLE, LEAD, PARTS, "0889a", END)
+    import page_text as T                                                                     # the words lie beside the page
+    text = page(a.folder, T.TITLE, T.LEAD, T.PARTS, getattr(T, "TASK", "0889a"), T.END)
+    if hasattr(T, "SEARCH"):
+        text = text.replace("</title>", f'</title><meta name="claude:search" content="{e(T.SEARCH)}">', 1)
     with open(os.path.join(a.folder, "index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     return 0

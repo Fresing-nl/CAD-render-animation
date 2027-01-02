@@ -1903,6 +1903,59 @@ def motion_big_ships(ctx):
     return f"she went {-low:.1f} m deeper and came up with the pontoon standing on its timber"
 
 
+@line("motion.carry_model", "Your model on a heavy transporter, on stools and tied down", "next",
+      what="The test crane is put on a transporter by the button's own function: it is only lifted, every stool ends under a face of it, chains "
+           "hold it, the tonnes on a line are said; one stool is moved by hand and made of blocks and keeps both; it rides 20 m along with its supports, and Take it off puts it back to the millimetre", order=721)
+def motion_carry_model(ctx):
+    import bpy
+
+    from ...blender import animation, build, cameras, render, vehicle_supports, vehicle_supports_example, workspaces
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    scene = bpy.context.scene
+    s = scene.fresing
+    bpy.ops.fresing.import_step(filepath=CRANE_A)
+    root = build.model_roots(scene)[0]
+    start = root.matrix_world.copy()
+    t0 = time.time()
+    s.vehicle_support.tonnes = 40.0
+    top = vehicle_supports.carry(scene, root)
+    ctx.metric("carry it", time.time() - t0, "s")
+    got = vehicle_supports_example.measure(scene, top)
+    _check(got["gap"] < .012, f"a stool ends {got['gap'] * 1000:.0f} mm under the model")
+    _check(got["lines"] >= 4 and not got["said"], f"{got['lines']} chains; {got['said']}")
+    one = next(o for o, p in vehicle_supports.pieces_of(top) if p.kind == "stool")        # one moved by hand and made of blocks: it stays, and reaches the model there
+    pull = vehicle_supports.Pull(scene, top, [one])
+    t0 = time.time()
+    for k in range(1, 11):
+        pull.to(.01 * k, 0.0)
+    ctx.metric("one step of moving a support", (time.time() - t0) / 10, "s")
+    pull.done()
+    vehicle_supports.set_one(scene, top, [one], body="blocks")
+    vehicle_supports.fit(scene, top)
+    mine = [q for _t, _o, q in vehicle_supports.listed(top) if q["mine"]]
+    _check(len(mine) == 1 and mine[0]["size"]["body"] == "blocks", f"{len(mine)} supports are the user's own, not 1")
+    moved = vehicle_supports_example.measure(scene, top)["gap"]
+    _check(moved < .012, f"after moving one by hand a stool ends {moved * 1000:.0f} mm under the model")
+    a = vehicle_supports_example.away(scene, top, 20.0)
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    off = vehicle_supports_example.loose(scene, top)
+    _check(off < .002, f"the model moves {off * 1000:.1f} mm on its supports")
+    scene.frame_set(int(scene.frame_end * .5))
+    scene.camera = cameras.add_camera(scene, "ISO", 35.0, "Carried view")
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "carried.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "carried", "The test crane on a heavy transporter (processor, draft)")
+    vehicle_supports.take_off(scene, top)
+    bpy.context.view_layer.update()
+    back = (root.matrix_world.translation - start.translation).length
+    _check(back < 1e-4, f"Take it off leaves it {back * 1000:.2f} mm off")
+    return f"{got['pieces']} supports, {got['lines']} chains, about {got['tonnes']:.0f} t on a line, still on its supports to {off * 1000:.1f} mm"
+
+
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",
       what="A trolley carries a block with a sheave aft over the stern, its hanger tilts and the block is lowered: the "
            "lift wire stays tight over one sheave and shows the length change, the cable end on the "

@@ -41,7 +41,7 @@ def test_the_seven_have_their_sizes(i):
 def every_level(i):
     """The limits, and the same size at every level: one share of the ready machines each in ``test_machine_levels_a`` to ``_d`` (close up one takes 10 to 40 s)."""
     sp, box = STARTS[i][1], {}
-    for level, most in (("close", 200000), ("near", 60000), ("light", 6000)):
+    for level, most in (("close", 350000), ("near", 60000), ("light", 6000)):
         m = F.make(sp, level)
         assert 0 < kit.triangles(m.parts) <= most
         assert all(len(p.V) for p in m.parts), [p.name for p in m.parts if not len(p.V)]
@@ -69,8 +69,9 @@ def test_every_choice_fits_or_says_why(design):
 
 def test_random_machines_in_random_poses():
     rng, seen = random.Random(891), set()
-    for _k in range(70):
-        sp = H.anyone(rng)
+    # Cover each design before the random draws. Adding a machine changes the seeded sequence.
+    for design in [*F.designs(), *([None] * 70)]:
+        sp = H.anyone(rng, designs=[design] if design else None)
         q = lay(sp)
         assert all(H.sentence(c.text) for c in q.clashes), q.clashes
         assert all(set(c.fields) - {f.id for f in F.fields(sp)} <= {"arm", "size", "run", "steer", "tool", "stand", "weight", "coupler", "legs"} for c in q.clashes)

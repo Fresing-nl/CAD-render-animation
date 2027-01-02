@@ -11,7 +11,7 @@ from mathutils import Vector
 
 from ..core import screen_models as core
 from ..core import screens as S
-from . import hover, screen_models
+from . import hover, keep_open as K, screen_models
 from .ops_panels import _region_under_mouse
 
 
@@ -92,14 +92,22 @@ class FRESING_OT_screen_ready_add(bpy.types.Operator):
             return {"CANCELLED"}
         add = context.scene.fresing_screen_model_add
         add.placing = self.what
+        if not self.name:                            # task 0927: Keep open – the next one follows
+            K.begin(self, context, what=self.what, style=self.style)
+            hover.watch(self)
         context.window_manager.modal_handler_add(self)
         context.window.cursor_modal_set("CROSSHAIR")
         what = "the ready-made screen" if self.name else _WORDS[self.what]
-        _status(context, f"Click where {what} goes  ·  Esc / right-click: cancel")
+        _status(context, K.words(f"Click where {what} goes") if K.on() and not self.name else
+                f"Click where {what} goes  ·  Esc / right-click: cancel")
         _redraw(context)
         return {"RUNNING_MODAL"}
 
+    def cancel(self, context):
+        K.ended(self, context)
+
     def _end(self, context, result):
+        K.ended(self, context)
         context.scene.fresing_screen_model_add.placing = ""
         _status(context, None)
         context.window.cursor_modal_restore()
@@ -107,6 +115,14 @@ class FRESING_OT_screen_ready_add(bpy.types.Operator):
         return result
 
     def modal(self, context, event):
+        if hasattr(self, "_keep"):
+            if K.over(self):
+                return self._end(context, {"CANCELLED"})
+            asked = hover.undo_asked(self, event) if K.on() else ""
+            if asked:
+                K.undone(self, context, event, asked)
+                self._end(context, None)
+                return hover.passed(asked)
         if not context.scene.fresing_screen_model_add.placing:
             return self._end(context, {"CANCELLED"})
         if event.value == "PRESS" and event.type in {"ESC", "RIGHTMOUSE"}:
@@ -122,6 +138,8 @@ class FRESING_OT_screen_ready_add(bpy.types.Operator):
                 self.report({"WARNING"}, "Click in the 3D view where it goes")
                 return {"RUNNING_MODAL"}
             self.report({"INFO"}, click(context, at, self.what, self.style, self.name))
+            if hasattr(self, "_keep"):
+                K.put(self, context)
             return self._end(context, {"FINISHED"})
         return {"PASS_THROUGH"}
 

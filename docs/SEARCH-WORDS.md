@@ -17,6 +17,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | --- | --- |
 | 3d print, 3d printer, 3d printed, print the machine, printed model, scale model, maquette, slicer, Bambu, Bambu Studio, 3mf, filament, resin | #print-model |
 | gap test, which gap, gap of my printer, clearance, tolerance for printing, play in the joint | #print-gap |
+| place many, one after another, put down ten bolts one after another, ten times, repeat placing, again and again, several bolts, window stays open | #keep-open |
 | my own parts, own library, standard parts of our company, reuse a part, favourite part | #parts-own |
 | step export, export step, stp, part to Inventor, part to Fusion, solid for a supplier | #parts-step |
 | hinge in the print, pin, M2 screw, printed joint | #print-joints |
@@ -311,6 +312,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | change the colours of the marks in the ground, ground mark colours, depth line colour, change ground mark colours, colours of the marks in the ground | #look-into-the-ground-marks |
 | dust, dust cloud, dust behind the machine, crumbs, clods, lumps, tread print, track print, ground water, wet ground, turbid water, murky water, cloud of sand, stirred up, visibility under water | #live-ground-look |
 | spmt, modular transporter, self-propelled, transporter, heavy haul, move a ship section, many wheels, axle lines, load-out, load onto a barge | #heavy-transporters |
+| put my machine on a transporter, stool, saddle, cradle, lashing, chain down, tie down, centre of gravity, tonnes per line, supports under a load, monopile, transformer transport | #carry-my-model |
+| supports by hand, stacked blocks, timber stack, crib, concrete block, HEB beam, size of a stool, material of a support, load on each support, automatic again | #supports-by-hand |
 | car, truck, lorry, van, trailer | #add-vehicles |
 | put a truck beside the machine | #add-vehicles |
 | side door, truck door, truck window, serving hatch, awning, market truck, sliding door of a truck | #truck-doors |

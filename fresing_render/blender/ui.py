@@ -1257,6 +1257,13 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
         if offshore:                                      # task 0402: Ocean type, Simple, More, presets
             from . import ui_sea
             ui_sea.draw(layout, col, context, s, bg)
+        if bg == env.CRANE_HALL:                          # task 0639d
+            row = col.split(factor=0.22, align=True)      # (more room than Detail's row: "Small workshop" whole)
+            row.use_property_split = False
+            row.alignment = "RIGHT"
+            row.label(text="Size")
+            row = row.row(align=True)
+            row.prop(s, "env_workshop_size", expand=True)
         if bg in env.BUILT:
             row = col.row(align=True)
             row.prop(s, "env_detail", text="Detail", expand=True)
@@ -1509,6 +1516,8 @@ class FRESING_PT_props(_Panel, bpy.types.Panel):
                  "SPEED_BUMP": "SPHERECURVE", "KERB": "SNAP_EDGE", "LAMP_MAST": "LIGHT_SPOT"}
         for kind, (label, _desc) in env.PROPS.items():
             grid.operator("fresing.prop_add", text=label, icon=icons.get(kind, "ADD")).kind = kind
+        from . import keep_open                             # task 0927: one after another, each where you click
+        keep_open.tick(layout)
         if surroundings.props(context.scene):
             gap(layout)
             hint(layout, context, "Move a prop: click it in the view and drag the arrows (or press G).")

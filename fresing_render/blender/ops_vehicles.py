@@ -71,8 +71,22 @@ def ready() -> None:
             VP.logo(k, paint.name_colour(p.sp))
         VP.ask(p.seen(), live=True)
         VP.warm(p.whole)
+        from . import vehicle_hold
+        vehicle_hold.follow_page(p)
     from . import ops_setup
     ops_setup.redraw_all()
+
+
+def next_one() -> None:
+    """Keep open (task 0927): the vehicle after the one that was put down – the same, or with the page's tick another one at random."""
+    p = page()
+    if p is None or p.change or not bpy.context.window_manager.fr_v_next_random:
+        return
+    try:
+        p.random(_new_seed())
+    except ValueError as exc:
+        p.said = [str(exc)]
+    ready()
 
 
 # ---------------------------------------------------------------------------
@@ -284,6 +298,13 @@ class FRESING_OT_veh_page(_Base, bpy.types.Operator):
                                 title=f"Change {plural(n, 'vehicle')}" if n > 1 else "Change this vehicle" if n else "Add vehicle",
                                 confirm=(f"Change {plural(n, 'vehicle')}" if n > 1 else "Change") if n else "Place it: click where it goes")
 
+    @classmethod
+    def fr_stays(cls) -> bool:
+        """Its window stays after "Place it" (task 0927)."""
+        from . import keep_open
+        p = page()
+        return p is not None and not p.change and keep_open.on()
+
     def draw(self, context):
         from . import ui_vehicles
         ui_vehicles.draw_page(self, context)
@@ -298,8 +319,9 @@ class FRESING_OT_veh_page(_Base, bpy.types.Operator):
             self.report({"ERROR"}, bad[0])
             return {"CANCELLED"}
         if not p.change:
-            from . import vehicle_hold
-            vehicle_hold.start_soon("fresing.veh_place")
+            from . import keep_open, vehicle_hold
+            if not keep_open.start("fresing.veh_place"):
+                vehicle_hold.start_soon("fresing.veh_place")
             return {"FINISHED"}
         roots = [r for r in (context.scene.objects.get(n) for n in p.change) if r is not None and B.is_vehicle(r)]
         if not roots:
@@ -1059,6 +1081,9 @@ def register() -> None:
                                                     description="Type a RAL number, such as 5010, or a colour as #1A2B3C"))
 
 
+    WM.fr_v_next_random = BoolProperty(name="Each next one at random", default=False, options={"SKIP_SAVE"},
+                                       description="With Keep open: after every click another vehicle hangs on the mouse. What you locked (the "
+                                                   "small locks beside the choices) stays")
     from . import ops_train_page, ops_truck_page
     ops_truck_page.register()
     ops_train_page.register()
@@ -1069,7 +1094,7 @@ def unregister() -> None:
     ops_truck_page.unregister()
     ops_train_page.unregister()
     PAGE["page"], PAGE["show"] = None, None
-    for name in ("fr_v_dirt", "fr_v_name", *(f"fr_v_{w}{e}" for w in COLOURS for e in ("", "_ral")), *NUMBERS):
+    for name in ("fr_v_dirt", "fr_v_next_random", "fr_v_name", *(f"fr_v_{w}{e}" for w in COLOURS for e in ("", "_ral")), *NUMBERS):
         try:
             delattr(bpy.types.WindowManager, name)
         except AttributeError:

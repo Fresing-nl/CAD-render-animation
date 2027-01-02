@@ -22,7 +22,7 @@ def under(sp, S, ground):
     lay = F.FRAME.layout({**sp, **S.pose})
     st, W, out = lay.rig.solve(lay.pose), S.matrix(), {}
     for leg in ("fl", "fr", "rl", "rr"):
-        put = next(p for p in lay.rig.puts if p.shape == "wheel" and p.on == f"wheel_{leg}")
+        put = next(p for p in lay.rig.puts if p.shape in ("wheel", "walk_wheel") and p.on == f"wheel_{leg}")
         M, (r, w) = W @ st.M[put.on], next((a.r, a.w) for a in lay.axles)
         a, y = np.meshgrid(np.radians(np.arange(0, 360, 2)), np.linspace(-.3, .3, 7) * w)
         P = np.stack([put.at[0] + r * np.cos(a), put.at[1] + y, put.at[2] + r * np.sin(a)], -1).reshape(-1, 3)

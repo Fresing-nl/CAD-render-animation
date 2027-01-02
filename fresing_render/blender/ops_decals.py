@@ -10,7 +10,7 @@ import bpy
 from bpy.props import EnumProperty, StringProperty
 from mathutils import Vector
 
-from . import build, decals, files, hover
+from . import build, decals, files, hover, keep_open as K
 from .ops_panels import _region_under_mouse
 
 
@@ -113,13 +113,16 @@ class FRESING_OT_decal_add(bpy.types.Operator):
             d.placing = False
             return {"CANCELLED"}
         d.placing = True
+        K.begin(self, context)                          # task 0927: Keep open – the next one follows
         context.window_manager.modal_handler_add(self)
-        hover.start(context, self, self._HINT, point=True, note=_decal_note)
+        hint = K.words("Add decal: click the spot on the model for its centre") if K.on() else self._HINT
+        hover.start(context, self, hint, point=True, note=_decal_note)
         context.window.cursor_modal_set("CROSSHAIR")
         _redraw(context)
         return {"RUNNING_MODAL"}
 
     def _end(self, context, result):
+        K.ended(self, context)
         context.scene.fresing_decal.placing = False
         hover.end(self, context)
         _status(context, None)
@@ -128,8 +131,11 @@ class FRESING_OT_decal_add(bpy.types.Operator):
         return result
 
     def modal(self, context, event):
+        if K.over(self):
+            return self._end(context, {"CANCELLED"})
         asked = hover.undo_asked(self, event)         # task 0681: Ctrl+Z / Ctrl+Shift+Z ends the pick, then undoes
         if asked:
+            K.undone(self, context, event, asked)
             self._end(context, None)
             return hover.passed(asked)
         d = context.scene.fresing_decal
@@ -161,6 +167,7 @@ class FRESING_OT_decal_add(bpy.types.Operator):
             where = "this copy of " if d.only_copy else ""
             self.report({"INFO"}, f"'{item.name}' put on {where}{part.get(build.PROP_NAME, part.name)} "
                                   f"({decals.size_text(item)}): move, turn and size it below")
+            K.put(self, context)
             return self._end(context, {"FINISHED"})
         return {"PASS_THROUGH"}                         # turn, pan and zoom the view as usual
 

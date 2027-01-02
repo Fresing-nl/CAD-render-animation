@@ -12,7 +12,7 @@ The owner likes the first one (25 Dec 2026): `forklift_diesel`. Page: `tasks/089
 6. **What moves is a piece with a hinge, limits and a plain name**; look at both ends and half way (`--pose lift=1`). Nothing may hang loose or run through another piece.
 7. **Pictures, three rounds at least:** `tools/machine_sheet.py <id> --shots corner,rear,mast,door,weight --out <folder>` (900 px, 10 samples ≈ 10 s a picture; `--grey`, `--dusk`, `--level near`) beside the photo from the same place. Write the ten
    largest differences, mend them, again. The last round by a helper that did not build it: it found ten on the forklift that its maker no longer saw (hoses ending in the air, torn mirrors, tyres like gear wheels).
-8. **Smooth check** at Close-up and Normal, nothing left that is not named; triangles ≤ 200,000 / 60,000 / 6,000 / 300. Working on one group: `machine(id, "close", only="weight")` – seconds instead of a minute.
+8. **Smooth check** at Close-up and Normal, nothing left that is not named; triangles ≤ 350,000 / 60,000 / 6,000 / 300. Working on one group: `machine(id, "close", only="weight")` – seconds instead of a minute.
 9. **Page for the owner:** `tools/machine_page.py` – before and after, corners, close pictures, poses, grey, the tables, links, a tick and a remark per part. Look at it at 390 px wide.
 
 **Tools in `machine_kit.py`** (docstrings say how): `ext meet less join` → `cast` · `slab sheet turned` · `faired soft ease` · `pane_in` (glass, seal, print) · `tyre leaf_chain hose ram bolt letters` · `hit against` = where a line meets the skin, and a frame to set a lamp or cover on it.

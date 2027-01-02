@@ -117,6 +117,7 @@ MENUS = {
 # Guide sections that are only reading (no function of their own): no entry needs to name them.
 READING = {
     "review-film-fix",    # task 1041e: checking a fix across Film and Changes (part of motion.film_notes)
+    "leave-on-stands", "support-weights",  # 0889d: setting down a carried model and reading the estimates beside its supports
     "layout", "start", "install", "navigate", "first-render", "scene", "tips", "inventor-export", "faster-renders",
     "troubleshooting", "self-test", "updates-not-arriving", "renders-folder", "panel-gone", "import-problems",
     "render-problems", "lifting-equipment", "lifting", "usage", "remove",

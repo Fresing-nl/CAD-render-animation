@@ -647,6 +647,9 @@ class FRESING_OT_remove_key(bpy.types.Operator):
                 and getattr(context.scene, "fresing", None) is not None)
 
     def invoke(self, context, event):
+        from . import vehicle_supports
+        if vehicle_supports.only_pieces(context.selected_objects):          # task 0889d: a stool, a beam, a chain goes at once, Ctrl+Z brings it back
+            return bpy.ops.fresing.supports_remove()
         from . import ops_vehicles
         if ops_vehicles.selected(context) and not remove.chosen(context.scene, list(context.selected_objects)):      # task 0836g
             from ..core.words import plural

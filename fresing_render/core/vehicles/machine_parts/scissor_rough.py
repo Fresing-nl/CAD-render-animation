@@ -339,7 +339,7 @@ def poses(v, pose):
     """The tallest goes all the way up only on its legs, as its maker allows it."""
     most = dict(v.n).get("drive_up", 0.0)
     if most and pose.get("legs", 0.0) < 99.0 and low(v, work(v)[0]["pairs"]) + pose["lift"] > most + .05:
-        return [(f"Without its legs down this one goes up to {most:g} m: put the legs down first", ("to_lift", "to_legs"))]
+        return [(f"Without its legs down this one goes up to {most:g} m: put the legs down first", ("to_lift", "to_legs" if "legs" in pose else "legs"))]
     return []
 
 

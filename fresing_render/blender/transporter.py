@@ -509,6 +509,8 @@ def become(scene, root, sp: dict, height=None) -> dict:
         height = sp.get("height")
     if SP.shape_key(sp) != SP.shape_key(old) and any(o.get(build.PROP_KIND) in build.JOINT_KINDS for o in vehicle_loads.split(root)[0]):
         raise ValueError("a joint of yours sits on its bed: remove that joint first, the bed is made anew")
+    from . import vehicle_supports as SU
+    on_it = SU.before_change(scene, root) if SP.shape_key(sp) != SP.shape_key(old) else []
     had, drawn = part_of(root, "body"), machine(root)[1].drawn
     bed_at = had.matrix_basis.copy() if had is not None else None
     with vehicle_loads.aside(root):                                    # task 0938: what the user put on the bed hangs on the new one, where it was
@@ -534,11 +536,19 @@ def become(scene, root, sp: dict, height=None) -> dict:
         it["height"] = min(max(float(it.height if height is None else height), t.low), t.high)
         bpy.context.view_layer.update()
         stand(scene, it)
+    SU.after_change(scene, root, on_it)
     return sp
 
 
 def remove(scene, item) -> None:
-    """Take it out of the scene, with its drives."""
+    """Take it out of the scene, with its drives. What it carried on supports (task 0889d) goes back to where it stood."""
+    from . import vehicle_supports as SU
+    name = item.name
+    on = SU.on_item(scene, item)
+    if on is not None:
+        SU._keep(on, made=False)
+        SU.take_off(scene, on)
+        item = get(scene, name)
     root = top_of(scene, item)
     items(scene).remove(items(scene).find(item.name))
     scene.fresing.transporters_index = min(scene.fresing.transporters_index, len(items(scene)) - 1)
@@ -791,14 +801,24 @@ def _world_rows(k, ob, n: int) -> np.ndarray:
     return (P @ rest) @ D_[i]
 
 
-def _set_rows(k, ob, W, label: str = "") -> None:
-    """Keys that put ``ob`` at the world places ``W`` (frames, 4, 4); where it stood is kept for Stop."""
+def _set_rows(k, ob, W, label: str = "", beds=()) -> None:
+    """Keys that put ``ob`` at the world places ``W`` (frames, 4, 4); where it stood is kept for Stop. ``beds`` = [(bed object, its world places)]: one that is held to
+    a bed (``build.HOLD``, task 0889d) rides along by itself and gets keys only where it leaves it."""
     if HOME not in ob:
         ob[HOME] = json.dumps([v for row in ob.matrix_basis for v in row] + [ob.rotation_mode])
     if label and ob.name in k.okeys:
         k.warnings.append(f"Another step moves '{DR.shown_name(ob)}' too; {label} takes it along")
     P, rest = DR._parent_world(ob), np.array(build.rest_basis(ob), float)
-    delta = DR._as_keyed(ob, rest, np.linalg.inv(P @ rest) @ W)
+    on = build.held_on(ob)
+    if on is not None:
+        c = np.array(ob.constraints[build.HOLD].inverse_matrix, float)
+        P = next((B for bed, B in beds if bed == on), np.array(on.matrix_world, float)) @ c
+        delta = np.linalg.inv(P @ rest) @ W
+        if np.abs(delta - delta[0]).max() < 1e-5:
+            delta = np.tile(delta[0], (len(W), 1, 1))
+    else:
+        delta = np.linalg.inv(P @ rest) @ W
+    delta = DR._as_keyed(ob, rest, delta)
     k.okeys[ob.name] = _thin(delta)
 
 
@@ -971,6 +991,7 @@ def _write(k, q, n: int) -> None:
     k.warnings += [f"'{item.name}': {t}" for t in r.said]
     STATS[item.name] = {"slide": r.slide, "hangs": float(r.bed.hangs.max()), "lean": float(np.degrees(np.arctan(np.hypot(r.bed.a, r.bed.b).max()))), "quick": math.degrees(r.quick)}
     q.update(bed=np.einsum("nij,njk->nik", rootW, bed))
+    q["body"] = (body, q["bed"])
 
 
 # ---- how a thing lies

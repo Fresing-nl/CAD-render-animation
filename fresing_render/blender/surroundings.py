@@ -270,6 +270,8 @@ def _settings_key(s, kind: str) -> dict:
         key["floor"] = s.env_floor               # task 0637: Floor: Used / Clean
     if kind == S.CRANE_HALL:                     # task 0639a: the workshop's floor lies there
         key["gap"] = round(float(s.floor_offset), 4)
+        if s.env_workshop_size != "HALL":        # task 0639d (left out for the hall: one of before stands)
+            key["size"] = s.env_workshop_size
     if kind == "SHOWROOM":                       # task 0643: the style, the things, the brand kit as it is now
         key["stand"] = showroom_looks.key_of(s.id_data)
     if kind in LOOKED and real_look(s):          # task 0638 (never in a plain one's key: an old project's stands)
@@ -4982,8 +4984,9 @@ def props(scene=None) -> list:
     return [ob for ob in col.objects if ob.get(PROP_TAG)]
 
 
-def add_prop(scene, kind: str) -> bpy.types.Object:
-    """Put a prop next to the machine (in a row along its right-hand side, on the floor)."""
+def add_prop(scene, kind: str, at=None) -> bpy.types.Object:
+    """Put a prop next to the machine (in a row along its right-hand side, on the floor), or at ``at`` (a matrix, task 0927: nothing of
+    the machine is measured for that)."""
     from . import logic, props_scale
     label = S.PROPS[kind][0]
     me = props_scale.make_mesh(kind, label, dict(props_detail.PERSON_DEFAULTS) if kind == "PERSON" else {},
@@ -4992,6 +4995,10 @@ def add_prop(scene, kind: str) -> bpy.types.Object:
     _collection(scene, PROPS_COLLECTION).objects.link(ob)
     ob[PROP_TAG] = kind
     props_scale.ensure_modifier(ob, scene)      # task 0155: detailed near the camera, light far away
+    if at is not None:
+        ob.matrix_world = at
+        ob.hide_render = ob.hide_viewport = not scene.fresing.props_visible
+        return ob
     mn, mx = logic.cached_bounds(scene)
     existing = props(scene)
     sizes = []
