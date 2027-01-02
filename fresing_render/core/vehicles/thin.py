@@ -37,7 +37,7 @@ def fewer(a, *, measure=None):
     """
     V, T, N = a["V"], a["T"], a["N"]
     n = len(V)
-    # Keep every lamp face, plate and end of a split normal seam in place.
+    # Keep every lamp face, plate and sprung link in place.
     fixed = np.zeros(n, bool)
     fixed[T[a["lamp"] != 0]] = True
     if "uv" in a:
@@ -46,6 +46,10 @@ def fewer(a, *, measure=None):
         fixed[:] = True
     cell = np.floor(V / (OFF / np.sqrt(3))).astype(np.int64)
     E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+    # A millimetre on a rolled edge can pull a dark normal right across a
+    # large flat panel. Keep all three corners of long faces unchanged.
+    long = np.square(V[E[:, 0]] - V[E[:, 1]]).sum(1) > .3 ** 2
+    fixed[T[long.reshape(3, -1).any(0)]] = True
     E = E[(cell[E[:, 0]] == cell[E[:, 1]]).all(1) & ~fixed[E].any(1)]
     E = E[(N[E[:, 0]] * N[E[:, 1]]).sum(1) > .85]
     # Number points from the ground up. A tyre always retains its contact.
@@ -55,13 +59,21 @@ def fewer(a, *, measure=None):
     to = order[_islands(n, rank[E])[rank]]
     before = _normal(V, T)
     # Reject a contraction that turns a face over or erases an entire island.
-    # Each removed triangle must still touch a surviving face of its own.
+    # The image of each removed triangle must be a point or edge that
+    # still exists. This also protects long, narrow projections such as
+    # mirror arms, even when both ends touch something else.
     while True:
         mapped = to[T]
         keep = (mapped != np.roll(mapped, 1, axis=1)).all(1)
         live = np.zeros(n, bool)
         live[mapped[keep]] = True
-        bad = ~live[mapped].any(1)
+        bad = ~live[mapped].all(1)
+        if not keep.all():
+            left = mapped[keep]
+            prev = np.roll(left, 1, axis=1)
+            edges = np.minimum(left, prev) * n + np.maximum(left, prev)
+            lo, hi = mapped[~keep].min(1), mapped[~keep].max(1)
+            bad[~keep] |= (lo != hi) & ~np.isin(lo * n + hi, edges)
         after = _normal(V, mapped[keep])
         dot = (before[keep] * after).sum(1)
         bad[keep] = (dot <= 0) | (dot < .75 * np.linalg.norm(before[keep], axis=1) * np.linalg.norm(after, axis=1))

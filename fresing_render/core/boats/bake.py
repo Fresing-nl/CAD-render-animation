@@ -43,6 +43,8 @@ def piece(p, level: str, more: float = 1.0, folder: str = "") -> dict:
     import os
     from ..vehicles.bake import _kept
     key = f"{CODE}|{p.key}|{p.turn}|{level}|{more}"
+    if level == "distant":
+        key += "|2"  # keep long panels and exposed edges intact
     path = os.path.join(folder, f"{p.module.id}_{hashlib.sha256(key.encode()).hexdigest()[:16]}.npz") if folder else ""
     if level == "distant":
         def distant():
