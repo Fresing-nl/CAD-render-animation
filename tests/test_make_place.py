@@ -79,7 +79,7 @@ def test_a_place_is_the_outdoor_tabs_own_pieces():
     assert MP.changes(sc) == [] and abs(kinds()["objects"] - n["objects"]) <= 12 and kinds()["scenes"] == 1
 
 
-@pytest.mark.parametrize("when", [0.0, 0.2, 0.5, 0.7])
+@pytest.mark.parametrize("when", [0.0, 0.2, 0.5, MP.BEFORE_SWITCH])
 def test_cancel_at_every_stage_leaves_the_project_as_it_was(when):
     sc = scene()
     bpy.ops.mesh.primitive_cube_add()
@@ -91,12 +91,19 @@ def test_cancel_at_every_stage_leaves_the_project_as_it_was(when):
         while j.running and j.share < MP.WORK + MP.PUT * when:
             MP.step(j)
         assert j.putting and queue.busy_job(sc) == "Making of the place"
+        tmp, = MP._builders()
+        key = MT._key(tmp, MT.collection(tmp))
+        assert key in MT._CACHE
     assert MP.cancel() and j.state == "stopped" and not MP.busy() and queue.busy_job(sc) == ""
     j._thread.join(30)
+    assert j.ready is None
+    if when:
+        assert key not in MT._CACHE and key not in maker_water._SYNC
     now = kinds()
     assert now == before
     assert {o.name for o in bpy.data.objects} == names and MT.collection(sc) is None and not MP.made(sc)
     assert make()["words"]                                    # and it can be made after that
+    assert MP.job().ready is None
 
 
 def test_a_fault_is_said_and_changes_nothing():
@@ -510,3 +517,31 @@ def test_tracks_drawn_before_a_real_place_are_laid_in_its_ground():
     assert rails.collection(sc).name in MT.collection(sc).children
     assert [track.id for track in rails.net(sc).tracks] == list(ids)
     assert not maker_rails.into_ground(sc) and MP.changes(sc) == []
+
+
+def test_place_page_does_not_read_all_shapes_on_every_redraw(monkeypatch):
+    sc = scene()
+    coll = bpy.data.collections.new("ground")
+    sc.collection.children.link(coll)
+    coll[MT.COLL_TAG] = sc.name
+    coll[MP.PART] = 1
+    sc[MP.MADE] = json.dumps({"words": "test", "stamp": {"rooms": {"one": 1}}})
+    loads = json.loads
+    seen = []
+
+    def read(raw, *args, **kwargs):
+        if raw == sc[MP.MADE]:
+            seen.append(True)
+        return loads(raw, *args, **kwargs)
+
+    monkeypatch.setattr(json, "loads", read)
+    for _ in range(10):
+        assert MP.stands(sc)
+    assert len(seen) <= 1
+    old = sc[MP.MADE]
+    sc[MP.MADE] = '{}'
+    assert not MP.stands(sc)
+    sc[MP.MADE] = old
+    assert MP.stands(sc)
+    sc[MP.MADE] = '{"notes":1}'
+    assert MP.stands(sc) and not MP.summary(sc)["notes"]

@@ -5,7 +5,6 @@ import json
 import math
 import uuid
 from dataclasses import replace
-from functools import lru_cache
 from types import SimpleNamespace
 
 import bpy
@@ -31,19 +30,9 @@ LIMITS = WT.Limits()
 _SOURCE = {}
 
 
-@lru_cache(maxsize=1)
-def _has_world(raw):
-    """The link checks privacy on every tick. Read a changed record just once, including after Undo."""
-    try:
-        record = json.loads(raw)
-    except (TypeError, ValueError):
-        return False
-    return isinstance(record, dict) and bool(record.get("world"))
-
-
 def available(scene):
     coll = MT.collection(scene) if scene is not None else None
-    return coll is not None and coll.get(MP.PART) is not None and _has_world(scene.get(MP.MADE, ""))
+    return coll is not None and coll.get(MP.PART) is not None and MP.summary(scene).get("world", False)
 
 
 def _live(scene, book, ws=None):

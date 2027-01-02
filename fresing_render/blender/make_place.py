@@ -23,6 +23,7 @@ import textwrap
 import threading
 import time
 import traceback
+from functools import lru_cache
 
 import bpy
 from bpy.app.handlers import persistent
@@ -124,6 +125,13 @@ class Job:
             error = _sentence(ex)
         self.error = self.error or error
         self._end = end
+        if self._stop:
+            self._release()
+
+    def _release(self):
+        # The last job stays on the page. Only its result and timing belong there.
+        self.ready = self.photo = self.land = self.far = None
+        self.make = self.world = None
 
     def _far_land(self) -> None:
         """What lies behind the square (task 0863d); without it the place is made all the same."""
@@ -149,7 +157,9 @@ class Job:
             self._steps = None
         if state != "done":
             clear_builder()
-        self.make = self.world = None
+        # Cancellation may still be unwinding in the worker.
+        if self._end or not self._thread.is_alive():
+            self._release()
         if state == "done":
             self.words, self.share = "Done", 1.0
             _HAD[0] = None
@@ -338,7 +348,18 @@ def _drop_collections(colls) -> None:
 def clear_builder() -> None:
     """The half-made place thrown away (Cancel, a fault)."""
     from . import maker_scatter as MS
+    from . import maker_terrain as MT, maker_water
     for s in _builders():
+        # Drop just the discarded collection keys before Blender can reuse them.
+        if (ground := MT.collection(s)) is not None:
+            key = MT._key(s, ground)
+            MT._CACHE.pop(key, None)
+            for cache in (maker_water._SYNC, maker_water._DRAWN, maker_water._WETS, maker_water._SHORE):
+                cache.pop(key, None)
+            maker_water._PENDING.discard(key)
+        if (plants := MS.collection(s)) is not None:
+            MS._LIVE.pop(MS._key(plants), None)
+            MS._SEEN.pop(MS._key(plants), None)
         colls = [c for c in s.collection.children if c.get(MS.SHAPES_TAG) is None]
         for c in s.collection.children:
             if c.get(MS.SHAPES_TAG) is not None:
@@ -852,11 +873,30 @@ def made(scene) -> dict:
     return d if isinstance(d, dict) else {}
 
 
+@lru_cache(maxsize=2)
+def _summary(raw):
+    """Only keep the page fields. Key by the actual saved text, also on Undo and scene switches."""
+    try:
+        data = json.loads(raw)
+    except (TypeError, ValueError):
+        return {}
+    if not isinstance(data, dict) or not data:
+        return {}
+    notes = data.get("notes")
+    return {"words": data.get("words", ""), "notes": tuple(n for n in notes if isinstance(n, str)) if isinstance(notes, list) else (),
+            "world": bool(data.get("world"))}
+
+
+def summary(scene):
+    raw = scene.get(MADE, "")
+    return _summary(raw) if isinstance(raw, str) else {}
+
+
 def stands(scene) -> bool:
     """The project has a place that was made and its ground is still there (not a terrain of the user's own since)."""
     from . import maker_terrain as MT
     coll = MT.collection(scene)
-    return coll is not None and coll.get(PART) is not None and bool(made(scene))
+    return coll is not None and coll.get(PART) is not None and bool(summary(scene))
 
 
 def changes(scene, now=None) -> list:
@@ -1078,7 +1118,7 @@ def _save_pre(*_args) -> None:
 def _load_pre(*_args) -> None:
     from . import world_ai
     world_ai._SOURCE.clear()
-    world_ai._has_world.cache_clear()
+    _summary.cache_clear()
     j, _JOB[0] = _JOB[0], None
     if j is not None and (j.running or j.waiting):
         j.waiting = []

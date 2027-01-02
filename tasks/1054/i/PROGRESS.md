@@ -1,5 +1,8 @@
 # 1054i · A quicker Make
 
+**21:00 UTC** · Ten reads of a 4 MB test record fell from 3.24 s to 0.24 s. Cancel now releases the temporary ground. Next I am timing searches for neighbours.
+![The first read still counts](reads.jpg)
+
 **20:56 UTC** · With all choices on, gardens and house fronts took 132 seconds on this machine. Next I am testing what stays in memory after Cancel and Make.
 ![Five steps measured before changes](steps.jpg)
 

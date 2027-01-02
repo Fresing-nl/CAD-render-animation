@@ -198,7 +198,7 @@ def _question(col, context, ui, rows):
 
 def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
     scene = context.scene
-    made = MP.made(scene) if MP.stands(scene) else {}
+    made = MP.summary(scene) if MP.stands(scene) else {}
     _box_title(col, "4", "Make", "being made" if making else "made" if made else "")
     if making and MP.busy():
         j = MP.job()
@@ -319,7 +319,7 @@ def _far(col, context, ui, mk, st, sq, got, same, still) -> None:
 def _notes(layout, context, ui, st, got) -> None:
     scene = context.scene
     if MP.stands(scene):
-        notes = MP.made(scene).get("notes") or []
+        notes = MP.summary(scene).get("notes") or []
         body = ui.fold(layout, "fr_place_notes", "What is not there, and what is a guess", icon="INFO", state=str(len(notes)))
         if body is not None:
             for n in notes or ["Nothing: everything the map has was made."]:
