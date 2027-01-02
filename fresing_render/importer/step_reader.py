@@ -33,7 +33,7 @@ import numpy as np
 
 try:                                   # inside the package (tests, Blender)
     from . import packed
-    from . import step_meta, step_revision
+    from . import step_meta, step_preview, step_revision
     from . import tube_mesh
     from ..core import cad_materials
     from ..core import fasteners
@@ -43,6 +43,7 @@ try:                                   # inside the package (tests, Blender)
 except ImportError:                    # run as a script by the import job
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "core"))
     import packed                      # noqa: E402  (next to this file)
+    import step_preview                # noqa: E402
     import step_revision               # noqa: E402
     import step_meta                   # noqa: E402
     import tube_mesh                   # noqa: E402
@@ -1020,7 +1021,7 @@ def _die_with_parent() -> None:            # Linux: runs in the helper just befo
 
 
 class _Helpers:
-    """Helper processes started at the beginning, so they load OpenCascade while the file is read."""
+    """Mesh helpers, started only once we know the number of jobs left after reuse."""
 
     def __init__(self, n: int):
         self.procs: list[subprocess.Popen] = []
@@ -1435,8 +1436,17 @@ def _hidden_candidates(nodes: list, arrays: dict) -> tuple:
     return uids, numbers
 
 
+def _preview(make_boxes, pct):
+    try:
+        boxes = make_boxes()
+        if boxes is not None and len(boxes) and np.isfinite(boxes).all():
+            emit("preview", pct, "Rough view of the largest parts", boxes=boxes.tolist())
+    except Exception:  # an unexpected STEP layout must not stop the reader
+        pass
+
+
 def read_step(path: str, out_dir: str, quality: str = "normal", workers: int | None = None,
-              reuse_dir: str | None = None, leave: dict | None = None) -> dict:
+              reuse_dir: str | None = None, leave: dict | None = None, preview: bool = False) -> dict:
     """``workers``: helper processes for meshing; None = automatic (CPU and memory budget, big files only).
     ``reuse_dir``: the cache of the revision a model update replaces – parts whose mesh key is in it take its mesh
     instead of being meshed again (task 0324). ``leave``: what the import settings leave out or make simple (task
@@ -1445,35 +1455,32 @@ def read_step(path: str, out_dir: str, quality: str = "normal", workers: int | N
         workers = worker_count(os.path.getsize(packed.on_disk(path)))
         if os.path.getsize(packed.on_disk(path)) < PARALLEL_MIN_BYTES and not os.environ.get("FRESING_IMPORT_WORKERS"):
             workers = 0
-    helpers = _Helpers(workers) if workers >= 2 else None
+    os.makedirs(out_dir, exist_ok=True)
+    index, hits, source = {}, {}, path
+    t0 = time.time()
+    if preview and not leave_options(leave):
+        _preview(lambda: step_preview.early(path, step_revision._REP), 1)
+    if not leave_options(leave):
+        index, hits, source = step_revision.prepare(path, out_dir, reuse_dir, quality, CACHE_VERSION)
+    elapsed = time.time() - t0
     try:
-        os.makedirs(out_dir, exist_ok=True)
-        index, hits, source = {}, {}, path
-        t0 = time.time()
-        if not leave_options(leave):
-            index, hits, source = step_revision.prepare(path, out_dir, reuse_dir, quality, CACHE_VERSION)
-        elapsed = time.time() - t0
-        try:
-            info = _read_step(path, out_dir, quality, helpers, reuse_dir, leave, source, hits, elapsed)
-        except Exception:
-            if not hits:
-                raise
-            # A missing array, an unexpected transfer or a damaged index must
-            # never turn a stand-in into a part of the project.
-            emit("read", 2, "Reading the full revision")
-            info = _read_step(path, out_dir, quality, helpers, reuse_dir, leave)
-        finally:
-            if source != path:
-                os.remove(source)
-        step_revision.save(out_dir, index, info["meshes"])
-        return info
+        info = _read_step(path, out_dir, quality, workers, reuse_dir, leave, source, hits, elapsed, preview)
+    except Exception:
+        if not hits:
+            raise
+        # A missing array, an unexpected transfer or a damaged index must
+        # never turn a stand-in into a part of the project.
+        emit("read", 2, "Reading the full revision")
+        info = _read_step(path, out_dir, quality, workers, reuse_dir, leave)
     finally:
-        if helpers is not None:
-            helpers.close()
+        if source != path:
+            os.remove(source)
+    step_revision.save(out_dir, index, info["meshes"])
+    return info
 
 
-def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None", reuse_dir: str | None = None,
-               leave: dict | None = None, source=None, hits=None, index_time=0.0) -> dict:
+def _read_step(path: str, out_dir: str, quality: str, workers: int, reuse_dir: str | None = None,
+               leave: dict | None = None, source=None, hits=None, index_time=0.0, preview=False) -> dict:
     hits = hits or {}
     t0 = time.time()
     occ = _occ()
@@ -1631,6 +1638,8 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
     # so small parts (bolts) stay smooth next to big frames. With helper processes every
     # core meshes its own part; OpenCascade also uses all cores within a big part.
     shapes = [occ["XCAFDoc_ShapeTool"].GetShape_s(label) for label in mesh_labels]
+    if preview and not hits:
+        _preview(lambda: step_preview.transferred(shapes, nodes, _world_matrices(nodes)), 30)
     face_colours, body_colour = [], []             # task 0759: bodies' colours reach their faces
     for mid, label in enumerate(mesh_labels):
         fc, bc = _face_colours_of(occ, shapes[mid], _face_colors(occ, stool, ctool, label))
@@ -1652,7 +1661,7 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
     results: list = [None] * len(mesh_labels)       # (mesh result, axes, axis faces, error, face starts)
     counter = [0]
     where = [""]
-    use_helpers = helpers is not None and bool(helpers.procs) and len(mesh_labels) >= 2
+    use_helpers = workers >= 2 and len(mesh_labels) >= 2
 
     # mesh keys (task 0324): the part's binary copy (what the helpers get anyway) + how it is meshed
     th = time.time()
@@ -1738,6 +1747,7 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
                 pending.append(mid)
         jobs.sort(key=lambda j: -len(j[1]))            # biggest parts first: no core waits at the end
         t_copy = time.time() - tc
+        helpers = _Helpers(min(workers, len(jobs)))
         where[0] = f" on {len(helpers.procs)} core{'s' if len(helpers.procs) != 1 else ''}"
         retry = []
 
@@ -1747,8 +1757,11 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
             else:
                 store(reply)
 
-        lost, left = helpers.run(jobs, from_helper)
-        used_helpers = helpers.started
+        try:
+            lost, left = helpers.run(jobs, from_helper)
+            used_helpers = helpers.started
+        finally:
+            helpers.close()
         del jobs
         for mid, reason in lost:                        # OpenCascade stopped on this part: skip it, keep the rest
             store((mid, None, [], [], f"the mesher stopped on this part ({reason})", []))
@@ -1907,13 +1920,14 @@ def main(argv=None) -> int:
     ap.add_argument("--quality", default="normal", choices=sorted(QUALITY))
     ap.add_argument("--reuse", default="", help="the cache of the revision a model update replaces (task 0324)")
     ap.add_argument("--leave", default="", help="a JSON file: what the import settings leave out (task 0342)")
+    ap.add_argument("--preview", action="store_true")
     args = ap.parse_args(argv)
     try:
         leave = None
         if args.leave:
             with open(args.leave, encoding="utf-8") as fh:
                 leave = json.load(fh)
-        read_step(args.step, args.out_dir, args.quality, reuse_dir=args.reuse or None, leave=leave)
+        read_step(args.step, args.out_dir, args.quality, reuse_dir=args.reuse or None, leave=leave, preview=args.preview)
     except Exception as exc:
         emit("error", 100, str(exc))
         return 1

@@ -1314,6 +1314,16 @@ def draw_window(op, layout, context) -> None:
     elif n:
         from ..core.words import plural
         head.label(text=plural(n, "part"))
+    if STATE.get("mode") != "again" and STATE.get("path"):
+        from ..importer import step_estimate
+        from .ops_import import cache_root
+        key = (n, op.quality)
+        if STATE.get("estimate_key") != key:
+            STATE["estimate_key"] = key
+            STATE["estimate"] = step_estimate.line(STATE["path"], n, op.quality, STATE.get("mode") == "update",
+                                                   cache_root())
+        if STATE.get("estimate"):
+            layout.label(text=STATE["estimate"], icon="TIME")
     if STATE.get("message"):
         wrap(layout, context, STATE["message"], icon="INFO")
     gap(layout)

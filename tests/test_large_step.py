@@ -72,3 +72,56 @@ def test_index_rejects_shared_geometry_and_notices_units():
         step_revision.inspect(data.replace(b"#73 = CARTESIAN_POINT", b"#12 = CARTESIAN_POINT"))
     with pytest.raises(step_revision.Mismatch):
         step_revision.inspect(data.replace(b"END-ISO", b"#9999 = STYLED_ITEM('',(#1200),#67);\nEND-ISO"))
+
+
+def test_estimate_learns_without_storing_names_and_warns(tmp_path):
+    import json
+    from fresing_render.importer import step_estimate as e
+
+    (tmp_path / e.HISTORY).write_text(json.dumps([[100, 25, 3000, 1000, 0], [100, 5, 1200, 1000, 1]]))
+    rows = e.samples(tmp_path)
+    assert e.estimate(100_000_000, 1000, "normal", False, 2**31, rows) == (25, 3000 / 1024, True)
+    assert e.estimate(100_000_000, 1000, "normal", True, 2**34, rows)[0] == 5
+    assert e.estimate(100_000_000, 1000, "draft", False, 2**34, rows)[0] < 25
+    (tmp_path / e.HISTORY).write_bytes(b"partial")
+    assert not e.samples(tmp_path)
+
+
+def test_preview_is_early_bounded_and_respects_transform(monkeypatch):
+    from pathlib import Path
+    import numpy as np
+    from fresing_render.importer import step_preview as p, step_revision
+    from fresing_render.blender import import_preview
+
+    boxes = p.early(str(Path(__file__).parent / "data" / "test_machine.step"), step_revision._REP)
+    assert 0 < len(boxes) <= 11
+    np.testing.assert_allclose(np.ptp(boxes[0], axis=0), [1., .6, .05], atol=1e-6)
+    points, colors = import_preview.geometry(boxes[:1], "Y")
+    assert colors.shape == (36, 4)
+    np.testing.assert_allclose(np.ptp(points, axis=0), [1., .05, .6], atol=1e-6)
+    monkeypatch.setattr(p, "MAX_BOXES", 3)
+    boxes = p.largest([((np.zeros(3), np.ones(3) * n), np.eye(4)) for n in range(10)])
+    np.testing.assert_array_equal(boxes[:, -1, 0], [9, 8, 7])
+
+
+def test_cancel_after_preview_clears_the_partial_cache(tmp_path):
+    from pathlib import Path
+    import time
+    import pytest
+    pytest.importorskip("OCP")
+    from fresing_render.importer import runner
+
+    path = Path(__file__).parent / "data" / "test_machine.step"
+    job = runner.ImportJob(str(path), "normal", str(tmp_path))
+    job.preview = True
+    job.start()
+    try:
+        until = time.monotonic() + 60
+        while job.boxes is None and time.monotonic() < until:
+            job._drain()
+            time.sleep(.01)
+        assert job.boxes and not job.done
+    finally:
+        job.cancel()
+    assert job.proc.poll() is not None
+    assert not list(tmp_path.iterdir())

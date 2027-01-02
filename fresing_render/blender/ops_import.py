@@ -12,7 +12,7 @@ from .areas import set_regions
 from ..importer import packed
 from ..importer.runner import ImportJob
 from ..core.words import plural
-from . import build, cameras, files, logic, prefs, render, world
+from . import build, cameras, files, import_preview, logic, prefs, render, world
 
 _ACTIVE_JOB: ImportJob | None = None
 
@@ -381,7 +381,16 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         if job.cached:
             self._job = job
             return self._finish(context, cached=True)
+        interactive = not bpy.app.background and context.window is not None
+        large = interactive and os.path.getsize(packed.on_disk(path)) >= 1_000_000
+        job.preview = large and not self.update_root
         job.start()
+        if large:
+            from ..importer.step_estimate import Measure
+            try:
+                job.measure = Measure(path, self.quality, bool(self.update_root))
+            except Exception:
+                pass
         self._job = job
         _ACTIVE_JOB = job
         wm = context.window_manager
@@ -401,7 +410,9 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
     def modal(self, context, event):
         if event.type == "ESC" and event.value == "PRESS":
             self._job.cancel()
+            _end_measure(self._job)
             self._cleanup(context)
+            context.scene.fresing.last_message = "Import cancelled"
             _forget_choices(getattr(self._job, "step_path", ""))
             self.report({"WARNING"}, "Import cancelled")
             return {"CANCELLED"}
@@ -409,18 +420,29 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
             return {"PASS_THROUGH"}
         try:
             finished = self._job.poll()
+            boxes = getattr(self._job, "boxes", None)
+            if not finished and boxes and boxes is not getattr(self, "_shown_boxes", None):
+                self._shown_boxes = boxes
+                import_preview.show(context, self._job, self.up_axis)
         except Exception as exc:   # never leave a stuck modal operator behind
             self._job.error = self._job.error or str(exc)
             self._job.done = True
             finished = True
-        msg = f"Importing {os.path.basename(self._job.step_path)}: {self._job.message} ({self._job.pct:.0f}%) - Esc to cancel"
+        action = "Rough view – importing" if getattr(self._job, "boxes", None) else "Importing"
+        msg = f"{action} {os.path.basename(self._job.step_path)}: {self._job.message} ({self._job.pct:.0f}%) - Esc to cancel"
         context.workspace.status_text_set(msg)
         context.scene.fresing.last_message = msg
         _redraw_panel()
         if not finished:
             return {"PASS_THROUGH"}
         self._cleanup(context)
-        return self._finish(context)
+        success = False
+        try:
+            result = self._finish(context)
+            success = result == {"FINISHED"}
+            return result
+        finally:
+            _end_measure(self._job, success)
 
     def _finish(self, context, cached: bool = False):
         job = self._job
@@ -493,6 +515,7 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         return {"FINISHED"}
 
     def _cleanup(self, context):
+        import_preview.clear(self._job, keep_rotation=not self._job.error)
         wm = context.window_manager
         if self._timer:
             wm.event_timer_remove(self._timer)
@@ -1041,10 +1064,21 @@ class FRESING_OT_model_up_axis(bpy.types.Operator):
         return {"FINISHED"}
 
 
+def _end_measure(job, success=False):
+    if getattr(job, "measure", None) is not None:
+        measure, job.measure = job.measure, None
+        try:
+            measure.stop(job, success)
+        except Exception:  # losing a timing sample must not undo an import
+            pass
+
+
 def cancel_running_job(*_args) -> None:
     """Stop a running import (file closed, new file opened, Blender quitting)."""
     if _ACTIVE_JOB is not None and not _ACTIVE_JOB.done:
         _ACTIVE_JOB.cancel()
+    import_preview.clear()
+    _end_measure(_ACTIVE_JOB)
 
 
 class FRESING_OT_report_select_changed(bpy.types.Operator):

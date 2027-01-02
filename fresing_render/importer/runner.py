@@ -170,6 +170,10 @@ class ImportJob:
         self.stderr_lines: list[str] = []
         self.error: str | None = None
         self.done = False
+        self.stats = {}
+        self.measure = None
+        self.preview = False
+        self.boxes = None
         self.pct = 0.0
         self.message = "Waiting"
         self._threads: list[threading.Thread] = []
@@ -190,6 +194,8 @@ class ImportJob:
         """The reader's command line."""
         if not self.mesh:
             cmd = [python_executable(), READER, self.step_path, self.tmp_dir, "--quality", self.quality]
+            if self.preview:
+                cmd.append("--preview")
             reuse = self.reuse
             if not update_full() and cache_is_valid(self.cache_dir):
                 reuse = self.cache_dir               # task 0983: stored, with a hole: only what is missing is meshed
@@ -295,6 +301,10 @@ class ImportJob:
                 return
             self.pct = ev.get("pct", self.pct)
             self.message = ev.get("msg", self.message)
+            if ev.get("stage") == "done":
+                self.stats = ev.get("stats") or {}
+            if self.preview and ev.get("stage") == "preview":
+                self.boxes = ev.get("boxes")
             if ev.get("stage") == "error":
                 self.error = ev.get("msg") or "Import failed"
 

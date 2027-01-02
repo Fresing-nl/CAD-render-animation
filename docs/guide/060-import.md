@@ -28,8 +28,12 @@ your work.
 4. If **Ask for import settings at each import** is on, **Import settings** opens. Check **Detail**, **Up axis**
    and the choices for colours, welds and parts to leave out. Click **Continue**. See [Import settings](#import-settings)
    and [Import options](#import-options) below.
-5. Wait for the progress bar. Big files are read on all processor cores but one, so the PC stays
-   usable. <kbd>Esc</kbd> with the mouse over the view cancels.
+   For a large file the window estimates the time and extra memory from recent imports on this PC.
+   If memory is tight, try **Draft** and leave out small parts.
+5. The reader limits its helpers to leave memory for your other work. On a large new import you can
+   turn a rough view of the biggest parts as they come in. Boxes show their size and position.
+   Curves may stick out of a box until the reader has measured them. Press <kbd>Esc</kbd> over the view
+   to cancel while the reader works. The boxes disappear and the original view comes back.
 
 <a id="model-name"></a>
 The box under the button then shows the model: its name, the file it came from and the date, its parts (placed, and
