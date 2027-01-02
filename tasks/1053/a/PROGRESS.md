@@ -1,5 +1,8 @@
 # 1053a – The map tasks in one branch
 
+2 Jan 20:20 UTC · Joined 1050b. All 11 town checks and 18 saved-field checks passed. 1050e still has measurements in progress. Next I’ll verify the task list and test plan.
+![The street in 1050b’s film](../../1050/b/town.jpg)
+
 2 Jan 20:16 UTC · The new test put a tree on the walk. The fix keeps the verge tree and clears the walk. All 28 plot and path checks and the 83 street and edit checks passed. Next I’ll join the town.
 ![Same house and camera after Make, with the path clear](clear.jpg)
 

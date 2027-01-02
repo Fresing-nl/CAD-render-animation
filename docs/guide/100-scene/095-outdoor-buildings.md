@@ -7,6 +7,12 @@ Each stands on its own flat piece of ground with a strip of gravel along its wal
 before every outside door. They are all part of one workshop: walls, roof, doors and windows are changed on the
 **Workshop** tab.
 
+**Large generated streets.** If the project contains a tiled street, **Build** checks the whole camera move.
+A house keeps the detail needed for its nearest view throughout the film. After changing the camera, press
+**Build** again. To see houses outside the shot, leave the camera view, centre the 3D view on the street and
+zoom in. Pause there while the 100 m square fills in. Those extra houses are only for working in the view.
+The Workshop buildings above keep their own controls.
+
 For a building or tank taken from a map, check the height note. If the wall or roof limits require a different height,
 the note gives both the map height and the height drawn. The adjusted height counts as an estimate.
 

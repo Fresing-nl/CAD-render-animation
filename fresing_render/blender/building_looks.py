@@ -1744,6 +1744,29 @@ LIT_RECIPES = ("glass_room", "curtain", "glass_frosted", "glass_dark")       # t
 # materials and what a mesh carries
 # ----------------------------------------------------------------------------------------------------------------------
 
+def distant(field_name, choice, age):
+    """Same resolved colour. At a distance sub-pixel wear and bumps can share one finish across ages."""
+    res = BL.resolve(field_name, choice)
+    if res.recipe == "glass_room":
+        # At street distance the dust on a pane can share one age. Keep the
+        # whole room shader, including its per-window seed and night lights.
+        return material(field_name, choice, "lived")
+    if not res.colour or res.recipe in LIT_RECIPES:
+        return material(field_name, choice, age)
+    name = f"{PREFIX}{res.key} distant"
+    mat = bpy.data.materials.get(name)
+    if mat is not None and mat.library is None:
+        return mat
+    mat = bpy.data.materials.new(name)
+    colour = lin(res.colour)
+    t = H(mat)
+    t.out(t.bsdf(colour, .7))
+    mat.diffuse_color = (*colour, 1.)
+    mat["fr_house_key"] = res.key
+    mat["fr_porous"] = res.look.porous
+    return mat
+
+
 def material(field_name: str, choice: str = "", age: str = "lived", *, close=False, surface="", varied=True):
     """The material of a look, made once per look, colour and age and then kept as it is."""
     if close and field_name == "panel" and choice == "glass":
