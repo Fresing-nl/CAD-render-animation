@@ -1,5 +1,8 @@
 # 1046c · My own window in a style
 
+**2 Jan · 16:47 UTC** The guide contents now fit a 1080p screen. The [eight views](../../1046_page/c/README.md) and [report](REPORT.md) are ready. Next is your look at the pictures before the lead starts the full test run.
+![Upper casements and entrance on the small house](../../1046_page/c/4-street.jpg)
+
 **2 Jan · 16:44 UTC** The rails stay visible from 78 m while the flats drop from 7,212 faces to 3,744. A repeated frame is made once per size. All 29 fitting and block checks passed. Next I’ll finish checking the guide and write the report.
 ![The flats from 78 metres with the longer lens](distance.jpg)
 

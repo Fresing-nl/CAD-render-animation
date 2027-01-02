@@ -8,7 +8,7 @@
 
 **Next** · After your OK the lead can start the full test run. If a join looks wrong, give the building number and the part.
 
-[Progress](../../1046/c/PROGRESS.md) · [Real examples](../../1046/c/REF.md)
+[Progress](../../1046/c/PROGRESS.md) · [Real examples](../../1046/c/REF.md) · [Report](../../1046/c/REPORT.md)
 
 ## 1 · Brick house
 
