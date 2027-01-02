@@ -67,13 +67,18 @@ def say(scene, text: str) -> None:
 
 
 def ended(scene, state: str, note: str, path: str = "", why: str = "", recipe: dict | None = None,
-          final: str = "", held: bool = True) -> None:
+          final: str = "", held: bool = True, resave: bool = False) -> None:
     """``held``: Blender holds this picture (False: the render never began, what it holds is an older one)."""
-    if state == "saved" and hasattr(getattr(scene, "fresing", None), "life_on"):
-        scene.fresing.life_picture = scene.fresing.life_on or LAST.get(uid(scene), {}).get("unsaved_life", False)
-    unsaved_life = state != "saved" and getattr(getattr(scene, "fresing", None), "life_on", False)
+    # Save picture can write the same Render Result again after the user removes
+    # Life. Remember what was in that picture until a new render replaces it.
+    settings = getattr(scene, "fresing", None)
+    animals = getattr(settings, "life_on", False)
+    if resave or not held:
+        animals = LAST.get(uid(scene), {}).get("animals", getattr(settings, "life_picture", False))
+    if state == "saved" and hasattr(settings, "life_picture"):
+        settings.life_picture = animals
     LAST[uid(scene)] = {"state": state, "path": path, "why": why, "note": note, "recipe": recipe, "final": final, "held": held,
-                        "count": count(scene), "unsaved_life": unsaved_life}
+                        "count": count(scene), "animals": animals}
 
 
 def path(scene) -> str:
@@ -417,7 +422,7 @@ class FRESING_OT_save_picture(bpy.types.Operator, ExportHelper):
             text = (f"Saved as {os.path.basename(path_)}: {os.path.basename(out)} could not be replaced (open in another "
                     "program, or write-protected) and is as it was")
         scene["fr_render_note"] = text
-        ended(scene, "saved", text, path=path_)
+        ended(scene, "saved", text, path=path_, resave=True)
         log(f"saved by hand: {path_}")
         self.report({"INFO"}, text)
         from . import ops_main

@@ -3,7 +3,7 @@ import pytest
 
 bpy = pytest.importorskip("bpy")
 import fresing_render
-from fresing_render.blender import build, clash, last_picture, life, lifting_plan
+from fresing_render.blender import build, clash, last_picture, life, lifting_plan, web3d
 from fresing_render.core.life import plan
 
 
@@ -33,6 +33,7 @@ def test_replay(tmp_path, registered):
     assert op() == {"FINISHED"}
     assert s.life_kinds == "crow" and sc.frame_current == 21
     assert list(build.iter_parts(sc)) == [part]
+    assert web3d.objects(sc) == ([part], [])
     display, = [o for o in sc.objects if o.get("fr_life") == "display"]
     assert display.get(clash.NO_CLASH)
     life.client(sc, True)
@@ -61,6 +62,10 @@ def test_replay(tmp_path, registered):
     assert op(remove=True) == {"FINISHED"}
     assert not sc.fresing.life_on and not any(o.get("fr_life") for o in sc.objects)
     assert "Life" in lifting_plan.picture(sc)[1]
+    last_picture.ended(sc, "saved", "copy", path="copy.png", resave=True)
+    assert sc.fresing.life_picture
+    last_picture.ended(sc, "saved", "fresh", path="clean.png")
+    assert not sc.fresing.life_picture
 
 
 def test_merged_quay_and_rail(registered):
@@ -79,3 +84,16 @@ def test_merged_quay_and_rail(registered):
     assert any(p[2] == pytest.approx(0.) for p, *_ in w.perches)
     assert any(p[2] == pytest.approx(1.04) and room == 0 for p, _, room, _ in w.perches)
     assert plan(w, 60, 2)
+
+def test_open_sky_and_weather(registered):
+    from fresing_render.core import weather
+    import numpy as np
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.fresing.background = "SKY"
+    sc.fresing.weather.enabled = True
+    sc.fresing.weather.wind = 4
+    w = life.read(sc)
+    assert w.extra["outdoors"]
+    assert np.linalg.norm(w.wind) == pytest.approx(weather.bft_to_ms(4))
+    assert "geese" in {b.kind.id for b in plan(w, 35, 7)}

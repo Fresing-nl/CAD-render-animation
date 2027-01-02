@@ -1,5 +1,8 @@
 # 1047b · Life and birds
 
+**13:55 UTC** · With 16 birds on a machine of 11,228 parts, moving one frame took 39.7 ms instead of 38.6 ms. Undo and redo brought the same birds back. Next is the report for the lead.
+![The Life controls in Blender](panel.jpg)
+
 **13:53 UTC** · The lorry now sends the gulls up one after another. They slow down before their feet touch. [Watch the quay](../../1047_page/b/quay.mp4) or [get all four films](../../1047_page/b/). Next is the cost beside a big machine.
 ![Lorry and gulls on the quay](quay.jpg)
 

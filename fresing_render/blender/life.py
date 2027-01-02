@@ -227,7 +227,6 @@ def _sites(world, ob, bounds, support):
         # A quay or a ship is a few merged meshes. Aim at the actual faces
         # of its posts, roofs and rails, not just at the tallest mast.
         from mathutils.bvhtree import BVHTree
-        from mathutils import Vector
         verts = [ob.matrix_world @ v.co for v in ob.data.vertices]
         faces = [tuple(f.vertices) for f in ob.data.polygons]
         if not faces:
@@ -290,7 +289,7 @@ def _weather(scene, world):
     from . import floaters, weather
     s = scene.fresing
     world.sea = s.background in {"SEA", "DECK"}
-    world.extra.update(coast=s.background == "QUAY", outdoors=s.background in {"GROUND", "QUAY", "SEA", "DECK"})
+    world.extra.update(coast=s.background == "QUAY", outdoors=s.background in air.OUTDOOR)
     water = floaters.sea_object()
     if water is not None:
         x0, y0, z = water.matrix_world.translation
@@ -343,7 +342,7 @@ def _read(scene, world):
         lo, hi = _bounds(vessel)
         world.centre, world.extent = tuple((hi+lo)/2), tuple(hi-lo)
 
-    # Keep large flat parts separate. Group the remaining static model in spatial
+    # Keep supports separate. Group the remaining static model in spatial
     # runs for the broad phase so an 11,000-part import doesn't cost 11,000 tests per bird.
     static.sort(key=lambda row: -max((row[2][1]-row[2][0])[:2]))
     # All STEP meshes can be candidates. Sample across the size range,
@@ -353,12 +352,17 @@ def _read(scene, world):
         chosen = set(ranked)
         others = [row for i, row in enumerate(static) if i not in chosen]
         static = [static[i] for i in ranked] + others
-    for ob, subject, bounds in static[:48]:
-        index = len(world.boxes)
-        world.boxes.append(life.Box(*bounds, subject))
-        if ob.type == "MESH" and len(world.perches) < 120 and not ob.get(env.PROP_TAG):
-            _sites(world, ob, bounds, index)
-    rest = sorted(static[48:], key=lambda row: tuple(row[2][0]))
+    rest = []
+    limit = len(world.perches) + 120
+    for ob, subject, bounds in static:
+        before = len(world.perches)
+        if ob.type == "MESH" and before < limit and not ob.get(env.PROP_TAG):
+            _sites(world, ob, bounds, len(world.boxes))
+        if before < len(world.perches):
+            world.boxes.append(life.Box(*bounds, subject))
+        else:
+            rest.append((ob, subject, bounds))
+    rest.sort(key=lambda row: tuple(row[2][0]))
     for i in range(0, len(rest), 64):
         group = rest[i:i+64]
         boxes = np.array([r[2] for r in group])

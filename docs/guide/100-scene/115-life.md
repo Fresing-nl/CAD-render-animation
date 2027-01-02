@@ -1,6 +1,8 @@
 <a id="life"></a>
 ### Add life with birds
 
+<img class="panel" src="img/panel_5_life.png" alt="Life in Scene and Render with How much, Start number and the list of birds">
+
 Birds are off when you start. For a picture or film outdoors, choose the background and camera first.
 
 1. Open **5 Scene & Render > Life**. Move **How much** to ask for a few birds or a larger flock.
