@@ -10,3 +10,15 @@ Helpers without KIND are ignored. The id selects a separate seeded random stream
 * `plan(world, amount, seed, omitted)` returns batches. Blender builds one Geometry Nodes instancer per kind and distance from the frame table, no handlers. Settings are opt-in. Save the choice and exceptions. No part or surroundings tags on instances. Client view hides them. The lifting plan must never use a still containing them. 3D export skips them.
 
 The b branch owns discovery, the scene reader and checks, settings, Build and list. c and d add files only. See life_gull for an example. The clip reviewer owns no code.
+
+## Details for the next kinds
+
+The reader restores the current frame after visiting the film. Shape and path code must also work for one frame.
+A perch is `(point, heading, room, support)` in world metres and radians. Room is the checked distance ahead for walking.
+Support is the index of a box, or -1 for contact with a static background mesh. Use None for free flight or swimming.
+A box can be a whole group of fixed parts. Do not treat it as a precise ground surface.
+
+The reader sets `extra["outdoors"]` for sky, photo, sea, deck and quay, `extra["coast"]` for the quay,
+and `extra["ship"]` for a vessel structure's translation relative to frame one. `extra["clearance"]` is reserved for
+checks against merged geometry. Keep new data under your own key. The wave function accepts arrays and returns world Z.
+The built-in minimum camera distance is 4 m for birds. For 1047c use the optional `camera_min=1.5` on Kind. Three body radii still apply.

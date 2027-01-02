@@ -18,6 +18,7 @@ class Kind:
     shape: Callable
     radius: float
     near: float
+    camera_min: float = 4.
 
 
 @dataclass
@@ -99,10 +100,10 @@ def _in_front(eye, pos, lo, hi, r):
     return np.any(np.maximum(1., np.minimum(a, b).max(-1)) <= np.maximum(a, b).min(-1))
 
 
-def clear(w, track, radius):
+def clear(w, track, radius, camera_min=4.):
     p = track.xyz
     if w.eye is not None:
-        if np.any(distance(p - w.eye) < max(4., radius * 3)):
+        if np.any(distance(p - w.eye) < max(camera_min, radius * 3)):
             return False
         if w.target is not None and _between(w.eye, w.target, p, radius + .5):
             return False
@@ -145,7 +146,7 @@ def plan(world, amount, seed, omitted=()):
         rng = np.random.default_rng([seed, crc32(key.encode())])
         for track in kind.paths(world, amount, rng):
             r = kind.radius * track.scale
-            if not clear(world, track, r):
+            if not clear(world, track, r, kind.camera_min):
                 continue
             if any(np.any(distance(track.xyz - other) < r + s) for other, s in occupied):
                 continue

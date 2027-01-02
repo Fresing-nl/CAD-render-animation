@@ -1,5 +1,8 @@
 # 1047b · Life and birds
 
+**13:57 UTC** · The detailed deck gave 99 possible resting places and the quay 108 before checking paths. Birds keep four metres from the camera. [The four films](../../1047_page/b/README.md) are ready for a look.
+![Four kinds at rest](perch.jpg)
+
 **13:55 UTC** · With 16 birds on a machine of 11,228 parts, moving one frame took 39.7 ms instead of 38.6 ms. Undo and redo brought the same birds back. Next is the report for the lead.
 ![The Life controls in Blender](panel.jpg)
 

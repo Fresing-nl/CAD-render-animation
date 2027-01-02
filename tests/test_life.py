@@ -70,3 +70,21 @@ def test_tips_clear_the_floor_including_flare():
                 shapes[pose] = bird.shape(pose, False, key)[0]
             vertical = [-np.sin(y), np.cos(y)*np.sin(x), np.cos(y)*np.cos(x)]
             assert z + min(shapes[pose] @ vertical) > -.001, (key, pose)
+
+
+def test_each_kind_can_set_its_close_view():
+    w = life.World(1, 24, eye=np.zeros(3))
+    track = life.Track(np.array([[2., 0., 0.]]), np.zeros((1, 3)), np.zeros(1, int))
+    assert not life.clear(w, track, .1)
+    assert life.clear(w, track, .1, 1.5)
+    assert life.Kind("fry", "Fry", None, None, None, .1, 8, camera_min=1.5).camera_min == 1.5
+
+
+def test_ship_translation_and_station_in_wind():
+    from fresing_render.core.life_gull import paths
+    w = life.World(240, 24, wind=(5., 0.), sea=True)
+    still = next(paths(w, 45, np.random.default_rng(16)))
+    assert np.ptp(still.xyz[:, 0]) < 3 and np.all(np.cos(still.rot[:, 2]) < 0)
+    w.extra["ship"] = np.column_stack((w.t, w.t*2, w.t*.01))
+    moving = next(paths(w, 45, np.random.default_rng(16)))
+    assert np.allclose(moving.xyz, still.xyz + w.extra["ship"])
