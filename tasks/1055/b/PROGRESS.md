@@ -1,5 +1,8 @@
 # 1055b – A whole working day without a fault
 
+**2 Jan, 22:46 Amsterdam** · On its own the shared step took 4.2 and 5.2 s, against 7.6 and 6.7 s in separate passes. All four saved the same joint and cylinder data.
+![Alternating the two methods on the same saved project](alternating.jpg)
+
 **2 Jan, 22:45 Amsterdam** · The joint and cylinder now share one pass. The crane kept its tip position and cylinder length. The whole update was slower in this test, so I’m checking the two versions side by side.
 ![Crane revision beside Stress](pose.jpg)
 

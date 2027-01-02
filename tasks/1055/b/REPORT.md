@@ -35,7 +35,11 @@ The [new regression test](../../../tests/test_long_day_update.py) first failed w
 
 Three readings per version from the same saved project with other tests running gave [these medians](pose.jpg). Taking the crane apart went from 8.53 to 8.25 s. The **whole update took longer**, 31.67 to 33.84 s. Those measurements do not establish an overall speed gain. Repeat in isolation before accepting this change for speed.
 
+A second comparison isolated the joint and cylinder operations. Each pass reopened the same project. The [alternating measurements](alternating.jpg) were 4.211 s shared, 7.578 s separate, 6.706 s separate, 5.185 s shared. All four produced identical joint and cylinder records. This supports a saving in that step only.
+
 ## Checks and run history
+
+After the change, **123 tests passed** in 302.21 s across the two long-day test files, model updates, cables, names, cylinders, joint batches, stacked joints, linkages and motion updates. Pytest reported 1,538 warnings. The two PC check split tests passed separately before the crane change.
 
 The short line in PC check > Full ran 19 actions in 3.2 s, slowest import 1.85 s, change −57.2 MiB. The new guide section built. The PC check comparison passed after recording just the added row. Ten focused tests pass including the async reader, mismatched snapshots, replay, crash and bounded action trace.
 
