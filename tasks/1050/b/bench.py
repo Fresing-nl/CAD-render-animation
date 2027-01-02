@@ -1,4 +1,4 @@
-"""PYTHONPATH=.:tests ~/venv/bin/python tasks/1050/b/bench.py OUT before|after|away COUNT
+"""PYTHONPATH=.:tests ~/venv/bin/python tasks/1050/b/bench.py OUT before|town|away COUNT
 One fresh process per size. Reuses OUT/machine.blend. Based on 1040d's public example.
 """
 import copy

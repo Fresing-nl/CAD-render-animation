@@ -94,7 +94,8 @@ def test_middle_frame_controls_the_whole_street_and_reopens(tmp_path):
     assert [ob[town.ADDRESS] for ob in town.towns(sc)[0].objects] == [4]
 
 
-def test_work_tile_is_temporary_and_never_part_of_the_film(tmp_path):
+def test_work_tile_is_temporary_and_never_part_of_the_film(tmp_path, monkeypatch):
+    from types import SimpleNamespace as NS
     bpy = pytest.importorskip("bpy")
     from fresing_render.blender import building_town as town
 
@@ -110,8 +111,20 @@ def test_work_tile_is_temporary_and_never_part_of_the_film(tmp_path):
         h.at = [x, 0]
     film, = town.make(sc, bs)
     coll, = town.towns(sc)
-    assert town.work_tile(coll, "0,0", limit=1)
-    assert not town.work_tile(coll, "0,0", limit=1)
+    rv = NS(view_perspective="PERSP", view_distance=40., view_location=(50., 0., 0.))
+    area = NS(type="VIEW_3D", width=800, height=400, spaces=NS(active=NS(region_3d=rv)))
+    screen = NS(areas=[area], is_animation_playing=True)
+    windows = [NS(scene=sc, screen=screen)]
+    with monkeypatch.context() as m:
+        context = NS(window_manager=NS(windows=windows))
+        m.setattr(town, "bpy", NS(context=context, app=bpy.app, data=bpy.data))
+        assert town.tick() == .4 and len(coll.objects) == 1
+        screen.is_animation_playing = False
+        assert town.tick() == .4 and len(coll.objects) == 1  # dwell
+        assert town.tick() == .05 and len(coll.objects) == 2
+        assert town.tick() == .4 and len(coll.objects) == 3
+        assert town._working_plans.cache_info().misses == 1
+        assert town.tick() == .4 and len(coll.objects) == 3
     assert sorted(ob[town.ADDRESS] for ob in coll.objects) == [0, 1, 2]
     for ob in coll.objects:
         assert ob.hide_render == ob.is_runtime_data == (ob != film)

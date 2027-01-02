@@ -1,5 +1,8 @@
 # 1050b – A town stays quick
 
+**17:13 UTC** – The working square now reads its plans once as it fills. Three trials put play at 1.22× and picture at 1.05× the crane alone. The local precheck passed. Next, check the GitHub run and finish the report.
+![Measurements and aims for 10,000 houses](timings.jpg)
+
 **17:07 UTC** – 10,000 houses took 19.86 seconds to make and the whole project saved at 3.87 MB. All 11 town checks and 18 saved-field checks pass. Next, repeat the comparison with the crane alone.
 ![Crane with 10,000 houses](town.jpg) ![Crane alone](machine.jpg)
 

@@ -6,6 +6,7 @@ from evaluated cameras, after camera steps and hand keys have settled.
 """
 from __future__ import annotations
 
+from functools import lru_cache
 import hashlib
 import json
 import math
@@ -253,6 +254,12 @@ def after_build(scene):
     watch()
 
 
+@lru_cache(maxsize=1)
+def _working_plans(text):
+    """Reuse just this square between timer ticks. No Blender references."""
+    return T.decode(text)
+
+
 def work_tile(coll, key, limit=None):
     """Fill just the missing addresses, never duplicate a film house or save a view mesh."""
     _discard([ob for ob in coll.objects if WORK in ob and ob[WORK] != key])
@@ -261,7 +268,7 @@ def work_tile(coll, key, limit=None):
     occupied = {ob[ADDRESS] for ob in coll.objects if ADDRESS in ob}
     shared = {ob[DRAWING]: ob for ob in coll.objects if WORK in ob}
     with live_made.updating():
-        for i, _, plan in T.decode(coll[PLANS][key]):
+        for i, _, plan in _working_plans(coll[PLANS][key]):
             if i in occupied:
                 continue
             if limit == 0:
@@ -337,11 +344,13 @@ def tick():
 
 def watch():
     _seen.clear()
+    _working_plans.cache_clear()
     if not bpy.app.background and not bpy.app.timers.is_registered(tick):
         bpy.app.timers.register(tick, first_interval=.4)
 
 
 def stop():
     _seen.clear()
+    _working_plans.cache_clear()
     if bpy.app.timers.is_registered(tick):
         bpy.app.timers.unregister(tick)
