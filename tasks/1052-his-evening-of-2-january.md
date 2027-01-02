@@ -12,6 +12,7 @@
 | **1052c** | The graphics card always, a PC at rest, less memory | High | `task/1052c-card-and-rest` | full run |
 | **1052d** | The Fresing and Help menus sorted | Medium | `task/1052d-menus` | full run |
 | **1052e** | A steep town by the sea: what gives it away | High | `task/1052e-steep-town` | pictures for his OK |
+| **1052f** | Everything open before a model is there | Medium | `task/1052f-open-before-a-model` | full run |
 
 **One owner a file.** 1052a: a new map view, `ui_real_place.py`, `ops_real_place.py`, `place_fetch.py` (search and map pictures), new `core/place_shape.py`. 1052b: `make_place.py` and what it calls in `core/`, `place_far.py`; it reads `core/place_shape.py` and does not change it. 1052c: `ui_header.py`, `render.py`, `quiet.py` (the shading row only), `backups.py` if it must. 1052d: `ui_topbar.py`, `quiet.py` (`_help` only) and the modules that hang a line on the Help menu.
 
@@ -85,6 +86,22 @@ His pictures, in words, since they are not for the public repository: a town of 
 5. Time and memory of Make and of one picture: at most a tenth more than before.
 
 **Done when:** twelve pictures before and after at the same places · judged twice beside photos by somebody who did not build it, as in 1050a · the page for his OK (`tasks/OWNER-PAGES.md`).
+
+## 1052f – Everything open before a model is there
+
+**His words, 2 January, 22:30, with a picture of the empty project:** "Now I'm not able to do almost anything before importing a model. What if I want to set up a scene before importing a large model, or just test something. I don't like the full block any more." He sees 1 Import and 8 Lifting plan, tabs 2 to 7 grey, "Import a model first".
+
+**Where it is:** `blender/surroundings_first.py` (`SECTION_NEEDS`, `EMPTY_TABS`, `tabs_hint`; 0746 opened it half: only after a workshop or ground was made) and about 50 `poll` functions that ask for `model_count` or a machine.
+
+1. **No tab and no section is hidden or grey because there is no model.** All eight are there from the start, in the order of today. The line "Import a model first" goes.
+2. **What works without a model works:** the whole of 5 Scene & Render (background, sea, sky, light, weather, time of day, ground, real place, camera and saved cameras, size, quality, folder), 3 Looks (make and change a look, set the default looks, choose a set of looks for what comes), 7 the queue, Live preview, a picture of the scene as it is, settings of 6 Animation and camera moves, 8 with the built-in cranes and a test load, props, people, vehicles, the makers.
+3. **What really needs a part** (a joint, a weld, an exploded view) shows its place with one line and a button that helps: "Joints move parts. **Import…** · **Put in something to test with**". Only that button is grey, never the section. Go through every `poll` that asks for a model: a table with *needs it / does not / can do with a stand-in*; the second kind opened, and tried in an empty project (many were never run there: look for errors, empty boxes, a camera at nothing).
+4. **Put in something to test with:** one small menu in 1 Import: box, cylinder, plate with holes, the test crane, the test car, a truck, a person. In the project in under two seconds, ordinary parts like any other, **one click takes them out again**, and they are not counted as "the machine".
+5. **Set the scene first, the big model later.** What he set stays when the model comes: background, light, looks, cameras, size, steps. After the import one question only when it matters: "Put the model where the test box stood?" and "Look at the model, or keep this camera?" A model of 100 m on a scene set up at 1 m, and the other way round: say it in one line, with a button that fits the scene.
+   **A scene can be kept as a start:** "Save this as my start scene…", and New project offers it. (Look first what Saved scenes and My set-up do already; no second thing beside them.)
+6. The first time somebody opens the app, one friendly line says where to begin; it is no gate and can be put away.
+
+**Done when:** in an empty project every tab opens and every section can be used or says what it needs, tried by someone who did not build it, for half an hour, in the real app, without one error · he sets sea, evening light, camera and looks, then imports the big test machine: nothing of it is lost · undo, save and open of a project without a model · guide, lessons, tour and tests that tell of the old block follow.
 
 ---
 
