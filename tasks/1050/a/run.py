@@ -1,5 +1,6 @@
 """One independent Real place measurement. From root: python tasks/1050/a/run.py airport 1 defaults OUT"""
 import json
+import os
 import resource
 import sys
 import time
@@ -9,7 +10,8 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
-sys.path[:0] = [str(Path.cwd()), str(Path.cwd() / "tools")]
+root = Path(os.environ.get("PLACE_ROOT", ".")).resolve()
+sys.path[:0] = [str(root), str(root / "tools")]
 import fresing_render
 import make_test_places as sample
 from fresing_render.blender import make_place, maker_terrain
@@ -167,9 +169,11 @@ def run(name, km, mode, out):
         cam.keyframe_insert(data_path="location", frame=frame)
     s.frame_set(1)
     start = time.perf_counter()
-    for i in range(2, 102):
+    frames = int(os.environ.get("PLACE_FRAMES", 12))
+    row["frames"] = frames
+    for i in range(2, frames + 2):
         s.frame_set(i)
-    row["fps"] = 100/(time.perf_counter()-start)
+    row["fps"] = frames/(time.perf_counter()-start)
     cam.animation_data_clear()
     for label, (eye, target) in views.items():
         cam.location = eye
