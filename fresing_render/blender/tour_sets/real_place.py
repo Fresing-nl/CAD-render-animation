@@ -14,6 +14,7 @@ def build_real_place(b: Build):
     ops_real_place.set_up_test(b.scene, far=True)
     b.scene.camera = ops_real_place.test_camera(b.scene, "Tour real place")
     _shot(b, "@real_place")
+    _shot(b, "@offline_map")
     _shot(b, "@world_ai")
     _shot(b, "@world_handoff")
     b.scene.camera = ops_real_place.far_camera(b.scene, "Tour far land")
@@ -41,6 +42,13 @@ stop("real_place", LOOK, "real_place", "A real place, made from a map",
      "the village again. Click where the machine goes puts the crane anywhere on the ground.",
      where="Fresing > Surroundings maker… (Outdoor > 1 > Real place…)", since="0.2.747", check=_check_place, models=ALL,
      order=296.95)
+
+stop("offline_map", LOOK, "real_place", "Make a place with the map server off",
+     "This village came from a file on the PC. In Real place, open From files… to choose a downloaded map. "
+     "Cancel leaves the village alone. For a region you visit often, use Check region size. "
+     "You can see the size before you decide. Settings > Files lists the maps you kept.",
+     where="Surroundings maker… > Outdoor > Real place… > Get the map", since="next", check=_check_place,
+     models=ALL, order=296.955)
 
 stop("real_place_far", LOOK, "real_place", "The far land behind a real place",
      "From above the village: behind the last houses the land goes on, fields, woods with trees along their borders, a lake to the "

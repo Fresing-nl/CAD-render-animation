@@ -14,7 +14,7 @@ the ground afterwards, one by one.
 3. **2 Get the map.** The first time the page lists which servers it asks and what each one is sent: the corners of the
    square, never your project or your name. **Nothing is sent before you press Yes, fetch it.** **Cancel** stops it at any
    moment. Without a network, or when your organisation switched this off (the page says so), **From files…** takes a
-   downloaded map (`.osm`) and height files (GeoTIFF).
+   downloaded map (`.osm` or `.pbf`) and height files (GeoTIFF).
 4. **3 Is this the spot?** The map is drawn in the window's view with a green square on it. **Drag** the square to move it, a side
    or a corner to size it (**Esc** while you drag: as it was). Then press **Get what is missing**: only what is new is
    fetched.
@@ -48,6 +48,39 @@ map itself stay where the map put them.
 water stands: **Low**, **Mean** or **High** of the nearest tide gauge, or a level you type (above NAP). They are averages, never
 today's water. Press **Make it again** after a change. Land that lies lower than the sea (a polder) is lifted to just over the
 water; the page says how much.
+
+<a id="offline-map"></a>
+#### Offline maps and a busy map server
+
+**Get the map** looks for a saved square or region first. The usual map server gets up to 20 seconds.
+If it fails, the app tries **OpenFreeMap** with your permission. The simpler map has streets, buildings,
+land and water. It may miss small structures, trees, roof shapes, turn lanes and crossing details.
+Keep working while the bar moves. **Cancel** stops the download. When part of a large map fails,
+try again to fetch just the missing pieces.
+
+**Keep a region** for places you use often.
+
+1. Choose your area in **Real place…**. Press **Check region size · download.geofabrik.de**.
+   Geofabrik gets the region name. The app checks which region fits on your PC.
+2. Check the size and free space. Press **Get Zeeland once** for Zeeland, or the name of your region.
+   The first pass makes an index in the background. You can cancel it.
+3. Pick a square inside the region and press **Use map on this PC · offline**. Check the picture and press
+   **Make this place**. New measured heights, Dutch roofs and land cover still need a connection.
+   Without heights the ground is level.
+
+**Fresing Settings > Files** shows how old each region is and the space it takes. **Delete** removes the
+index. To check for updates, choose the area again and check the region size. You decide when to replace it.
+The app also keeps up to 2 GB of recent public map answers, removing the oldest first. Maps saved beside a
+project stay there. Your organisation’s own servers keep their own rules and never switch to a public backup.
+
+**Get a map file by hand**
+
+1. Open [download.geofabrik.de](https://download.geofabrik.de/) in a browser and choose the continent and country.
+2. Choose a province that covers your area and save its **.osm.pbf** file.
+3. In **Real place…**, pick the area and press **From files…**. Select the saved file and any height files
+   you have. Check the picture before making the place.
+
+<img src="img/real_place_offline.png" alt="Get a region from Geofabrik, save its .osm.pbf file and select it in From files">
 
 <a id="real-place-netherlands"></a>
 #### In the Netherlands: true ground, true roofs, a photo from above

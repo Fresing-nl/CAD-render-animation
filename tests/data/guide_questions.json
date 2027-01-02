@@ -596,6 +596,7 @@
  ["let a ship moor at a quay", ["ready-manoeuvres"]],
  ["tow a barge behind a tug", ["ready-manoeuvres"]],
  ["make my own village from a map link", ["real-place"]],
+ ["map server busy offline map", ["offline-map"]],
  ["small line about openstreetmap in my picture", ["real-place-credits", "real-place"]],
  ["real mountains behind my place", ["far-land"]],
  ["the ground ends at the edge of the square", ["far-land", "real-place"]],

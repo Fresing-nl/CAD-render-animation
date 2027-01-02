@@ -1,4 +1,6 @@
 """Small public-format files made here. No downloads."""
+
+SECS = 2      # until a run has recorded it (task 1022)
 import struct
 import zlib
 

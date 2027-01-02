@@ -9633,6 +9633,36 @@
 "short": "Real place"
 },
 {
+"id": "scene.offline_map",
+"title": "Offline maps and the backup when the map server is busy",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.map_region",
+"text": "",
+"prop": "",
+"guide": "offline-map",
+"tour": [
+"offline_map"
+],
+"pccheck": [
+"maker.offline_map"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Offline maps"
+},
+{
 "id": "scene.far_land",
 "title": "The far land: real hills, woods, fields, towns and sea behind a real place, to the horizon",
 "family": "scene",

@@ -3763,6 +3763,25 @@ def maker_real_place(ctx):
     return f"{note}; made in {MP.TIMES['all']:.1f} s, longest step {MP.TIMES['longest']:.1f} s; render {info['seconds']} s"
 
 
+@line("maker.offline_map", "Use a smaller map on this PC without an internet connection", "next",
+      what="Keep the test village, take a smaller square and check its houses and streets without a server.", order=2597.05)
+def maker_offline_map(ctx):
+    import tempfile
+    from pathlib import Path
+    from ...blender import ops_real_place as op, place_sources
+    from ...core import map_region, place_store
+    source = Path(__file__).resolve().parents[2] / "data" / op.TEST_MAP
+    large = place_store.Square.of(*op.TEST_AT, 600)
+    small = place_store.Square.of(*op.TEST_AT, 200)
+    with tempfile.TemporaryDirectory() as folder:
+        map_region.save_square(Path(folder), large.box(), source.read_bytes())
+        start = time.perf_counter()
+        hit = place_sources._cached(Path(folder), small.box())
+        ctx.metric("offline_map.read", time.perf_counter() - start, "s")
+        _check(hit and hit[1].of("building") and hit[1].of("road"), "The saved village lost its houses or streets")
+        return f"{len(hit[1].of('building'))} buildings on the smaller map without a server"
+
+
 @line("maker.world_ai", "Improve the place: review one house and take the change back", "0.2.759",
       what="Make a village from its local map, open an example .frworld list as a card in Review, compare the pictures, "
            "accept the wall colour and take the whole run back. No AI link or network connection is used.", order=2597)

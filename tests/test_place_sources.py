@@ -1,4 +1,6 @@
 """Both map services on loopback. Nothing goes to the internet, including DNS."""
+
+SECS = 21      # until a run has recorded it (task 1022)
 from dataclasses import replace
 import json
 import time

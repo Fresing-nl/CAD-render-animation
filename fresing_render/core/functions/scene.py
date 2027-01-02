@@ -321,6 +321,10 @@ fn(id="scene.real_place", order=1519, title="Real place: a spot on the map made 
    tour=("real_place",), pccheck=("maker.real_place", "maker.place_things"), since="0.2.747", changed="0.2.750", short="Real place",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 28800, "find heights and a map of the site, model the ground, streets and buildings from them"))  # task 0863c
+fn(id="scene.offline_map", order=1519.05, title="Offline maps and the backup when the map server is busy",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.map_region", guide="offline-map",
+   tour=("offline_map",), pccheck=("maker.offline_map",), since="next", short="Offline maps",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="scene.world_ai", order=1519.2, title="Improve with AI by folder, link or .frworld list",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.world_page", guide="world-ai",
    tour=("world_ai", "world_handoff"), pccheck=("maker.world_ai", "maker.world_handoff"), since="0.2.759", short="Place changes",

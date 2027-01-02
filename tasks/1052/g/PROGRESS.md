@@ -1,5 +1,8 @@
 # 1052g · The map always comes
 
+**21:13 UTC** · The PC check and the new tour stop passed. The guide now includes the three steps and picture. Next I’ll check the two map branches together.  
+![Blender offline checks](checks.jpg)
+
 **21:03 UTC** · From files… now takes a regional map. The offline place and 342 objects survived saving and reopening. Next I’ll add the PC check, tour and guide.  
 ![Three steps to get a map by hand](manual.jpg)
 

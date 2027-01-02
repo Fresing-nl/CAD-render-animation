@@ -288,6 +288,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |
 | pale paint, paint looks pale, washed out, faded, wrong colour in the render, old colours, agx, khronos, tone mapping, colour view | #true-colours |
 | google maps, openstreetmap, osm, map link, coordinates, latitude, longitude, real location, real site, my town, city, terrain from a map, height data, satellite, village, dutch coast, beach, tide, NAP | #real-place |
+| offline map, map server busy, region, download map once, pbf, geofabrik, no internet, map backup | #offline-map |
 | map credit, copyright line in the picture, line at the top of my picture, contributors | #real-place-credits |
 | many buildings make the project slow | #many-buildings |
 | small line about openstreetmap in my picture | #real-place-credits |
