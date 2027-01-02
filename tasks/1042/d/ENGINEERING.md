@@ -82,6 +82,8 @@ The first stacker sweep reported 35 combinations of joint and part names. Turnin
 | Truck | 13,125 | 0 |
 | Stacker with door | 28,125 | 0 |
 
+A direct solid check picked up contact below the general checker's reporting threshold. At 4° tilt the top bar swung back into the cheeks. On a custom 1.14 m chassis the tilt cylinder also cut through a cheek. The front edges and bars now sit 17 mm farther back. The roller centres stay fixed. The foot of the cylinder moves inward on narrow masts, leaving at least 3 mm to the cheek. The revised cheeks passed 36 combinations of four widths (1.12, 1.14, 1.23 and 1.27 m), three shifts (−50, 0 and 50 mm) and three tilt angles (−2°, 0° and 4°). The two carriage rams and two drum hoses appear with their brackets at Full only.
+
 Rams and flexible lines change shape. Separate pair tests follow the actual cylinder lengths, chain paths, guide travel, gate order, reel payout, cover symmetry and frame attitude. The complete Full checker also sampled four truck and six stacker poses, including both steering locks, openings at 50 and 100 percent, lift with reach, tilt and shift, and maximum boom with the long frame. It found no reported clashes. No exceptions were added. The grid does not run the complete checker on every flexible part, prove every routing, or cover every accessory combination. Small contacts and parts welded to a common moving group still need the visual check.
 
 ## Cost to make one machine
@@ -91,10 +93,10 @@ Blender 5.2.3 Python, same starting designs before and after the two changes. Tr
 | Machine | Level | Before | After | Seconds before / after |
 | --- | --- | ---: | ---: | ---: |
 | Truck | Far | 228 | 228 | no separate timing |
-| | Light | 2,614 | 2,610 | 0.69 / 0.21 |
-| | Near | 44,824 | 45,602 | 43.91 / 25.90 |
-| | Close | 123,806 | 130,458 | 77.75 / 47.30 |
-| | Full | 123,806 | 203,758 | 0.74 / 26.42 |
+| | Light | 2,614 | 2,610 | 0.69 / 0.30 |
+| | Near | 44,824 | 45,600 | 43.91 / 29.71 |
+| | Close | 123,806 | 130,458 | 77.75 / 48.61 |
+| | Full | 123,806 | 203,758 | 0.74 / 30.95 |
 | Stacker | Far | 280 | 280 | no separate timing |
 | | Light | 3,874 | 3,910 | 0.34 / 0.33 |
 | | Near | 37,258 | 39,446 | 1.81 / 1.20 |

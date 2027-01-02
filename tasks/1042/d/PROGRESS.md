@@ -1,5 +1,7 @@
 # 1042d · Forklifts and port machines
 
+**2 Jan, 00:28 UTC** · Waiting for your look at the [two machines](../../1042_page/d/README.md). Local precheck and the three final truck checks passed. The [report](REPORT.md) names the missing photos and the surface failures on two older forklifts. No queue or full run.
+
 **2 Jan, 00:27 UTC** · Two new pictures show the revised carriage with the forks fully tilted and shifted left. The complete checker again passed all ten working and service poses.
 ![Side shift](../../1042_page/d/img/rt_tilt_ram.jpg)
 

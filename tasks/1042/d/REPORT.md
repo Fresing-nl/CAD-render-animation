@@ -1,6 +1,6 @@
 # 1042d · Forklifts and port machines
 
-Working on the two examples for review. Started at 897ab9246 with 1038c already in.
+Waiting for the owner's look at the first two. Started at 897ab9246 with 1038c already in.
 
 ## Bringing in the earlier work
 
@@ -19,6 +19,18 @@ Working on the two examples for review. Started at 897ab9246 with 1038c already 
 * Port, 45 t · Front and rear frame passages for the shaft, diesel, pumps, cooler and tanks, covers with stays, sliding cab with an outward-opening door, rear steering with two tie rods, two lift rams and a telescoping box with mouth and heel pads. The four locks turn with no load and stay engaged under a container.
 * Measuring at the actual first row caught a shortfall of 650 mm. With the longer inner box and stroke the lock plane reaches 15.781 m against 15.710. The three calculated balance loads exceed the corresponding ratings. They are estimates for the model. The maker gives rated loads only.
 * The first sweep caught 35 contacts when turning the frame at full width or at certain boom angles. A clearance stop now accounts for the boom, cab and front tyres. The new sweep reported zero pairs on both machines. It covers rigid groups in 41,250 two-control poses, including the cab door. The separate complete checker returned zero faults in ten selected poses. No new exceptions.
+
+## Local checks
+
+The local precheck passed. After the final plate change the 1.6 t and 2.5 t ready truck tests and the narrow truck at seed 4 passed again.
+
+* All 12 checks in `tests/test_machine_reach_full.py` and all 28 port checks passed. The port tests now run in smaller timed files. `tools/reach_checks.py --mesh` reported zero faults in ten positions. `tools/reach_sweep.py` gave zero pairs on the rigid groups. The [engineering notes](ENGINEERING.md) give the limits of these checks.
+* The older warehouse tests found a cylinder eye with a 20 mm gap to the nearest support and a cylinder in the narrow carriage. The lower levels now omit those two rams and drum lines with their Full fittings. All ten reach tests passed across the original run and the rerun of both failures. The separate solid check at Full found the narrow carriage problem too, and contact at maximum back tilt. The revised plates and tilt foot cleared 36 combinations. The checker now builds the Full pieces when asked for Full. No collision exemptions or tolerances changed.
+* All 36 small forklift checks passed. The earlier heavy truck tests found loads over the triangle limit. Repeated brick and sack shapes now use fewer triangles on machines. Both heavy and steel load tests passed on rerun.
+* Two other truck checks remain red. Run `python3 -m pytest tests/test_machine_trucks_big.py -k 'b_heavy_12t or b_mid_8t'` with Blender Python. Both pass the level and loose-part checks. The surface check flags the side covers and counterweights, with steps up to 9.3°. Their surface generators and the inspection tool match 0891c. I did not establish the result on a separate clean checkout. The thresholds stand. Those bodies are outside this two-machine review.
+* I stopped the longer large and special forklift suites at the two-machine review point. The whole warehouse suite was not run. The two examples are ready for a visual decision.
+
+The review page has 56 pictures. The two close-ups at maximum back tilt and shift show the final plates. The other views predate the 17 mm adjustment inside the carriage.
 
 ## Work and review
 
