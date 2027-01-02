@@ -574,6 +574,8 @@ class Drawing:
                     wall.material = "plaster" if finish != "brick" else {
                         "brick brown": "brick brown", "brick yellow": "brick yellow",
                         "brick white": "brick_white"}.get(building.looks["wall"], "brick red")
+            if wall.more.get("front_openings"):
+                continue
             if bays:
                 wall.more["place_bays"] = bays
             else:

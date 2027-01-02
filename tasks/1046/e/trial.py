@@ -63,3 +63,26 @@ def drawing(rows, name, title):
 
 if __name__ == "__main__":
     drawing(KEY, "street.jpg", "HARBOUR LANE     /     Ten invented fronts     •     Read from left to right")
+
+
+def map_cards():
+    import sys
+    root = HERE.parents[2]
+    sys.path[:0] = [str(root), str(root / "tests")]
+    from test_street_fronts import street, E, F
+    from fresing_render.core import place_fit, place_details
+    rd = place_fit.work_out(street, details=place_details.Options(frozenset({"outlines"})))
+    pl = rd.place
+    book = E.catalogue(pl, pl.raw.map)
+    layer = E.Layer()
+    return book, layer, F.cards(book, layer, pl.workshop)
+
+
+def row(card):
+    from fresing_render.core.street_fronts import OPTIONS
+    return tuple(card.values[k] for k in OPTIONS)
+
+
+if __name__ == "__main__":
+    book, layer, cards = map_cards()
+    drawing([row(c) for c in cards], "map.jpg", "HARBOUR LANE     /     The map's first guess")

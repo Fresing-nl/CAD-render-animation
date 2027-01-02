@@ -32,7 +32,7 @@ LAYER_MOST = 20_000        # rows a project keeps
 WHY_MOST = 300
 STOREYS_MOST = 40
 ALONG_MOST = 6_000         # places tried along streets, in all
-HAND_ONLY = ("eaves",)     # fields no AI's row can have
+HAND_ONLY = ("eaves", "dormers")     # fields no AI's row can have
 ALONG_LEAST = 2.0          # m between two things along a street
 MARKINGS = ("none", "centre", "edges", "edges_centre")
 SURFACES = ("asphalt", "concrete", "gravel", "sand", "mud", "grass")
@@ -185,6 +185,7 @@ FIELDS = {   # in the order they are laid
     "walls": Field("walls", ("building",), _look("walls")),
     "roof_look": Field("roof covering", ("building",), _look("roof_look")),
     "windows": Field("windows and doors", ("building",), _rows, wall=True),
+    "dormers": Field("dormers", ("building",), _num("Dormers", 0, 4, whole=True), wall=True),
     "shop": Field("shop front", ("building",), _yes, wall=True),
     "year": Field("year", ("building",), _num("The year", 1000, 2100, whole=True)),
     "care": Field("care", ("building",), _one_of("care", WLK.care_words)),

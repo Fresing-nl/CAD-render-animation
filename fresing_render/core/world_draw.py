@@ -37,6 +37,7 @@ class Written:
     _place: object = field(default=None, repr=False)
     _laid: object = field(default=None, repr=False)
     _paint: dict = field(default_factory=dict, repr=False)
+    _dormers: dict = field(default_factory=dict, repr=False)
     _openings: dict = field(default_factory=dict, repr=False)
 
     def finish(self, ready) -> Written:
@@ -113,13 +114,17 @@ class Written:
             return same and all(r.roof == shape for r in built)
         if f == "pitch":
             return all(r.roof != "flat" and r.pitch == to for r in built)
+        if f == "dormers":
+            from .world_edits import _wall_now
+            wall = self._dormers.get((name, _wall_now(row, p)))
+            return wall is not None and wall.more.get("front_dormers", 0) == to
         if f in ("shop", "windows"):
             from .world_edits import _wall_now
             side = _wall_now(row, p)
             actual = self._openings.get((name, side))
             if f == "windows" and self._laid.values(name).get("shop", {}).get(side):
                 return False
-            return actual is not None and (f != "shop" or to) and all(openings.get(k) == v for k, v in actual.items())
+            return actual is not None and (f != "shop" or to or side in self._laid.values(name).get("windows", {})) and all(openings.get(k) == v for k, v in actual.items())
         if f in ("walls", "roof_look", "number"):
             looks = {f: to}
             if f == "number":
@@ -232,6 +237,24 @@ def _buildings(laid, place, out: Written, rects: list) -> None:
             m, _ = WLK.to_workshop("roof_look", looks["roof_look"])
             for r in built:
                 r.roof_material = m
+        for name, count in v.get("dormers", {}).items():
+            for side, _, a, b in p.walls:
+                if side != name or len(built) != 1:
+                    continue
+                r = built[0]
+                for i, j in zip(r.nodes, r.nodes[1:] + r.nodes[:1]):
+                    if min(math.dist(ws.nodes[i], a) + math.dist(ws.nodes[j], b),
+                           math.dist(ws.nodes[j], a) + math.dist(ws.nodes[i], b)) > .10:
+                        continue
+                    if count and (r.roof != "pitched" or math.dist(a, b) < 1.8*count):
+                        continue
+                    for w in walls.get(frozenset((i, j)), ()):
+                        if count:
+                            r.ridge = math.degrees(math.atan2(b[1]-a[1], b[0]-a[0]))
+                            w.more["front_dormers"] = count
+                        else:
+                            w.more.pop("front_dormers", None)
+                        out._dormers[p.name, name] = w
         rows = wall_rows(p, v)
         if rows:
             _windows(ws, walls, mine, p, now, rows, free, out)
@@ -303,6 +326,9 @@ def _windows(ws, walls: dict, rooms: list, p: Piece, now: dict, rows: dict, free
             off = max(abs(float((q - a) @ (d[1], -d[0]))) for q in (q0, q1))
             if off < 0.35 and min(u0, u1) > -0.05 and max(u0, u1) < L + 0.05 and abs(u1 - u0) > 0.05 and w.id not in [e[0].id for e in on]:
                 on.append((w, u0, u1))
+        for w, _, _ in on:
+            w.more.pop("place_bays", None)
+            w.more["front_openings"] = True
         mine = {w.id for w, _u0, _u1 in on}
         ws.openings = [o for o in ws.openings if o.wall not in mine]
         lines = list(lines) + [lines[-1].translate({ord(c): "W" for c in "DXSG"})] * max(n - len(lines), 0) if len(lines) > 1 or n == 1 else \
