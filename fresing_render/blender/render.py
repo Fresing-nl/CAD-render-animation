@@ -359,6 +359,38 @@ def _composite_over_color(png_path: str, color_srgb, out_path: str, file_type: s
     The input is an 8-bit PNG straight from the renderer (display values); it is read
     as data so Blender does not convert it, and written back as display values.
     """
+    if file_type == "PNG":
+        import imbuf
+
+        # Removing even a temporary Image from bpy.data invalidates the render
+        # graph. Cycles then sends every mesh again on the next camera move.
+        # Stay entirely outside the project, in Blender's byte buffers.
+        src = imbuf.load(png_path)
+        if src.buffer_type == "BYTE" and src.channels == 4:
+            dst = imbuf.new(src.size, planes=24)
+            table = _background_table(tuple(color_srgb[:3]))
+            with src.with_buffer() as data, dst.with_buffer(write=True) as pixels:
+                rgba, out = np.asarray(data), np.asarray(pixels)
+                for channel in range(3):
+                    out[:, :, channel] = table[channel, rgba[:, :, 3], rgba[:, :, channel]]
+                out[:, :, 3] = 255
+            imbuf.write(dst, filepath=out_path)
+            return
+    _composite_image(png_path, color_srgb, out_path, file_type)
+
+
+@functools.lru_cache(maxsize=1)
+def _background_table(color: tuple) -> np.ndarray:
+    """All pairs of opacity and channel value, with Image.pixels' float32 conversion and byte rounding."""
+    values = np.arange(256, dtype=np.float32) * np.float32(1 / 255)
+    alpha = values[:, None]
+    bg = np.asarray(color, dtype=np.float32)[:, None, None]
+    rgb = values * alpha + bg * (1 - alpha)
+    return np.clip(rgb * 255 + 0.5, 0, 255).astype(np.uint8)
+
+
+def _composite_image(png_path, color_srgb, out_path, file_type):
+    """JPEG and non-byte inputs use Blender's Image conversion."""
     img = bpy.data.images.load(png_path, check_existing=False)
     res = None
     try:
