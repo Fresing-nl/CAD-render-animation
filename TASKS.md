@@ -1064,7 +1064,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
-| 1036g | **The five house catalogues together with street planning** · tasks/1036-his-yes-of-31-december.md | train |
+| 1036g | **The five house catalogues together with street planning** · tasks/1036-his-yes-of-31-december.md | no version |
 | 1018w1 | **Windows and doors** · tasks/1018-buildings-of-every-kind.md | train |
 | 1018w2 | **Roof fittings** · tasks/1018-buildings-of-every-kind.md | train |
 | 1018w3 | **Walls, steps and fences** · tasks/1018-buildings-of-every-kind.md | train |
