@@ -29,6 +29,10 @@ class FRESING_OT_life(bpy.types.Operator):
     @classmethod
     def description(cls, context, props):
         if props.kind:
+            from ..core.life_fish import MarineKind
+            if isinstance(kinds().get(props.kind), MarineKind):
+                return ("Tick to include this kind at sea. Click Add life to apply. "
+                        "Leave life off for surveys. Viewers may take it for a real sighting")
             return "Tick to include this kind where it fits. Click Add life to apply the list"
         if props.remove:
             return "Take animals out of the picture and film. Keep the list for next time"

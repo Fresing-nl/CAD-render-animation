@@ -61,3 +61,35 @@ def test_underwater(tmp_path, registered):
     life.client(sc, False)
     assert bpy.ops.fresing.life(remove=True) == {"FINISHED"}
     assert not any(o.get("fr_life") for o in sc.objects)
+
+
+def test_swell_follows_scene_time_and_releases_sources(registered):
+    from fresing_render.blender import life_mackerel as marine, ocean_floor
+    from fresing_render.core.life import World
+    from fresing_render.core.life_marine import Habitat
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.fresing.sea_floor = True
+    top = bpy.data.collections.new(ocean_floor.SHAPES)
+    plants = bpy.data.collections.new("plants")
+    top.children.link(plants)
+    sc.collection.children.link(top)
+    mesh = bpy.data.meshes.new("strand")
+    mesh["fr_floor_shape"] = "kelp/0"
+    mesh.from_pydata([(0, 0, 0), (0, 0, .5), (0, 0, 1)], [(0, 1), (1, 2)], [])
+    ob = bpy.data.objects.new("strand", mesh)
+    plants.objects.link(ob)
+    sea = Habitat(0., -5., flow=lambda x, y, d, t: (np.sin(t), t*0, t*0))
+    w = World(49, 24, sea=True, extra={"mackerel": sea})
+    assert marine.bend(sc, w)
+    def points(frame):
+        sc.frame_set(frame)
+        obj = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        return np.array([v.co[:] for v in obj.data.vertices])
+    straight, bent = points(1), points(24)
+    assert np.allclose(straight[:, 0], 0.)
+    assert bent[0, 0] == 0 and bent[2, 0] > bent[1, 0] > 0
+    assert np.allclose(straight, points(1))
+    life.remove(sc)
+    assert not ob.modifiers and not any(o.get("fr_life_swell") for o in sc.objects)
+    assert np.allclose(straight, points(24))

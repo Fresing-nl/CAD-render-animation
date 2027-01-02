@@ -28,9 +28,14 @@ def shape(pose, far):
             step = .032*(abs(2*u-1)-.5)
             up = max(0, -np.sin(TAU*u))*.014
             y = side*(.159-.008*i)
-            tube(b, [(x, side*.05, .033), (x*1.7, .81*y+step*.45, .061+up),
-                     (x*2.15, y+step, .031+up), (x*2.57, y*1.06+step, .002+up)],
-                 [.008, .009, .006, .001], CLAW, 5 if far else 8)
+            knee = (x*1.94-.016, .785*y+step*.45, .065+up-.004*i)
+            ankle = (x*2.12+.004, y+step, .03+up)
+            toe = (x*2.55-.004, y*1.06+step, .002+up)
+            tube(b, [(x, side*.05, .033), knee, ankle, toe],
+                 [.01, .008, .005, .0007], CLAW, 5 if far else 8)
+            if not far:
+                oval(b, knee, (.009, .008, .009), SHELL, 6)
+                oval(b, ankle, (.006, .005, .006), SHELL, 6)
         tube(b, [(.021, side*.062, .033), (.069, side*.105, .034), (.104, side*.081, .034)],
              [.016, .018, .013], SHELL)
         oval(b, (.102, side*.068, .034), (.026, .035, .023), CLAW)

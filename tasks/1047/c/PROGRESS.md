@@ -1,5 +1,9 @@
 # 1047c · Under water
 
+**16:57 UTC** · [Both films](../../1047_page/c/README.md) passed their second movement check. Existing sea plants now bend too. Next come a small seam on the starfish and the final measurements.
+![Last turn behind the pile](pile.jpg) ![Plaice lifting sand](cable.jpg)
+![Fish close up](fish.jpg) ![Other sea life](animals.jpg)
+
 **16:46 UTC** · Added the seal, jellyfish, crab, starfish and weed. Eased the plaice landing and staggered the pouting turns. Next come the second check and cost figures.
 ![Seal, jellyfish, crab, starfish and weed at different scales](animals.jpg)
 ![Staggered turns](pile.jpg) ![Softer edges and shadow](cable.jpg)

@@ -117,7 +117,9 @@ def shape(key, pose, far):
             u = np.linspace(0, 1, 5 if far else 24)
             r = start+(end-start)*u
             sweep = .026*np.sin(u*np.pi)
-            lift = np.sin(u*np.pi)**.49 * size * (1 if flat else (1.36-u))
+            lift = np.sin(u*np.pi)**.49 * size
+            if not flat:
+                lift *= np.interp(u, [0, .17, .39, .87, 1], [.9, 1.53, .84, .57, .16])
             fringe = np.r_[fringe, np.arange(b.n, b.n+2*len(r))]
             ribbon(b, np.c_[.5-r, u*0, side*depth(r)*.89],
                    np.c_[.5-r-sweep, u*0, side*(depth(r)+lift)], fin)
@@ -129,9 +131,9 @@ def shape(key, pose, far):
             continue
         for eye in ([.038, -.014] if flat else [.024]):
             centre = np.array([.388 if eye >= 0 else .361, side*w*.74, eye])
-            oval(b, centre, (.029, .015, .028), (.67, .52, .23))
-            oval(b, centre+[0, side*.01, 0], (.020, .011, .020), DARK)
-            oval(b, centre+[.006, side*.02, .006], (.005, .003, .005), (.89, .96, 1))
+            oval(b, centre, (.024, .012, .023), (.67, .52, .23))
+            oval(b, centre+[0, side*.01, 0], (.016, .009, .016), DARK)
+            oval(b, centre+[.006, side*.018, .006], (.003, .002, .003), (.89, .96, 1))
         if key in ("mackerel", "pouting"):
             oval(b, (.304, side*w*.906, .021), (.017, .005, .02), DARK)
         tube(b, [(.502, 0, 0), (.467, side*w*.38, -.012), (.413, side*w*.63, -.018)],

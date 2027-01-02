@@ -69,3 +69,80 @@ def finish(mat, key):
         a = next(n for n in mat.node_tree.nodes if n.type == 'ATTRIBUTE')
         mat.node_tree.links.new(a.outputs["Alpha"], b.inputs["Alpha"])
         b.inputs["Roughness"].default_value = .36
+
+
+def _plants():
+    """Only the reusable source meshes made by 0805, including fine growth on old gear."""
+    from . import ocean_floor
+    from ..core.ocean_floor import PLANTS
+    top = bpy.data.collections.get(ocean_floor.SHAPES)
+    if top and not top.library:
+        for col in top.children:
+            for ob in col.objects:
+                if ob.data and ob.data.get("fr_floor_shape", "").split("/")[0] in PLANTS:
+                    yield ob
+
+
+def unbend(scene):
+    """Drop the modifiers before Life releases this scene's velocity table."""
+    tables = {o for o in scene.collection.objects if o.get("fr_life_swell")}
+    if not tables:
+        return
+    for ob in _plants():
+        for mod in list(ob.modifiers):
+            if mod.type != "NODES" or not mod.node_group:
+                continue
+            ng = mod.node_group
+            if ng.get("fr_life_swell") in tables:
+                ob.modifiers.remove(mod)
+                if not ng.users:
+                    bpy.data.node_groups.remove(ng)
+
+
+def bend(scene, world):
+    """Sample swell beside the subject once per frame. Share one deformation across the bed's instances."""
+    from . import ocean_floor
+    from ..core.life_marine import focus
+    sea = world.extra.get("mackerel")
+    if sea is None or sea.flow is None or not scene.fresing.sea_floor:
+        return False
+    plants = list(_plants())
+    if not plants:
+        return False
+    (x, y, _), _, _ = focus(world)
+    u, v, _ = sea.flow(x, y, sea.level-sea.bed, world.t)
+    if not np.any(u) and not np.any(v):
+        return False
+    # Size and location of every instance stay with the floor. No need to realise the plants.
+    speed = np.hypot(u, v)
+    strength = .29*np.tanh(2.6*speed)/np.maximum(speed, 1.e-9)
+    mesh = bpy.data.meshes.new("Life bed flow")
+    mesh.from_pydata(np.c_[u*strength, v*strength, -.5*(speed*strength)**2].tolist(), [], [])
+    table = bpy.data.objects.new(mesh.name, mesh)
+    table["fr_life"] = "table"
+    table["fr_life_swell"] = True
+    table.hide_render = table.hide_viewport = True
+    scene.collection.objects.link(table)
+    ng = bpy.data.node_groups.new("Life bed flow", "GeometryNodeTree")
+    ng["fr_life_swell"] = table
+    for direction in ("INPUT", "OUTPUT"):
+        ng.interface.new_socket("Geometry", in_out=direction, socket_type="NodeSocketGeometry")
+    b = ocean_floor._nb(ng)
+    source = b.new("GeometryNodeObjectInfo")
+    source.inputs["Object"].default_value = table
+    sample = b.new("GeometryNodeSampleIndex", data_type="FLOAT_VECTOR")
+    sample.clamp = True
+    time = b.new("GeometryNodeInputSceneTime").outputs["Frame"]
+    position = b.new("GeometryNodeInputPosition").outputs[0]
+    b.put(sample.inputs["Geometry"], source.outputs["Geometry"])
+    b.put(sample.inputs["Value"], position)
+    b.put(sample.inputs["Index"], b.math("SUBTRACT", time, scene.frame_start))
+    # The source shapes are unit height. Pin the holdfast and bend the tips most.
+    z = b.clamp(b.sep(position)["Z"])
+    deform = b.new("GeometryNodeSetPosition")
+    b.put(deform.inputs[0], b.new("NodeGroupInput").outputs[0])
+    b.put(deform.inputs["Offset"], b.vec("SCALE", sample.outputs["Value"], scale=b.mul(z, z)))
+    b.put(b.new("NodeGroupOutput").inputs[0], deform.outputs[0])
+    for ob in plants:
+        ob.modifiers.new("Life bed flow", "NODES").node_group = ng
+    return True

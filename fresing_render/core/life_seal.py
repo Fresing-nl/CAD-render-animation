@@ -31,10 +31,10 @@ def shape(pose, far):
     for side in (-1, 1):
         u = np.linspace(0, 1, 9 if far else 21)
         # Webbing between the toes, longer outer lobes and rounded tips.
-        rim = .102*np.cos(u*np.pi)
-        tip = -.65-.048*abs(np.cos(u*np.pi))-.013*abs(np.sin(5*u*np.pi))
+        rim = .061*np.cos(u*np.pi)
+        tip = -.635-.048*abs(np.cos(u*np.pi))-.013*abs(np.sin(5*u*np.pi))
         ribbon(b, np.c_[u*0-.465, side*(.019+.019*u), rim*.32],
-               np.c_[tip, side*(.073+.028*np.cos(u*np.pi)), rim], grey)
+               np.c_[tip, side*(.091+.029*np.cos(u*np.pi)), rim-side*.071], grey)
         v = np.sin(u*np.pi)**.64
         ribbon(b, np.c_[.175-.231*u, side*(.122+.12*u+.057*v), -.05-.067*u],
                np.c_[.11-.166*u, side*(.126+.116*u-.038*v), -.095-.022*u-.051*v], grey)
@@ -54,7 +54,7 @@ def shape(pose, far):
     p[:, 1] += .148*ease((.04-p[:, 0])/.8)*np.sin(phase+4*p[:, 0])
     if pose >= 24:
         # Turn the head towards the subject before leaving.
-        turn = -.75*ease((p[:, 0]-.21)/.4)*np.sin((pose-24)*np.pi/12)
+        turn = .75*ease((p[:, 0]-.21)/.4)*np.sin((pose-24)*np.pi/12)
         x, y = p[:, 0]-.39, p[:, 1].copy()
         p[:, 0] = .39+x*np.cos(turn)-y*np.sin(turn)
         p[:, 1] = x*np.sin(turn)+y*np.cos(turn)

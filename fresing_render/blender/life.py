@@ -146,6 +146,8 @@ def draw(scene, batches):
 
 def remove(scene):
     """Release our own generated data only. Another scene can still own a copy."""
+    from .life_mackerel import unbend
+    unbend(scene)
     for ob in sorted(scene.collection.objects, key=lambda o: o.get("fr_life") == "table"):
         if not ob.get("fr_life"):
             continue
@@ -422,12 +424,16 @@ def rebuild(scene):
     batches = life.plan(world, s.life_amount, s.life_seed, s.life_omit.split())
     remove(scene)
     draw(scene, batches)
+    from .life_mackerel import bend
+    visible = {b.kind.id for b in batches}
+    if "weed" not in s.life_omit.split() and bend(scene, world):
+        visible.add("weed")
     for ob in scene.collection.objects:
         if ob.get("fr_life"):
             clash.leave_out(ob)
     client(scene, workspaces.locked(scene))
-    s.life_kinds = " ".join(sorted({b.kind.id for b in batches}))
-    return sum(len(b.tracks) for b in batches)
+    s.life_kinds = " ".join(sorted(visible))
+    return sum(len(b.tracks) for b in batches) or int(bool(visible))
 
 
 def after_build(scene):
