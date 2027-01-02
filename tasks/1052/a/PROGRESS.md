@@ -1,5 +1,8 @@
 # 1052a · The map in the app
 
+**20:27 UTC** · Dragging a square starts with equal sides in metres. The two sizes can still be changed separately. A 225 m circle survived saving and reopening. Next, check the revised guide example.
+![Square](square.jpg) ![Typed width](size.jpg)
+
 **20:24 UTC** · All 18 window checks passed. The tester recognised the five corners and three piers in the fetched picture. Next, include the pier tips in the example and clarify the sidebar.
 ![Fetched map](check.jpg) ![Pasted link](link.jpg) ![Coordinates](coordinates.jpg)
 

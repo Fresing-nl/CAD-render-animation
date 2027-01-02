@@ -66,3 +66,15 @@ def test_date_line():
     e.begin((100, 100))
     e.motion((500, 500), True)
     assert size(e.area[1])[0] == pytest.approx(400 * geo.tile_metres_per_pixel(65, 15), rel=.004)
+
+
+def test_square_starts_equal_then_can_be_a_rectangle():
+    e = Editor(58, 8, 15)
+    e.tool = "SQUARE"
+    e.begin((50, 50))
+    e.motion((200, 125), True)
+    width, depth = size(e.area[1])
+    assert width == depth
+    assert e.outline()[0] == pytest.approx((50, 50), abs=.1)
+    e.change("Depth", 550)
+    assert size(e.area[1]) == (width, 550)

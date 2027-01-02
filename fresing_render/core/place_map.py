@@ -158,6 +158,9 @@ class Editor:
         index = 0
         if button == "MIDDLEMOUSE":
             action = "PAN"
+        elif button == "RIGHTMOUSE" and action != "MOVE":
+            self.abort()
+            return
         elif action == "LINES":
             if len(self.pending) >= 3 and math.dist(self.pixel(self.pending[0]), xy) < 10:
                 self.close()
@@ -216,7 +219,16 @@ class Editor:
             points[index] = p
             self.area = self._selection(points, "LINES")
         elif math.dist(start, xy) > 2:
-            self.area = self._selection([points[0], p], action)
+            if action == self.tool == "SQUARE":
+                # A Web Mercator pixel is not the same distance north as east on the ellipsoid.
+                # Start with equal sides in metres. The two size fields can then change independently.
+                corner = geo.Local(*degrees(*points[0]))
+                dx, dy = corner.xy(*degrees(*p))
+                side = max(abs(float(dx)), abs(float(dy)))
+                at = corner.ll(math.copysign(side/2, dx), math.copysign(side/2, dy))
+                self.area = tuple(map(float, at)), Shape.square(side)
+            else:
+                self.area = self._selection([points[0], p], action)
         if end:
             self.drag = None
             if self.area != area:
