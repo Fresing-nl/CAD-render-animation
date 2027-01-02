@@ -8,7 +8,7 @@
 
 **Next:** After your OK, try one street with confirmed house boundaries and check it against a different view.
 
-Read each picture downwards. The same ten blocks get the usual windows and materials, then the details read from the street. Open a picture to zoom. The photographs stay at their sources.
+Read each picture downwards. The same ten blocks get the building generator’s windows and materials, then the details read from the street. Open a picture to zoom. The photographs stay at their sources.
 
 ### Town centre · Telč
 
