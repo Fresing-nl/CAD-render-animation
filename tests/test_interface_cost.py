@@ -123,3 +123,28 @@ def test_pulse_refreshes_both_views_without_panels(monkeypatch):
     calls, _ = windows(monkeypatch, part_show)
     part_show._redraw()
     assert calls == [(1, "WINDOW"), (2, "WINDOW")]
+
+
+def test_path_hover_moves_between_windows(monkeypatch):
+    from fresing_render.blender import drive_view as drive
+    calls, (a, b) = windows(monkeypatch, drive)
+    ctx = drive.bpy.context
+    monkeypatch.setattr(drive, "STATE", dict(drive.STATE, hover=None))
+    monkeypatch.setattr(drive, "_quiet", lambda _: False)
+    monkeypatch.setattr(drive, "_busy", lambda: False)
+    monkeypatch.setattr(drive, "lines", lambda _: [1])
+    monkeypatch.setattr(drive, "_here", lambda *_: NS(x=0, y=0))
+    monkeypatch.setattr(drive, "view", lambda _: (None, ctx.area, None))
+    monkeypatch.setattr(drive, "rv3d_of", lambda _: None)
+    monkeypatch.setattr(drive, "find", lambda *_: (None, NS(key="path"), None, 1))
+    e = NS(mouse_x=4, mouse_y=4)
+    ctx.area = a
+    drive.look(ctx, e)
+    assert calls == [(1, "WINDOW")]
+    calls.clear()
+    ctx.area = b
+    drive.look(ctx, e)
+    assert sorted(calls) == [(1, "WINDOW"), (2, "WINDOW")]
+    assert drive.under(ctx) is not None
+    ctx.area = a
+    assert drive.under(ctx) is None

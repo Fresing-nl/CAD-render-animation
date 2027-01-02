@@ -213,14 +213,30 @@ def place_at(way: np.ndarray, row: float) -> tuple:
     return float(p[0]), float(p[1]), float(p[2])
 
 
-def _set_hover(got) -> None:
+def _in_area(context):
+    got = STATE["hover"]
+    if got is None or not STATE.get("hover_area"):
+        return got
+    return got if context.area and context.area.as_pointer() == STATE["hover_area"] else None
+
+
+def _set_hover(got, area=None) -> None:
     was = STATE["hover"]
     same = (was is None) == (got is None) and (got is None or (was[1].key, was[2] and was[2].id, was[3])
                                                == (got[1].key, got[2] and got[2].id, got[3]))
-    STATE["hover"] = got
-    if not same:
+    old = STATE.get("hover_area") if was is not None else None
+    key = area.as_pointer() if got is not None and area is not None else None
+    STATE.update(hover=got, hover_area=key)
+    if not same or old != key:
         STATE["said"], STATE["bad"] = "", False
-        redraw()
+        from .redraw import regions
+        if key:
+            regions(area, "WINDOW")
+        if old and old != key:
+            for win in bpy.context.window_manager.windows:
+                for other in win.screen.areas:
+                    if other.as_pointer() == old and other.type == "VIEW_3D":
+                        regions(other, "WINDOW")
 
 
 def look(context, event):
@@ -234,7 +250,7 @@ def look(context, event):
                 _w, area, _r = view(context)
                 STATE["mouse"] = (event.mouse_x - region.x, event.mouse_y - region.y)
                 got = find(shown, region, rv3d_of(area), STATE["mouse"])
-    _set_hover(got)
+    _set_hover(got, area if got is not None else None)
     return got
 
 
@@ -247,7 +263,7 @@ def _busy() -> bool:
 def under(context):
     """What the mouse is over in the main view: (source, line, dot, row) or None. The app's own X and right-click menu ask this
     in their poll (which add-on key Blender looks at first is not ours to say)."""
-    got = STATE["hover"]
+    got = _in_area(context)
     if got is None or _quiet(context) or context.area is None or context.area != view(context)[1]:
         return None
     return got
@@ -637,7 +653,7 @@ def draw_view() -> None:
         sh.uniform_float("viewportSize", (region.width, region.height))
         gpu.state.blend_set("ALPHA")
         gpu.state.depth_test_set("NONE")
-        over = STATE["hover"]
+        over = _in_area(ctx)
         for src, ln in shown:
             cut = [0, *[b for b in ln.breaks if 0 < b < len(ln.way)], len(ln.way)]
             for a, b in zip(cut[:-1], cut[1:]):
@@ -717,7 +733,7 @@ def text_box(rows, x: float, y: float, region, bad: bool = False) -> None:
 
 def beside(context) -> list:
     """What the box beside the mouse says now."""
-    h, over, tool = STATE["hold"], STATE["hover"], STATE.get("tool")
+    h, over, tool = STATE["hold"], _in_area(context), STATE.get("tool")
     said = [STATE["said"]] if STATE["said"] else []
     if tool is not None:
         return [*said, *tool.words()]
@@ -785,7 +801,7 @@ CLASSES = (FRESING_OT_path_hover, FRESING_OT_path_grab, FRESING_OT_path_wheel, F
 
 @bpy.app.handlers.persistent
 def _forget(_d=None):
-    STATE.update(hover=None, hold=None, said="", bad=False, menu=None, tool=None)
+    STATE.update(hover=None, hover_area=None, hold=None, said="", bad=False, menu=None, tool=None)
 
 
 def register():

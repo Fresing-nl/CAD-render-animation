@@ -1,5 +1,8 @@
 # 1054c – Every click and panel at once
 
+**20:26 UTC** · Keep path hover and its menu in the same view. The other window clears on crossing. Next comes the ship’s selection cost.
+![Keep path hover and its menu in the same view](07.jpg)
+
 **20:25 UTC** · Keep the pulsing part highlight out of side panels. The quad-view test covers all four panes. Next comes hover over a path.
 ![Keep the pulsing part highlight out of side panels](06.jpg)
 
