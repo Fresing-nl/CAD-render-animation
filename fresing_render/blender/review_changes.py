@@ -195,6 +195,8 @@ def read(scene, force=False):
             r["who"] = "AI · " + r["who"]
         if r["state"] in ("proposed", "choose") and not r["card"] and not r.get("candidates"):
             r["external"] = "Previous proposal · ask again to get a new card"
+    from . import street_fronts
+    items.extend(street_fronts.history(scene))
     return C.compare(items), why, notes
 
 

@@ -86,3 +86,33 @@ def row(card):
 if __name__ == "__main__":
     book, layer, cards = map_cards()
     drawing([row(c) for c in cards], "map.jpg", "HARBOUR LANE     /     The map's first guess")
+
+
+def score():
+    import json
+    from test_street_fronts import E, F, street
+    from fresing_render.core import place_fit, place_details
+    book, layer, cards = map_cards()
+    before = [row(c) for c in cards]
+    answers = json.loads((HERE / "answers.json").read_text())
+    for c, (values, _) in zip(cards, answers, strict=True):
+        for key, value in zip(F.OPTIONS, values, strict=True):
+            c.set(key, value)
+        c.confirm()
+    F.batch(book, layer, cards, "fronts-trial")
+
+    def write(pl):
+        base = E.catalogue(pl, pl.raw.map, known=book)
+        return E.write(E.lay(base, layer), pl, plants=False)
+
+    rd = place_fit.work_out(street, edits=write, details=place_details.Options(frozenset({"outlines"})))
+    after = [row(c) for c in F.cards(E.catalogue(rd.place, rd.place.raw.map, known=book), layer, rd.place.workshop)]
+    drawing(after, "checked.jpg", "HARBOUR LANE     /     After the independent reading")
+    for n, (key, a, b, (_, seconds)) in enumerate(zip(KEY, before, after, answers, strict=True), 1):
+        print(n, seconds, sum(x == y for x,y in zip(a,key)), sum(x == y for x,y in zip(b,key)))
+    print("Layer bytes",len(json.dumps(layer.to_data(), separators=(",",":")).encode()))
+    print("Real openings",len(rd.place.workshop.openings))
+
+
+if __name__ == "__main__":
+    score()
