@@ -950,6 +950,13 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1051c | **Two entries at one place settle themselves** in the merge | second AI | GPT-6.3 Astra · High | open – after 1051a | tasks/1051-shorter-lead-turns.md |
 | 1051d | **One command for the state of everything** – reads only | second AI | GPT-6.3 Astra · Medium | **running (second AI)** (brief complete, 2 Jan; lead review before merge) | tasks/1051-shorter-lead-turns.md |
 | 1051e | **Review rows from the task’s own file** | second AI | GPT-6.3 Astra · Medium | open – after 1051d | tasks/1051-shorter-lead-turns.md |
+| 1052a | **The map in the app: search a place, draw the area** – square, circle, corners, by hand | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
+| 1052b | **Make a place in any shape** | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
+| 1052c | **The graphics card always, a PC at rest, less memory** | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1052-his-evening-of-2-january.md |
+| 1052d | **The Fresing and Help menus sorted**, Surroundings in the top bar | second AI | GPT-6.3 Astra · Medium | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
+| 1052e | **A steep town by the sea: what gives it away** – pictures for his OK | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
+| 1053a | **The map tasks joined:** 1050a, 1021f, 1046e, 1050b, 1050e | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
+| 1053b | **Film, trucks, boats joined:** 1040f, 1040g, 1050d, 1048a, 1048b, 1042c, 1050z | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
 | 1048a | **The level for far away, for every vehicle of today** (0885a, left out by 1041c) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1048b | **The truck crane’s hook reeled in and out by its rope** (0897b, left out by 1041c) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1021f | **Tools the AI missed: yards in parts, houses set back, a second volume, one tree named** (1021c) | second AI | GPT-6.3 Astra · High | running (second AI) – `task/1021f-tools-it-missed` | tasks/1050-the-week-to-9-january.md |
