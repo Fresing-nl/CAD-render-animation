@@ -1,5 +1,8 @@
 # 1048a · The level for far away
 
+17:24 UTC · Build picked 140 Near and 1,860 Distant. The paired run used less CPU time but more elapsed time per frame. Next, finish the last van and request the full run.
+![2,000 parked vans after Build](after.jpg)
+
 17:03 UTC · The modular transporter now touches the road at all 16 measured points in both shapes. Next, finish the rail and ship checks and the parking test.
 ![Magnified road contact, before and after](transporter.jpg)
 

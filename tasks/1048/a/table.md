@@ -1,6 +1,6 @@
 # 1048a · Near and Distant by design
 
-107 of 188 default designs measured on Linux, Intel Xeon Platinum 8573C, four CPU cores, Blender 5.2.3. The list includes hidden designs. Cars have a category but no design in this checkout.
+187 of 188 default designs measured on Linux, Intel Xeon Platinum 8573C, four CPU cores, Blender 5.2.3. The list includes hidden designs. Cars have a category but no design in this checkout.
 
 * Near and Distant count triangles, including repeated parts. **mm** rounds up the largest distance a corner moves in the bake. A point between corners moves by at most that much. A face that shrinks to a line or point must still lie on a remaining edge or vertex. The same 3D bound applies from every direction.
 * The five columns give the equivalent size of that bound in **pixels** at the indicated depth, rounded up. The scale is 1,920 pixels across a 36 mm sensor with a 35 mm lens. These are geometric comparisons at five scales. The strip shows the perspective views of one example. Build can keep Near at any distance, depending on the closest approach, picture size and lens.
@@ -86,89 +86,89 @@
 | rail_container_80 | 34836 | 33602 | 17.1 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 0 |
 | rail_container_80_half | 23676 | 23135 | 17.1 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 0 |
 | rail_container_90_half | 23758 | 23233 | 17.1 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 0 |
-| rail_diesel_car | pending | | | | | | | | | |
+| rail_diesel_car | 51892 | 50292 | 18.1 | 1.35 | 0.68 | 0.34 | 0.17 | 0.09 | – | 576 |
 | rail_diesel_dutch | 49334 | 47343 | 16.1 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 4944 |
 | rail_diesel_fast | 51940 | 50103 | 16.8 | 1.26 | 0.63 | 0.32 | 0.16 | 0.08 | – | 232 |
 | rail_diesel_hood | 49334 | 47376 | 16.1 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 4944 |
 | rail_diesel_middle | 49098 | 47804 | 16.1 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 4944 |
 | rail_diesel_six | 47730 | 45468 | 18.0 | 1.35 | 0.68 | 0.34 | 0.17 | 0.09 | – | 246 |
-| rail_diesel_two_cabs | pending | | | | | | | | | |
-| rail_double_end | pending | | | | | | | | | |
+| rail_diesel_two_cabs | 35416 | 34077 | 16.0 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 1080 |
+| rail_double_end | 40271 | 39086 | 17.9 | 1.34 | 0.67 | 0.34 | 0.17 | 0.09 | – | 282 |
 | rail_double_mid | 33371 | 32515 | 17.9 | 1.34 | 0.67 | 0.34 | 0.17 | 0.09 | – | 24 |
-| rail_dual_four | pending | | | | | | | | | |
-| rail_dual_six | pending | | | | | | | | | |
-| rail_electric | pending | | | | | | | | | |
-| rail_electric_nose | pending | | | | | | | | | |
-| rail_electric_second | pending | | | | | | | | | |
-| rail_electric_six | pending | | | | | | | | | |
-| rail_fast_end | pending | | | | | | | | | |
-| rail_fast_mid | pending | | | | | | | | | |
-| rail_fast_power | pending | | | | | | | | | |
-| rail_fast_shared_end | pending | | | | | | | | | |
-| rail_fast_shared_mid | pending | | | | | | | | | |
-| rail_fast_wire | pending | | | | | | | | | |
-| rail_field | pending | | | | | | | | | |
-| rail_field_tub | pending | | | | | | | | | |
-| rail_flat_six | pending | | | | | | | | | |
-| rail_flat_stakes | pending | | | | | | | | | |
-| rail_heavy_half | pending | | | | | | | | | |
-| rail_heavy_load | pending | | | | | | | | | |
-| rail_hopper | pending | | | | | | | | | |
-| rail_hopper_ballast | pending | | | | | | | | | |
-| rail_hopper_grain | pending | | | | | | | | | |
-| rail_intercity_end | pending | | | | | | | | | |
-| rail_intercity_mid | pending | | | | | | | | | |
-| rail_light_end | pending | | | | | | | | | |
-| rail_light_power | pending | | | | | | | | | |
-| rail_metro_end | pending | | | | | | | | | |
-| rail_metro_mid | pending | | | | | | | | | |
-| rail_metro_tube | pending | | | | | | | | | |
-| rail_open | pending | | | | | | | | | |
-| rail_open_large | pending | | | | | | | | | |
-| rail_pocket | pending | | | | | | | | | |
-| rail_pocket_half | pending | | | | | | | | | |
-| rail_regional_end | pending | | | | | | | | | |
-| rail_regional_mid | pending | | | | | | | | | |
-| rail_shunter_battery | pending | | | | | | | | | |
-| rail_shunter_four | pending | | | | | | | | | |
-| rail_shunter_new | pending | | | | | | | | | |
-| rail_shunter_three | pending | | | | | | | | | |
-| rail_shunter_two | pending | | | | | | | | | |
-| rail_silo | pending | | | | | | | | | |
-| rail_sleeper | pending | | | | | | | | | |
-| rail_sliding_four | pending | | | | | | | | | |
-| rail_sliding_two | pending | | | | | | | | | |
-| rail_steam_goods | pending | | | | | | | | | |
-| rail_tank | pending | | | | | | | | | |
-| rail_tank_gas | pending | | | | | | | | | |
-| rail_tender | pending | | | | | | | | | |
-| rail_timber | pending | | | | | | | | | |
-| rail_tipping | pending | | | | | | | | | |
-| rail_tram_end | pending | | | | | | | | | |
-| rail_tram_mid | pending | | | | | | | | | |
-| rail_tram_old | pending | | | | | | | | | |
-| rail_tram_short | pending | | | | | | | | | |
-| rail_us_big | pending | | | | | | | | | |
-| rail_us_four | pending | | | | | | | | | |
-| rail_us_hopper | pending | | | | | | | | | |
-| rail_us_six | pending | | | | | | | | | |
-| rail_us_switcher | pending | | | | | | | | | |
-| rail_us_tank | pending | | | | | | | | | |
-| rail_us_well | pending | | | | | | | | | |
-| rail_well_eight | pending | | | | | | | | | |
-| rail_well_twelve | pending | | | | | | | | | |
-| truck_electric | pending | | | | | | | | | |
-| truck_long_round | pending | | | | | | | | | |
-| truck_long_square | pending | | | | | | | | | |
-| truck_old_bonnet | pending | | | | | | | | | |
-| truck_site | pending | | | | | | | | | |
+| rail_dual_four | 56422 | 54593 | 16.2 | 1.21 | 0.61 | 0.31 | 0.16 | 0.08 | – | 204 |
+| rail_dual_six | 56768 | 55273 | 20.1 | 1.5 | 0.75 | 0.38 | 0.19 | 0.1 | – | 228 |
+| rail_electric | 56421 | 54703 | 17.2 | 1.29 | 0.65 | 0.33 | 0.17 | 0.09 | – | 204 |
+| rail_electric_nose | 55232 | 53584 | 20.0 | 1.5 | 0.75 | 0.38 | 0.19 | 0.1 | – | 220 |
+| rail_electric_second | 42252 | 40974 | 16.0 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 1080 |
+| rail_electric_six | 55879 | 54021 | 16.4 | 1.23 | 0.62 | 0.31 | 0.16 | 0.08 | – | 304 |
+| rail_fast_end | 40203 | 38870 | 17.0 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 381 |
+| rail_fast_mid | 33336 | 32370 | 16.1 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 24 |
+| rail_fast_power | 34004 | 33219 | 20.1 | 1.5 | 0.75 | 0.38 | 0.19 | 0.1 | – | 150 |
+| rail_fast_shared_end | 31155 | 30767 | 17.9 | 1.34 | 0.67 | 0.34 | 0.17 | 0.09 | – | 24 |
+| rail_fast_shared_mid | 26223 | 25923 | 17.9 | 1.34 | 0.67 | 0.34 | 0.17 | 0.09 | – | 24 |
+| rail_fast_wire | 34262 | 33278 | 16.1 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 24 |
+| rail_field | 5944 | 4886 | 17.2 | 1.29 | 0.65 | 0.33 | 0.17 | 0.09 | – | 108 |
+| rail_field_tub | 4744 | 3820 | 17.2 | 1.29 | 0.65 | 0.33 | 0.17 | 0.09 | – | 0 |
+| rail_flat_six | 26834 | 26296 | 19.2 | 1.43 | 0.72 | 0.36 | 0.18 | 0.09 | – | 0 |
+| rail_flat_stakes | 25892 | 25271 | 19.2 | 1.43 | 0.72 | 0.36 | 0.18 | 0.09 | – | 0 |
+| rail_heavy_half | 19084 | 15772 | 14.7 | 1.1 | 0.55 | 0.28 | 0.14 | 0.07 | – | 0 |
+| rail_heavy_load | 3068 | 2302 | 13.6 | 1.02 | 0.51 | 0.26 | 0.13 | 0.07 | – | 0 |
+| rail_hopper | 22732 | 22426 | 18.9 | 1.41 | 0.71 | 0.36 | 0.18 | 0.09 | – | 0 |
+| rail_hopper_ballast | 22142 | 21826 | 17.1 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 0 |
+| rail_hopper_grain | 22256 | 21716 | 18.9 | 1.41 | 0.71 | 0.36 | 0.18 | 0.09 | – | 0 |
+| rail_intercity_end | 43608 | 42075 | 19.7 | 1.48 | 0.74 | 0.37 | 0.19 | 0.1 | – | 406 |
+| rail_intercity_mid | 34900 | 33855 | 16.1 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 216 |
+| rail_light_end | 37475 | 36221 | 18.6 | 1.39 | 0.7 | 0.35 | 0.18 | 0.09 | – | 473 |
+| rail_light_power | 11020 | 10828 | 16.1 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 0 |
+| rail_metro_end | 42461 | 40758 | 20.1 | 1.5 | 0.75 | 0.38 | 0.19 | 0.1 | – | 145 |
+| rail_metro_mid | 34702 | 33474 | 18.6 | 1.39 | 0.7 | 0.35 | 0.18 | 0.09 | – | 12 |
+| rail_metro_tube | 39198 | 36358 | 18.1 | 1.35 | 0.68 | 0.34 | 0.17 | 0.09 | – | 201 |
+| rail_open | 28900 | 28102 | 18.1 | 1.35 | 0.68 | 0.34 | 0.17 | 0.09 | – | 0 |
+| rail_open_large | 29628 | 28936 | 18.1 | 1.35 | 0.68 | 0.34 | 0.17 | 0.09 | – | 0 |
+| rail_pocket | 17484 | 16956 | 17.1 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 0 |
+| rail_pocket_half | 16012 | 15608 | 17.1 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 0 |
+| rail_regional_end | 37498 | 36208 | 18.6 | 1.39 | 0.7 | 0.35 | 0.18 | 0.09 | – | 276 |
+| rail_regional_mid | 36042 | 35347 | 18.6 | 1.39 | 0.7 | 0.35 | 0.18 | 0.09 | – | 216 |
+| rail_shunter_battery | 21972 | 20238 | 16.1 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 0 |
+| rail_shunter_four | 49306 | 47228 | 16.1 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 4944 |
+| rail_shunter_new | 41254 | 39297 | 19.8 | 1.48 | 0.74 | 0.37 | 0.19 | 0.1 | – | 4944 |
+| rail_shunter_three | 41154 | 39026 | 16.4 | 1.23 | 0.62 | 0.31 | 0.16 | 0.08 | – | 4944 |
+| rail_shunter_two | 21466 | 20057 | 20.4 | 1.52 | 0.76 | 0.38 | 0.19 | 0.1 | – | 0 |
+| rail_silo | 25008 | 24509 | 17.1 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 0 |
+| rail_sleeper | 36033 | 35608 | 17.0 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 12 |
+| rail_sliding_four | 23288 | 22782 | 18.1 | 1.35 | 0.68 | 0.34 | 0.17 | 0.09 | – | 0 |
+| rail_sliding_two | 18564 | 17892 | 16.5 | 1.23 | 0.62 | 0.31 | 0.16 | 0.08 | – | 0 |
+| rail_steam_goods | 11742 | 11480 | 17.4 | 1.3 | 0.65 | 0.33 | 0.17 | 0.09 | – | 540 |
+| rail_tank | 28092 | 27437 | 17.7 | 1.32 | 0.66 | 0.33 | 0.17 | 0.09 | – | 0 |
+| rail_tank_gas | 28400 | 27511 | 17.1 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 0 |
+| rail_tender | 15768 | 15322 | 17.1 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 0 |
+| rail_timber | 34756 | 33876 | 17.1 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 0 |
+| rail_tipping | 16984 | 16552 | 17.1 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 0 |
+| rail_tram_end | 25963 | 25196 | 20.0 | 1.5 | 0.75 | 0.38 | 0.19 | 0.1 | – | 1427 |
+| rail_tram_mid | 21300 | 20538 | 19.0 | 1.42 | 0.71 | 0.36 | 0.18 | 0.09 | – | 432 |
+| rail_tram_old | 45221 | 43515 | 17.5 | 1.31 | 0.66 | 0.33 | 0.17 | 0.09 | – | 1412 |
+| rail_tram_short | 18942 | 18585 | 17.1 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 432 |
+| rail_us_big | 44838 | 41304 | 19.0 | 1.42 | 0.71 | 0.36 | 0.18 | 0.09 | – | 4944 |
+| rail_us_four | 42184 | 39010 | 16.1 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 4944 |
+| rail_us_hopper | 17892 | 15616 | 16.1 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 0 |
+| rail_us_six | 46146 | 42393 | 16.1 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 4944 |
+| rail_us_switcher | 43132 | 39156 | 16.1 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 4944 |
+| rail_us_tank | 21842 | 19493 | 17.7 | 1.32 | 0.66 | 0.33 | 0.17 | 0.09 | – | 0 |
+| rail_us_well | 23018 | 20467 | 16.1 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 0 |
+| rail_well_eight | 33362 | 32743 | 17.1 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 0 |
+| rail_well_twelve | 36274 | 35687 | 17.0 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 0 |
+| truck_electric | 51541 | 48645 | 20.2 | 1.51 | 0.76 | 0.38 | 0.19 | 0.1 | -11.1 to -9.68 | 2296 |
+| truck_long_round | 52161 | 49712 | 19.9 | 1.49 | 0.75 | 0.38 | 0.19 | 0.1 | -11.1 to -9.68 | 1324 |
+| truck_long_square | 50968 | 48487 | 19.9 | 1.49 | 0.75 | 0.38 | 0.19 | 0.1 | -11.1 to -9.68 | 582 |
+| truck_old_bonnet | 50168 | 46222 | 18.4 | 1.38 | 0.69 | 0.35 | 0.18 | 0.09 | -11.5 to -10.04 | 1830 |
+| truck_site | 56577 | 53854 | 21.8 | 1.63 | 0.82 | 0.41 | 0.21 | 0.11 | -11.8 to -11.75 | 2348 |
 | truck_town | 51078 | 48721 | 21.1 | 1.58 | 0.79 | 0.4 | 0.2 | 0.1 | -8.7 to -7.6 | 2344 |
 | van_city | 57485 | 53337 | 20.0 | 1.49 | 0.75 | 0.38 | 0.19 | 0.1 | -7.2 | 1552 |
 | van_electric | pending | | | | | | | | | |
-| van_large | pending | | | | | | | | | |
-| van_large_old | pending | | | | | | | | | |
-| van_medium | pending | | | | | | | | | |
-| van_old | pending | | | | | | | | | |
+| van_large | 58350 | 55032 | 20.0 | 1.5 | 0.75 | 0.38 | 0.19 | 0.1 | -7.8 | 1028 |
+| van_large_old | 58140 | 52790 | 20.7 | 1.55 | 0.78 | 0.39 | 0.2 | 0.1 | -7.6 | 5737 |
+| van_medium | 54435 | 51513 | 20.8 | 1.55 | 0.78 | 0.39 | 0.2 | 0.1 | -7.4 | 1577 |
+| van_old | 55217 | 47777 | 21.7 | 1.62 | 0.81 | 0.41 | 0.21 | 0.11 | -7.4 | 3049 |
 | bulk_carrier | 81861 | 79656 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 2248 |
 | car_carrier | 61194 | 59220 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 2404 |
 | container_ship | 110918 | 108411 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 2251 |
@@ -189,11 +189,11 @@
 | hopper_dredger | 96886 | 95174 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 2656 |
 | inland_ship | 41861 | 40481 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 1253 |
 | landing_craft | 25692 | 23433 | 18.3 | 1.37 | 0.69 | 0.35 | 0.18 | 0.09 | – | 3262 |
-| production_ship | pending | | | | | | | | | |
+| production_ship | 83676 | 81050 | 23.6 | 1.76 | 0.88 | 0.44 | 0.22 | 0.11 | – | 4527 |
 | rib_console | 24084 | 22405 | 19.9 | 1.48 | 0.74 | 0.37 | 0.19 | 0.1 | – | 1758 |
-| roro | pending | | | | | | | | | |
-| service_ship | pending | | | | | | | | | |
-| tanker | pending | | | | | | | | | |
-| wind_installer | pending | | | | | | | | | |
+| roro | 57629 | 56475 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 2930 |
+| service_ship | 46321 | 45644 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 3085 |
+| tanker | 75286 | 73553 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 2251 |
+| wind_installer | 63101 | 62352 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 2623 |
 | work_boat | 37660 | 35665 | 20.4 | 1.53 | 0.77 | 0.39 | 0.2 | 0.1 | – | 4522 |
-| work_boat_2 | pending | | | | | | | | | |
+| work_boat_2 | 62472 | 59463 | 20.1 | 1.51 | 0.76 | 0.38 | 0.19 | 0.1 | – | 854 |

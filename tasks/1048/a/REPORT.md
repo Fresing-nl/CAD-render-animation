@@ -4,7 +4,7 @@ Based on `origin/lead/join-c` at a77a7f9c6. Main was 0.2.758. [Progress](PROGRES
 
 **What changed.** Build uses one level per vehicle for the whole film. A close pass or a zoom keeps the near shape even on the first frame. The distance test allows for the size of the vehicle. It starts at 70 m at 35 mm and full HD. A longer lens or more pixels move that limit outwards. A truck set to Full keeps it. Clear returns to live distance selection. The film holds Distant even beyond 250 m to preserve the outline. In the unbuilt view the original Far shape still takes over there.
 
-**How.** Adapted the connected pieces, 27 mm limit and extra camera switch from 0885a (5cb1887e8). Apply them to Near after the current sharing, triangle limits and splits, alongside the separate Light bake. The distant copy keeps the original corners it uses, the paint zones, lamp faces and moving pivots. A ship uses the same module budget as Near, including repeated parts. No new shape was drawn by hand. This favours fidelity over the small triangle counts in the earlier proposal.
+**How.** Adapted the connected pieces, 27 mm limit and extra camera switch from 0885a (5cb1887e8). They now apply to Near after the current sharing, triangle limits and splits, alongside the separate Light bake. The distant copy keeps the original corners it uses, the paint zones, lamp faces and moving pivots. A ship uses the same module budget as Near, including repeated parts. No new shape was drawn by hand. This favours fidelity over the small triangle counts in the earlier proposal.
 
 **What to look at.** Same 35 mm perspective on both sides, from the baked van meshes. Both levels forced for comparison. An independent agent compared the earlier pairs with the reference photo and drawing, spotted the old angular tyres and then found a triangle of shade in the distant side panel. Keeping long panels intact removed it. The agent checked the corrected strip. Wheel heights come from the meshes.
 
@@ -20,6 +20,35 @@ The same framing within each pair, using the catalogue renderer on the actual pl
 
 ![Modular transporter tyre, original and repaired meshes](transporter.jpg)
 
-## Checks in progress
+## 2,000 vans
 
-The original cache test failed with a missing Distant key. The new one passed on the first version. Three existing Blender checks passed for the live switch, shared paint and working lamps. The film test also checked the actual displayed instances on three frames. The remaining catalogue checks and the second parking scene are running.
+Linux, Intel Xeon Platinum 8573C, four CPU cores available, 16 GiB memory limit. Blender 5.2.3 through bpy, Python 3.13. Two separate processes ran the same scene on this shared machine, one with the joined code at a77a7f9c6 and one with this change. Catalogue jobs were also running. Elapsed times include contention.
+
+I used the public van_draft, seeds 1 through 2,000, in repeating blue, red, white and yellow. One shared design, 50 columns 3.6 m apart and 40 rows 8 m apart on a paved plane. Both processes used the same batch placement, lamp refresh, sky and sun. The 35 mm camera moved from (−20, −38, 37) to (20, −38, 37) m over 61 frames looking towards (0, 90, 0). The choice took 6.36 s once. **140 Near, 1,860 Distant**. I timed frames 2–61 after the first frame with Blender's frame_set. This measures scene updates without drawing a viewport. The last frame used Cycles CPU at 960 × 540 with two samples and no denoising. Memory is the process peak resident set up to each step.
+
+| Measurement | Joined branch | With whole-film choice |
+| --- | ---: | ---: |
+| Batch placement and first update | 1,175.16 s | 1,313.56 s |
+| Median frame elapsed | 3.816 s | 3.951 s |
+| Mean frame elapsed | 3.935 s | 4.249 s |
+| Mean frames per second over the move | 0.254 | 0.235 |
+| Mean process CPU time per frame | 3.892 s | 3.269 s |
+| Peak through playback | 2,908 MiB | 2,974 MiB |
+| Last picture elapsed | 98.22 s | 94.92 s |
+| Last picture CPU time | 107.07 s | 101.41 s |
+| Peak through picture | 4,431 MiB | 4,447 MiB |
+
+**Trade-off.** Per-frame CPU time fell 16%. Elapsed frame time rose 8% on average and peak memory during playback rose 66 MiB. Placement also took longer. This single paired run gives no evidence of a playback speedup on screen. Most parked vans originally used Light or Far. Distant retains 54,584 of the 59,333 Near triangles for this van, much more geometry than either of those older levels. The film node group removes the live dependency on camera motion. The picture pair shows more of the dark glazing in the back rows.
+
+| Joined branch | With whole-film choice |
+| --- | --- |
+| ![Before](control.jpg) | ![After](after.jpg) |
+
+## Local checks and handoff
+
+* The first cache check failed with a missing Distant key. The transporter test separately failed with a 5.716 mm gap. Both passed after repair.
+* All five checks in tests/test_vehicle_distance.py passed across two invocations. They cover cached arrays, long faces, unsupported edges, a boat with an attachment, the transporter and the actual Blender instances on a three-frame move. A close pass holds Near on both sides. A second vehicle holds Distant. The same test exercises 4K, a long lens, moving vehicle keys, a manual choice, an older three-shape library and Clear.
+* Three targeted checks in tests/test_vehicles.py passed during development for sharing, lamps and live switching. Three more passed in tests/test_truck_pieces.py and tests/test_vehicle_full.py for the eight wheels, lamp numbering and returning from Full.
+* Local CI precheck passed with a warning that it could not list GitHub releases. The guide built and includes the new paragraph. The final code push will request a full run. This environment permits Git transport to the selected repository but does not provide the Actions API. [Branch runs](https://github.com/Fresing-nl/CAD-render-animation/actions?query=branch%3Atask%2F1048a-far-level).
+* The task-list push at the start was refused by automatic approval review because it would update main directly. All task changes are on task/1048a-far-level. No queue or merge.
+* The brief specifies GPT-6.3 Astra · High. The runtime identifies itself as Codex based on GPT-6 and exposes no picker name or effort setting to verify. High was appropriate for the geometry and camera tests.
