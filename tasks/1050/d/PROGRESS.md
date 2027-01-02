@@ -1,5 +1,8 @@
 # 1050d – An animator’s day
 
+**16:50 UTC · [Box label](named.jpg)** — All 36 crane and pointer checks passed, including a renamed load. The latest brief from main is on this branch. Next I’ll finish the report and check the exported films.  
+![Before and after the change to the lift point list](names.jpg)
+
 **16:48 UTC · One point on Box** — Two simulated clicks, one saved point. The [old label](point.jpg) exposed an internal name. The tooltip and row now agree. Next I’ll compare the finished video with the load positions.  
 ![Lift point on Box and A on Box in the list](named.jpg)
 
