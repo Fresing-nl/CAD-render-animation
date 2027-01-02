@@ -1,6 +1,97 @@
 {
-  "commit": "f81e1a4f0a6da649f5c31b6c10e74f059670cf0e",
-  "run": "53360895160",
+  "commit": "01e04bab7aa37b741e82d8d43f97db5a48d207a9",
+  "run": "53361272923",
   "outcome": "failure",
-  "shifts": {}
+  "shifts": {
+    "0": {
+      "seed": 1055,
+      "model": "small",
+      "minutes": 10,
+      "exit": 0,
+      "elapsed": 0,
+      "complete": false,
+      "actions": 2,
+      "small_mb": [],
+      "growth_mb": null,
+      "freezes": 0,
+      "worst": [],
+      "errors": 1,
+      "examples": [
+        {
+          "begin": "import",
+          "seed": 1055,
+          "before": 1306.8,
+          "end": "import",
+          "seconds": 0.261,
+          "gap": 0.261,
+          "after": 1288.7,
+          "objects": 0,
+          "error": "RuntimeError: operator returned {'RUNNING_MODAL'}"
+        }
+      ],
+      "console_count": 10,
+      "console": [
+        [
+          0,
+          "ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory"
+        ],
+        [
+          0,
+          "ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings"
+        ],
+        [
+          0,
+          "ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory"
+        ],
+        [
+          0,
+          "ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name"
+        ],
+        [
+          0,
+          "ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory"
+        ],
+        [
+          0,
+          "ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory"
+        ],
+        [
+          2,
+          "Traceback (most recent call last):"
+        ],
+        [
+          2,
+          "Traceback (most recent call last):"
+        ],
+        [
+          2,
+          "raise RuntimeError(error)"
+        ],
+        [
+          2,
+          "Error: Not freed memory blocks: 495, total unfreed memory 0.036049 MB"
+        ]
+      ],
+      "last": [
+        {
+          "begin": "import",
+          "seed": 1055,
+          "before": 1306.8,
+          "end": "import",
+          "seconds": 0.261,
+          "gap": 0.261,
+          "after": 1288.7,
+          "objects": 0,
+          "error": "RuntimeError: operator returned {'RUNNING_MODAL'}"
+        }
+      ],
+      "counts": {
+        "dismiss": 1,
+        "import": 1
+      },
+      "app_step": "failure",
+      "launcher.log": "building: fresing_render-0.2.760.zip\ncomplete\ncreated: \"/tmp/long_day_rh50ufbu/build/fresing_render-0.2.760.zip\", 170849446\nSTATUS Installed \"fresing_render\"\n{\n  \"seed\": 1055,\n  \"model\": \"small\",\n  \"minutes\": 10,\n  \"exit\": 0,\n  \"elapsed\": 0,\n  \"complete\": false,\n  \"actions\": 2,\n  \"small_mb\": [],\n  \"growth_mb\": null,\n  \"freezes\": 0,\n  \"worst\": [],\n  \"errors\": 1,\n  \"examples\": [\n    {\n      \"begin\": \"import\",\n      \"seed\": 1055,\n      \"before\": 1306.8,\n      \"end\": \"import\",\n      \"seconds\": 0.261,\n      \"gap\": 0.261,\n      \"after\": 1288.7,\n      \"objects\": 0,\n      \"error\": \"RuntimeError: operator returned {'RUNNING_MODAL'}\"\n    }\n  ],\n  \"console_count\": 10,\n  \"console\": [\n    [\n      0,\n      \"ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory\"\n    ],\n    [\n      0,\n      \"ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings\"\n    ],\n    [\n      0,\n      \"ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory\"\n    ],\n    [\n      0,\n      \"ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name\"\n    ],\n    [\n      0,\n      \"ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory\"\n    ],\n    [\n      0,\n      \"ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory\"\n    ],\n    [\n      2,\n      \"Traceback (most recent call last):\"\n    ],\n    [\n      2,\n      \"Traceback (most recent call last):\"\n    ],\n    [\n      2,\n      \"raise RuntimeError(error)\"\n    ],\n    [\n      2,\n      \"Error: Not freed memory blocks: 495, total unfreed memory 0.036049 MB\"\n    ]\n  ],\n  \"last\": [\n    {\n      \"begin\": \"import\",\n      \"seed\": 1055,\n      \"before\": 1306.8,\n      \"end\": \"import\",\n      \"seconds\": 0.261,\n      \"gap\": 0.261,\n      \"after\": 1288.7,\n      \"objects\": 0,\n      \"error\": \"RuntimeError: operator returned {'RUNNING_MODAL'}\"\n    }\n  ],\n  \"counts\": {\n    \"dismiss\": 1,\n    \"import\": 1\n  }\n}\n",
+      "result/console.log": "ALSA lib confmisc.c:855:(parse_card) cannot find card '0'\nALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory\nALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings\nALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory\nALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name\nALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory\nALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory\nALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default\n00:07.511  blend            | Writing user preferences: \"/tmp/long_day_rh50ufbu/settings/config/userpref.blend\" \nInfo: Preferences saved\nFresing Render (graphics): the window is drawn by llvmpipe (software)\nLONG_DAY {\"begin\": \"dismiss\", \"seed\": 1055, \"before\": 1259.8}\nLONG_DAY {\"end\": \"dismiss\", \"seconds\": 0.206, \"gap\": 0.206, \"after\": 1306.8, \"objects\": 0, \"error\": \"\"}\nLONG_DAY {\"begin\": \"import\", \"seed\": 1055, \"before\": 1306.8}\nTraceback (most recent call last):\n  File \"/home/runner/work/CAD-render-animation/CAD-render-animation/tools/long_day.py\", line 131, in run\n    yield from actions(bpy, pkg, day, name)\n  File \"/home/runner/work/CAD-render-animation/CAD-render-animation/tools/long_day.py\", line 88, in actions\n    day.action(name)\n    ~~~~~~~~~~^^^^^^\n  File \"/tmp/long_day_rh50ufbu/settings/extensions/user_default/fresing_render/pccheck/long_day.py\", line 187, in action\n    self.prepare(name)\n    ~~~~~~~~~~~~^^^^^^\n  File \"/tmp/long_day_rh50ufbu/settings/extensions/user_default/fresing_render/pccheck/long_day.py\", line 130, in prepare\n    finished(bpy.ops.fresing.import_step(filepath=checks.CRANE_A, quality=\"draft\"))\n    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/long_day_rh50ufbu/settings/extensions/user_default/fresing_render/pccheck/long_day.py\", line 47, in finished\n    check(result == {\"FINISHED\"}, f\"operator returned {result}\")\n    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/long_day_rh50ufbu/settings/extensions/user_default/fresing_render/pccheck/long_day.py\", line 43, in check\n    raise RuntimeError(message)\nRuntimeError: operator returned {'RUNNING_MODAL'}\nLONG_DAY {\"end\": \"import\", \"seconds\": 0.261, \"gap\": 0.261, \"after\": 1288.7, \"objects\": 0, \"error\": \"RuntimeError: operator returned {'RUNNING_MODAL'}\"}\nTraceback (most recent call last):\n  File \"/home/runner/work/CAD-render-animation/CAD-render-animation/tools/long_day.py\", line 149, in tick\n    next(work)\n    ~~~~^^^^^^\n  File \"/home/runner/work/CAD-render-animation/CAD-render-animation/tools/long_day.py\", line 109, in shift\n    yield from run(\"import\")\n  File \"/home/runner/work/CAD-render-animation/CAD-render-animation/tools/long_day.py\", line 139, in run\n    raise RuntimeError(error)\nRuntimeError: RuntimeError: operator returned {'RUNNING_MODAL'}\n00:15.579  blend            | Saved session recovery to \"/tmp/quit.blend\"\n00:15.581  blend            | Writing user preferences: \"/tmp/long_day_rh50ufbu/settings/config/userpref.blend\" \n00:15.582  reports          | Preferences saved\n\nBlender quit\nError: Not freed memory blocks: 495, total unfreed memory 0.036049 MB\n"
+    }
+  }
 }
