@@ -4,7 +4,7 @@
 
 One picture per text: the body, its choices (``length`` = its length, ``cab=``, ``axles=`` … = the truck's own), ``@view`` (front, rear, side, right, top, close=<x,y,z> of the body looked at from
 2.5 m; ``@cam=x,y,z,to x,y,z`` = from there to there, ``,lens``), ``!grey`` | ``!colour`` | ``!dusk``, ``level=near|close|light``, ``paint=r,g,b`` the body's colour,
-``cabpaint=`` the cab's, ``as=`` the picture's name. ``--jobs 2`` renders in two programs side by side.
+``cabpaint=`` the cab's, ``as=`` the picture's name. ``--jobs 2`` renders in two programs side by side.; ``+vans`` = the app's own vans stand in a car transporter's places. ``--jobs 2`` renders in two programs side by side.
 """
 from __future__ import annotations
 
@@ -107,6 +107,30 @@ def keep(but=()):
         return m
     model_of.keeps = True
     modular.model_of = model_of
+def with_vans(sp, level, most=1):
+    """A car transporter whose places are made for the app's own vans, and the vans standing in them -> (spec, parts in the truck's frame)."""
+    import numpy as np
+    from fresing_render.core import vehicles as V
+    from fresing_render.core.vehicles import car_decks as C, truck_frame as F
+    from fresing_render.core.vehicles.bodies import car_transporter as T
+    vans = []
+    for d in V.designs_of("van", offered=False):
+        q = V.new("van", design=d.id)
+        ps = F.make(q, level)[0].parts if d.frame is F.FRAME else d.make(q, level).parts
+        c = C.measured(np.concatenate([p.V for p in ps]))
+        if c.length <= 6.05 and c.height <= 2.7:
+            vans.append((c, ps))
+    vans = (vans * most)[:most]
+    own = [["own", {"length": round(min(c.length, 6.0), 2), "width": round(min(c.width, 2.2), 2), "height": round(min(c.height, 2.6), 2)}] for c, _p in vans]
+    sp = V.change(sp, body_look="yours", body_cars=own)
+    lay = F.FRAME.layout(sp)
+    v = lay.body_values()
+    w, out = T.works(T.Shop(v), v), []
+    for k, s in enumerate(w.load.stands):
+        i = min(range(len(vans)), key=lambda i: abs(vans[i][0].length - s.car.length))
+        M = w.car_matrix(k)
+        out += [p.moved(M[:3, :3], M[:3, 3] + [lay.body_front, 0, lay.frame_z]) for p in vans[i][1]]
+    return sp, out
 
 
 def picture(text, out, width=960, samples=24, elevation=None):
@@ -124,7 +148,11 @@ def picture(text, out, width=960, samples=24, elevation=None):
     view = next((w[1:] for w in text.split() if w[0] == "@"), "front")
     look = next((w[1:] for w in text.split() if w[0] == "!"), "grey")
     body = text.split()[0]
+    guests = []
+    if "+vans" in text.split():
+        sp, guests = with_vans(sp, level)
     m, size = F.make(sp, level), V.design_of(sp).size(sp)
+    m.parts = [*m.parts, *guests]
     lay = F.FRAME.layout(sp)
     said = dict(w.split("=", 1) for w in text.split() if "=" in w and w[0] not in "@!")
     rgb = lambda s: tuple(float(c) for c in s.split(","))                        # noqa: E731

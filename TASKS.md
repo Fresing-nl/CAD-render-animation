@@ -780,7 +780,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0892g | **Boats in the app: on the water, sail, change, what they do** – clip for his OK (owner 25 Dec) | worker | Opus · High | open – after 0890f is on `main` (his OK on the clip; its `ship_moves.py`), 0892b (queued), 0843b and 0838d (same sailing files) | tasks/0892-boats-you-put-together.md |
 | 0892h | **Boats at random by use, on the page, sixteen ready ones** (owner 25 Dec) | worker | Opus · Medium | open – after two of 0892c – f | tasks/0892-boats-you-put-together.md |
 | 0893c | **Open and tipping bodies: timber by kind, size and length, settings, more kinds** (owner 25 Dec) | worker | Opus · Medium | **running** since 29 Dec – `claude/quirky-hamilton-7kofhn`; pictures for his OK before it queues | tasks/0893-truck-bodies-you-set-freely.md |
-| 0894c | **The car transporter: decks with hinges, places for cars, any truck length** (owner 25 Dec) | worker | Opus · High | **his answer 1 Jan: same level as the trucks → 1042a joins them and lifts them** | tasks/0894-special-trucks-made-again.md |
 | 0894g | **Special trucks: workshop, cable drums, winch, the other new kinds** (owner 25 Dec) | worker | Opus · High | **his OK (1 Jan): goes in with 1041c** | tasks/0894-special-trucks-made-again.md |
 | 0894h | **Concrete pump with its long arm** (owner 28 Dec) – 24 – 60 m, 3 – 6 sections that fold, "Reach there"; clip for his OK | worker | Opus · High | **waits for his OK** (round 2, 29 Dec: hose, boards, nearest foot mended) – `claude/upbeat-volta-y7epkr`; page and clip https://claude.ai/artifact/CEgg5X16NgwvMVnvoKogE8, clip also `0894h/clip.mp4` in the private clips repository; after his OK: merge `main` (0894b is there), `[full run]`, queue | tasks/0894-special-trucks-made-again.md |
 | 0895b | **Load vehicles… in three clicks, way and order by themselves and adjustable** – clip for his OK (owner 25 Dec) | worker | Opus · High | open – 0895a's note is on `main`; waits for 0847g, 0894c on `main` | tasks/0895-drive-on-and-park.md |
@@ -1063,6 +1062,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0894c | **The car transporter made again** – decks in tilting pieces with punched tracks, posts, arms or scissors, ramps, straps; 5.00 – 9.40 m on two to four axles, 3 – 5 cars; it finds the deck angles itself, stays under 4.00 m and says who does not fit; places as data, so 0895's planner drives cars on; the deck as a kit for trailers: tasks/0894/DECK-API.md; no button yet; tasks/0894-special-trucks-made-again.md | train |
 | 0884n | **Wind turbines on the road: three blade carriers, tower adapters, nacelle, hub, the whole convoy** (owner 25 Dec); tasks/0884-trailers-you-put-together.md | train |
 | 0884k | **Loads and lashing; "which trailer for my machine?"** (owner 25 Dec); tasks/0884-trailers-you-put-together.md | train |
 | 0884i | **Drawbar trailers, and small ones behind cars and vans** (owner 25 Dec); tasks/0884-trailers-you-put-together.md | train |

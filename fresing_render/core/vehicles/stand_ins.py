@@ -76,7 +76,30 @@ def _cage(c):
     V = np.array(V, float)
     x = smooth(V, F, 2)[0][:, 0]                                           # made smooth it has shrunk a little: as long as it says again
     V[:, 0] = (V[:, 0] - x.min()) / np.ptp(x) * L + a - L
+    # made smooth it is rounder than the outline a deck is worked out with: nothing of it may stand above or below that
+    n0, n1, n2 = c.under
+    at = (np.arange(121) + .5) / 121
+    ground = lambda s: np.interp(s * L, [.02, a, a + c.base, L - .02], [n0, n1, n1, n2]) + .004        # noqa: E731
+    for _ in range(6):
+        P, G = smooth(V, F, 2)[:2]
+        G = np.asarray(G)
+        E = np.concatenate([P[G[:, k]] + (P[G[:, (k + 1) % G.shape[1]]] - P[G[:, k]]) * q for k in range(G.shape[1]) for q in (0, .25, .5, .75)])
+        k = np.clip(((a - E[:, 0]) / L * 121).astype(int), 0, 120)
+        hi, lo = np.full(121, -9.0), np.full(121, 9.0)
+        np.maximum.at(hi, k, E[:, 2]), np.minimum.at(lo, k, E[:, 2])
+        over, under = np.where(hi > 0, np.maximum(hi - top(at) + .004, 0), 0), np.where(lo < 5, np.maximum(ground(at) - lo, 0), 0)
+        lack = np.where((at > r0) & (at < r1), np.clip(top(at) - .008 - hi, 0, .04), 0)        # (and the roof as high as it says)
+        wide = lambda q: np.max([np.roll(q, r) for r in range(-3, 4)], 0)   # (a corner of the cage moves what lies beside it too)        # noqa: E731
+        s, zt = (a - V[:, 0]) / L, np.maximum(top(np.clip((a - V[:, 0]) / L, 0, 1)), .3)
+        up = np.clip((V[:, 2] - .55 * zt) / (.35 * zt), 0, 1)
+        low_ = np.clip((.62 * belt - V[:, 2]) / (.35 * belt), 0, 1)
+        V[:, 2] += np.interp(s, at, wide(under)) * low_ - (np.interp(s, at, wide(over)) * .8 - np.interp(s, at, lack) * .6) * up
     return V, F
+
+
+def track(c) -> float:
+    """Half the distance between its tyres' middles: a wide car's stand further in, so that they stay on a deck's tracks."""
+    return min(c.width / 2 - .115, .935)
 
 
 def _arch(x, z, r, n=30):
@@ -165,6 +188,11 @@ def _car(c, level, cover, paint) -> tuple:
         zr = min(belt * .97, float(top(.985)) * .93)
         S.cut("CAR TAIL LAMP", both(rounded([(W * .28, zr - .10), (W * .5, zr - .12), (W * .5, zr + .02), (W * .28, zr)], .025, 3), FRONT, X(1.05), X(.945)), "lens_red", gap=.004, lip=False, lift=-.002)
         S.cut("CAR GRILLE", cutter(rounded([(-W * .26, .27), (W * .26, .27), (W * .30, .40), (-W * .30, .40)], .04, 3), FRONT, X(.06), X(-.2)), "black", gap=.003, lip=False, lift=-.014)
+        e = c.under[2] + .06
+        S.cut("CAR BUMPER", cutter(rounded([(-W * .40, e), (W * .40, e), (W * .43, e + .15), (-W * .43, e + .15)], .04, 3), FRONT, X(1.05), X(.945)), "black", gap=.004, lip=False, lift=-.004)
+        if close:                                                           # the tailgate's gap
+            g = min(zr - .12, e + .42)
+            S.cut("CAR TAILGATE", cutter(rounded([(-W * .30, g - .10), (W * .30, g - .10), (W * .27, zr + .01), (-W * .27, zr + .01)], .05, 4), FRONT, X(1.05), X(.945)), skin, gap=.006, r=.003, depth=.010)
         S.cut("CAR SILL", both(rect(-c.base + R + .12, .05, -R - .12, .285, 0), SIDE, W * .3, W), "black", gap=.003, lip=False, lift=-.008)
     if close and not cover:                                                # the doors' gaps
         zd = .30
@@ -177,7 +205,7 @@ def _car(c, level, cover, paint) -> tuple:
         n = 18 if close else 7
         for x in (0.0, -c.base):
             for s in (1, -1):
-                y = s * (W / 2 - .115)
+                y = s * track(c)
                 flip = np.diag([float(s), float(s), 1.0])
                 rest.append(revolve("CAR TYRE", "rubber", [(R * .64, -.10), (R * .93, -.105), (R, -.085), (R, .085), (R * .93, .105), (R * .64, .10)] if close else [(R, -.10), (R, .10), (R * .64, .10)], 20 if close else n).moved(flip, (x, y, R)))
                 rest.append(revolve("CAR RIM", "rim", [(0, .035), (R * .16, .04), (R * .20, .02), (R * .54, .055), (R * .60, .09), (R * .655, .098), (R * .655, -.02)] if close else [(0, .03), (R * .50, .05), (R * .65, .098)], n, angle=40).moved(flip, (x, y, R)))
@@ -185,9 +213,9 @@ def _car(c, level, cover, paint) -> tuple:
                     t = np.linspace(0, 2 * math.pi, 9)[:-1]
                     for q in t:                                            # the dark between the spokes
                         rest.append(rbox("CAR RIM GAP", "dark", (R * .10, .004, R * .24), (0, 0, 0), .0, 0).moved([[math.cos(q), 0, math.sin(q)], [0, 1, 0], [-math.sin(q), 0, math.cos(q)]], (x + math.sin(q) * R * .37, y + s * .052, R + math.cos(q) * R * .37)))
-        rest.append(rbox("CAR UNDERSIDE", "black", (L * .86, W * .74, .16), (X(.5), 0, c.under[1] + .10), 0, 0))
-        for x in (0.0, -c.base):
-            rest.append(rbox("CAR ARCH INSIDE", "dark", (2 * R + .12, W * .62, R + .10), (x, 0, R + .06), 0, 0))
+        rest.append(rbox("CAR UNDERSIDE", "black", (c.base + c.axle * .5 + .15, W * .74, .16), ((c.axle * .5 - c.base - .15) / 2, 0, max(c.under[1], (c.under[0] + c.under[1]) / 2) + .085), 0, 0))
+        for x, e in ((0.0, c.under[0]), (-c.base, c.under[2])):
+            rest.append(rbox("CAR ARCH INSIDE", "dark", (2 * R + .12, W * .62, 1.5 * R + .11 - e), (x, 0, (1.5 * R + .11 + e) / 2 + .005), 0, 0))
     if near and not cover:
         for s in (1, -1):                                                  # the mirrors
             rest.append(rbox("CAR MIRROR", skin, (.11, .17, .12), (fa - .10, s * (W / 2 + .045), z0 + .06), .035, 1 if close else 0))
