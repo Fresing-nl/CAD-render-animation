@@ -1,5 +1,9 @@
 # 1017d · On and under the frame
 
+2 Jan 16:58 UTC · Short tractors now carry compact air bottles behind the drive axle. The lift and stabiliser clear the bottles and dryers in the assembled view. All six saved trucks matched at Normal. Next is the watchable film.
+
+![Compact air tanks](pusher.jpg) ![Electric drive](electric-drive.jpg) ![Electric frame](electric-open.jpg) ![Delivery truck](town.jpg)
+
 2 Jan 16:53 UTC · The small rims now clear the brakes. The speed ring clears the arms, and the lift rams clear the lines. Here is the crane with its bed off. Next I’ll check the film and compare saved trucks at Normal.
 
 ![Brake and steering joint](brake.jpg) ![Both steering axles with the drive in place](steer.jpg) ![Bed off](bare.jpg) ![Crane from underneath](loader.jpg) ![Older tractor](old_bonnet.jpg)

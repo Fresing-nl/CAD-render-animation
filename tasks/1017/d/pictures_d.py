@@ -224,6 +224,26 @@ def electric_detail():
     draw("electric-drive", core, (-0.65, 0.3, -1), "Electric axle", "Motors and phase cables", (-5.05, 0, 0.56), 2.36, 990)
 
 
+def short_tractor():
+    from pictures import M
+
+    designs = ["truck_" + c.id for c in F.modules("cab")]
+    lay = F.FRAME.layout({**V.random_spec(299, {"design": designs}), "quality": "full"})
+    assert lay.axles.id == "6x2_pusher"
+    data = [p for p in lay.full_pieces() if p.kind in ("axle", "rails", "shafts", "gearbox", "engine")]
+    model = M.joined(data, [], "full", True, F.BUDGET)
+    draw(
+        "pusher",
+        model.parts,
+        (-0.27, -0.28, -1),
+        "Short tractor   /   6 × 2",
+        "Compact reservoirs behind the drive axle",
+        (-4.09, 0, 0.60),
+        2.28,
+        985,
+    )
+
+
 def movie():
     """Repose the actual split meshes, rebuilding only fixed-length loops."""
     import subprocess
@@ -318,4 +338,5 @@ if __name__ == "__main__":
     brake_detail()
     details()
     electric_detail()
+    short_tractor()
     movie()

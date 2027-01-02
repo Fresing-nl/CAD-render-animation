@@ -175,5 +175,10 @@ def reservoirs(v):
         stations = [
             (a, b) for u, w in stations for a, b in ((u, max(w, hi[0] + margin)), (min(u, lo[0] - margin), w)) if a > b
         ]
-    a, b = max(stations, key=lambda pair: min(0.97, pair[0] - pair[1]))
-    return a - 0.02, min(0.72, a - b - 0.20), 0.224
+    if stations:
+        a, b = max(stations, key=lambda pair: min(0.97, pair[0] - pair[1]))
+        if a - b >= 0.48:
+            return a - 0.02, min(0.72, a - b - 0.20), 0.224
+    # Short tractors have lift bellows in the bay ahead of the pusher.
+    # Nest the short pair inboard of the bags behind the last drive.
+    return info["axles"][-1][0] - 0.30, 0.29, 0.130

@@ -11,6 +11,11 @@ from . import _steel as S
 from ._steel import rbox
 
 
+def dryer_y(offset):
+    # The valve moves in with the bottle, clear of the stabiliser link.
+    return offset + 0.098
+
+
 def feed_side(info):
     return -1 if info["compressor"][1] < 0 else 1
 
@@ -254,6 +259,7 @@ def network(v):
                 )
         a, length, y = room.reservoirs(v)
         end = a - length
+        valve = dryer_y(y)
         net.connect(
             prefix + "air tank",
             "brake air",
@@ -261,7 +267,12 @@ def network(v):
             0.027,
             "reservoir",
             "protection valve",
-            [(end, s * y, -0.385), (end - 0.10, s * y, -0.385), (end - 0.10, s * y, -0.30), (end - 0.10, s * 0.263, -0.30)],
+            [
+                (end, s * y, -0.385),
+                (end - 0.10, s * y, -0.385),
+                (end - 0.10, s * y, -0.30),
+                (end - 0.10, s * (valve - 0.059), -0.30),
+            ],
             "AIR PIPE",
         )
         for key, lane, dx in (("protected", 0.357, -0.12), ("fill", 0.397, -0.08)):
@@ -272,7 +283,7 @@ def network(v):
                 0.013,
                 "protection valve",
                 prefix + key + " manifold",
-                [(end + dx, s * 0.285, -0.274), (end + dx, s * 0.285, -0.243), tap(end + dx, lane)],
+                [(end + dx, s * (valve - 0.037), -0.274), (end + dx, s * (valve - 0.037), -0.243), tap(end + dx, lane)],
                 "VALVE FEED",
             )
     # Both cooling legs feed from the tee ahead of the bottles.
@@ -395,12 +406,13 @@ def fit(b, net):
         silencer(b, info["outlet"])
 
 
-def dryer(b, x, s):
+def dryer(b, x, s, offset):
     """Twin circuits. The replaceable cartridge comes down clear of the rail."""
-    y = s * 0.322
+    y = s * dryer_y(offset)
+    reach = 0.417 - (abs(y) - 0.059)
     b.add(
         rbox("PROTECTION VALVE", "alu", (0.118, 0.118, 0.052), (x, y, -0.300), 0.009, 2),
-        rbox("VALVE CARRIER", "chassis", (0.104, 0.154, 0.008), (x, s * 0.34, -0.274), 0.002, 1),
+        rbox("VALVE CARRIER", "chassis", (0.104, reach, 0.008), (x, s * (0.417 - reach / 2), -0.274), 0.002, 1),
         rbox("PURGE SOLENOID", "black", (0.044, 0.045, 0.071), (x - 0.038, y + s * 0.067, -0.325), 0.007, 1),
         S.turned(
             "AIR DRYER",

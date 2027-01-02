@@ -129,3 +129,17 @@ def test_small_rim_and_tail_lift_clear_the_services():
         ("ENCODER TOOTH", "PULSE RING", "BRAKE DISC"),
         ("STEERING ARM", "STEERING HORN", "KNUCKLE", "KNUCKLE ARM", "BRAKE PAD", "ADJUSTER CASE", "ABS PICKUP"),
     )
+
+
+def test_short_pusher_uses_the_bay_behind_the_last_drive():
+    from fresing_render.core.vehicles import frame_room, lines
+
+    lay = truck("long_round", axles="6x2_pusher", wheelbase=3.8)
+    v = rail(lay).v
+    x, length, offset = frame_room.reservoirs(v)
+    # Both caps and two 28 mm straps need straight barrel between them.
+    assert length >= 0.28
+    assert x < lay.xs[-1][0] - 0.29
+    assert x - length - 0.16 > -v.length
+    assert 0.108 < offset < 0.16
+    assert not lines.truck(lay).check()
