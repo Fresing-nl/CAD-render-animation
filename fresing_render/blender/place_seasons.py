@@ -28,6 +28,7 @@ def changed(scene):
     if tuple(coll.get("fr_season_date", ())) == date:
         return
     y = S.year(lat, *date, height)
+    _grow(scene, y)
     store_array(scene, CROWN, [y.leaves, y.spring, y.autumn])
     store_array(scene, CLIMATE, [y.snow, y.aspect, y.dry])
     store_array(scene, GRAIN, y.field)
@@ -53,6 +54,7 @@ def install(scene, pl):
         for ob in details.objects:
             if ob.type == "MESH" and not ob.get(maker_world_parts.KEY, "").endswith("water"):
                 dress(ob, "roof")
+    _plants(scene)
     changed(scene)
 
 
@@ -239,12 +241,162 @@ def _group(role):
         gate = b.mul(gate, painted)
         if role != "ground":
             gate = b.mul(gate, b.ramp(gi[1], .045, .008))
-    elif role == "wood":
+    elif role in ("grass", "reed"):
+        grass = b.grass()
+        if role == "reed":
+            grass = b.tint(b.dry, grass, (.34,.225,.083,1))
+        shader = b.shade(shader, grass, b.add(.29, b.mul(.69,b.dry)))
+    elif role in ("wood", "leaf"):
+        shader = b.shade(shader, (.205,.342,.038,1), b.mul(.62,b.spring))
         autumn = b.tint(b.patch, (.088,.031,.009,1), (.32,.142,.017,1))
-        shader = b.shade(shader, autumn, b.mul(.69,b.autumn))
+        shader = b.shade(shader, autumn, b.mul(.94,b.autumn))
     shader = b.cover(shader, role, 1.)
     final = b.new("ShaderNodeMixShader")
     for socket, v in zip(final.inputs, (gate, gi[0], shader)):
         b.put(socket, v)
     b.put(b.new("NodeGroupOutput").inputs[0], final.outputs[0])
     return ng
+
+# The modifier is on the species prototype, never on a million individual leaves.
+# Its slots and the leaf random numbers come back with maker_scatter.fill_shapes.
+BUDS = NAME + "buds"
+LEVEL = NAME + "level"
+
+
+def _geometry(name, inputs):
+    from . import maker_scatter as ms
+    ng = bpy.data.node_groups.new(name, "GeometryNodeTree")
+    ng.is_modifier = True
+    for io in ("INPUT", "OUTPUT"):
+        ms._sock(ng, "Geometry", io, "NodeSocketGeometry")
+    for label in inputs:
+        ms._sock(ng, label, "INPUT", "NodeSocketFloat")
+    graph = ms._Tree(ng)
+    return graph, graph.n("NodeGroupInput").outputs, graph.n("NodeGroupOutput").inputs[0]
+
+
+def _buds(leaves, petals):
+    name = BUDS+" "+",".join(map(str,leaves))+"/"+",".join(map(str,petals))
+    if name in bpy.data.node_groups:
+        return bpy.data.node_groups[name]
+    graph, ins, out = _geometry(name, ("Leaves", "Flowers"))
+    index = graph.n("GeometryNodeInputMaterialIndex").outputs[0]
+    value = graph.math("FRACT", graph.math("MULTIPLY", graph.attr("fr_leaf","FLOAT"), 19.17))
+    delete = False
+    for slots, label in ((leaves,"Leaves"),(petals,"Flowers")):
+        for i in slots:
+            slot = graph.math("LESS_THAN", graph.math("ABSOLUTE", graph.math("SUBTRACT", index, i)), .5)
+            keep = graph.math("LESS_THAN", value, ins[label])
+            drop = graph.boolean("AND",slot,graph.boolean("NOT",keep))
+            delete = graph.boolean("OR",delete,drop)
+    cut = graph.n("GeometryNodeDeleteGeometry", {"Geometry":ins[0], "Selection":delete}, domain="FACE")
+    graph.L.new(cut.outputs[0],out)
+    return graph.ng
+
+
+def _level():
+    if LEVEL in bpy.data.node_groups:
+        return bpy.data.node_groups[LEVEL]
+    graph, ins, out = _geometry(LEVEL, ("Rise",))
+    offset = graph.n("ShaderNodeCombineXYZ", {"Z":ins["Rise"]}).outputs[0]
+    raised = graph.n("GeometryNodeSetPosition", {"Geometry":ins[0], "Offset":offset})
+    depth = graph.math("MAXIMUM",0.,graph.math("ADD",graph.attr("fr_depth","FLOAT"),ins["Rise"]))
+    store = graph.n("GeometryNodeStoreNamedAttribute", {"Geometry":raised.outputs[0],"Name":"fr_depth","Value":depth},
+                    data_type="FLOAT", domain="POINT")
+    graph.L.new(store.outputs[0],out)
+    return graph.ng
+
+
+def _plant(ob):
+    from . import maker_scatter as ms
+    from ..core import plant_sets
+    key = ob.data.get(ms.SHAPE_KEY)
+    if not key:
+        return
+    pid = key.removeprefix("green:").split(":")[0]
+    species = plant_sets.plants().get(pid)
+    deciduous = (species.cycle == "deciduous" or species.bare) if species else pid in ("broadleaf","bush")
+    leaves, petals = [], []
+    ob[OWN] = 1.
+    for i, mat in enumerate(ob.data.materials):
+        if not mat:
+            continue
+        name = mat.name.removeprefix("FR plant ").split()[0]
+        what = ms._colours(name)[0]
+        if name.startswith(("flower_", "petal_")):
+            petals.append(i)
+        elif what in ("leaf", "silver", "needle") and deciduous:
+            leaves.append(i)
+            wrap(mat,"leaf")
+        elif what == "grass":
+            wrap(mat, "reed" if "reed" in name else "grass")
+        else:
+            wrap(mat, "branch")
+    if leaves or petals:
+        ob.modifiers.new(BUDS,"NODES").node_group = _buds(leaves, petals)
+
+
+def _sources(scene):
+    from . import maker_scatter as ms, maker_world_parts as parts
+    for ob in ms.layer_objects(scene).values():
+        for mod in ob.modifiers:
+            if mod.type != "NODES" or mod.node_group is None or ms.get_input(mod,"Whole collection"):
+                continue
+            for key in ("Detailed","Light","View","Far shapes","Clumps"):
+                col = ms.get_input(mod,key)
+                if col:
+                    yield mod,key,col
+    details = parts.collection(scene)
+    if details:
+        for ob in details.objects:
+            if ob.get(parts.KEY) == "Seasonal plants":
+                mod = ob.modifiers.get("Plants")
+                if mod:
+                    yield mod,"Shapes",ms.get_input(mod,"Shapes")
+
+
+def _plants(scene):
+    """Keep the original mesh shared. A layer painted later or another scene
+    may use the same species without inheriting these modifiers.
+    """
+    from . import maker_scatter as ms, maker_things, maker_water
+    copies = {}
+    for mod,key,col in list(_sources(scene)):
+        if col not in copies:
+            if key == "Shapes":
+                local = col
+            else:
+                local = bpy.data.collections.new(NAME+key)
+                local[OWN] = 1.
+                if ms.MIX_TAG in col:
+                    local[ms.MIX_TAG] = col[ms.MIX_TAG]
+                ms._sources_root(scene).children.link(local)
+                for shape in col.objects:
+                    local.objects.link(shape.copy())
+            for shape in local.objects:
+                _plant(shape)
+            copies[col] = local
+        if key != "Shapes":
+            ms.set_input(mod,key,copies[col])
+    ms._drop_unused()
+    for ob in maker_things.objects(scene):
+        _plant(ob)
+    for ob in maker_water.objects(scene).values():
+        if not ob.hide_render:
+            ob.modifiers.new(LEVEL,"NODES").node_group = _level()
+
+
+def _grow(scene,y):
+    from . import maker_scatter as ms, maker_things, maker_water
+    obs = set(maker_things.objects(scene))
+    for col in {c for mod,key,c in _sources(scene) if c}:
+        obs.update(col.objects)
+    for ob in obs:
+        mod = ob.modifiers.get(BUDS)
+        if mod:
+            ms.set_input(mod,"Leaves",y.leaves)
+            ms.set_input(mod,"Flowers",y.flowers)
+    for ob in maker_water.objects(scene).values():
+        mod = ob.modifiers.get(LEVEL)
+        if mod:
+            ms.set_input(mod,"Rise",y.water)

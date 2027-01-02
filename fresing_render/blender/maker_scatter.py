@@ -527,7 +527,7 @@ def mix_sources(scene, mix: R.Mix, lods=LODS) -> tuple:
     have = {me[SHAPE_KEY]: me for me in _shape_meshes()}
     for lod in lods:
         tag = _mix_tag(lod, slots)
-        col = next((c for c in root.children if c.get(MIX_TAG) == tag and len(c.objects) == len(slots)), None)
+        col = next((c for c in root.children if c.get(MIX_TAG) == tag and not c.get("fr_season_generated") and len(c.objects) == len(slots)), None)
         if col is None:
             name = f"FR {mix.kind} {'+'.join(p.id for p in mix.plants)}"[:48] + f" {lod.lower()}"
             col = bpy.data.collections.new(name)

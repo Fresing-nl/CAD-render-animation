@@ -1,5 +1,8 @@
 # 1037k · Seasons for the whole place
 
+**2 Jan · 16:33 UTC** · Deciduous trees now lose their leaves. Flowers and water follow the date too, including after saving and reopening. The first independent check picked road slush and winter branches to fix first.
+![October](trees-oct.jpg) ![January](trees-jan.jpg)
+
 **2 Jan · 16:31 UTC** · One date now changes fields, distant ground and snow on roofs and road edges. The green trees in this January view come next.
 ![Ground and roofs](ground.jpg) ![October plots](fields.jpg)
 

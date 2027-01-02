@@ -111,7 +111,10 @@ when you press **Make this place** or **Make it again**.
 - **Month** is the same date as **Real sun for this place**. Change it in either
   place. For a week between seasons, change **Day** beside the sun. You can
   leave the sun off. Look in a rendered view or make a picture.
-  On a newly made map the fields, gardens, snow and far land follow the date.
+  On a newly made map the trees come into leaf and shed them, flowers open,
+  fields ripen and the far land changes too. Snow clears first on roads and
+  sunny slopes. A small rise or fall in ordinary inland water is for the
+  picture only. Survey levels and the sea stay as set.
   Spring comes later farther north and higher up. South of the equator the seasons
   turn round. Snow cover is an estimate, independent of snow falling in Weather.
   Paint a patch by hand to keep its own ground. A place saved before this feature

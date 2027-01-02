@@ -92,6 +92,9 @@ def _plants(col, rows):
     shapes[TAG] = True
     cache, sizes, indices = {}, [], []
     for row in rows:
+        # Grow the complete plant once. The date then selects the surviving
+        # leaves and flowers, including after the save handler refills it.
+        row = dict(row, month=6, flowers=True, season="summer", colours=None)
         key = green_plan.shape_key(row)
         if key not in cache:
             i = len(cache)
