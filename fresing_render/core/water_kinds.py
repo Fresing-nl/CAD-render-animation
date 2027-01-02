@@ -148,7 +148,7 @@ def _work_out(v: np.ndarray):
     tea = both[:, 2] > both[:, 1]
     # Strong dissolved colour still leaves an amber band over pale stones.
     # Gradual screen gamut limit so that a tributary never draws a line.
-    limit = 1.45 + .78 * np.clip((np.atleast_2d(v)[:, 3] - 5.) / 30., 0., 1.)
+    limit = 1.45 - .17 * np.clip((np.atleast_2d(v)[:, 3] - 5.) / 30., 0., 1.)
     both[:, 1] = np.where(tea, np.minimum(both[:, 1], limit * both[:, 0]), both[:, 1])
     down, up = both * part, both * (1.0 - part)
     clearest = kd.min(axis=1)
@@ -268,7 +268,7 @@ KINDS = {k.id: k for k in (
     _K("ALPINE", "Alpine lake", "A cold, deep lake with little life in it: green at the shore, dark blue-green beyond",
        Stuff(algae=0.7, silt=0.25, flour=0.12, brown=0.045), (6, 18), "gravel"),
     _K("PEAT", "Peat water", "Moor and forest water, brown as tea and yet clear: stones look golden, then it is black",
-       Stuff(algae=2.0, silt=0.8, brown=40.0), (0.6, 2.5), "gravel", Cover(foam=0.10), (0.66, 0.58, 0.42)),
+       Stuff(algae=2.0, silt=0.8, brown=40.0), (0.6, 2.5), "gravel", Cover(foam=0.19), (0.76, 0.64, 0.40)),
     _K("RIVER", "Lowland river", "A large river on its usual days: grey-green and dull",
        Stuff(algae=9.0, silt=15.0, brown=0.5), (0.4, 1.5), "sand", froth=(0.70, 0.68, 0.58)),
     _K("FLOOD", "River in flood", "High water that carries the fields with it: brown as milk coffee",

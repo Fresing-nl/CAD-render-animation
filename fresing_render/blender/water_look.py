@@ -20,7 +20,7 @@ import numpy as np
 
 from ..core import water_kinds as K
 
-LOOK = 1
+LOOK = 2
 TAG = "fr_water_look"            # on a dressed material: ``key`` of what it wears
 MAPS = "FR water map "           # the two small pictures of a body whose water changes over it
 BENT = "FR water out Cycles"     # Cycles' own output beside the one both engines can use: its bed is bent by the waves
@@ -248,6 +248,13 @@ def dress(mat, p: K.Pick, field=None, depth: bool = True, name: str = "", crest:
         cloud = _noise(b, b.vec("ADD", P, warp), 0.22, 4.0, 0.55).outputs["Fac"]
         deep = b.vec("SCALE", deep, scale=b.ramp(cloud, 0.32, 0.68, 0.80, 1.16, smooth=True))
     own = b.vec("MULTIPLY", deep, lost)
+    if p.kind == "PEAT" and depth:
+        # The blue sky overwhelmed the weak brown return in shaded reaches.
+        # Fit the unresolved stain to the shaded bank, letting the actual
+        # reflection take over again at grazing angles.
+        stain = b.ramp(see, .08, .58, smooth=True)
+        b.put(princ.inputs["Specular Tint"], _mix(b, stain, (1., 1., 1.), (1., .84, .34)))
+        own = b.vec("ADD", own, b.vec("MULTIPLY", lost, (.011, .0056, .0011)))
     glow = o.glow if field is None else b.vec("SCALE", deep, scale=2.6)
     if field is None:
         glow = tuple(c * crest for c in glow)
@@ -273,6 +280,20 @@ def dress(mat, p: K.Pick, field=None, depth: bool = True, name: str = "", crest:
     else:
         lit_bed = below
     layers = _cover(b, on, K.KINDS[p.kind].froth, P, time, normal, float(mat.get("fr_toward", 0.0)), princ, film)
+    if p.kind == "PEAT" and on.foam and depth:
+        # Detailed river sections carry travel time and lateral distance.
+        # Zero on ordinary water meshes, which keep their own surface cover.
+        from ..core import falls
+        flow = b.sep(b.new("ShaderNodeAttribute", attribute_name="fr_c").outputs["Vector"])
+        age = b.math("DIVIDE", flow["Y"], falls.RATE)
+        at = b.comb(b.math("SUBTRACT", age, time), flow["Z"], 0.)
+        eddy = _noise(b, at, .74, 4., .65).outputs["Fac"]
+        bubbles = _noise(b, at, 29., 2.).outputs["Fac"]
+        raft = b.math("MULTIPLY_ADD", bubbles, .15, eddy)
+        edge = _over(on.foam, .1)
+        cover = b.ramp(raft, edge+.115, edge+.18, smooth=True)
+        mask = b.math("MULTIPLY", cover, b.ramp(age, 0., 1.))
+        layers.append((mask, _solid(b, K.KINDS[p.kind].froth, .55, bubbles), False))
     under = b.math("MAXIMUM", light["Is Shadow Ray"], geo["Backfacing"])
     for engine in ("ALL", "CYCLES"):
         tint = b.vec("SCALE", back, scale=b.math("MULTIPLY", through, WET) if depth else through)

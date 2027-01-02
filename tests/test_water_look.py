@@ -218,3 +218,28 @@ def test_the_sea_wears_it_too_and_takes_it_off_again(kind):
     assert tuple(_sea(sc)["fr_deep"]) == pytest.approx(K.pick("ESTUARY").optics().deep)
     L().set_sea(sc, None)
     assert about(_sea(sc)) == was
+
+
+def test_detailed_brook_passes_travel_time_to_the_cream_foam():
+    from types import SimpleNamespace
+    from fresing_render.blender import maker_world_parts
+    from fresing_render.core import river_shape
+
+    sc, _ = _site()
+    MW().move(sc, "river 1", look=K.pick("PEAT").text())
+    mat = look(sc, "river 1")
+    mesh = river_shape.build("brook", [(0, 0), (12, 0)], [.1, 0], widths=2).meshes["water"]
+    piece = SimpleNamespace(name="brook", vertices=mesh["V"], faces=mesh["F"], finishes="water",
+                            attrs={k: v for k, v in mesh.items() if k.startswith("fr_")})
+    me = maker_world_parts._mesh(piece, mat)
+    try:
+        assert me.attributes["fr_c"].data[-1].vector.y > 0
+        nodes = mat.node_tree.nodes
+        assert any(n.type == "ATTRIBUTE" and n.attribute_name == "fr_c" and n.outputs["Vector"].is_linked
+                   for n in nodes)
+        cream = K.KINDS["PEAT"].froth
+        assert cream[0] > cream[1] > cream[2]
+        assert any(n.type == "BSDF_PRINCIPLED" and tuple(n.inputs["Base Color"].default_value[:3])
+                   == pytest.approx(cream) for n in nodes)
+    finally:
+        bpy.data.meshes.remove(me)

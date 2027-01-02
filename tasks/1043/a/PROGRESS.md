@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**2 Jan, 16:26 UTC** · The brook shows yellow gravel, a dark tea colour and cream foam that follows the current. The old colour failed the shaded gravel check. Next I’ll compare the falls with the six photos.
+![Looking downstream](tea.jpg) ![Looking down](tea-down.jpg) ![Grey sky](tea-grey.jpg)
+
 **2 Jan, 16:22 UTC** · The 1.6 m ditch failed the new check at 15.93 m from bottom to bank. It now measures 1.02 m and clears the camera. Next I’ll use the [photos and film](REF.md) to work on the lip.
 ![Cross sections with the camera marked in red](ditch.jpg)
 

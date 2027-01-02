@@ -76,6 +76,8 @@ def _mesh(piece, water):
         a = np.asarray(v,np.float32)
         if a.size == len(co):
             me.attributes.new(k,"FLOAT","POINT").data.foreach_set("value", a.ravel())
+        elif k == "fr_c" and a.shape == co.shape:
+            me.attributes.new(k, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", a.ravel())
     me.update(calc_edges=True)
     return me
 

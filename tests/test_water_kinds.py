@@ -186,7 +186,7 @@ def test_moor_brook_over_pale_sand():
     # Bed return, excluding reflected sky. The same optics feed the field texture.
     o = K.pick("PEAT").optics()
     red, green, blue = K.left(o, .2)
-    assert .35 < red < .6 and .04 < green < red*.4 and blue < .01
+    assert .35 < red < .6 and .7*red < green < .9*red and blue < .01
     assert K.left(o, 1.).max() < .02
     for kind in K.ORDER:
         value = K.pick(kind)
@@ -194,3 +194,16 @@ def test_moor_brook_over_pale_sand():
         for depth in (.2, 1.):
             np.testing.assert_allclose(np.exp(-(down+up)*depth)[0],
                                        K.left(value.optics(), depth), atol=.006)
+
+
+def test_peat_keeps_amber_midtones_against_blue_sky():
+    # Shadowed gravel with a small sky reflection. The old loss of green
+    # turned the intermediate depths magenta before the bed went dark.
+    o = K.pick("PEAT").optics()
+    bed = np.array([.31, .245, .16])
+    sky = np.array([.18, .32, .62])
+    rgb = .97*K.seen(o, bed, np.array([.2, .4, .55])) + .03*sky
+    assert np.all(rgb[:, 0] > rgb[:, 1])
+    assert np.all(rgb[:, 1] > rgb[:, 2])
+    assert rgb[0, 1] > .55*rgb[0, 0]
+    assert (rgb[0] > rgb[-1]).all()

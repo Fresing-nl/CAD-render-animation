@@ -61,6 +61,8 @@ def scene(name, width, samples):
     sc.render.image_settings.file_format = "JPEG"
     sc.render.image_settings.quality = 89
     r, (eye, target, lens), kind = site(view, (1., -6. if "reverse" in name else 6.))
+    if "bank" in name:
+        eye, target, lens = (12., -.55, 1.7), (8., .17, -.12), 34
     if "edge" in name:
         eye, target, lens = ((17., 3., 1.65), (2., 4.2, .22), 34) if view in old.SITES else (
             ((20., -16., 1.65), (-12., -14., .12), 29) if view == "gravel" else
