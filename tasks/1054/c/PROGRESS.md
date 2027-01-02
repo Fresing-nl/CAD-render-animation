@@ -1,5 +1,8 @@
 # 1054c – Every click and panel at once
 
+**20:23 UTC** · Read the arrow colour once per panel draw. The next redraw reads any changed theme. Next comes the wear panel.
+![Read the arrow colour once per panel draw](04.jpg)
+
 **20:22 UTC** · Limit pick list motion to its own region. The list still refreshes Measure on close. Next I’ll check the cost of the panel titles.
 ![Limit pick list motion to its own region](03.jpg)
 

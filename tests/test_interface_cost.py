@@ -66,3 +66,22 @@ def test_pick_list_hover(monkeypatch):
     for _ in range(2):
         pick.FRESING_OT_pick_from_list.modal(op, None, e)
     assert calls == [(1, "WINDOW")]
+
+
+def test_marker_shade_lives_one_draw(monkeypatch):
+    from fresing_render.blender import side_look as look
+    calls = []
+    region = NS(as_pointer=lambda: 99, type="UI")
+    context = NS(region=region)
+    monkeypatch.setattr(look, "bpy", NS(context=context))
+    monkeypatch.setattr(look, "_in_side_panel", lambda _: True)
+    monkeypatch.setattr(look, "lines_on", lambda: False)
+    monkeypatch.setattr(look, "_S", dict(look._S, expect={}, pc={"r_step_1": NS(icon_id=2)}, line="#FFFFFF",
+                                        handle=object()))
+    monkeypatch.setattr(look, "line_hex", lambda: calls.append(1) or "#FFFFFF")
+    for turn in (1, 2):
+        for _ in range(40):
+            look.expect(context)
+            assert look.arrow(False, "step") == 2
+        look._draw()
+        assert len(calls) == turn

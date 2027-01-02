@@ -210,7 +210,11 @@ def arrow_image(rgb, down: bool, mark=None, chevron: bool = True, w: int = 32):
 def arrow(opened: bool, kind: str = "", chevron: bool = True) -> int:
     """The icon id of an arrow in the line shade; ``kind`` "" = no marker, else one of ``core.side_look.MARKS``."""
     from ..core import colours
-    col = line_hex()
+    # The first marked arrow reads all nine theme fields. The others in the
+    # same layout use its shade. POST_PIXEL consumes this region's count.
+    region = bpy.context.region if kind and _S["handle"] is not None else None
+    again = region is not None and _S["expect"].get(region.as_pointer(), 0) > 1
+    col = _S["line"] if again and _S["pc"] is not None else line_hex()
     if _S["line"] != col and _S["pc"] is not None:      # another app colour: the old icons go
         _free()
     _S["line"] = col
