@@ -385,7 +385,10 @@ def draw(v, ctx):
         gpu.state.blend_set("NONE")
         return
 
-    v.visible = [(k, pos) for k, pos in e.tiles(w, h) if pos[1] < h-54 and pos[1]+256 > 74]
+    # Keep both the measurements and the estimate readable in a narrower maker window.
+    stacked = w < 820 and e.area is not None and not e.pending
+    footer = 114 if stacked else 74
+    v.visible = [(k, pos) for k, pos in e.tiles(w, h) if pos[1] < h-54 and pos[1]+256 > footer]
     missing = loading = False
     for key, pos in v.visible:
         if key not in v.pictures:
@@ -431,16 +434,18 @@ def draw(v, ctx):
     button("undo", "Undo   Ctrl+Z", 20, h-287, 159)
     for i, sign in enumerate(("+", "−")):
         button(sign, sign, w-48, h-100-i*36, 36)
-    rect(0, 0, w, 74, box.bg)
-    label(12, 50, v.note or why or TOOLS[e.tool][1], red if why or v.note else box.grey, 14)
+    rect(0, 0, w, footer, box.bg)
+    label(12, footer-24, v.note or why or TOOLS[e.tool][1], red if why or v.note else box.grey, 14)
     if e.area and not e.pending:
         s = e.area[1]
         fields = {"Radius": s.radius} if s.kind == "CIRCLE" else dict(zip(("Width", "Depth"), size(s)))
         x = 12
         for key, metres in fields.items():
             value = v.text+"|" if v.focus == key else f"{metres:,.1f}"
-            button(key, f"{key}  {value} m", x, 9, 152, v.focus == key)
+            button(key, f"{key}  {value} m", x, 49 if stacked else 9, 152, v.focus == key)
             x += 158
+        if stacked:
+            x = 8
         area = s.area_m2()
         words = f"{area/1e4:.2f} ha" if area < 1e6 else f"{area/1e6:.2f} km²"
         if sq:
@@ -452,13 +457,14 @@ def draw(v, ctx):
     else:
         label(12, 20, "Wheel to zoom   ·   Drag to move   ·   Double-click to centre and zoom   ·   Esc to cancel")
     credit = "© OpenStreetMap contributors   ·   openstreetmap.org/copyright"
-    rect(w-430, 74, 430, 24, box.bg)
-    label(w-420, 81, credit, box.grey, 13)
+    rect(w-430, footer, 430, 24, box.bg)
+    label(max(4, w-420), footer+7, credit, box.grey, 13)
+    notice = footer + (28 if w < 820 else 11)
     if missing:
-        button("retry", "Picture missing · Retry or close and paste a link", 12, 85, 365)
+        button("retry", "Picture missing · Retry or close and paste a link", 12, notice, 365)
     elif loading or v.waiting:
-        rect(12, 85, 142, 30, box.bg)
-        label(22, 95, "Searching…" if v.waiting else "Loading map…")
+        rect(12, notice, 142, 30, box.bg)
+        label(22, notice+10, "Searching…" if v.waiting else "Loading map…")
     for i, (title, _, _) in enumerate(v.results):
         button(i, title, 12, h-87-34*i, w-234, height=34)
     gpu.state.blend_set("NONE")

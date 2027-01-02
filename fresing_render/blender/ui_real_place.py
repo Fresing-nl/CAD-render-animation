@@ -103,7 +103,7 @@ def _where(col, context, ui, mk, st, sq, why, still) -> None:
         UF.prop(row, mk, "place_width")
         UF.prop(row, mk, "place_depth")
     if sq is None:
-        ui.hint(col, context, why if ll else "Then: how large the square round it is.")
+        ui.hint(col, context, why if ll else "Then: how large the area around it is.")
         return
     e = place_store.expect(sq, OP.wants(context.scene, sq))
     ui.wrap(col, context, e.words, icon="ERROR" if e.level == "warning" else "NONE")
@@ -117,7 +117,7 @@ def _progress(col, words: str, share: float) -> None:
 def _get(col, context, ui, st, sq, got, same, fetching, making) -> None:
     want = OP.wants(context.scene, sq) if sq is not None else ()
     missing = tuple(k for k in got.missing(want) if k not in place_store.FAR) if same else ()     # (the far land has its own button)
-    state = "fetching" if fetching else "partly there" if missing else "there" if same else "another square" if got is not None else "not yet"
+    state = "fetching" if fetching else "partly there" if missing else "there" if same else "another area" if got is not None else "not yet"
     _box_title(col, "2", "Get the map", state)
     j = F.job()
     if fetching:
@@ -133,10 +133,10 @@ def _get(col, context, ui, st, sq, got, same, fetching, making) -> None:
     if place_store.has_photo(sq, F.policy()):
         col.prop(context.scene.fresing.maker, "place_air")
     if same and (not missing or q["off"]):
-        ui.hint(col, context, ("The map, the measured shore and the land cover of this square are kept beside your project." if got.coast
-                                is not None else "The map, heights and land cover of this square are kept beside your project.")
+        ui.hint(col, context, ("The map, the measured shore and the land cover of this area are kept beside your project." if got.coast
+                                is not None else "The map, heights and land cover of this area are kept beside your project.")
                 if got.heights is not None or got.coast is not None
-                else "The map of this square is kept beside your project. Heights were not found: the ground is level.")
+                else "The map of this area is kept beside your project. Heights were not found: the ground is level.")
         row = col.row(align=True)
         sub = row.row(align=True)
         sub.enabled = not q["off"] and not q["ask"]
@@ -159,7 +159,7 @@ def _get(col, context, ui, st, sq, got, same, fetching, making) -> None:
             ui.wrap(b, context, r["title"], icon="URL")
             ui.hint(b, context, f"Sends {r['sends']} to {r['to']}. Gets {r['why']}.")
         if place_store.COAST[0] in want:
-            ui.hint(col, context, "The two for the Dutch shore are asked only when the map shows the sea in this square.")
+            ui.hint(col, context, "The two for the Dutch shore are asked only when the map shows the sea in this area.")
         ui.hint(col, context, str(q["never"]))
         ui.primary(col, "fresing.place_get", "Yes, fetch it", "IMPORT").agree = True
     else:
@@ -204,8 +204,8 @@ def _check(col, context, ui, st, got, same, still) -> None:
             row.label(text=name)
         ui.hint(col, context, "The coloured line is your area. Drag to move it. Open the map to edit it."
                 if same and context.scene.fresing.maker.place_shape else
-                "Drag the square to move it, a corner or a side to size it." if same else
-                "The square was moved: press Get what is missing above.")
+                "Drag the area to move it, a corner or a side to size it." if same else
+                "The area moved. Press Get what is missing above.")
 
 
 def _question(col, context, ui, rows):
@@ -262,7 +262,7 @@ def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
         ui.wrap(col, context, made.get("words", ""), icon="CHECKMARK")
         ui.hint(col, context, "Every piece can be changed: Back, then steps 2 to 8.")
     elif not same:
-        ui.hint(col, context, "First get the map of this square.")
+        ui.hint(col, context, "First get the map of this area.")
     elif st.get("pic") is not None:
         ui.hint(col, context, st["pic"].making(OP.square(scene).km2))
 
@@ -307,7 +307,7 @@ def _far(col, context, ui, mk, st, sq, got, same, still) -> None:
     if text := st["far_error"] or (j.error if j is not None and j.state == "failed" and j.scene_uid == scene.session_uid else ""):
         ui.wrap(col, context, text, icon="ERROR", alert=True)
     if not mk.place_far or not MP.stands(scene) or not same:
-        ui.hint(col, context, "It is made with the place." if mk.place_far else "The ground ends at the square.")
+        ui.hint(col, context, "It is made with the place." if mk.place_far else "The ground ends at the selected area.")
         return
     made = PL.about(scene)
     photo = bool(made.get("asked", made.get("photo")))
@@ -329,7 +329,7 @@ def _far(col, context, ui, mk, st, sq, got, same, still) -> None:
         return
     if there and photo == mk.place_photo:
         col.operator("fresing.place_far", text="Make it again", icon="FILE_REFRESH")
-        ui.hint(col, context, "It follows the square's edge by itself.")
+        ui.hint(col, context, "It follows the edge of the area by itself.")
         for text in made.get("notes") or ():
             ui.wrap(col, context, text[:1].upper() + text[1:], icon="INFO")
     else:

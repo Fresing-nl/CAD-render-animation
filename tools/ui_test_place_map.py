@@ -84,7 +84,7 @@ def server():
     for x in range(256, 1400, 128):
         end = 1400 if x <= 512 else 960 if x < 676 else 864 if x < 1100 else 768
         way([(x, 250), (x, end)], dict(highway="residential"))
-        for y in range(384, end, 96):
+        for y in range(384, end+1, 96):
             for a in range(x-112, x-18, 35):
                 way([(a, y-80), (a+24, y-80), (a+24, y-50), (a, y-50)], dict(building="yes"), True)
     for y in range(288, 1200, 96):
@@ -197,7 +197,7 @@ def corners():
     t.check("circle", view().editor.area[1].kind == "CIRCLE")
     t.shot("map_circle")
     button("LINES")
-    for xy in [(-120, 10), (42, 17), (160, 90), (212, -160), (-80, -190)]:
+    for xy in [(-170, 45), (50, 55), (160, 95), (220, -298), (-100, -310)]:
         t.click(*at(*xy))
     t.key("RET", at())
     return .6
@@ -262,6 +262,15 @@ def preview():
     t.shot("map_coordinates")
     t.check("page drew", not t.S["faults"], repr(t.S["faults"][:2]))
     return .3
+
+
+@t.step
+def stop_server():
+    # Finish the loopback thread before Blender shuts down Python.
+    if srv := t.S.get("srv"):
+        srv.http.shutdown()
+        srv.http.server_close()
+    return .2
 
 
 t.STEPS.append(t.s_finish)

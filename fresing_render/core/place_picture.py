@@ -56,7 +56,7 @@ class Picture:
         bits = [(c.get("road", 0), "street or path", "streets and paths"), (c.get("building", 0), "building", None),
                 (c.get("water", 0) + c.get("river", 0), "water", None), (c.get("rail", 0), "railway", None)]
         got = [plural(n, one, many) for n, one, many in bits if n]
-        return "In and round the square: " + (" · ".join(got) if got else "nothing but open land or sea")
+        return "In and around this area: " + (" · ".join(got) if got else "nothing but open land or sea")
 
     def making(self, km2: float) -> str:
         """How long making the square takes, in words (six invented places from 0.5 to 4 km², measured on 4 cores)."""

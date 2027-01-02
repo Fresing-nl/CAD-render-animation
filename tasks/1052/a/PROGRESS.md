@@ -1,5 +1,8 @@
 # 1052a · The map in the app
 
+**20:33 UTC** · 18/18 in the final window run and Blender quit cleanly with the local server stopped. Narrower views put the measurements above the estimate. Next, check GitHub and finish the report.
+![Draw the area](corners.jpg) ![Check the fetched area](check.jpg)
+
 **20:32 UTC** · All 145 decoder and interactive server checks passed. The example now includes the three pier tips and waterfront buildings. One run crashed during Blender shutdown after 18 passes. Next, check a clean exit with the test server stopped.
 ![Guide](corners.jpg) ![Fetched harbour](check.jpg)
 
