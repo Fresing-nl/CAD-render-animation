@@ -71,7 +71,7 @@ class Drawn:
     number: float = 0.0                                 # the building's: ``fr_house``
 
     def whole(self) -> Pack:
-        return Pack.join([self.mesh, *(p.placed() for p in self.puts)])
+        return Pack.join([self.mesh], self.puts)
 
     def triangles(self) -> int:
         return self.mesh.triangles() + sum(p.pack.triangles() for p in self.puts)
@@ -218,7 +218,7 @@ class _House:
             if lean:
                 V = pack.V.copy()
                 V[:, 1] += V[:, 2] * lean * scale[2]
-                pack = Pack(pack.looks, **{k: (V if k == "V" else getattr(pack, k)) for k in Pack.KEYS})
+                pack = Pack(pack.looks, buried=pack.buried, **{k: (V if k == "V" else getattr(pack, k)) for k in Pack.KEYS})
             q = pack.moved(at, d, scale, to, tag, own, own)
             mine = q.top == 0.0
             if mine.any():                                                     # the wall's own faces: its pattern goes on
@@ -289,12 +289,12 @@ def _draw(b: B.Building, level=FULL) -> Drawn:
             house = _House(b, CLOSE)
             house.reduced = reduced
             d = house.draw()
-            if d.mesh.triangles() <= most:
+            if d.mesh.allowance() <= most:
                 return d
             candidates = house.costs.keys() - reduced
             if not candidates:
                 break
-            excess = d.mesh.triangles() - most
+            excess = d.mesh.allowance() - most
             for key in sorted(candidates, key=lambda k: (house.costs[k], k), reverse=True):
                 reduced.add(key)
                 excess -= house.costs[key]
@@ -641,7 +641,7 @@ def _wall(h: _House, sh, i, holes, gable, crown, gone, gaps) -> None:
         start = len(h.packs)
         _opening(h, sh, i, o, holes, looks((o.z0 + o.z1) / 2), top)
         if h.close_opening(o):
-            h.costs["opening", o.slot] = sum(pack.triangles() for pack in h.packs[start:])
+            h.costs["opening", o.slot] = sum(pack.allowance() for pack in h.packs[start:])
     ED.dress(sh, i, gaps, top)
     if any(w.startswith("half_timber") for _s, w in timber) and h.level >= LIGHT and p.body == "walls" and p.taper == 1.0 and h.thin < 2 and sh.role[i] not in ("party", "joint"):
         beam = ("beam", "{beam}")

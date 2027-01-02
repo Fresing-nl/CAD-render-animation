@@ -1,5 +1,8 @@
 # 1054h · Lighter models
 
+**2 Jan, 22:39 Amsterdam** · Joining the three houses used 30–31% less peak memory. I kept the old detail allowance so lower counts never swap one window for another. Next are distant cranes.
+![Peak memory for joining three houses](join.jpg)
+
 **2 Jan, 22:34 Amsterdam** · The tester could not pick the lighter side. All six 4K pairs matched pixel for pixel at 2, 5 and 20 m. Next I’ll measure peak memory while joining a house.
 ![Cargo corner](cargo.jpg)
 ![Window and sill](window.jpg)

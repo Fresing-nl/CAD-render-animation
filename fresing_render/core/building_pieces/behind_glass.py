@@ -177,10 +177,10 @@ def furniture(op, x, w, y, z, h):
     if group >= 3:
         return _setting(m, group, a, b, y, z, h)
     kitchen = group == 2
-    m.box(a, b, y, y+.19, z, top, WOOD, skip="du")  # sits on the floor, under the worktop
+    m.box(a, b, y, y+.19, z, top, WOOD, buried="du")  # sits on the floor, under the worktop
     for i in range(2):
         c = a + i*(b-a)/2
-        m.box(c+.005, c+(b-a)/2-.005, y-.018, y, z+.008, top-.008, MILK if kitchen else WOOD, skip="b")
+        m.box(c+.005, c+(b-a)/2-.005, y-.018, y, z+.008, top-.008, MILK if kitchen else WOOD, buried="b")
         m.tube([(c+.25*(b-a), y-.018, top-.052), (c+.25*(b-a), y-.036, top-.052)],
                .011, IRON, caps=(False, True))
     if kitchen and "interior" in op.words and b-a >= 1.05:
@@ -212,16 +212,16 @@ def room(op, x, w, y, z, top):
     if "interior" in op.words:
         m.tube([(x,y+.264,z+.018),(x+w,y+.264,z+.018)],.006,MILK)
         m.box(x,x+w,y,y+.264,z,z+.024,MILK)
-        m.box(x,x+w,y+.264,y+.27,z,z+.018,MILK,skip="fb")
+        m.box(x,x+w,y+.264,y+.27,z,z+.018,MILK,buried="fb")
     else:
-        m.box(x, x+w, y, y+.27, z, z+.024, MILK, skip="b")
+        m.box(x, x+w, y, y+.27, z, z+.024, MILK, buried="b")
     op.tag("box")
     back = y+.58
     # The two boards meet. With a recessed sill the last 6 mm of the
     # floor edge can still be seen above the lower trim.
-    m.box(x, x+w, y+.27, back, z, z+.024, WOOD, skip="" if "interior" in op.words else "f")
+    m.box(x, x+w, y+.27, back, z, z+.024, WOOD, buried="" if "interior" in op.words else "f")
     for a in (x, x+w-.008):
-        m.box(a, a+.008, y, back, z+.024, top, MILK, skip="u" if "interior" in op.words else "ud")
+        m.box(a, a+.008, y, back, z+.024, top, MILK, buried="u" if "interior" in op.words else "ud")
     m.box(x, x+w, y, back, top, top+.012, MILK)
     m.face([(x, back, z), (x+w, back, z), (x+w, back, top), (x, back, top)], ("glass", op.use),
            pane=[(0, 0), (w, 0), (w, top-z), (0, top-z)], window=(w, top-z, 0.))

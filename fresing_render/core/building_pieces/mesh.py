@@ -23,6 +23,7 @@ class Mesh:
     """Faces, written one by one."""
 
     def __init__(self, tag: int = 0):
+        self.buried = 0              # removed triangles still charged to the detail allowance
         self.V: list = []
         self.N: list = []            # corners per face
         self.UV: list = []
@@ -63,11 +64,13 @@ class Mesh:
         return f
 
     # ------------------------------------------------------------------------------------------------ solids
-    def box(self, x0, x1, y0, y1, z0, z1, look, skip: str = "", leaf=None) -> None:
+    def box(self, x0, x1, y0, y1, z0, z1, look, skip: str = "", leaf=None, buried: str = "") -> None:
         """A box. ``skip``: sides nobody sees, of l r (x) f b (front, back) d u (down, up). u runs along its longest side.
         ``leaf`` = (width, height, number): the front and back are a door's or a shutter's leaf (``fr_pane``)."""
         if x1 - x0 < 1e-5 or y1 - y0 < 1e-5 or z1 - z0 < 1e-5:
             return
+        self.buried += 2 * len(buried)
+        skip += buried
         dx, dy, dz = x1 - x0, y1 - y0, z1 - z0
         axis = 0 if dx >= dy and dx >= dz else 2 if dz >= dy else 1
         for side, q in (("f", ((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1))),
@@ -210,6 +213,7 @@ class Mesh:
 
     def add(self, o: "Mesh", at=(0.0, 0.0, 0.0), d=(1.0, 0.0)) -> None:
         """Another mesh put into this one, its x along ``d``."""
+        self.buried += o.buried
         f0 = len(self.N)
         c = 0
         for f, n in enumerate(o.N):
@@ -265,7 +269,8 @@ class Pack:
     """The same as numbers in rows: what is kept, turned, put together and handed to Blender."""
     KEYS = ("V", "N", "UV", "look", "top", "own", "smooth", "tag", "D", "P", "W")
 
-    def __init__(self, looks, **rows):
+    def __init__(self, looks, buried=0, **rows):
+        self.buried = buried
         self.looks = looks
         for k in self.KEYS:
             setattr(self, k, rows[k])
@@ -289,7 +294,7 @@ class Pack:
             W = np.zeros((f, 3), np.float32)
             for k, v in m.W.items():
                 W[k] = v
-        return Pack(list(m.looks), V=np.asarray(m.V, np.float64).reshape(c, 3), N=N, UV=np.asarray(m.UV, np.float32).reshape(c, 2),
+        return Pack(list(m.looks), buried=m.buried, V=np.asarray(m.V, np.float64).reshape(c, 3), N=N, UV=np.asarray(m.UV, np.float32).reshape(c, 2),
                     look=np.asarray(m.look, np.int32), top=np.asarray(m.top, np.float32), own=np.asarray(m.own, np.float32),
                     smooth=np.asarray(m.smooth, bool), tag=np.asarray(m.tags, np.int32), D=D, P=P, W=W).cleaned()
 
@@ -311,28 +316,41 @@ class Pack:
         for k in rows:
             if rows[k] is not None:
                 rows[k] = rows[k][c if k in ("V", "UV", "D", "P") else good]
-        return Pack(self.looks, **rows)
+        return Pack(self.looks, buried=self.buried, **rows)
 
     @staticmethod
-    def join(parts) -> "Pack":
+    def join(parts, placements=()) -> "Pack":
+        """Size from the originals. Only hold one transformed copy at a time, even on a tower."""
         parts = [p for p in parts if len(p.N)]
+        placements = [w for w in placements if len(w.pack.N)]
+        sources = parts + [w.pack for w in placements]
+        if not sources:
+            return Pack.of(Mesh())
+        faces = sum(len(p.N) for p in sources)
+        corners = sum(len(p.V) for p in sources)
+        rows = {}
+        for k in Pack.KEYS:
+            a = next((getattr(p, k) for p in sources if getattr(p, k) is not None), None)
+            n = corners if k in ("V", "UV", "D", "P") else faces
+            rows[k] = None if a is None else np.zeros((n, *a.shape[1:]), dtype=a.dtype)
+
+        def placed():
+            yield from parts
+            for w in placements:
+                yield w.placed()
+
         looks: dict = {}
-        look = []
-        for p in parts:
+        f = c = 0
+        for p in placed():
             to = np.asarray([looks.setdefault(k, len(looks)) for k in p.looks] or [0], np.int32)
-            look.append(to[p.look])
-        rows = {"look": np.concatenate(look) if look else np.zeros(0, np.int32)}
-        shape = {"V": ((0, 3), np.float64), "N": ((0,), np.int32), "UV": ((0, 2), np.float32), "top": ((0,), np.float32),
-                 "own": ((0,), np.float32), "smooth": ((0,), bool), "tag": ((0,), np.int32)}
-        for k, (s, t) in shape.items():
-            rows[k] = np.concatenate([getattr(p, k) for p in parts]) if parts else np.zeros(s, t)
-        for k, width, per in (("D", 3, "V"), ("P", 2, "V"), ("W", 3, "N")):
-            if any(getattr(p, k) is not None for p in parts):
-                rows[k] = np.concatenate([getattr(p, k) if getattr(p, k) is not None else np.zeros((len(getattr(p, per)), width), np.float32)
-                                          for p in parts])
-            else:
-                rows[k] = None
-        return Pack(list(looks), **rows)
+            for k, out in rows.items():
+                a = getattr(p, k)
+                if a is not None:
+                    start = c if k in ("V", "UV", "D", "P") else f
+                    out[start:start + len(a)] = to[a] if k == "look" else a
+            f += len(p.N)
+            c += len(p.V)
+        return Pack(list(looks), buried=sum(p.buried for p in sources), **rows)
 
     def moved(self, at, d=(1.0, 0.0), scale=(1.0, 1.0, 1.0), looks=None, tag=None, own=None, number=None) -> "Pack":
         """Put somewhere: x along ``d``, y to its left, at a place. ``number``: the number of the window its panes belong to;
@@ -346,9 +364,13 @@ class Pack:
         if win is not None and number is not None:
             win = win.copy()
             win[:, 2] = (win[:, 2] + number) % 1.0
-        return Pack(looks if looks is not None else self.looks, V=W, N=self.N, UV=self.UV, look=self.look, top=self.top,
+        return Pack(looks if looks is not None else self.looks, buried=self.buried, V=W, N=self.N, UV=self.UV, look=self.look, top=self.top,
                     own=self.own if own is None else np.float32((self.own + own) % 1.0), smooth=self.smooth,
                     tag=self.tag if not tag else self.tag + tag, D=self.D, P=self.P, W=win)
+
+    def allowance(self) -> int:
+        """Charge buried faces too so the same windows keep their close detail."""
+        return self.triangles() + self.buried
 
     def triangles(self) -> int:
         return int((self.N - 2).sum())

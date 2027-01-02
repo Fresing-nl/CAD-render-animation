@@ -68,3 +68,39 @@ def test_window_has_no_paired_faces_inside_the_sill():
             assert q not in sill
             sill.add(q)
     assert sill
+
+
+def test_join_places_only_one_copy_at_a_time():
+    import weakref
+    from fresing_render.core.building_pieces.mesh import Mesh, Pack
+    from fresing_render.core.building_draw import Drawn, Put
+    m = Mesh()
+    m.box(0, 1, 0, 1, 0, 1, ("frame", "oak"))
+    body = Pack.of(m)
+    m.box(1, 2, 1, 2, 1, 2, ("frame", "pine"), leaf=(1, 1, .2))
+    part = Pack.of(m)
+    live = weakref.WeakSet()
+
+    class Window(Put):
+        def placed(self):
+            p = super().placed()
+            live.add(p)
+            assert len(live) <= 2
+            return p
+
+    windows = [Window((i,), part, part.looks, (i, i, 0), (0, 1), own=.3, tag=i) for i in range(8)]
+    actual = Drawn(3, body, windows, []).whole()
+    expected = Pack.join([body] + [Put.placed(w) for w in windows])
+    assert actual.looks == expected.looks
+    for key in actual.KEYS:
+        assert np.array_equal(getattr(actual, key), getattr(expected, key))
+    assert actual.D is None and not actual.W[:len(body.N)].any()
+    assert np.array_equal(actual.W[len(body.N):], np.tile(part.W, (8, 1)))
+
+
+def test_saved_window_faces_do_not_change_the_house_detail_cutoff():
+    from fresing_render.core import building_pieces as pieces
+    from fresing_render.core.building_pieces.mesh import Pack
+    b = pieces.opening("window", 1.36, 1.55, pieces.CLOSE, {"opens": "casement"})[1].body
+    assert b.allowance() > b.triangles()
+    assert Pack.join([b, b.moved((0, 0, 1))]).allowance() == 2 * b.allowance()
