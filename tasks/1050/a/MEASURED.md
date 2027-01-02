@@ -4,6 +4,8 @@
 
 **Survey in progress.** Rows appear as each scene and its inspection finish.
 
+**The ground costs most in the larger airfield.** At 25 km² it accounts for 47.2 of 91.3 s on defaults (52%) and 44.2 of 94.8 s with all details (47%). Sky, sea and cameras come second. On this sparse map, going from 1 to 25 km² adds 58 s of Make and about 3.4 GiB of peak memory. Going from defaults to all at 25 km² adds 3.5 s of Make. These are single runs. The fluctuations in the short playback samples are too large to infer that a larger place plays faster.
+
 ## Reading the numbers
 
 * One cold Make per row, in a fresh Blender 5.2.3 Python process on Linux, Intel Xeon Platinum 8573C, four CPU cores of quota, 16 GiB limit. CPU Cycles at 640 × 360, three samples, denoised. Timed picture is the first drone view, including scene preparation. The eye and distance views reuse scene data and are timed separately in the CSV.
@@ -28,7 +30,9 @@ These are fit checks. They cannot clear individual roof triangles, every blade o
 | Place | km² | Details | Make s | Peak MiB | File MiB | Drone s | Steps/s | Two slowest timed stages in seconds |
 |---|---:|---|---:|---:|---:|---:|---:|---|
 | Airport | 1 | defaults | 33.4 | 1,838 | 9.0 | 9.9 | 58.34 | ground 8.8 · Sky, sea and cameras 6.2 |
+| Airport | 1 | all | 36.9 | 1,907 | 9.3 | 8.7 | 93.58 | ground 8.2 · Sky, sea and cameras 8.0 |
 | Airport | 25 | defaults | 91.3 | 5,300 | 19.2 | 20.3 | 103.02 | ground 47.2 · Sky, sea and cameras 17.9 |
+| Airport | 25 | all | 94.8 | 5,330 | 19.5 | 21.5 | 128.18 | ground 44.2 · Sky, sea and cameras 19.5 |
 
 ## Twelve one-kilometre squares
 
@@ -80,4 +84,6 @@ All warning kinds are in the last column, including the three totals.
 | survey | Airport | 1 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | survey | Airport | 1 | all | 54 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | scale | Airport | 1 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |
+| scale | Airport | 1 | all | 54 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | scale | Airport | 25 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |
+| scale | Airport | 25 | all | 57 | 0 | 0 | 0 | +0.03 to +0.17 | — |
