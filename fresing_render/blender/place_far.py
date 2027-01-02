@@ -441,6 +441,9 @@ def _gone(scene, _put_back) -> None:
     if j is not None and j.running and j.scene_uid == scene.session_uid:
         j.cancel()
     _drop(scene)
+    top = MT.collection(scene)
+    for c in [c for c in top.children if c.get(EMPTY) is not None] if top is not None else ():
+        bpy.data.collections.remove(c)                       # (the whole terrain goes: its empty one with it)
 
 
 # ------------------------------------------------------------------------------------------------------------ the job

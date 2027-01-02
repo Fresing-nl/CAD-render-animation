@@ -126,12 +126,13 @@ def test_it_goes_with_the_tick_with_the_place_and_leaves_nothing():
     assert kinds()["objects"] == plain["objects"] + 4 or not ground
     assert sum(o.get(PL.TAG) is not None for o in bpy.data.objects) == 4
     sc.fresing.maker.place_far = False
-    assert not PL.stands(sc) and kinds()["images"] == plain["images"] and kinds()["collections"] == plain["collections"]
+    assert not PL.stands(sc) and kinds()["images"] == plain["images"] and kinds()["collections"] == plain["collections"] + 1  # (its empty one: place_far._drop)
     sc.fresing.maker.place_far = True
     assert not PL.stands(sc)                                   # (the button makes it, not the tick)
     make()
     MT.remove(sc)
     assert not any(o.get(PL.TAG) is not None for o in bpy.data.objects) and not any(m.get(PL.MAT) for m in bpy.data.materials)
+    assert not any(c.get(PL.TAG) is not None or c.get(PL.EMPTY) is not None for c in bpy.data.collections)
 
 
 def test_a_project_opens_with_it_and_its_edge_still_follows(tmp_path):

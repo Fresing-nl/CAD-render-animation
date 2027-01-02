@@ -27,7 +27,7 @@ def collections(scene):
     from . import make_place
     for top in make_place._parts(scene):
         yield top
-        yield from (c for c in top.children_recursive if place_far.TAG not in c)
+        yield from (c for c in top.children_recursive if place_far.TAG not in c and place_far.EMPTY not in c)
     home = ground_pieces._home(scene)
     if home:
         yield home
