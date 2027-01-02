@@ -13,6 +13,24 @@ import train_sheet as T
 from fresing_render.core.vehicles import city_fleet, train_frame, train_row
 
 
+def guideway(scene):
+    import bpy
+    import numpy as np
+    from fresing_render.core import rail_beside_shapes as shapes
+    from fresing_render.core import rail_side_shapes  # register
+    a = shapes.shape("tyre_strip").arrays()
+    mesh = bpy.data.meshes.new("running strip")
+    faces = np.split(a["loops"], np.cumsum(a["counts"])[:-1])
+    mesh.from_pydata(a["co"].tolist(), [], [f.tolist() for f in faces])
+    mesh.materials.append(scene.objects["rail head"].data.materials[0])
+    for sg in (-1, 1):
+        for x in range(-22, 6):
+            obj = bpy.data.objects.new("guide", mesh)
+            scene.collection.objects.link(obj)
+            obj.location.x = x
+            obj.rotation_euler.z = math.pi if sg < 0 else 0.
+
+
 def side(key, grey=False):
     started = time.monotonic()
     f = city_fleet.FLEETS[key]
@@ -23,6 +41,8 @@ def side(key, grey=False):
     cam, sun = S.stage(scene, False, grey)
     scene.objects["floor"].location.z = -.75
     T.track(scene, 65)
+    if f.kind == "rubber":
+        guideway(scene)
     T.PAINT.clear()
     T.PAINT.update(cars[0]["v"]["paint"])
     x = 0.

@@ -66,9 +66,11 @@ def usual(w: N.Worked, i: str) -> Chosen:
     use, old, street = t.use.id, t.type.age == "old", t.type.bed == "street"
     hand = use in ("industry", "mountain", "rack") or (use in ("yard", "port") and old) or RT.RAILS[t.rail.id].mass < 25
     fast = use in ("main", "high_speed", "side", "metro")
-    r = RG.of(w.net.country)
+    from . import rail_country
+    country = t.track.style or w.net.country
+    r = RG.of(country)
     return Chosen("hand" if hand and not street else "machine", hand and old and not street and r.lamp, fast and t.type.bed == "ballast" and r.heater != "none",
-                  "block" if street or use == "industry" else "timber" if use == "yard" and old else "frame" if use in ("main", "metro", "high_speed") else
+                  "block" if street or use == "industry" else "timber" if use == "yard" and old else rail_country.of(country).buffer if use in ("main", "metro", "high_speed") else
                   "rails", 0)
 
 

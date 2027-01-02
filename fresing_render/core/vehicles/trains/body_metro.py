@@ -68,6 +68,9 @@ def metro(v):
     P = Metro(w)
     P.proud = .046 if v.leaves == "outside" else 0.0
     A = Side(P.S, v, s.put)
+    if P.tube and v.near:
+        # The glass and the pocket turn into the roof. Keep the chord error below the glazing recess.
+        A.lines = P.S.rows(.00065, 5.)
     A.many = len(P.panes) > 12
     L = P.L
     s.boxes.append(((2 * L, v.wide, v.high - .30 - P.top_low), (0, 0, (v.high - .30 + P.top_low) / 2)))

@@ -38,6 +38,8 @@ class Fleet:
             length = round(self.length - (1.406 if middle else 0), 3)
             d.update(length=length, body_doors=str(self.doors), body_pane_wide=1.35 if self.panes == "single" else 2.,
                      body_door_wide=1.4 if self.doors == 3 else 1.3, gear_shoes="no" if self.power == "wire" else "yes")
+            if self.kind == "tube":
+                d.update(gear_motor="yes", power=300)
             if self.kind != "tube":
                 d.update(gear_running=self.kind, pivots=round(length * .62, 2),
                          body_leaves="outside" if self.power == "wire" else "pocket")

@@ -1,5 +1,9 @@
 # 1045 – Rail by country
 
+**16:42 UTC** · Burrow’s glass now follows the curved shell, its sills are level and the motor is on. Petal runs on strips between live guide bars. This line and All lines both passed in the registered app. Next I’ll check the same choices coming from a map.
+
+![Burrow](burrow.jpg) ![Petal](petal.jpg) ![Netherlands](NL.jpg) ![Germany](DE.jpg)
+
 **16:39 UTC** · All six saloons from one seat, with the same doors and windows. First review picked out dark triangles in Burrow’s glass and missing tyre supports on the test track. I’m checking both against fresh renders.
 
 ![Ember](ember_seat.jpg) ![Plum](plum_seat.jpg) ![Lagoon](lagoon_seat.jpg) ![Fern](fern_seat.jpg) ![Indigo](indigo_seat.jpg) ![Walnut](walnut_seat.jpg)

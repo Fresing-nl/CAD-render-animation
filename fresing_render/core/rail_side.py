@@ -237,6 +237,18 @@ class Beside:
         p = t.at(np.array([float(m)])).mid[0]
         self.problems.append(N.Problem(kind, t.id, float(m), float(p[0]), float(p[1]), 0.0, 0.0, words))
 
+    def country_of(self, t):
+        return t.track.style or self.country
+
+    def _platform(self, t):
+        country = self.country_of(t)
+        p = ST.platform(country, t.use.id)
+        if t.use.id in ("metro", "tram"):
+            from .vehicles.city_fleet import for_line
+            fleet = for_line(country, t.track, t.use.id)
+            return replace(p, edge=fleet.wide / 2 + .09, high=fleet.floor if t.use.id == "metro" else min(.30, fleet.floor))
+        return p
+
     def _longs(self) -> list:
         out = [v for v in self.side.longs if v.on in self.T]
         if self.side.by_itself and "fences" not in self.side.without:
@@ -268,6 +280,9 @@ class Beside:
 
     def _strip(self, v: Long) -> Strip | None:
         t, k, sg = self.T[v.on], ST.KINDS[v.kind], v.side
+        if k.id == "wall_local":
+            from .rail_country import of
+            k = ST.KINDS["wall_" + of(self.country_of(t)).wall]
         a, b = (v.a, min(v.b, v.a + t.length)) if t.closed else (min(max(v.a, 0.0), t.length), min(max(v.b, 0.0), t.length))
         if b - a < (10.0 if k.group == "platform" else 2.0):
             self._say("short", t, 0.5 * (a + b), f"{k.words}: too short here; it needs at least {10 if k.group == 'platform' else 2} m of track")
@@ -279,7 +294,7 @@ class Beside:
             off = v.off or k.off
             high = v.high or k.high
             return Strip(v, k, t, sg, m, one * (off - 0.10), one * (off + 0.10), high=high, by_app=v.id.startswith("fence|"))
-        p = ST.platform(self.country, t.use.id)
+        p = self._platform(t)
         K = np.abs(t.at(np.mod(m, t.length) if t.closed else m).k)
         edge = p.edge + np.minimum(36.0 * K, 0.35)         # a wagon's ends and middle swing out in a bend
         wide = v.wide or WIDE.get(t.use.id, WIDE["platform"])
@@ -288,7 +303,7 @@ class Beside:
         hi = edge + wide
         if next_ is not None:
             o, gap = next_
-            q = ST.platform(self.country, o.use.id)
+            q = self._platform(o)
             P, _d, out = Strip(v, k, t, sg, m, one, one).at(m, 0.0 * m)
             s, off, past = o.line.locate(P[:, 0], P[:, 1], far=40.0)
             Q = o.line.at(np.where(np.isfinite(off), s, 0.0))[0]
@@ -393,7 +408,7 @@ class Beside:
         k = ST.KINDS[kind]
         text = ""
         if kind == "speed":
-            text = ST.board_number(self.country, t.speed)
+            text = ST.board_number(self.country_of(t), t.speed)
         elif kind == "km":
             text = self._km(m)
         off = 0.0 if kind in ("balise", "end_board") else side * k.off
@@ -412,18 +427,18 @@ class Beside:
         l, r = l is not None and l[0].use.id in WIRED_USE, r is not None and r[0].use.id in WIRED_USE
         if l == r:
             return (1, -1)
-        return (1,) if l != ST.left_hand(self.country) else (-1,)
+        return (1,) if l != ST.left_hand(self.country_of(t)) else (-1,)
 
     def _toes(self, t) -> list:
         """[(where a turnout begins on it, where it ends)]."""
         return [(min(n.m, n.m2), max(n.m, n.m2)) for n in self.w.nodes.values() if n.track == t.id and n.shape not in ("buffer", "table", "traverser") and n.m is not None]
 
     def _signals(self):
-        side = ST.signal(self.country).side
         off = ST.KINDS["signal"].off
         for t in self.T.values():
             if t.use.id not in ("main", "side", "mountain", "metro") or t.length < 250.0:
                 continue
+            side = ST.signal(self.country_of(t)).side
             toes = self._toes(t)
             for way in self.ways(t, 0.5 * t.length):
                 wish = [-side * way * off, side * way * off]
@@ -448,6 +463,7 @@ class Beside:
                 if t is None or t.use.id not in SLOW_USE or t.length < 40.0 or not 5.0 < m < t.length - 5.0:
                     continue
                 way = -1 if m < 0.5 * t.length else 1
+                side = ST.signal(self.country_of(t)).side
                 lo = ST.KINDS["low_signal"].off
                 self._put("low_signal", t, m, -side * way * lo, way, sides=[-side * way * lo, side * way * lo], clear=LOW_CLEAR, hunt=(0, *(-way * h for h in (3, 6, 10, 15))))
 
@@ -520,13 +536,13 @@ class Beside:
 
     def _boards(self):
         off = ST.KINDS["speed"].off
-        hand = ST.signal(self.country).side
         for t in self.T.values():
+            hand = ST.signal(self.country_of(t)).side
             if t.use.id not in WIRED_USE or t.length < 200.0:
                 continue
             for way in self.ways(t, 0.5 * t.length):
                 m = 60.0 if way > 0 else t.length - 60.0
-                self._put("speed", t, m, -hand * way * off, way, ST.board_number(self.country, t.speed), sides=[-hand * way * off, hand * way * off])
+                self._put("speed", t, m, -hand * way * off, way, ST.board_number(self.country_of(t), t.speed), sides=[-hand * way * off, hand * way * off])
         off = ST.KINDS["km"].off
         for t in self.T.values():
             if t.use.id not in WIRED_USE or t.length < 200.0 or t.track.beside:

@@ -21,7 +21,7 @@ from . import rail_wire_fixed as FX
 from . import rail_wire_types as WT
 from .rail_line import RailError
 
-VERSION = 2
+VERSION = 3
 BOW = 0.35                  # m the wire may lie beside the track's middle between two posts
 BOW_MOST = 0.55             # … and from here on it is said: a usual bow is about 0.8 m to either side with its horns, 0.55 without
 PART = 0.35                 # m between a main and a branch line's middle where both wires hang at one post
@@ -289,7 +289,13 @@ class Overhead:
             return own
         if self.wire.kind:                                  # a wish goes for every track of a use that can have a wire
             return self.wire.kind if t.use.id in WT.WIRED else WT.NONE
-        return WT.usual(self.w.net.country, t.use.id)
+        country = t.track.style or self.w.net.country
+        if t.use.id == "metro":
+            from .vehicles.city_fleet import for_line
+            if for_line(country, t.track, "metro").power == "wire":
+                return "jp_main" if country == "JP" else "tram_arm"
+            return "third_covered"
+        return WT.usual(country, t.use.id)
 
     def _chain(self) -> list:
         """Tracks that go on in each other, of one kind, as paths."""

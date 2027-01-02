@@ -11,12 +11,13 @@ import math
 import numpy as np
 
 from . import rail_bed as RD
+from . import rail_country as RC
 from . import rail_side as SD
 from . import rail_side_types as ST
 from . import rail_work_mesh as WM
 from .rail_wire_parts import DRY, Parts
 
-VERSION = 1
+VERSION = 2
 Z = np.array([0.0, 0.0, 1.0])
 ZINC, GREY, DARK = (0.42, 0.43, 0.43, 1.0), (0.225, 0.235, 0.235, 0.0), (0.050, 0.054, 0.058, 0.0)
 BOX = (0.300, 0.325, 0.310, 0.0)            # a cabinet's paint
@@ -115,7 +116,7 @@ def _shine(q, p, face, size, colour, a, b, lamps):
 
 
 def _signal(q, b, v, g, lamps):
-    sig = ST.signal(b.country)
+    sig = ST.signal(b.country_of(b.T[v.track]))
     face = -v.ahead
     at = v.at + Z * sig.middle
     p, x = v.at.copy(), _x(face)
@@ -142,10 +143,10 @@ def _signal(q, b, v, g, lamps):
         n = max(1, round(floor - g - 0.15))
         for i in range(n):
             q.put("ladder", (p[0], p[1], g + 0.12 + i * (floor - g - 0.15) / n), x, Z, (1.0, 1.0, (floor - g - 0.15) / n))
-    if b.country in ("DE", "NL", "FR", "BE") and floor - g > 2.2:
+    if b.country_of(b.T[v.track]) in ("DE", "NL", "FR", "BE") and floor - g > 2.2:
         q.put("mast_board", (p[0], p[1], g + 1.95), x)
     was, q.paint = q.paint, WHITE
-    if b.country in ("GB", "US", ""):
+    if b.country_of(b.T[v.track]) in ("GB", "US", ""):
         q.put("board_km", (*(p + face * 0.076)[:2], g + 1.70), x, Z, (0.9, 1.0, 0.6))
     q.paint = was
 
@@ -165,7 +166,7 @@ def _post(q, p, g, top, r=0.030):
 
 
 def _speed(q, b, v, g, lamps):
-    shape, colour, _how = ST.BOARDS.get(b.country, ST.BOARDS[""])
+    shape, colour, _how = ST.BOARDS.get(b.country_of(b.T[v.track]), ST.BOARDS[""])
     face, z = -v.ahead, max(g + 2.05, v.at[2] + 1.45)
     _post(q, v.at, g, z + 0.28)
     at = np.array([v.at[0], v.at[1], z]) + face * 0.055
@@ -200,8 +201,18 @@ def _cabinet(q, b, v, g, lamps):
 
 def _house(q, b, v, g, lamps):
     face = v.left * (-1.0 if v.off * v.way > 0 else 1.0)
-    q.paint, q.run = DOOR, (g, -1.0e5)
+    row = RC.of(b.country_of(b.T[v.track]))
+    q.paint, q.run = (*row.door, 0.), (g, -1.0e5)
     q.put("house", (v.at[0], v.at[1], g), _x(face))
+    if row.house != "flat":
+        q.put(row.house, (v.at[0], v.at[1], g+2.86), _x(face))
+
+
+def _crossbuck(q, b, v, g, lamps):
+    row = RC.of(b.country_of(b.T[v.track]))
+    q.paint, q.run = ZINC, (g, -1.e5)
+    outward = v.left * (1 if v.off*v.way > 0 else -1)
+    q.put("cross_" + row.crossing, (v.at[0], v.at[1], g), _x(outward))
 
 
 def _trough(q, b, v, g, lamps):
@@ -413,7 +424,9 @@ def furniture(q, b, s, u):
     taken = [(m - 0.5 * STAIR_WIDE - 0.8, m + 0.5 * STAIR_WIDE + 0.8) for m in down]
     busy = lambda m, h: any(p < m + h and m - h < r for p, r in taken)                                # noqa: E731
     if "lamps" not in no:
-        n = max(1, round(long / 22.0))
+        equipment = RC.of(b.country_of(s.track))
+        lamp = "plat_lamp" if equipment.lamp == "flat" else "lamp_" + equipment.lamp
+        n = max(1, round(long / equipment.spacing))
         for i in range(n):
             m = a + (i + 0.5) * long / n
             y = row_y(m)
@@ -422,9 +435,9 @@ def furniture(q, b, s, u):
             while busy(m, 0.3) and m < c - 1.0:
                 m += 0.5
             p, _d, out = spot(m, y)
-            q.put("plat_lamp", p, _x(-out))
-            if s.other:
-                q.put("plat_lamp", p, _x(out))
+            q.put(lamp, p, _x(-out))
+            if s.other and equipment.lamp == "flat":
+                q.put(lamp, p, _x(out))
             taken.append((m - 0.35, m + 0.35))
     if "shelter" not in no and s.kind.id == "platform":
         for f in ((0.40, 0.72) if long > 90.0 else (0.5,)):

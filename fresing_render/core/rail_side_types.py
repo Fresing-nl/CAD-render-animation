@@ -27,6 +27,7 @@ KINDS = {k.id: k for k in (
     Kind("km", "Kilometre board", "A small number board every hundred metres, so that people know where on the line they are.", off=3.30, round=0.3),
     Kind("balise", "Track beacon", "A yellow box between the rails that tells a passing train where it is.", round=0.3),
     Kind("cabinet", "Cabinet", "A grey steel box with the cables and relays of a signal or a turnout.", off=4.60, round=0.8),
+    Kind("crossbuck", "Crossing sign", "A cross and warning lights facing traffic approaching the track.", off=5., round=.65),
     Kind("house", "Equipment house", "A small concrete house for the switchgear of a whole group of turnouts.", off=8.0, round=2.3),
     Kind("trough", "Cable trough", "A concrete gutter with loose lids along the track; all cables lie in it.", off=3.85, round=0.25),
     Kind("end_board", "End board", "A red board with a lamp behind the buffer stop: the track ends here.", round=0.3),
@@ -35,6 +36,7 @@ KINDS = {k.id: k for k in (
     Kind("fence_pales", "Steel pale fence", "Upright steel pales with points; keeps people out of a yard or a depot.", "fence", 6.0, high=2.0),
     Kind("fence_wood", "Timber fence", "Round posts with three rails; for a quiet line between fields.", "fence", 8.0, high=1.15),
     Kind("fence_rail", "Railing", "A low railing of steel tube; beside a path or behind a platform.", "fence", 5.0, high=1.05),
+    Kind("wall_local", "Local noise wall", "Use the usual panels of the line’s country.", "wall", 5.5, high=2.5),
     Kind("wall_concrete", "Noise wall, concrete", "Ribbed concrete slabs between steel posts; the most common noise wall.", "wall", 5.0, high=2.0),
     Kind("wall_metal", "Noise wall, metal", "Steel or aluminium boxes with small holes that swallow the sound.", "wall", 5.0, high=2.0),
     Kind("wall_glass", "Noise wall, glass", "Glass panes on a concrete foot, where people want to keep their view.", "wall", 5.0, high=2.5),
@@ -76,12 +78,20 @@ SIGNALS = {
     "FR": Signal(((0.0, 0.38, "green"), (0.0, -0.38, "yellow"), (0.0, 0.0, "red")), _THREE, "head_oval", 4.40, -1),
     "GB": Signal(((0.0, 0.18, "green"), (0.0, -0.18, "yellow"), (0.0, -0.54, "red"), (0.0, 0.54, "yellow")), _THREE, "head_stack", 3.90, -1),
     "US": Signal(((0.0, 0.30, "green"), (0.0, 0.0, "yellow"), (0.0, -0.30, "red")), _THREE, "head_oval", 5.80, second=1.45),
+    "SE": Signal(((0., .45, "green"), (0., -.15, "green"), (0., .15, "red"), (0., -.45, "white")),
+                 {"stop": (2,), "caution": (0, 1), "go": (0,), "off": ()}, "head_stack", 4.10, -1),
+    "NO": Signal(((0., -.36, "green"), (0., 0., "green"), (0., .36, "red")),
+                 {"stop": (2,), "caution": (0,), "go": (0, 1), "off": ()}, "head_oval", 4.45),
+    "DK": Signal(((0., -.39, "green"), (0., .39, "yellow"), (0., 0., "red")), _THREE, "head_rim", 4.25, digit=True),
+    "JP": Signal(((0., .33, "green"), (0., 0., "yellow"), (0., -.33, "red")), _THREE, "head_oval", 4.8, -1, size=.205),
     "": Signal(((0.0, 0.40, "green"), (0.0, 0.0, "yellow"), (0.0, -0.40, "red")), _THREE, "head_rim"),
 }
 LOW = Signal(((0.0, 0.13, "green"), (0.10, -0.08, "yellow"), (-0.10, -0.08, "red")), _THREE, "low_box", 0.42, size=0.100)
 # speed boards: the board's part, its colour, the digits' colour, what the number says (km/h, tens of km/h, miles an hour)
 BOARDS = {"NL": ("board_square", (0.70, 0.42, 0.02), "ten"), "DE": ("board_square", (0.72, 0.72, 0.70), "ten"), "BE": ("board_square", (0.72, 0.72, 0.70), "ten"),
           "FR": ("board_square", (0.72, 0.72, 0.70), "km"), "GB": ("board_round", (0.72, 0.72, 0.70), "mile"), "US": ("board_square", (0.70, 0.42, 0.02), "mile"),
+          "SE": ("board_round", (.78, .50, .025), "km"), "NO": ("board_square", (.77, .45, .02), "ten"),
+          "DK": ("board_round", (.82, .76, .64), "km"), "JP": ("board_square", (.85, .84, .80), "km"),
           "": ("board_square", (0.72, 0.72, 0.70), "km")}
 
 
@@ -104,6 +114,10 @@ PLATFORMS = {
     "FR": Platform(0.550, 1.680, (0.90, 0.15, "white"), (0.55, 0.40, "studs", "white")),
     "GB": Platform(0.915, 1.480, (0.90, 0.08, "yellow"), (0.96, 0.40, "studs", "buff"), 0.20),
     "US": Platform(1.219, 1.650, (0.70, 0.05, "yellow"), (0.32, 0.61, "studs", "yellow"), 0.10),
+    "SE": Platform(.550, 1.700, (.70, .12, "white"), (.96, .30, "studs", "white")),
+    "NO": Platform(.760, 1.700, (.65, .10, "yellow"), (.88, .30, "ribs", "buff")),
+    "DK": Platform(.550, 1.680, (.80, .10, "white"), (1.10, .30, "studs", "buff")),
+    "JP": Platform(1.100, 1.650, (.24, .08, "white"), (.80, .30, "studs", "yellow"), .18),
     "": Platform(0.760, 1.680),
 }
 LOW_PLATFORM = {"tram": Platform(0.280, 1.310, (0.06, 0.10, "white"), (0.60, 0.30, "ribs", "white"), 0.0),
@@ -120,7 +134,7 @@ def platform(country: str, use: str) -> Platform:
 
 def left_hand(country: str) -> bool:
     """Whether trains run on the left track of two."""
-    return country in ("GB", "FR", "BE")
+    return country in ("GB", "FR", "BE", "SE", "JP")
 
 
 def board_number(country: str, speed: float) -> str:

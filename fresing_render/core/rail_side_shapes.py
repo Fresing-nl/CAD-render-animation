@@ -684,3 +684,76 @@ def _cover(s, close):
                 a = 0.785 if (i + j) % 2 else -0.785
                 d = 0.017 * np.array([math.cos(a), math.sin(a), 0.0])
                 _bar(s, np.array([x, y, 0.003]) - d, np.array([x, y, 0.003]) + d, 0.007, 0.004, "steel")
+
+
+@part("lamp_round")
+def _round_light(s, close):
+    n = (8, 16, 28)[close]
+    _spun(s, [(.12, 0), (.12, .15), (.063, .18), (.045, 4.12), (.24, 4.16)], n, "finish", True)
+    _spun(s, [(.21, 4.16), (.29, 4.42)], n, "white", True)
+    _spun(s, [(.33, 4.42), (.34, 4.47), (.06, 4.56)], n, "finish", True)
+
+
+@part("lamp_twin")
+def _twin_light(s, close):
+    _spun(s, [(.12, 0), (.12, .24), (.065, .27), (.045, 5.18)], (6, 12, 20)[close], "finish", True)
+    _bar(s, (-.71, 0, 5.14), (.71, 0, 5.14), .085, .09)
+    for x in (-.64, .64):
+        _bar(s, (0, 0, 4.69), (x, 0, 5.14), .04, .045)
+        s.add(*_box(x-.15, x+.15, -.14, .66, 5.18, 5.28, .018 if close else 0), "finish")
+        s.add(*_box(x-.13, x+.13, .06, .63, 5.16, 5.19), "white")
+
+
+@part("gable")
+def _gable(s, close):
+    _plate(s, [(-1.7, 0), (1.7, 0), (0, .74)], -1.25, 1.25, "concrete")
+    for k in (-1, 1):
+        _bar(s, (0, 0, .78), (k*1.94, 0, -.06), 2.98, .10, "timber")
+        if close:
+            for y in np.linspace(-1.46, 1.46, 19):
+                _bar(s, (0, y, .84), (k*1.94, y, 0), .024, .024, "iron")
+            s.add(*_wire([(k*1.87, -1.43, -.12), (k*1.87, 1.43, -.12)], .055, 8), "alu")
+    _bar(s, (0, -1.53, .84), (0, 1.53, .84), .13, .08, "iron")
+
+
+@part("shed")
+def _shed(s, close):
+    _bar(s, (0, -1.49, .04), (0, 1.49, .36), 3.92, .08, "alu")
+    for k in (-1, 1):
+        _bar(s, (k*1.66, -1.26, .03), (k*1.66, 1.26, .16), .10, .32, "finish")
+        s.add(*_box(-1.7, 1.7, k*1.23-.05, k*1.23+.05, -.01, .20+k*.09), "finish")
+
+
+def _cross(s, close, style):
+    # The tips have separate retroreflective faces. Two hoods below the cross.
+    dark = style == "black"
+    base, tip = ("yellow", "black") if dark else ("white", "white" if style == "white" else "red")
+    if style == "gold":
+        base = "yellow"
+    dx, dz = (.32, .64) if style == "upright" else (.67, .32)
+    _spun(s, [(.12, -.46), (.12, .08), (.06, .12), (.055, 3.26)], (6, 12, 20)[close], "finish", True)
+    for k in (-1, 1):
+        y = .095 + .023*k
+        _bar(s, (-dx, y, 3-k*dz), (dx, y, 3+k*dz), .038, .145, base)
+        for t in (-1, 1):
+            _bar(s, (t*dx*.69, y+.024, 3+k*t*dz*.69), (t*dx*.994, y+.024, 3+k*t*dz*.994), .012, .139, tip)
+    s.add(*_box(-.43, .43, .046, .136, 1.80, 2.23, .035 if close else 0), "black")
+    for x in (-.215, .215):
+        _plate(s, _round(.255, .255, .126, 6 if close else 3), .13, .154, "red", (x, 2.01))
+        s.add(*_box(x-.14, x+.14, .13, .32, 2.135, 2.156), "iron")
+    if close:
+        for h in (1.86, 2.17, 3.):
+            _nut(s, (0, .16, h), .016, .018, (0, 1, 0))
+
+
+for _style in ("white", "red", "black", "gold", "upright"):
+    part("cross_" + _style)(lambda s, close, style=_style: _cross(s, close, style))
+
+
+@part("tyre_strip")
+def _strip(s, close):
+    """One side of a rubber metro. The running face is at rail level."""
+    s.add(*_box(0, 1, 1.04, 1.34, -.21, -.018), "concrete")
+    s.add(*_box(0, 1, 1.045, 1.335, -.018, 0), "iron")
+    s.add(*_box(0, 1, 1.34, 1.405, .32, .50), "steel")
+    s.add(*_box(.44, .54, 1.34, 1.42, -.21, .32), "composite")

@@ -848,6 +848,17 @@ def third(o: RW.Overhead, parts: Parts | None = None) -> Parts:
     parts.paint = COLOURS["zinc"]
     for i, k in o.third.items():
         t = o.w.tracks[i]
+        if t.use.id == "metro":
+            from .vehicles.city_fleet import for_line
+            if for_line(o.w.net.country, t.track, "metro").kind == "rubber":
+                # Both guides are live. Do not add a hood through the tyres.
+                w = t.at(np.linspace(0., t.length, max(2, math.ceil(t.length / 1.5) + 1)))
+                delta = np.diff(w.mid, axis=0)
+                length = np.linalg.norm(delta, axis=1)
+                size = np.stack((length, np.ones_like(length), np.ones_like(length)), 1)
+                for sg in (-1, 1):
+                    parts.many("tyre_strip", w.mid[:-1] if sg > 0 else w.mid[1:], delta * sg / length[:, None], w.up[:-1], size)
+                continue
         off = 0.5 * t.apart + t.rail.head / 2 + k.middle
         for a, b, sg in third_pieces(o, i):
             n = max(1, round((b - a) / k.every))

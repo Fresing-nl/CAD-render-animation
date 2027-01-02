@@ -79,6 +79,14 @@ LINES = {k.id: k for k in (
          "A single wire held by thin ropes from posts on both sides of the street.",
          bearer=False, zig=0.15, span=33.0, post="round", hold="ropes", beam=1, wide="ropes", insulator="short", out=4.20,
          colour="grey", volts=750),
+    Line("se_main", "Swedish line, 15,000 V", "Green lattice masts carry the wire on inclined arms.",
+         height=5.60, above=1.55, post="lattice", colour="green", span=60., volts=15000),
+    Line("no_main", "Norwegian line, 15,000 V", "Steel posts with tube arms and a high feeder on the outside.",
+         height=5.60, above=1.60, span=55., feeder=True, volts=15000),
+    Line("dk_main", "Danish line, 25,000 V", "Round posts and lattice portals carry a single contact wire.",
+         height=5.35, above=1.45, span=60., post="round", wide="lattice"),
+    Line("jp_main", "Japanese suburban line, 1,500 V", "Close concrete poles with short insulators and a feeder.",
+         height=5.10, above=1.25, span=45., post="concrete", beam=2, hold="drop", feeder=True, insulator="short", volts=1500),
     Line("plain", "Plain line", "Nothing special of any country: steel posts, tube arms, one contact wire."),
 )}
 
@@ -115,6 +123,10 @@ USUAL = {
     "FR": dict.fromkeys(_ALL, "fr_main"),
     "GB": dict.fromkeys(_ALL, "uk_main"),
     "US": {},
+    "SE": dict.fromkeys(_ALL, "se_main"),
+    "NO": dict.fromkeys(_ALL, "no_main"),
+    "DK": dict.fromkeys(_ALL, "dk_main"),
+    "JP": {**dict.fromkeys(_ALL, "jp_main"), "metro": "jp_main"},
     "": dict.fromkeys(_ALL, "plain"),
 }
 EVERYWHERE = {"tram": "tram_arm", "metro": "third_covered"}

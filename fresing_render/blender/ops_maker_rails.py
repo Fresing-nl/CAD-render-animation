@@ -17,6 +17,8 @@ import bpy
 import numpy as np
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, StringProperty
 
+from ..core import rail_country as RC
+from ..core.vehicles import city_fleet as CF
 from ..core import rail_draw as D
 from ..core import rail_net as N
 from ..core import rail_offer as O
@@ -297,7 +299,23 @@ def _country_set(self, v) -> None:
     maker_window.redraw()
 
 
+def _equipment(key, name, pairs, words):
+    pairs = [("keep", "Keep current"), ("auto", "From the place"), *pairs]
+    items = [(i, n, words, j) for j, (i, n) in enumerate(pairs)]
+    FORM[key] = "keep"
+    return EnumProperty(name=name, items=items, **_form(key, [i for i, n in pairs]), description=words)
+
+
+def _fleet(use):
+    return _equipment(use, "Train", [(i, f.name) for i, f in CF.FLEETS.items() if f.use == use],
+                      "The train for Random and the platform edge. All lines changes trains of this kind only")
+
+
 MAKER_PROPS = {
+    "rail_equipment": _equipment("style", "Line equipment", RC.COUNTRIES.items(),
+                                  "Which country supplies signals, signs, platforms and the usual power supply"),
+    "rail_fleet_metro": _fleet("metro"),
+    "rail_fleet_tram": _fleet("tram"),
     "rail_pick": StringProperty(name="Track", default="", description="The railway track, turnout or crossing whose settings are shown"),
     "rail_point": IntProperty(name="Point", default=1, min=1, max=1000, description="Which of the track's points: its bend and height are shown under it"),
     # the next track (not saved)
@@ -370,6 +388,28 @@ class _OnTrack(_Do):
     @classmethod
     def poll(cls, context):
         return context.scene is not None and track(context.scene) is not None
+
+
+class FRESING_OT_rail_equip(_OnTrack, bpy.types.Operator):
+    """Apply the country and train choices. Keeps hand-placed things and explicit wire choices"""
+
+    bl_idname = "fresing.rail_equip"
+    bl_label = "Set line equipment"
+
+    all_lines: BoolProperty(name="All lines", description="Change all lines, including other kinds for the country only")
+
+    def work(self, scene):
+        from . import rail_beside, rail_side
+        t = track(scene)
+        style = FORM["style"]
+        fleet = FORM[t.use] if t.use in ("metro", "tram") else "keep"
+        net = RC.changed(W.kept(scene), t.id, self.all_lines, "" if style == "auto" else style, fleet)
+        rails.put(scene, net)
+        if rail_beside.choices(scene) is None:
+            rail_beside.put(scene)
+        if rail_side.choices(scene) is None:
+            rail_side.put(scene)
+        return "Line equipment set"
 
 
 class FRESING_OT_rail_pick(_Do, bpy.types.Operator):
@@ -904,5 +944,5 @@ def draw_map(scene) -> None:
         SV._lines(pts, (0.35, 0.75, 1.0, 1.0) if i == on else (0.95, 0.95, 0.95, 1.0), 2.0, "LINE_STRIP")
 
 
-CLASSES = (FRESING_OT_rail_pick, FRESING_OT_rail_remove, FRESING_OT_rail_split, FRESING_OT_rail_loose, FRESING_OT_rail_point_remove,
+CLASSES = (FRESING_OT_rail_pick, FRESING_OT_rail_equip, FRESING_OT_rail_remove, FRESING_OT_rail_split, FRESING_OT_rail_loose, FRESING_OT_rail_point_remove,
            FRESING_OT_rail_show, FRESING_OT_rail_draw, FRESING_OT_rail_yard)

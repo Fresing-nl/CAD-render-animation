@@ -245,6 +245,7 @@ def test_a_fence_follows_the_ground_and_stops_for_a_track(kind):
 def test_a_noise_wall_reaches_its_height_and_the_ground(kind):
     b, _o = made(two(), SD.Side(by_itself=False, longs=(SD.Long("w", kind, "t1", 200, 400, -1),)), None)
     q = SP.things(b)[0].arrays()
+    kind = b.strips[0].kind.id
     n = WP.KIND[kind]
     at, size = q["at"][q["kind"] == n], q["size"][q["kind"] == n]
     top = at[:, 2] + 0.5 * size[:, 2]

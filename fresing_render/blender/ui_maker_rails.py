@@ -121,6 +121,19 @@ def draw_new(col, scene, mk, more: bool) -> None:
 def draw_track(col, scene, mk, t, more: bool) -> None:
     laid = W.worked(scene).tracks[t.id]
     _kind(col, mk, "rail_group", "rail_kind", laid.type.id)
+    country = t.style or rails.net(scene).country
+    here = OR.RC.COUNTRIES.get(country, country)
+    city = t.use in ("metro", "tram")
+    if city:
+        here += " · " + OR.CF.for_line(country, t, t.use).name
+    c = col.column(align=True)
+    c.label(text=here)
+    c.prop(mk, "rail_equipment")
+    if city:
+        c.prop(mk, "rail_fleet_" + t.use)
+    r = c.row(align=True)
+    for all_lines, label in ((False, "This line"), (True, "All lines")):
+        r.operator("fresing.rail_equip", text=label).all_lines = all_lines
     if t.beside:
         row = col.row(align=True)
         row.label(text=f"Beside {OR.name(rails.net(scene), t.beside[0])}")
