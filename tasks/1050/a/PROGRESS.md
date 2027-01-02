@@ -1,5 +1,8 @@
 # 1050a · Twelve places
 
+**2 Jan · 17:33 UTC** · Terrain hides 23 of 565 road centre samples from this drone. The road continues behind it. The 4 km² default airfield took 66 s to make. Next, inspect the wood margin.
+![mountain 1 defaults drone](mountain-1-defaults-drone.jpg) ![after airport 2 defaults far](after-airport-2-defaults-far.jpg)
+
 **2 Jan · 17:30 UTC** · At the hairpin the detailed shoulders were refused in both runs. In the Dutch village the crossing reads clearly, the front walls less so. Next, measure the middle square and check the wood.
 ![mountain 1 all drone](mountain-1-all-drone.jpg) ![village 1 defaults eye](village-1-defaults-eye.jpg) ![village 1 defaults drone](village-1-defaults-drone.jpg)
 

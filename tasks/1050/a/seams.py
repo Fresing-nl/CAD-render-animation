@@ -78,8 +78,42 @@ def slope():
         print("Grade, fitted houses, notes", grade, len(rd.place.raw.houses), rd.notes)
 
 
+def hairpin():
+    """Trace sight lines from the survey drone to the upper return of the mountain road."""
+    from run import fixture, VIEWS
+
+    rd = place_fit.work_out(fixture("mountain", 1000).make, details=place_details.Options())
+    t = rd.place.terrain
+    r, = roads.roads(t)
+    _, (a, b), (u, v, h), _ = VIEWS["mountain"]
+    camera = np.array([a+u, b+v, t.height(float(a), float(b))+h])
+    ln = r.line()
+    stations = np.arange(0, ln.length, .5)
+    pts = ln.at(stations)[0]
+    upper = (pts[:, 1] > 45) & (pts[:, 0] > -110) & (pts[:, 0] < 170)
+    targets = np.column_stack((pts[upper], r.z_centre(stations[upper])+.02))
+    # This square has one ordinary ribbon, no tunnels or extra ground cuts.
+    hidden = np.zeros(t.shape, bool)
+    for tx, ty in t.tile_ids():
+        hidden[t.tile_window(tx, ty)][:-1, :-1] = roads.hidden_faces(t, [r], tx, ty)
+    def height(p):
+        col, row = np.floor((p[..., :2]-t.origin)/t.step).astype(int).T
+        z = t.height(p[..., 0], p[..., 1])
+        return np.where(hidden[row.T, col.T], -np.inf, z-p[..., 2])
+
+    samples = camera + (targets[:, None, :]-camera)*np.linspace(0, .99, 1500)[None, :, None]
+    above = height(samples)
+    blocked = above.max(1) > .05
+    print("Upper return, half-metre stations, obstructed from drone, terrain through centre",
+          len(targets), blocked.sum(), (height(targets) > .05).sum())
+    if blocked.any():
+        print("First and last target behind terrain", targets[blocked][[0, -1]].round(2))
+        print("Maximum terrain above ray", round(float(above.max()), 2))
+
+
 if __name__ == "__main__":
     road_and_path()
     boundaries()
     field()
     slope()
+    hairpin()

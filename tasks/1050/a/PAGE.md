@@ -47,7 +47,7 @@ Compare with [Grave](https://commons.wikimedia.org/wiki/File:Maas_grave.jpg) and
 
 ## Mountain road
 
-Compare with [Stelvio](https://commons.wikimedia.org/wiki/File:Stelvio_Pass_Bolzano_side_1.jpg). Part of the uphill lane disappears against grass just before the hairpin. The slope lacks the cut and retaining face in the reference. The house sits on a shelf with a hard lip. Then the belt of trees ends in a rectangle. Make reports that the bend is too tight for the detailed road and shoulders. The simple lane remains in both settings.
+Compare with [Stelvio](https://commons.wikimedia.org/wiki/File:Stelvio_Pass_Bolzano_side_1.jpg). Part of the uphill lane disappears against grass just before the hairpin. The slope lacks the cut and retaining face in the reference. The house sits on a shelf with a hard lip. Then the belt of trees ends in a rectangle. Make reports that the bend is too tight for the detailed road and shoulders. The simple lane remains in both settings. A [sightline check](SEAMS.md) found the hillside hides part of the bend from this angle.
 
 | Eye height | Drone | Far |
 |---|---|---|

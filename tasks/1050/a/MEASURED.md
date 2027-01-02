@@ -31,6 +31,7 @@ These are fit checks. They cannot clear individual roof triangles, every blade o
 |---|---:|---|---:|---:|---:|---:|---:|---|
 | Airport | 1 | defaults | 33.4 | 1,838 | 9.0 | 9.9 | 58.34 | ground 8.8 · Sky, sea and cameras 6.2 |
 | Airport | 1 | all | 36.9 | 1,907 | 9.3 | 8.7 | 93.58 | ground 8.2 · Sky, sea and cameras 8.0 |
+| Airport | 4 | defaults | 65.8 | 3,919 | 15.3 | 14.3 | 241.24 | ground 28.4 · Sky, sea and cameras 14.8 |
 | Airport | 25 | defaults | 91.3 | 5,300 | 19.2 | 20.3 | 103.02 | ground 47.2 · Sky, sea and cameras 17.9 |
 | Airport | 25 | all | 94.8 | 5,330 | 19.5 | 21.5 | 128.18 | ground 44.2 · Sky, sea and cameras 19.5 |
 
@@ -89,5 +90,6 @@ All warning kinds are in the last column, including the three totals.
 | survey | Airport | 1 | all | 54 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | scale | Airport | 1 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | scale | Airport | 1 | all | 54 | 0 | 0 | 0 | +0.03 to +0.17 | — |
+| scale | Airport | 4 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | scale | Airport | 25 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | scale | Airport | 25 | all | 57 | 0 | 0 | 0 | +0.03 to +0.17 | — |
