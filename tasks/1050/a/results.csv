@@ -1,4 +1,5 @@
 series,place,km2,detail,points,objects,make_s,peak_mib,blend_bytes,drone_s,eye_s,far_s,steps,steps_s,slowest,seconds,second,second_s,solids,overlap,floating,buried,warnings,way_drive_m
+survey,Village,1,defaults,1050625,3259,151.64,4350,15053460,24.05,14.49,13.53,12,3.73,plants,18.41,Fit streets,18.14,29348,0,0,0,—,+0.03 to +0.53
 survey,Town,1,defaults,1050625,1086,90.58,2053,10396886,25.19,17.15,18.42,12,12.66,"Sky, sea and cameras",22.95,ground,14.07,81,0,0,0,—,+0.14 to +0.22
 survey,Town,1,all,1050625,2480,116.01,2229,16704997,25.76,16.42,15.22,12,7.53,"Sky, sea and cameras",20.63,ground,16.07,1463,0,0,0,street/car+road × 325 · street/road+street × 3,-0.32 to +0.22
 survey,Harbour,1,defaults,1050625,488,150.15,1803,8882091,19.14,15.59,11.53,12,70.87,ground,34.5,"Sky, sea and cameras",18.7,18,0,0,0,—,+0.03 to +0.22
@@ -6,6 +7,7 @@ survey,Harbour,1,all,1050625,1352,87.49,1897,9856475,26.68,22.32,20.32,12,31.66,
 survey,Bridge,1,defaults,1050625,377,88.89,2054,7871183,27.81,31.28,12.88,12,44.45,ground,28.11,plants,9.45,9124,0,0,0,—,-0.12 to +0.18
 survey,Bridge,1,all,1050625,379,69.49,1937,8639176,51.16,35.6,16.63,12,24.88,"Sky, sea and cameras",15.37,plants,9.68,9124,0,0,0,—,-0.12 to +0.18
 survey,Mountain,1,defaults,1050625,377,88.02,1920,9232024,23.84,25.44,18.68,12,61.65,plants,17.95,ground,16.45,4795,0,0,0,—,—
+survey,Mountain,1,all,1050625,377,52.54,1934,9232106,9.95,8.89,7.86,12,95.08,ground,7.6,plants,6.63,4795,0,0,0,—,—
 survey,Rail yard,1,defaults,1050625,351,69.01,1596,9329137,20.7,17.95,10.73,100,1.54,ground,16.22,"Sky, sea and cameras",11.54,29,0,0,0,street/building+road × 1,—
 survey,Rail yard,1,all,1050625,461,78.76,1648,9613561,30.34,25.75,18.08,12,3.49,ground,14.18,"Sky, sea and cameras",11.12,139,0,0,0,street/building+road × 1,—
 survey,Beach,1,defaults,1050625,753,148.13,2902,9996614,33.07,29.52,18.87,12,34.68,"Sky, sea and cameras",48.77,ground,16.99,29536,0,0,0,—,+0.03 to +0.38

@@ -45,6 +45,15 @@ Compare with [Grave](https://commons.wikimedia.org/wiki/File:Maas_grave.jpg) and
 
 ![Repaired near joint](after-bridge-1-defaults-eye.jpg)
 
+## Mountain road
+
+Compare with [Stelvio](https://commons.wikimedia.org/wiki/File:Stelvio_Pass_Bolzano_side_1.jpg). Part of the uphill lane disappears against grass just before the hairpin. The slope lacks the cut and retaining face in the reference. The house sits on a shelf with a hard lip. Then the belt of trees ends in a rectangle. Make reports that the bend is too tight for the detailed road and shoulders. The simple lane remains in both settings.
+
+| Eye height | Drone | Far |
+|---|---|---|
+| ![Mountain road, defaults, eye](mountain-1-defaults-eye.jpg) | ![Mountain road, defaults, drone](mountain-1-defaults-drone.jpg) | ![Mountain road, defaults, far](mountain-1-defaults-far.jpg) |
+| ![Mountain road, all, eye](mountain-1-all-eye.jpg) | ![Mountain road, all, drone](mountain-1-all-drone.jpg) | ![Mountain road, all, far](mountain-1-all-far.jpg) |
+
 ## Rail yard
 
 Compare with [Godorf](https://commons.wikimedia.org/wiki/File:Godorf_Station_at_Dusk%2C_May_2018.jpg). No shine or convergence of rails on the eight lines. Next the crossing has no protection and the road meets a sealed warehouse. Then five identical sheds and a bare yard with grass at its lip. All adds lamps and bins beside the road. The warehouse conflict is in the invented input and the check found it twice.

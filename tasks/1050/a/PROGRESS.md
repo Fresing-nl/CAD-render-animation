@@ -1,5 +1,8 @@
 # 1050a · Twelve places
 
+**2 Jan · 17:30 UTC** · At the hairpin the detailed shoulders were refused in both runs. In the Dutch village the crossing reads clearly, the front walls less so. Next, measure the middle square and check the wood.
+![mountain 1 all drone](mountain-1-all-drone.jpg) ![village 1 defaults eye](village-1-defaults-eye.jpg) ![village 1 defaults drone](village-1-defaults-drone.jpg)
+
 **2 Jan · 17:24 UTC** · On the same 25 km² airfield Make took 91 s at defaults and 95 s with all details. Ground was the biggest timed stage both times. Next, finish the paired views and the 4 km² repeats.
 ![after airport 5 all drone](after-airport-5-all-drone.jpg) ![after airport 5 all eye](after-airport-5-all-eye.jpg)
 
