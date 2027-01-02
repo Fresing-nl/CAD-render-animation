@@ -991,7 +991,8 @@ def fields(sp: dict, shelf: Optional[Shelf] = None) -> tuple:
         choice = sp.get(field.id)
         if isinstance(choice, str):
             out.extend(own.get(choice, ()))
-    return (*out, *cab_things.fields(sp))
+    from . import cab_sets
+    return (*out, *cab_things.fields(sp), *cab_sets.fields(sp))
 
 
 AS_USUAL.update((*SLOTS, "cab_set", "drive"))

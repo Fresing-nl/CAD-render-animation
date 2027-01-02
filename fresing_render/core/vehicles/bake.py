@@ -167,6 +167,9 @@ def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("ne
                 continue
             tag = f"{name}:{node}" if split else name
             out[tag], meta["names"][tag] = _arrays(ps, m, rest)
+            if "cab_dyes" in p.v._got:
+                from . import cab_sets
+                cab_sets.dress_mesh(out[tag], ps, p.v.cab_dyes)
             if p.kind == "body":                                      # the body's back lies in the vehicle's wake (its floor is about 1 m up)
                 R, N = out[tag]["rest"], out[tag]["N"]
                 out[tag]["spray"] = (.45 * (N[:, 0] < -.5) * (R[:, 0] < R[:, 0].min() + .7) * np.clip(1.15 - (R[:, 2] + 1) / 3, 0, 1)).astype("f4")

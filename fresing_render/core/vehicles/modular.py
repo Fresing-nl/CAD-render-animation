@@ -278,10 +278,15 @@ def model_of(p: Piece, level: str, split: bool, budget: dict) -> kit.Model:
 
 def pieces_at(lay, level: str) -> list:
     """The pieces of a vehicle at a level: at "Full" some kinds have more of them (a truck's cab: what stands in it)."""
-    if level == FULL and getattr(lay, "cab_fittings", None):
-        from . import cab_things
-        return cab_things.pieces(lay, lay.full_pieces())
-    return lay.full_pieces() if level == FULL and hasattr(lay, "full_pieces") else lay.pieces()
+    if level != FULL or not hasattr(lay, "full_pieces"):
+        return lay.pieces()
+    pieces = lay.full_pieces()
+    if getattr(lay, "sp", {}).get("kind") == "truck":
+        from . import cab_sets, cab_things
+        if getattr(lay, "cab_fittings", None):
+            pieces = cab_things.pieces(lay, pieces)
+        return cab_sets.dressed(lay.sp, pieces)
+    return pieces
 
 
 def fair(pieces: list, count, budget: dict) -> list:

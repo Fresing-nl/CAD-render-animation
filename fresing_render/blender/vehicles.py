@@ -356,13 +356,47 @@ def _attribute(me, name, kind, domain, a):
     me.attributes.new(name, kind, domain).data.foreach_set("vector" if kind == "FLOAT_VECTOR" else "value", np.ascontiguousarray(a, np.float32).ravel())
 
 
+def cab_material(key, colours, role):
+    """A distinct shader for each selected swatch and dye. Never recolour a shared base look."""
+    from ..core.vehicles.looks import cab_materials, cab_surface
+    if key not in cab_materials.BOOK:
+        return material(key)
+    main, second, accent, thread = colours
+    if role == 2:
+        main, second = second, main
+    elif role == 3:
+        main, second = accent, main
+    choice = cab_materials.Choice(key, colours=(main, second, thread))
+    name = f"FR trim {key} {main}{second}{thread} {role}"
+    m = bpy.data.materials.get(name)
+    if m is None:
+        m = bpy.data.materials.new(name)
+        m.node_tree.nodes.clear()
+        b = _N(m.node_tree)
+        shader = cab_surface.shader(b, choice, role=2 if role == 4 else 0,
+                                    coords=b.attr("GEOMETRY", "cab_cut", "Vector"))
+        b.put(b.new("ShaderNodeOutputMaterial").inputs[0], shader)
+        m.diffuse_color = (*choice.palette()[2 if role == 4 else 0], 1)
+    return m
+
+
 def _mesh(name, a, names, all_lamps, at=None):
     """A mesh from ``bake``'s arrays: materials, the paint's and the dirt's numbers, its lamps."""
     me = build._new_mesh(name, a["V"], a["N"], a["T"])
     me.materials.clear()
-    have, slot = np.unique(a["mat"], return_inverse=True)
-    for i in have:
-        me.materials.append(material(looks.KEYS[i]))
+    if "dye" in a:
+        colours = tuple(f"#{c:06X}" for c in a["palette"])
+        _attribute(me, "cab_cut", "FLOAT_VECTOR", "CORNER", a["cab_cut"])
+        _attribute(me, "cab_touch", "FLOAT", "POINT", a["cab_touch"])
+        have, slot = np.unique(a["mat"].astype("i4") * 5 + a["dye"], return_inverse=True)
+        for tag in have:
+            i, role = divmod(int(tag), 5)
+            key = looks.KEYS[i]
+            me.materials.append(cab_material(key, colours, role) if role else material(key))
+    else:
+        have, slot = np.unique(a["mat"], return_inverse=True)
+        for i in have:
+            me.materials.append(material(looks.KEYS[i]))
     me.polygons.foreach_set("material_index", slot.astype(np.int32))
     me.polygons.foreach_set("use_smooth", np.ones(len(a["T"]), bool))
     _attribute(me, "rest", "FLOAT_VECTOR", "POINT", a["rest"])

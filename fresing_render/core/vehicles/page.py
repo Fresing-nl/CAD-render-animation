@@ -639,6 +639,20 @@ class Page:
         self.touched.update({n: self.sp.get(n) for n in choices})
         return True
 
+    def interior(self, key="", step=None, **options) -> bool:
+        """One Back step, including every replacement that the cab needed."""
+        from . import cab_sets
+        try:
+            new, said = cab_sets.apply(self.sp, key, step, **options)
+        except ValueError as exc:
+            self.said = [str(exc)]
+            return False
+        changed = {k: new.get(k) for k in self.sp.keys() | new.keys() if new.get(k) != self.sp.get(k)}
+        if not self._put_in(new, said):
+            return False
+        self.touched.update(changed)
+        return True
+
     def quality(self, value: str) -> bool:
         """"full" = always in full detail, "" = automatic."""
         return self._set({"quality": value or None})
@@ -654,7 +668,12 @@ class Page:
             if f is not None and f.sort == "text":
                 value = f.tidy(value)
             why = self.why_not(name, value) if f is not None and f.sort == "one" and value in f.ids() else ""
-            ok = self._set({name: value}, path if slides else "")
+            choices = {name: value}
+            if self.sp.get("cab_interior"):
+                from . import cab_sets
+                if cab_sets.is_piece(name) or name in cab_sets.COLOURS:
+                    choices["cab_manual"] = cab_sets.pin(self.sp, choices)
+            ok = self._set(choices, path if slides else "")
             if not ok and why:
                 self.said = [why]
             return ok
