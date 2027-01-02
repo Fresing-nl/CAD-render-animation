@@ -33,7 +33,7 @@ your work.
 5. The reader limits its helpers to leave memory for your other work. On a large new import you can
    turn a rough view of the biggest parts as they come in. Boxes show their size and position.
    Curves may stick out of a box until the reader has measured them. Press <kbd>Esc</kbd> over the view
-   to cancel while the reader works. The boxes disappear and the original view comes back.
+   to cancel while the reader works or Blender places the parts. The original view comes back.
 
 <a id="model-name"></a>
 The box under the button then shows the model: its name, the file it came from and the date, its parts (placed, and

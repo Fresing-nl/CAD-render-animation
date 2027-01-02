@@ -39,14 +39,17 @@ def cache_root() -> str:
     return base
 
 
-def finish_import(context, cache_dir: str, up_axis: str = "Z") -> bpy.types.Object:
+def finish_import(context, cache_dir: str, up_axis: str = "Z", staged=None) -> bpy.types.Object:
     """Build objects from a finished cache and set up a ready-to-render scene."""
     scene = context.scene
     s = scene.fresing
     from . import hidden_check, import_settings
-    hidden_check.confirm(cache_dir)                               # task 0341: parts hidden inside others (once)
-    root = build.build(cache_dir, merge=import_settings.merge_for(cache_dir),  # task 0341: one object per sub-assembly
-                       split=import_settings.split_for(cache_dir))            # task 0760: parts split into bodies
+    if staged is not None:
+        root = staged.link(scene, cache_dir)
+    else:
+        hidden_check.confirm(cache_dir)                               # task 0341: parts hidden inside others (once)
+        root = build.build(cache_dir, merge=import_settings.merge_for(cache_dir),  # task 0341: one object per sub-assembly
+                           split=import_settings.split_for(cache_dir))            # task 0760: parts split into bodies
     picks = import_settings.on_import(scene, root, cache_dir)     # task 0340: before the first sorting
     logic.set_up_axis(root, up_axis)
     if picks and picks.get("floor"):                              # task 0342: on the floor, centred
@@ -383,7 +386,7 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
             return self._finish(context, cached=True)
         interactive = not bpy.app.background and context.window is not None
         large = interactive and os.path.getsize(packed.on_disk(path)) >= 1_000_000
-        job.preview = large and not self.update_root
+        job.defer = job.preview = large and not self.update_root
         job.start()
         if large:
             from ..importer.step_estimate import Measure
@@ -402,7 +405,7 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
             if job.error:
                 log_line(f"Import failed: {job.error}")
             return self._finish(context)
-        self._timer = wm.event_timer_add(0.25, window=context.window)
+        self._timer = wm.event_timer_add(.04 if job.defer else .25, window=context.window)
         wm.modal_handler_add(self)
         context.scene.fresing.last_message = "Import started"
         return {"RUNNING_MODAL"}
@@ -417,6 +420,8 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
             self.report({"WARNING"}, "Import cancelled")
             return {"CANCELLED"}
         if event.type != "TIMER":
+            if getattr(self._job, "pending", False) and event.type not in NAVIGATION:
+                return {"RUNNING_MODAL"}
             return {"PASS_THROUGH"}
         try:
             finished = self._job.poll()
@@ -424,9 +429,12 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
             if not finished and boxes and boxes is not getattr(self, "_shown_boxes", None):
                 self._shown_boxes = boxes
                 import_preview.show(context, self._job, self.up_axis)
+            if getattr(self._job, "pending", False):
+                finished = _place_batch(self._job)
         except Exception as exc:   # never leave a stuck modal operator behind
-            self._job.error = self._job.error or str(exc)
-            self._job.done = True
+            error = self._job.error or str(exc)
+            self._job.cancel()
+            self._job.error = error
             finished = True
         action = "Rough view – importing" if getattr(self._job, "boxes", None) else "Importing"
         msg = f"{action} {os.path.basename(self._job.step_path)}: {self._job.message} ({self._job.pct:.0f}%) - Esc to cancel"
@@ -477,7 +485,7 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         saved = _took_saved(job.step_path)
         from . import surroundings_first
         first = surroundings_first.machine_count(context.scene) == 0      # task 0746: the first machine here
-        root = finish_import(context, job.cache_dir, self.up_axis)
+        root = finish_import(context, job.cache_dir, self.up_axis, getattr(job, "staged", None))
         root["fr_quality"] = self.quality
         from . import project_name
         project_name.name_new(root)                # task 0522 (F1): the model is named after its file
@@ -1062,6 +1070,24 @@ class FRESING_OT_model_up_axis(bpy.types.Operator):
         self.report({"INFO"}, msg)
         _redraw_panel()
         return {"FINISHED"}
+
+
+NAVIGATION = {"MIDDLEMOUSE", "MOUSEMOVE", "WHEELUPMOUSE", "WHEELDOWNMOUSE", "TRACKPADPAN", "TRACKPADZOOM",
+              "LEFT_SHIFT", "RIGHT_SHIFT", "LEFT_CTRL", "RIGHT_CTRL", "NDOF_MOTION",
+              "NUMPAD_1", "NUMPAD_2", "NUMPAD_3", "NUMPAD_4", "NUMPAD_5", "NUMPAD_6", "NUMPAD_7", "NUMPAD_8"}
+
+
+def _place_batch(job):
+    if job.staged is None:
+        from . import hidden_check, import_settings
+        folder = job.tmp_dir
+        hidden_check.confirm(folder)
+        job.staged = build.StagedImport(folder, import_settings.merge_for(folder), import_settings.split_for(folder))
+        job.message = "Placing parts"
+    if not job.staged.advance():
+        return False
+    job.commit()
+    return True
 
 
 def _end_measure(job, success=False):

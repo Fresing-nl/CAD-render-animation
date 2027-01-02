@@ -173,6 +173,8 @@ class ImportJob:
         self.stats = {}
         self.measure = None
         self.preview = False
+        self.defer = self.pending = False
+        self.staged = None
         self.boxes = None
         self.pct = 0.0
         self.message = "Waiting"
@@ -273,7 +275,7 @@ class ImportJob:
 
     def poll(self) -> bool:
         """Process new events. Returns True when the job has finished (ok or error)."""
-        if self.done:
+        if self.done or self.pending:
             return True
         self._drain()
         if self.proc is None or self.proc.poll() is None:
@@ -287,11 +289,21 @@ class ImportJob:
                 tail = "\n".join(self.stderr_lines[-5:])
                 self.error = f"{stop_text(self.proc.returncode, self.step_path)} {tail}".strip()
             if not self.error:
-                self._move_into_place()
+                if self.defer:
+                    self.pending = True
+                else:
+                    self._move_into_place()
         finally:
-            self.done = True
+            self.done = not self.pending
             self._drop_leave_file()
         return True
+
+    def commit(self):
+        """Publish the cache only when the off-scene build has finished."""
+        if self.pending:
+            self._move_into_place()
+            self.pending = False
+            self.done = True
 
     def _drain(self) -> None:
         while True:
@@ -372,6 +384,10 @@ class ImportJob:
                 self.proc.wait(timeout=5)       # the reader must let go of its files before they are removed
             except Exception:
                 pass
+        self.pending = False
+        if self.staged is not None:
+            self.staged.discard()
+            self.staged = None
         self.error = "Cancelled"
         self.done = True
         shutil.rmtree(self.tmp_dir, ignore_errors=True)

@@ -125,3 +125,45 @@ def test_cancel_after_preview_clears_the_partial_cache(tmp_path):
         job.cancel()
     assert job.proc.poll() is not None
     assert not list(tmp_path.iterdir())
+
+
+def test_escape_during_blender_build_and_complete_import(tmp_path):
+    """Stop at a mesh, unplaced objects, and linked objects in the off-scene collection."""
+    from pathlib import Path
+    import pytest
+    bpy = pytest.importorskip("bpy")
+    pytest.importorskip("OCP")
+    from fresing_render.blender import build
+    from fresing_render.importer import runner
+
+    path = Path(__file__).parent / "data" / "test_machine.step"
+    job = runner.ImportJob(str(path), "normal", str(tmp_path))
+    info = reader.read_step(str(path), job.tmp_dir, workers=0)
+
+    def ids():
+        return [set(group.keys()) for group in (bpy.data.objects, bpy.data.meshes, bpy.data.collections,
+                                                  bpy.context.scene.objects)]
+
+    before = ids()
+    for stop in (1, 2, 3):
+        stage = build.StagedImport(job.tmp_dir, 0, None)
+        for _ in range(stop):
+            assert not stage.advance(0)
+        assert ids() != before and ids()[-1] == before[-1]
+        stage.discard()
+        assert ids() == before
+
+    job.pending = True
+    job.staged = build.StagedImport(job.tmp_dir, 0, None)
+    while not job.staged.advance(0):
+        assert ids()[-1] == before[-1]
+    job.commit()
+    assert job.done and not Path(job.tmp_dir).exists()
+    made = list(job.staged.created)
+    try:
+        root = job.staged.link(bpy.context.scene, job.cache_dir)
+        assert root["fr_cache"] == job.cache_dir
+        assert len(ids()[-1] - before[-1]) == len(info["nodes"])
+    finally:
+        bpy.data.batch_remove(made)
+    assert ids() == before

@@ -332,8 +332,61 @@ class Outline:
         return id(self)
 
 
+def _finish_steps(steps):
+    while True:
+        try:
+            next(steps)
+        except StopIteration as end:
+            return end.value
+
+
+class StagedImport:
+    """Build a new STEP model off scene in small batches on Blender's main thread.
+
+    Track only IDs we create. Escape can discard the entire batch even if
+    objects were made in name order and have not yet been parented.
+    """
+    def __init__(self, folder, merge, split):
+        self.created = set()
+        self.steps = self._build(folder, merge, split)
+        self.root = self.collection = None
+
+    def _build(self, folder, merge, split):
+        prep = yield from _prepare_steps(folder, merge=merge, split=split, created=self.created)
+        self.collection = bpy.data.collections.new(prep.src_name)
+        self.created.add(self.collection)
+        self.root = yield from _object_steps(prep, self.collection, link=False, created=self.created)
+
+    def advance(self, budget=.045):
+        until = time.perf_counter() + budget
+        while True:
+            if next(self.steps, None) is None:
+                if self.root is None:
+                    raise RuntimeError("The file has no parts to place")
+                return True
+            if time.perf_counter() >= until:
+                return False
+
+    def discard(self):
+        self.steps.close()
+        if self.created:
+            bpy.data.batch_remove(self.created)
+            self.created.clear()
+
+    def link(self, scene, folder):
+        self.root["fr_cache"] = folder
+        scene.collection.children.link(self.collection)
+        self.created.clear()
+        return self.root
+
+
 def prepare(cache_dir: str, progress=None, scope: str | None = None, taken: set | None = None,
             reuse: dict | None = None, merge: int = 0, split: dict | None = None, outlines: bool = False) -> Prepared:
+    return _finish_steps(_prepare_steps(cache_dir, progress, scope, taken, reuse, merge, split, outlines))
+
+
+def _prepare_steps(cache_dir, progress=None, scope=None, taken=None, reuse=None, merge=0, split=None,
+                   outlines=False, created=None):
     """The first half of ``build`` (task 0345): read the cache, choose the scope, make or take every mesh.
 
     ``outlines`` (task 1000g): nothing is made in the project – ``mesh_blocks`` holds an ``Outline`` per part (how many
@@ -394,6 +447,8 @@ def prepare(cache_dir: str, progress=None, scope: str | None = None, taken: set 
             reused += 1
             continue
         me = _new_mesh(mesh_name(meta["name"] or f"Part {mid}"), arrays[key], arrays[f"n{mid}"], arrays[f"t{mid}"])
+        if created is not None:
+            created.add(me)
         mesh_name.made(me.name)
         if bkey:
             me[MESH_KEY] = bkey
@@ -419,6 +474,8 @@ def prepare(cache_dir: str, progress=None, scope: str | None = None, taken: set 
                            meta.get("palette") or [], meta.get("palette_names") or [],
                            max(cols, key=cols.get) if cols else None)
         mesh_blocks[mid] = me
+        if created is not None and k % 8 == 0:
+            yield True
         if progress and k % 25 == 0:
             progress(k / total * 0.7, f"Creating part {k + 1} of {total}")
     prep = Prepared(cache_dir, info, arrays, nodes, scope, plan, merge, mesh_blocks, reused, used, t_start,
@@ -443,7 +500,7 @@ def _new_object(name: str, data, ob_name: _Names) -> bpy.types.Object:
     return ob
 
 
-def _new_objects(nodes: list, mesh_blocks: dict, keep: dict, ob_name: _Names) -> dict:
+def _new_objects(nodes, mesh_blocks, keep, ob_name, created):
     """{node index: its new object}, made in the order of their names (task 1000g): Blender keeps its objects sorted by
     name and walks that list from the end to a new one's place, so names in the order of the tree cost more and more
     (25,000 parts: 3.0 s instead of 1.0). Names that differ only in a number at the end (".001") keep the tree's order
@@ -454,9 +511,15 @@ def _new_objects(nodes: list, mesh_blocks: dict, keep: dict, ob_name: _Names) ->
         return {}                                     # (a name Blender gives or cuts itself: as they come)
     bases = {n: _BLENDER_NUMBER.sub("", n) for n in set(names)}
     todo.sort(key=lambda i: (bases[nodes[i]["name"]].lower(), bases[nodes[i]["name"]]))
-    return {i: _new_object(nodes[i]["name"],
-                           mesh_blocks.get(nodes[i]["mesh"]) if nodes[i]["kind"] == "part" else None, ob_name)
-            for i in todo}
+    made = {}
+    for k, i in enumerate(todo):
+        n = nodes[i]
+        made[i] = _new_object(n["name"], mesh_blocks.get(n["mesh"]) if n["kind"] == "part" else None, ob_name)
+        if created is not None:
+            created.add(made[i])
+            if k % 250 == 0:
+                yield True
+    return made
 
 
 def _stands(ob, basis: Matrix) -> bool:
@@ -471,6 +534,10 @@ def _stands(ob, basis: Matrix) -> bool:
 
 def make_objects(prep: Prepared, collection: bpy.types.Collection | None = None, progress=None, link: bool = True,
                  keep: dict | None = None) -> bpy.types.Object:
+    return _finish_steps(_object_steps(prep, collection, progress, link, keep))
+
+
+def _object_steps(prep, collection=None, progress=None, link=True, keep=None, created=None):
     """The second half of ``build`` (task 0345): the objects. ``keep`` (a model update): {node index: old object} –
     that object is used for the node instead of a new one and given the node's IDs, names, colour, place and parent
     (``adopt``); ``keep["root"]``: the old model root, when the file has several top shapes (the root is made then).
@@ -490,7 +557,7 @@ def make_objects(prep: Prepared, collection: bpy.types.Collection | None = None,
     # ---- objects ----------------------------------------------------------------
     objects: list = []
     root_obj = None
-    made = _new_objects(nodes, prep.mesh_blocks, keep, ob_name) if plan is None else {}
+    made = (yield from _new_objects(nodes, prep.mesh_blocks, keep, ob_name, created)) if plan is None else {}
     for i, n in enumerate(nodes):
         if plan is not None and plan.owner[i] >= 0 and plan.owner[i] != i and i not in plan.kept:
             objects.append(None)                       # inside a merged sub-assembly: no object of its own
@@ -510,6 +577,10 @@ def make_objects(prep: Prepared, collection: bpy.types.Collection | None = None,
             ob.empty_display_type = "PLAIN_AXES"
             ob.empty_display_size = 0.02
             ob[PROP_LOCKED] = True
+        if created is not None:
+            created.add(ob)
+            if plan is not None and i in plan.members:
+                created.add(ob.data)
         ob[PROP_UID] = scoped(n["uid"], scope)
         ob[PROP_NAME] = n["name"]
         ob[PROP_KIND] = "part" if plan is not None and i in plan.members else n["kind"]
@@ -547,6 +618,8 @@ def make_objects(prep: Prepared, collection: bpy.types.Collection | None = None,
         objects.append(ob)
         if root_obj is None and n["parent"] < 0:
             root_obj = ob
+        if created is not None and i % 150 == 0:
+            yield True
         if progress and i % 200 == 0:
             progress(0.7 + 0.3 * i / max(1, len(nodes)), "Placing parts")
 
@@ -556,6 +629,8 @@ def make_objects(prep: Prepared, collection: bpy.types.Collection | None = None,
         root_obj = keep.get("root")
         if root_obj is None:
             root_obj = bpy.data.objects.new(src_name, None)
+            if created is not None:
+                created.add(root_obj)
             root_obj.empty_display_size = 0.05
             collection.objects.link(root_obj)
         else:
