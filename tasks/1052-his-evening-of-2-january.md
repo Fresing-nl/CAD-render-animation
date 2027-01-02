@@ -12,6 +12,8 @@
 | **1052c** | The graphics card always, a PC at rest, less memory | High | `task/1052c-card-and-rest` | full run |
 | **1052d** | The Fresing and Help menus sorted | Medium | `task/1052d-menus` | full run |
 | **1052e** | A steep town by the sea: what gives it away | High | `task/1052e-steep-town` | pictures for his OK |
+| **1052f** | Everything open before a model is there | Medium | `task/1052f-open-before-a-model` | full run |
+| **1052g** | The map always comes, also when the server is busy | High | `task/1052g-the-map-always-comes` | full run |
 
 **One owner a file.** 1052a: a new map view, `ui_real_place.py`, `ops_real_place.py`, `place_fetch.py` (search and map pictures), new `core/place_shape.py`. 1052b: `make_place.py` and what it calls in `core/`, `place_far.py`; it reads `core/place_shape.py` and does not change it. 1052c: `ui_header.py`, `render.py`, `quiet.py` (the shading row only), `backups.py` if it must. 1052d: `ui_topbar.py`, `quiet.py` (`_help` only) and the modules that hang a line on the Help menu.
 
@@ -85,6 +87,43 @@ His pictures, in words, since they are not for the public repository: a town of 
 5. Time and memory of Make and of one picture: at most a tenth more than before.
 
 **Done when:** twelve pictures before and after at the same places · judged twice beside photos by somebody who did not build it, as in 1050a · the page for his OK (`tasks/OWNER-PAGES.md`).
+
+## 1052f – Everything open before a model is there
+
+**His words, 2 January, 22:30, with a picture of the empty project:** "Now I'm not able to do almost anything before importing a model. What if I want to set up a scene before importing a large model, or just test something. I don't like the full block any more." He sees 1 Import and 8 Lifting plan, tabs 2 to 7 grey, "Import a model first".
+
+**Where it is:** `blender/surroundings_first.py` (`SECTION_NEEDS`, `EMPTY_TABS`, `tabs_hint`; 0746 opened it half: only after a workshop or ground was made) and about 50 `poll` functions that ask for `model_count` or a machine.
+
+1. **No tab and no section is hidden or grey because there is no model.** All eight are there from the start, in the order of today. The line "Import a model first" goes.
+2. **What works without a model works:** the whole of 5 Scene & Render (background, sea, sky, light, weather, time of day, ground, real place, camera and saved cameras, size, quality, folder), 3 Looks (make and change a look, set the default looks, choose a set of looks for what comes), 7 the queue, Live preview, a picture of the scene as it is, settings of 6 Animation and camera moves, 8 with the built-in cranes and a test load, props, people, vehicles, the makers.
+3. **What really needs a part** (a joint, a weld, an exploded view) shows its place with one line and a button that helps: "Joints move parts. **Import…** · **Put in something to test with**". Only that button is grey, never the section. Go through every `poll` that asks for a model: a table with *needs it / does not / can do with a stand-in*; the second kind opened, and tried in an empty project (many were never run there: look for errors, empty boxes, a camera at nothing).
+4. **Put in something to test with:** one small menu in 1 Import: box, cylinder, plate with holes, the test crane, the test car, a truck, a person. In the project in under two seconds, ordinary parts like any other, **one click takes them out again**, and they are not counted as "the machine".
+5. **Set the scene first, the big model later.** What he set stays when the model comes: background, light, looks, cameras, size, steps. After the import one question only when it matters: "Put the model where the test box stood?" and "Look at the model, or keep this camera?" A model of 100 m on a scene set up at 1 m, and the other way round: say it in one line, with a button that fits the scene.
+   **A scene can be kept as a start:** "Save this as my start scene…", and New project offers it. (Look first what Saved scenes and My set-up do already; no second thing beside them.)
+6. The first time somebody opens the app, one friendly line says where to begin; it is no gate and can be put away.
+
+**Done when:** in an empty project every tab opens and every section can be used or says what it needs, tried by someone who did not build it, for half an hour, in the real app, without one error · he sets sea, evening light, camera and looks, then imports the big test machine: nothing of it is lost · undo, save and open of a project without a model · guide, lessons, tour and tests that tell of the old block follow.
+
+## 1052g – The map always comes, also when the server is busy
+
+**His words, 2 January, 22:00, with two pictures:** "Are there more reliable ways of getting it downloaded? Maybe make a task for this." A square of 2 × 2 km in Zeeland: three tries, then "The map server (overpass.private.coffee) is too busy right now". While it waited, the whole page was grey.
+
+**Why:** the app has one source for streets, water and houses. Free servers of this kind have been overloaded for most of 2026 (https://community.openstreetmap.org/t/overpass-api-performance-issues/140598); a second one of the same kind is not a cure. The heights and the land cover come from large public file stores and did not fail.
+
+**Border with 1052a (running):** 1052a has the map pictures and the search in `place_fetch.py`; this part has only the source of the square's map (`key == "map"`) and lives in new modules (`core/map_region.py`, `core/map_pbf.py`, `blender/place_sources.py`) with one call in `place_fetch.py`. No other change there.
+
+1. **First read and compare, in `REF.md` with date and link,** terms (an app that others use and pay for), what it lacks against today's answer, size, speed, how old, how long it has been there:
+   - **A region's file, kept on the PC:** Geofabrik's free extracts by country or province (https://download.geofabrik.de, list as `index-v1.json`). Once fetched, every square in it is cut out on the PC, without a server. Their rules for apps that fetch by themselves.
+   - **Overture Maps** on public file stores (Amazon, Azure): only the needed part of large files is read (https://docs.overturemaps.org/getting-data/cloud-sources/). 0636 tried it: `tasks/0636/fetch_proto.py`. What is missing there (piers, trees, fences, turn lanes, kinds of crossings) and the licence of each part.
+   - Layercake or other OpenStreetMap files that can be read in part · OpenStreetMap's own export (limits, and whether an app may call it) · other servers of today's kind, free and paid (price only, buy nothing) · a small server of our own (cost a month, no order).
+2. **Proposed way, change it with a reason:** ask in this order, and go on by itself: **(a)** a square or a region that is on the PC already · **(b)** the server of today, at most 20 s · **(c)** the part-of-a-file source, with one line that says what is less detailed · and beside it always the offer **"Get Zeeland once (… MB). Then every place in it works at once, also without internet."** Nothing large is fetched without his yes; size, free space on the disk, age and a Delete button in Settings > Files. Newer one: offered, never forced.
+3. **The region's file** is read by our own reader or a library whose licence allows it (rule 6 of the rulebook). One pass writes a small index by place; after that a square of 1 km² in under 5 s. A whole country (Norway 1.3 GB): say how long the pass takes, do it beside the work, with a bar and Cancel, under 2 GB of memory. The result has the same things as today's answer: compare five squares object by object, above all relations (water with islands), the square's edge and the Dutch roofs.
+4. **While it waits nothing else is grey:** he can change the other steps, or go on working. "Busy" counts down honestly and says what comes next. A large square is asked in parts, and what came stays when one part fails.
+5. **Kept answers:** a square inside one that was fetched before asks nobody. At most 2 GB, oldest first; the kept map of a saved project never goes.
+6. The first yes names each new server, as today. A company's own address keeps working. `docs/COMPANY-USE.md`, credits and licence lines follow.
+7. **From files…** also takes a `.pbf`, and has three steps with a picture of how to get a file by hand.
+
+**Done when:** with the map server switched off, refusing (429, 504), slow and answering half: each time a place is made, or one sentence says why not (made-up servers, no real network in tests) · one real try of each source on the worker's machine, with its time · five squares compared · someone who did not build it gets a map with the server off · guide, PC check, tour, search question. Something costs money or needs an account: "WAITING FOR YOU:" with the price.
 
 ---
 
