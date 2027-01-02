@@ -72,7 +72,8 @@ mouse over a bar to see its name, start and length.
   **Own time**. A G-code step lasts as its program and an Assembly sequence as its parts – their ends say so.
 - **Play only this step:** drag the small light handle at the bar's left end. The frame follows the mouse inside the
   step, and only that step moves; the other steps (and the animation camera, for a step that is not a camera step)
-  stay as they were when the step began. Let go: the whole animation shows again. Before a Build – or when steps
+  stay as they were when the step began. If you drag quickly, each redraw shows the latest frame you reached.
+  Let go to see the whole animation at that frame. Before a Build – or when steps
   changed after it – the handle shows the plain frame inside the step.
 
 A press on a bar also selects its step in 6 Animation. **Esc** while dragging puts it back; **Ctrl+Z** undoes a move.

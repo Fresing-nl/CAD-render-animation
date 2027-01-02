@@ -1,4 +1,6 @@
 """1054g – drag bursts, held keys and the exact picture at release."""
+
+SECS = 74      # until a run has recorded it (task 1022)
 import math
 
 import pytest

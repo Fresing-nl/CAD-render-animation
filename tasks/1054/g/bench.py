@@ -126,6 +126,13 @@ def plain(sc):
 def run(label):
     import hashlib
     from statistics import median
+    if case == "demo" and "provided" in sys.argv[4:]:
+        info = json.loads((folder / "demo/made.json").read_text())
+        bpy.ops.wm.open_mainfile(filepath=info["out"]["path"])
+        result = {"solid": plain(bpy.context.scene)}
+        (folder / (case + "-" + label + ".solid")).write_text(json.dumps(result))
+        print(result)
+        return
     bpy.ops.wm.open_mainfile(filepath=str(folder / (case + ".blend")))
     sc = bpy.context.scene
     a = animation.active(sc)
@@ -156,7 +163,7 @@ def run(label):
     result["frames"] = n
     sc.frame_set(1)
     times = []
-    for i in range(2, min(n, 101)+1):
+    for i in range(2, min(n, 31 if "repeat" in sys.argv[4:] else 101) + 1):
         start = clock()
         sc.frame_set(i)
         times.append(clock()-start)
@@ -177,6 +184,11 @@ def run(label):
     print("handlers", [h.__module__.split(".")[-1]+"."+h.__name__ for h in
                        bpy.app.handlers.frame_change_pre+bpy.app.handlers.frame_change_post])
     sc.frame_set(1)
+    if "repeat" in sys.argv[4:]:
+        measure("add", lambda: bpy.ops.fresing.block_add(kind="JOINT"))
+        measure("move", lambda: bpy.ops.fresing.block_move(direction="UP"))
+        base.with_suffix(".json").write_text(json.dumps(result))
+        return
     # All object matrices, including parts driven indirectly, on every picture.
     co = np.empty(16*len(sc.objects), dtype=np.float32)
     rows = []
