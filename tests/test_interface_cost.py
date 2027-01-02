@@ -2,7 +2,8 @@
 from types import SimpleNamespace as NS
 
 import pytest
-pytest.importorskip("bpy")
+
+bpy = pytest.importorskip("bpy")
 
 
 def area(calls, key):
@@ -252,3 +253,14 @@ def test_maker_draw_lists_only_editable_pieces_in_one_pass(monkeypatch):
     assert visits == [1]
     assert labels == [area.name_of(None, st) for st in rows]
     assert labels[:3] == ["Surface 1 · stone", "Level ground", "Surface 2 · stone"]
+
+
+def test_stress_counts_turn_probes_and_panel_draws():
+    from fresing_render.pccheck import interface_cost
+    result = {}
+    interface_cost.counts(bpy.context.scene, lambda name, n, *unit: result.update({name: n}))
+    assert result["turn, view redraws"] == 1
+    assert result["turn, other redraws"] == 0
+    assert result["selection check, entries read"] == 2
+    assert result["move, Web 3D entries read"] == 0
+    assert result["ten tab questions, object counts"] <= 1

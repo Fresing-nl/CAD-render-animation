@@ -1,5 +1,8 @@
 # 1054c – Every click and panel at once
 
+**20:39 UTC** · Stress counts turn requests and handler calls. The public car passed both checks. Next I’ll compare the ship and coast.
+![The 25k Stress ship in its test place at 4K](ship.jpg)
+
 **20:35 UTC** · Read the Outdoor pieces once for the list. The 4K run found a garden stopped the page drawing. Next I’ll check both places again.
 ![Read the Outdoor pieces once for the list](12.jpg)
 

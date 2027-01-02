@@ -733,6 +733,15 @@ def stress_select(ctx):
         o.select_set(False)
     _update()
     ctx.metric("deselect all", time.time() - t0, "s")
+    from . import interface_cost
+    if parts:
+        # Keep the existing select-all times free of profiling overhead.
+        parts[0].select_set(True)
+        try:
+            interface_cost.change(_update, ctx.metric)
+        finally:
+            parts[0].select_set(False)
+            _update()
     dg = bpy.context.evaluated_depsgraph_get()
     lo = Vector((min(o.matrix_world.translation.x for o in parts), min(o.matrix_world.translation.y for o in parts), 0))
     hi = Vector((max(o.matrix_world.translation.x for o in parts), max(o.matrix_world.translation.y for o in parts), 0))
@@ -1099,6 +1108,8 @@ def stress_panel(ctx):
 
     logic.cached_tree(scene)
     panel_cache.drop()
+    from . import interface_cost
+    interface_cost.counts(scene, ctx.metric)
     first, mine = new()                                   # the first redraw of a file state works everything out
     olds = [old() for _ in range(5)]
     news = [new() for _ in range(20)]
