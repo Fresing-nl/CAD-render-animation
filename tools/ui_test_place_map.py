@@ -1,5 +1,5 @@
 """1052a. A local harbour, input through the real maker window, including the two separate questions."""
-META = {"key": "place_map", "checks": 17, "run": "app",
+META = {"key": "place_map", "checks": 18, "run": "app",
         "about": "Real app: search a town, draw four areas, edit and get one, then paste or type coordinates."}
 
 import json
@@ -64,6 +64,40 @@ def server():
     tiles = {(i, j): png(image[j*256:(j+1)*256, i*256:(i+1)*256]) for i in range(4) for j in range(4)}
     handler = srv.http.RequestHandlerClass
     original = handler.do_GET
+
+    # Same shoreline, piers and street grid as harbour.png. Pixel (768, 832) is the search hit.
+    elements = []
+    geo = t.mod("core.geo")
+
+    def way(points, tags, closed=False):
+        nodes = []
+        for x, y in points:
+            lat, lon = geo.tile_pixel_ll(13653, 11915, 15, x-768+85, y-832+23)
+            nodes.append(len(elements)+1)
+            elements.append(dict(type="node", id=nodes[-1], lat=float(lat), lon=float(lon)))
+        elements.append(dict(type="way", id=len(elements)+1, nodes=nodes+nodes[:int(closed)], tags=tags))
+
+    way([(520, 1536), (520, 995), (676, 995), (676, 904), (709, 904), (709, 1100), (737, 1100),
+         (737, 904), (800, 904), (800, 1100), (828, 1100), (828, 904), (891, 904), (891, 1100),
+         (919, 1100), (919, 904), (1020, 904), (1118, 808), (1536, 808), (1536, 1536)],
+        dict(natural="water", name="Alder Harbour"), True)
+    for x in range(256, 1400, 128):
+        end = 1400 if x <= 512 else 960 if x < 676 else 864 if x < 1100 else 768
+        way([(x, 250), (x, end)], dict(highway="residential"))
+        for y in range(384, end, 96):
+            for a in range(x-112, x-18, 35):
+                way([(a, y-80), (a+24, y-80), (a+24, y-50), (a, y-50)], dict(building="yes"), True)
+    for y in range(288, 1200, 96):
+        end = 1400 if y <= 768 else 1024 if y == 864 else 640 if y == 960 else 512
+        way([(256, y), (end, y)], dict(highway="residential"))
+    data = json.dumps(dict(version=.6, elements=elements)).encode()
+
+    def post(h):
+        h.rfile.read(int(h.headers.get("Content-Length", 0)))
+        srv.seen.append(h.path)
+        h.send(200, data, "application/json")
+
+    handler.do_POST = post
 
     def get(h):
         if h.path.startswith("/tiles/"):
@@ -207,6 +241,17 @@ def fetched():
     if t.F().busy():
         return "again"
     t.check("got map", t.OP().kept(scene()) is not None, t.F().job().error)
+    return .4
+
+
+@t.step
+def preview():
+    if t.OP().state(scene())["drawing"]:
+        return "again"
+    frame = t.OP().state(scene())["frame"]
+    t.check("drawn outline on fetched picture", t.OP().shown(scene()) and
+            len(t.OP().check_outline(scene().fresing.maker.place_shape, frame)) == 5)
+    t.shot("map_check")
     t.OP().hide_picture(scene())
     bpy.context.window_manager.clipboard = "https://www.openstreetmap.org/#map=16/44.0000/-30.0000"
     t.fres("place_paste")

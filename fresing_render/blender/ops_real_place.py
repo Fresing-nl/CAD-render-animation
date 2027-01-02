@@ -45,6 +45,9 @@ def state(scene) -> dict:
 
 
 def forget(scene=None) -> None:
+    for st in list(S.values()) if scene is None else [S.get(scene.session_uid, {})]:
+        if view := st.get("map_view"):
+            view.close()
     if scene is None:
         S.clear()
     else:
@@ -365,14 +368,9 @@ def drop(scene) -> str:
     except place_store.PlaceStoreError as ex:
         st["frame"] = place_picture.Frame(0.0, 0.0, pic.square.width, pic.square.depth)
         return str(ex)
-    mk = scene.fresing.maker
-    if mk.place_shape:
-        from ..core.place_map import resized
-        from ..core.place_shape import from_json
-        shape = from_json(mk.place_shape)
-        if shape.kind == "CIRCLE" and sq.width != sq.depth:
-            return "Open the map to change the radius of a circle."
-        mk.place_shape = resized(shape, sq.width, sq.depth).to_json()
+    if scene.fresing.maker.place_shape and (sq.width, sq.depth) != (pic.square.width, pic.square.depth):
+        st["frame"] = place_picture.Frame(0.0, 0.0, pic.square.width, pic.square.depth)
+        return "Open the map to resize the drawn area."
     set_square(scene, sq)
     if (f.x, f.y) != (0.0, 0.0):                              # (the pasted link is another spot now)
         scene.fresing.maker["place_text"] = geo.in_words(round(sq.lat, 6), round(sq.lon, 6))
@@ -1070,6 +1068,8 @@ class FRMAKER_OT_place_drag(bpy.types.Operator):
         st = state(context.scene)
         f = _floor(context.area, event)
         what = place_picture.grab(st["frame"], f[0], f[1], REACH_PX * f[2]) if f is not None else ""
+        if what and context.scene.fresing.maker.place_shape:
+            what = "move"
         if not what:
             return {"PASS_THROUGH"}
         self._area, self._scene, self._what, self._from, self._start = context.area, context.scene, what, f[:2], st["frame"]
@@ -1109,6 +1109,21 @@ def _texture(pic):
     data = np.ascontiguousarray(pic.pixels, np.float32).ravel() / 255.0
     return gpu.types.GPUTexture((pic.pixels.shape[1], pic.pixels.shape[0]), format="RGBA8",
                                 data=gpu.types.Buffer("FLOAT", data.size, data))
+
+
+def check_outline(text, frame):
+    """Keep the chosen boundary distinct from the rectangle the servers returned."""
+    from ..core.place_shape import from_json
+    if not text:
+        return []
+    try:
+        shape = from_json(text)
+    except ValueError:
+        return []
+    if shape.kind == "CIRCLE":
+        angle = np.arange(128) * np.pi / 64
+        return list(zip(frame.x + shape.radius*np.cos(angle), frame.y + shape.radius*np.sin(angle)))
+    return [(frame.x+x, frame.y+y) for x, y in shape.points]
 
 
 def draw_view() -> None:
@@ -1155,8 +1170,23 @@ def draw_view() -> None:
     rv = ctx.region_data
     px = rv.view_distance * 1.44 / max(ctx.region.width, ctx.region.height, 1)
     w = 1.5 * px
+    outline = check_outline(scene.fresing.maker.place_shape, f)
+    frame_colour = (0.25, 0.26, 0.28, 0.55) if outline else accent
     for r in ((a - w, b - w, c + w, b + w), (a - w, d - w, c + w, d + w), (a - w, b - w, a + w, d + w), (c - w, b - w, c + w, d + w)):
-        area(*r, accent)
+        area(*r, frame_colour)
+    if outline:
+        for thickness, colour in ((3.0, (1., 1., 1., 1.)), (1.8, accent)):
+            strip = []
+            for p, q in zip(outline, outline[1:] + outline[:1]):
+                length = max(float(np.hypot(q[0]-p[0], q[1]-p[1])), 1e-8)
+                dx, dy = (q[1]-p[1])/length, (p[0]-q[0])/length
+                strip.extend((x+dx*t*px, y+dy*t*px, 0.) for (x, y), t in
+                             ((p, thickness), (p, -thickness), (q, -thickness),
+                              (q, -thickness), (q, thickness), (p, thickness)))
+            flat.uniform_float("color", colour)
+            batch_for_shader(flat, "TRIS", {"pos": strip}).draw(flat)
+        gpu.state.blend_set("NONE")
+        return
     k = HANDLE_PX * 0.5 * px * 1.6
     for hx, hy in f.handles().values():
         area(hx - k, hy - k, hx + k, hy + k, accent)

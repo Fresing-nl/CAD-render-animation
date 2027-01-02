@@ -43,7 +43,9 @@ def _check_map(scene):
     e.motion((120, 120), end=True)
     e.change("Width", sq.width)
     e.change("Depth", sq.depth)
-    return "" if abs(e.area[1].area_m2() - sq.km2 * 1e6) < .01 else "The area differs from the village."
+    if abs(e.area[1].area_m2() - sq.km2 * 1e6) >= .01:
+        raise RuntimeError("The area differs from the village.")
+    return f"{sq.width:g} × {sq.depth:g} m, {e.area[1].area_m2():,.0f} m²"
 
 
 stop("place_map", LOOK, "real_place", "Find a town and draw an area",

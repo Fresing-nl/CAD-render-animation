@@ -13,8 +13,8 @@ a link or coordinates. You can move a building, change a street or paint the gro
    square, never your project or your name. Press **Yes, fetch it** to allow this separate request. **Cancel** stops it at any
    moment. Without a network, or when your organisation switched this off (the page says so), **From files…** takes a
    downloaded map (`.osm`) and height files (GeoTIFF).
-4. **3 Is this the spot?** The map is drawn in the window's view with a green square on it. **Drag** the square to move it, a side
-   or a corner to size it (**Esc** while you drag: as it was). Then press **Get what is missing**: only what is new is
+4. **3 Is this the spot?** The coloured line shows your area. A thin grey rectangle shows the extent of the fetched map.
+   **Drag** to move the area. For a rectangle drag a side to resize it. For other shapes press **Open the map**. Then press **Get what is missing**: only what is new is
    fetched.
 5. **4 Make.** Press **Make this place**. You can go on working while the place is worked out. Trees and bushes grow
    once the crossings, paths and gardens are in place. Then the pieces are put down. The bar shows how far it is.

@@ -156,11 +156,14 @@ class View:
             return key
         elif key == "search":
             self.focus = key
+            self.waiting = self.search = ""
             self.results = []
         elif isinstance(key, int):
             label, lat, lon = self.results[key]
             self.query = label
-            self.editor = Editor(lat, lon, 15)
+            e.remember()
+            e.area, e.pending, e.tool = None, [], "MOVE"
+            e.centre, e.zoom = Editor(lat, lon).centre, 15
             self.results = []
         elif key in TOOLS:
             e.abort()
@@ -285,7 +288,7 @@ class FRESING_OT_place_map(bpy.types.Operator):
         v = self.view
         region = maker_window.view_region(maker_window.area_of(context.window))
         if (not region or context.scene.session_uid != self.uid or not st.get("open") or st.get("map_view") is not v
-                or v.closed or F.busy() or op.MP.busy()):
+                or context.scene.fresing.maker.tab != "OUTDOOR" or v.closed or F.busy() or op.MP.busy()):
             self.cancel(context)
             return {"CANCELLED"}
         if event.type.startswith("TIMER"):
@@ -294,6 +297,11 @@ class FRESING_OT_place_map(bpy.types.Operator):
             return {"PASS_THROUGH"}
         xy = event.mouse_x-region.x, event.mouse_y-region.y
         if not (0 <= xy[0] < region.width and 0 <= xy[1] < region.height) and not v.editor.drag:
+            if event.type == "LEFTMOUSE" and event.value == "PRESS":
+                v.focus = v.text = ""
+            if not v.focus or event.type.endswith("MOUSE") or event.type == "MOUSEMOVE":
+                return {"PASS_THROUGH"}
+        if event.type in {"NONE", "WINDOW_DEACTIVATE", "INBETWEEN_MOUSEMOVE"}:
             return {"PASS_THROUGH"}
         action = v.event(context, event, xy)
         region.tag_redraw()
@@ -412,9 +420,7 @@ def draw(v, ctx):
     rect(0, h-54, w, 54, box.bg)
     if "search" in v.keys:
         text = v.text+"|" if v.focus == "search" else v.query
-        button("search", text or "Town, street, postcode or place", 12, h-44, w-234)
-        if not text or text == "|":
-            label(32, h-33, "Town, street, postcode or place" if text else "", box.grey, limit=w-270)
+        button("search", text if text not in ("", "|") else text+"  Town, street, postcode or place", 12, h-44, w-234)
         label(w-210, h-33, "Enter to search", box.grey)
     else:
         label(12, h-33, "Search is off. Drag to move the map.")
@@ -449,7 +455,7 @@ def draw(v, ctx):
     rect(w-430, 74, 430, 24, box.bg)
     label(w-420, 81, credit, box.grey, 13)
     if missing:
-        button("retry", "Picture missing · Retry", 12, 85, 186)
+        button("retry", "Picture missing · Retry or close and paste a link", 12, 85, 365)
     elif loading or v.waiting:
         rect(12, 85, 142, 30, box.bg)
         label(22, 95, "Searching…" if v.waiting else "Loading map…")

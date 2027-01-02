@@ -1,5 +1,8 @@
 # 1052a · The map in the app
 
+**20:24 UTC** · All 18 window checks passed. The tester recognised the five corners and three piers in the fetched picture. Next, include the pier tips in the example and clarify the sidebar.
+![Fetched map](check.jpg) ![Pasted link](link.jpg) ![Coordinates](coordinates.jpg)
+
 **20:17 UTC** · An independent tester found Port Alder, traced the harbour and got the map in 82.8 s. The PC check passed. Next, keep the outline visible over the fetched rectangle and match the test data.
 ![Independent test](trial.jpg) ![What needed fixing in step 3](trial-check.jpg)
 

@@ -55,6 +55,9 @@ def draw(layout, context) -> None:
     _where(layout.box().column(), context, ui, mk, st, sq, why, still)
     got = OP.kept(scene) if sq is not None else None
     same = got is not None and got.square == sq
+    if st.get("map_view"):
+        ui.hint(layout, context, "Draw in the view. Get the map continues here. Close keeps the previous choice.")
+        return
     _get(layout.box().column(), context, ui, st, sq, got, same, fetching, making)
     _check(layout.box().column(), context, ui, st, got, same, still)
     _make(layout.box().column(), context, ui, mk, st, got, same, making, fetching)
@@ -150,7 +153,7 @@ def _get(col, context, ui, st, sq, got, same, fetching, making) -> None:
         _error(col, context, ui, st, j)
         return
     if q["ask"]:
-        ui.wrap(col, context, "Nothing was sent yet. To make this place the app asks these servers:")
+        ui.wrap(col, context, "To make this place, allow these separate requests.")
         for r in q["rows"]:
             b = col.box().column(align=True)
             ui.wrap(b, context, r["title"], icon="URL")
@@ -199,7 +202,9 @@ def _check(col, context, ui, st, got, same, still) -> None:
             from .ui_maker_outdoor import swatch
             row.label(text="", **swatch(colour))
             row.label(text=name)
-        ui.hint(col, context, "Drag the square to move it, a corner or a side to size it." if same else
+        ui.hint(col, context, "The coloured line is your area. Drag to move it. Open the map to edit it."
+                if same and context.scene.fresing.maker.place_shape else
+                "Drag the square to move it, a corner or a side to size it." if same else
                 "The square was moved: press Get what is missing above.")
 
 
