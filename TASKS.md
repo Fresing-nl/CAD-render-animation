@@ -969,7 +969,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1051e | **Review rows from the task’s own file** | second AI | GPT-6.3 Astra · Medium | open – after 1051d | tasks/1051-shorter-lead-turns.md |
 | 1052a | **The map in the app: search a place, draw the area** – square, circle, corners, by hand | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
 | 1052b | **Make a place in any shape** | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
-| 1052c | **The graphics card always, a PC at rest, less memory** | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
+| 1052c | **The graphics card always, a PC at rest, less memory** | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1052-his-evening-of-2-january.md |
 | 1052d | **The Fresing and Help menus sorted**, Surroundings in the top bar | second AI | GPT-6.3 Astra · Medium | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
 | 1052e | **A steep town by the sea: what gives it away** – pictures for his OK | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
 | 1053a | **The map tasks joined:** 1050a, 1021f, 1046e, 1050b, 1050e | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
