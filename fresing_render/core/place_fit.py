@@ -129,7 +129,7 @@ def _round(p: np.ndarray) -> bool:
     return bool(d.max() - d.min() < 0.12 * d.mean())
 
 
-def dress(ws: WS.Workshop) -> int:
+def dress(ws: WS.Workshop, centres=None) -> int:
     """Walls and roofs for the buildings of a place: houses in brick or plaster under tiles, sheds in timber, offices and flats
     in brick or concrete; halls keep their sheet. By the building's size, roof and place alone – the same map gives the same
     town. Returns how many were dressed."""
@@ -143,7 +143,7 @@ def dress(ws: WS.Workshop) -> int:
             continue
         q = np.roll(p, -1, 0)
         area = 0.5 * abs(float((p[:, 0] * q[:, 1] - q[:, 0] * p[:, 1]).sum()))
-        c = p.mean(0)
+        c = centres[r.id] if centres and r.id in centres else p.mean(0)
         own = zlib.crc32(np.round(c, 1).tobytes())
         block = zlib.crc32(np.floor(c / BLOCK_M).astype(np.int64).tobytes())
         pick = own if own % 100 < 30 else block
@@ -317,7 +317,7 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
         pl.counts["trees"] += sum(row["role"] in TREES for row in out.details.green)
     at("houses", 0.90)
     if pl.workshop.rooms:
-        dress(pl.workshop)
+        dress(pl.workshop, edits_written._centres if edits_written else None)
         out.parts = WS.parts(pl.workshop, detail="simple")
     at("", 1.0)
     out.notes += out.extras.notes() + missing(pl)

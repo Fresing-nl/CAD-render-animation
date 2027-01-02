@@ -157,6 +157,9 @@ def build(laid, place, out, rects):
             h.plot_parts = set(parts)
         if "setback" in parts:
             shift = parts["setback"][0][0] - p.shape[0][0]
+            # The original centre seeds the finish. A move alone should not repaint the house.
+            for rid in p.refs["rooms"]:
+                out._centres[rid] = np.mean([ws.nodes[i] for i in rooms[rid].nodes], axis=0)
             for k in {i for rid in p.refs["rooms"] for i in rooms[rid].nodes}:
                 ws.nodes[k] = tuple(np.add(ws.nodes[k], shift).tolist())
             if h:

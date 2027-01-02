@@ -1,6 +1,8 @@
 """1021f · identical local and linked changes through Make and Review."""
-import bpy
 import json
+
+import bpy
+import pytest
 
 from test_make_place import app, scene  # noqa: F401
 from test_world_plots import plot, HOME, SEEN
@@ -28,25 +30,41 @@ def loose():
     return [ob[maker_things.TAG] for ob in maker_things.objects(scene()) if ob[maker_things.TAG].startswith("plot:")]
 
 
-def test_local_and_linked_plot():
+def test_local_and_linked_plot(monkeypatch):
     ses, make = start()
+    roof = book().piece(HOME).values["roof_look"]
     op = bpy.ops.fresing.world_plot
     assert op(field="setback", piece=HOME, metres=2) == {"FINISHED"}
     assert book().piece(HOME).at == (0., 19.)
+    assert book().piece(HOME).values["roof_look"] == roof
     assert layer().rows[0].by == "hand"
     assert "refused" in helper.call(ses, "world_change_building", dict(pieces=[HOME], setback=1, **SEEN))
     got = helper.call(ses, "world_change_building", dict(pieces=[HOME], volume="extension", drive="gravel",
                                                          boundary="left hedge", path="concrete", parked=2, **SEEN))
     assert got["cost"] == 6
     card = P.S["cards"][got["card"]]
+    before, after = WA.compare(scene(), P.S["cards"][got["card"]])
+    assert (before != after).any() and not loose()
     P.accept(scene(), got["card"])
     assert len(loose()) == 2 and len(maker_workshop.get(scene()).rooms) == 2
     assert not MP.changes(scene())
     make()
     assert len(loose()) == 2 and book().piece(HOME).at == (0., 19.)
+    # A failed write must leave the two cars and their collection available for Undo.
+    coll = maker_things.collection(scene())
+    def fail_stamp(*args, **kwargs):
+        raise RuntimeError("interrupted stamp")
+    with monkeypatch.context() as patch:
+        patch.setattr(MP, "_stamp", fail_stamp)
+        with pytest.raises(RuntimeError, match="interrupted stamp"):
+            WA.by_hand(scene(), HOME, "parked", 1)
+    assert len(loose()) == 2 and maker_things.collection(scene()) == coll
     WA.take_back(scene(), card["run"])
     assert not loose() and len(maker_workshop.get(scene()).rooms) == 1
     assert book().piece(HOME).at == (0., 19.)
+    assert maker_things.collection(scene()) == coll
+    assert op(field="drive", piece=HOME, value="asphalt") == {"FINISHED"}
+    assert book().piece(HOME).values["drive"] == "asphalt"
 
 
 def test_one_tree_visible_and_named():
@@ -59,6 +77,8 @@ def test_one_tree_visible_and_named():
         assert name in [q["name"] for q in got["seen"]], got.keys()
     got = helper.call(ses, "world_set_plants", change)
     assert "card" in got, got
+    before, after = WA.compare(scene(), P.S["cards"][got["card"]])
+    assert (before != after).any() and not loose()
     P.accept(scene(), got["card"])
     assert loose() == ["plot:"+name]
     make()

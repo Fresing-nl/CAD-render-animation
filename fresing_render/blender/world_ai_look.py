@@ -88,22 +88,57 @@ class Geometry:
                 self.tags.extend([(key, "")]*8)
             self.colours.extend([(51, 90, 62) if ly.kind == "conifer" else (80, 121, 55)] * (len(near)*8))
 
+    def proposed(self, th):
+        """Draw the same loose shape as Make without creating any Blender data."""
+        if th.shape[0] == "plant":
+            _, kind, variant = th.shape
+            xyz, loops, sizes, _, _, _ = maker_scatter._buf(kind, variant, maker_things.LOD).arrays()
+            high = float(xyz[:, 2].max())
+            tag = (th.id[5:], "")
+            colour = (51, 90, 62) if kind == "conifer" else (80, 121, 55)
+            colours = np.broadcast_to(colour, (len(sizes), 3))
+        else:
+            from ..core import car_park_cars, car_park_shapes
+            from . import maker_car_park as CP
+            data = car_park_cars.shape(th.shape[1], True).arrays()
+            xyz, loops, sizes = data["co"], data["loops"], data["sizes"]
+            high, tag = 0., ("", "")
+            palette = [CP._lin(th.colour if k == "paint" else CP.PLAIN.get(k, ("#aaaaaa",))[0])[:3]
+                       for k in car_park_shapes.KINDS]
+            colours = 255 * np.asarray(palette)[data["mat"]] ** (1 / 2.2)
+        matrix = np.asarray(maker_things.matrix(th, high))
+        first = np.cumsum(sizes) - sizes
+        for i in range(1, int(max(sizes))-1):
+            use = sizes > i+1
+            start = first[use]
+            faces = loops[np.column_stack((start, start+i, start+i+1))]
+            self.faces.extend((faces + len(self.vertices)).tolist())
+            self.tags.extend([tag] * len(faces))
+            self.colours.extend(colours[use].tolist())
+        self.vertices.extend((xyz @ matrix[:3, :3].T + matrix[:3, 3]).tolist())
+
     def ground(self, t):
         # A coarser surface keeps a large map affordable. Streets have their own fitted meshes.
-        step = max(1, math.ceil(max(t.shape) / 140))
+        step = 1 if max(t.shape) <= 256 else math.ceil(max(t.shape) / 140)
         rows, cols = (np.unique(np.r_[0:n:step, n-1]) for n in t.shape)
-        i, j = np.meshgrid(cols, rows)
+        # Centre each coloured square on its terrain sample. A corner sample
+        # can move a narrow driveway off its car by a whole grid step.
+        def edges(q):
+            return np.r_[q[0], (q[:-1]+q[1:])*.5, q[-1]]
+        i, j = np.meshgrid(edges(cols), edges(rows))
         x, y = t.origin
-        self.vertices.extend(np.column_stack((x + i.ravel()*t.step, y + j.ravel()*t.step, t.h[j, i].ravel() - .04)).tolist())
+        xx, yy = x + i.ravel()*t.step, y + j.ravel()*t.step
+        self.vertices.extend(np.column_stack((xx, yy, t.height(xx, yy) - .04)).tolist())
         k = np.arange(i.size).reshape(i.shape)[:-1, :-1].ravel()
-        w = len(cols)
+        w = i.shape[1]
         faces = np.vstack([np.column_stack((k, k+1, k+w)), np.column_stack((k+1, k+w+1, k+w))])
         self.faces.extend(faces.tolist())
         self.tags.extend([("", "")] * len(faces))
         ground = {"asphalt": (87, 87, 85), "concrete": (155, 151, 141), "gravel": (144, 136, 121),
                   "sand": (211, 191, 147), "mud": (125, 97, 70)}
         palette = np.array([ground.get(slot.kind, (121, 145, 86)) for slot in t.slots])
-        self.colours.extend(palette[t.shares[:, j, i].argmax(0)[:-1, :-1].ravel()].tolist() * 2)
+        slots = t.shares[:, rows[:, None], cols].argmax(0).ravel()
+        self.colours.extend(palette[slots].tolist() * 2)
 
 
 def _houses(ws, book):
@@ -131,7 +166,7 @@ def _houses(ws, book):
     return tags
 
 
-def _geometry(scene, book, model, preview, t, sc, x, y):
+def _geometry(scene, book, model, preview, t, sc, x, y, ready):
     g = Geometry()
     g.ground(t)
     g.plants(sc, x, y, book)
@@ -167,8 +202,14 @@ def _geometry(scene, book, model, preview, t, sc, x, y):
             g.mesh(have[key])
     for ob in maker_things.objects(scene):
         key = ob[maker_things.TAG]
+        if ready and key.startswith("plot:"):
+            continue
         tag = key[5:] if key.startswith("plot:tree/") else ""
         g.mesh(ob, (tag, ""))
+    if ready:
+        for th in ready.things:
+            if th.id.startswith("plot:"):
+                g.proposed(th)
     if model:
         from . import build
         for ob in scene.objects:
@@ -182,7 +223,7 @@ def picture(scene, book, x, y, height, direction, angle, width, view="street", *
     t = ready.place.terrain if ready else maker_terrain.current(scene)
     sc = ready.scatter if ready else maker_scatter.live(scene)
     model = not scene.fresing.world_hide_model and preview is None
-    g = _geometry(scene, book, model, preview, t, sc, x, y)
+    g = _geometry(scene, book, model, preview, t, sc, x, y, ready)
     tree = BVHTree.FromPolygons(g.vertices, g.faces, all_triangles=True)
     s, c = math.sin(math.radians(direction)), math.cos(math.radians(direction))
     z = float(t.height(x, y)) + height

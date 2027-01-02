@@ -580,6 +580,7 @@ def _change(scene, card=None, back=None, manual=None):
     from . import maker_things
     made, ws, ids, rd, rows = _plan(scene, card, back, manual)
     old = [ob for ob in maker_things.objects(scene) if ob[maker_things.TAG].startswith("plot:")] if rd else []
+    coll = maker_things.collection(scene) if rd else None
     previous = (MT.current(scene).to_data(), MS.live(scene)) if rd else None
     before = MW.get(scene)
     try:
@@ -588,10 +589,10 @@ def _change(scene, card=None, back=None, manual=None):
         parts = _rebuild(scene, ws, ids)
         if rd:
             loose = [q for q in rd.things if q.id.startswith("plot:")]
-            for _ in maker_things.put_steps(scene, loose, maker_things.collection(scene)):
+            for ob in old:
+                coll.objects.unlink(ob)
+            for _ in maker_things.put_steps(scene, loose, coll):
                 pass
-            if old:
-                MT._remove_objects(old)
         if parts and not previous and all(k in made["stamp"]["pieces"] for k in parts):
             _restamp(scene, made["stamp"], ws, parts)
         elif ids or previous:
@@ -599,17 +600,30 @@ def _change(scene, card=None, back=None, manual=None):
         scene[MP.MADE] = json.dumps(made)
     except Exception:
         if previous:
+            new = [ob for ob in maker_things.objects(scene) if ob[maker_things.TAG].startswith("plot:") and ob not in old]
+            if new:
+                MT._remove_objects(new)
+            for ob in old:
+                if ob.name not in coll.objects:
+                    coll.objects.link(ob)
             from ..core.terrain import Terrain
             _terrain(scene, Terrain.from_data(*previous[0]), previous[1] or scatter.Scatter())
         if before is not None:
             _rebuild(scene, before, ids)
         raise
+    if old:
+        MT._remove_objects(old)
     return made["world"]["waits"], rows
 
 
 def by_hand(scene, piece, field, value):
     """Only a local operation may add a hand row. Files and Review remain untrusted."""
+    from . import compat
     P._gates(scene, {"state": P.WAITING, "scene": scene.session_uid})
+    if why := compat.blocked(scene):
+        raise P.No(why)
+    if field in ("height", "plants", "gone") and not piece.startswith("tree/"):
+        raise P.No("Choose one named tree.")
     if field not in (*WE.world_plots.FIELDS, "ground", "plants", "height", "gone"):
         raise P.No("Choose a plot, a tree or a ground material.")
     _change(scene, manual=(piece, field, value))

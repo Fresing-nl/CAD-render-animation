@@ -384,8 +384,6 @@ class FRESING_OT_world_plot(bpy.types.Operator):
 
     def execute(self, context):
         try:
-            if self.field in ("height", "plants", "gone") and not self.piece.startswith("tree/"):
-                raise P.No("Choose one named tree.")
             value = {"setback": self.metres, "height": self.height, "parked": self.parked, "gone": True}
             WA.by_hand(context.scene, self.piece, self.field, value[self.field] if self.field in value else self.value)
         except (P.No, ValueError, H.Refused) as exc:

@@ -36,6 +36,7 @@ class Written:
     seconds: float = 0.0
     _place: object = field(default=None, repr=False)
     _laid: object = field(default=None, repr=False)
+    _centres: dict = field(default_factory=dict, repr=False)
     _trees: dict = field(default_factory=dict, repr=False)
     _paint: dict = field(default_factory=dict, repr=False)
     _openings: dict = field(default_factory=dict, repr=False)

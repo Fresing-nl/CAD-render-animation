@@ -1,5 +1,8 @@
 # 1021f · The tools the AI missed
 
+**16:55 UTC** · Review now shows the two proposed cars and the named tree before acceptance. A moved house keeps its roof colour. The full run is next.
+![A proposed plot and a tree, before and after](review.jpg)
+
 **16:52 UTC** · Brought main into this branch and checked the town again. The drive now sits under the car in the preview. [See the two follow-ups](README.md#after-the-votes).
 ![Town parking at the top left](drive.jpg)
 
