@@ -19,7 +19,7 @@ OUT = Path(os.getenv('OUT', HERE))
 BANKS = ('brick', 'sheet', 'stone', 'timber', 'concrete', 'gabion', 'reed', 'asphalt')
 
 
-def draw(name, pieces, eye, aim, weather='noon', lens=30):
+def draw(name, pieces, eye, aim, weather='noon', lens=30, trees=()):
     scene = bpy.context.scene
     for ob in list(scene.objects):
         bpy.data.objects.remove(ob, do_unlink=True)
@@ -46,11 +46,14 @@ def draw(name, pieces, eye, aim, weather='noon', lens=30):
                                attrs={}, kind='canal')
         me = maker_world_parts._mesh(data, None)
         scene.collection.objects.link(bpy.data.objects.new(p.name, me))
+    if trees:
+        list(maker_world_parts._plants(scene.collection, trees))
     cam = scene.camera = bpy.data.objects.new('Eye', bpy.data.cameras.new('Eye'))
     scene.collection.objects.link(cam)
     cam.location = eye
     cam.rotation_euler = (Vector(aim)-Vector(eye)).to_track_quat('-Z', 'Y').to_euler()
     cam.data.lens = lens
+    scene.view_settings.exposure = 1.8 if name.startswith('swingring') else 0
     scene.render.filepath = str(OUT/(name+'.jpg'))
     bpy.ops.render.render(write_still=True)
 

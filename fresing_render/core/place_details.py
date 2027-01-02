@@ -206,10 +206,13 @@ class Drawing:
         for (a, name, upper), (b, _, lower) in zip(gates[::2], gates[1::2]):
             items.append(dict(id=name, kind="lock", s=(a+b)/2, length=b-a, tags={**lower, **upper}))
         plan = waterway_banks.build(key, xy, dict(tags, width=str(st.width)), country=self.rd.country,
-                                    level=float(levels[0]), items=items, edits=self.edits)
+                                    level=float(levels[0]), items=items, edits=self.edits,
+                                    month=self.options.month)
         if plan.pieces:
             self.canals[st.id] = plan
             self.bank(plan, xy)
+            if "green" in self.on:
+                self.green.extend(plan.trees)
             self.rd.notes.extend(plan.notes)
             for p in plan.pieces:
                 self.meshes.append(Mesh(p.name, "canal", p.vertices, p.faces, p.looks, body=st.id))
@@ -221,6 +224,8 @@ class Drawing:
         half = s.width/2
         outer = half+s.run+.46+1.6
         reach = outer+s.path+3*t.step+max((max(row[3]) for row in plan.pockets), default=0.)
+        if plan.sites:
+            reach = max(reach, max(site[5] for site in plan.sites)+3*t.step)
         win = t.window(*(xy.min(0)-reach), *(xy.max(0)+reach))
         if win is None:
             return
@@ -230,7 +235,7 @@ class Drawing:
         path = (side > 0) | (s.style in ("town","venice","french"))
         end = outer+np.where(path,s.path,0.)
         self.off[win] |= dist <= end+t.step
-        if not self.t.detail_seams and not plan.pockets:
+        if not self.t.detail_seams and not plan.pockets and not plan.sites:
             return
         stations = water._arc(xy)
         _, along = P.near(g, xy[:-1], xy[1:], reach, (stations[:-1], stations[1:]))
@@ -241,6 +246,9 @@ class Drawing:
         if not self.t.detail_seams:
             weight.fill(0.)
         grade = z+s.freeboard-.08
+        if plan.sites:
+            from .waterway_things import land
+            land.fit(plan, along, dist, grade, weight, self.off[win], t.step)
         for start, stop, sign, offsets, surface in plan.pockets:
             lip = half+np.interp(along, np.linspace(start, stop, len(offsets)), offsets)
             mask = ((side == sign) & (along >= start) & (along <= stop)

@@ -70,6 +70,15 @@ def draw(make, item, section, z, detail):
                               ((-half,top-.05),(half,top-.05),(half,h),(-half,h))]
                              for v,h in ((radius+3.1,road), (radius+16,top+.035))][::-d])
         for sign in (-1, 1):
+            guard = x+sign*(half-.085)
+            for i in range(10):
+                yy = pivot+d*(radius+.18+1.6*i)
+                h = road-max(0.,1.6*i+.18-3.1)*(road-top-.035)/12.9
+                curb.box('steel', guard, yy, h, .075, .075, 1.1)
+                if i:
+                    for dz in (.58,1.1):
+                        curb.rod('white', (guard,old_y,old_h+dz), (guard,yy,h+dz), .034)
+                old_y, old_h = yy, h
             u = sign*half*.71
             lip = pivot+d*arc(radius,u)
             curb.box('concrete', x+u, lip, top, .55, 1.1, floor-top-.34)

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from .waterway_things import lifts
 from .waterway_things.quays import ring
-from .waterway_things.details import bollard, house, weir
+from .waterway_things.details import bollard, weir
 
 # Between gate axes, clear width in m. Reserve extra length for the upper leaves.
 SIZES = {'narrow': (22., 2.3), 'barge': (40., 5.3), 'ship': (120., 12.), 'convoy': (200., 24.)}
@@ -398,17 +398,13 @@ def draw(make, item, section, state, detail, reaches):
                     r,s,z = pts[1]
                     jetty.turned('wood', r, s, [(base,.088), (z+.32,.076)])
                     jetty.turned('white', r, s, [(z+.32,.078), (z+.42,.075)])
-    x_house = a+item['length']*.5
     if detail != 'far':
-        path = make('path')
-        path.box('gravel', x_house, half+2.15, top-.023, 1.42, 1.89, .03)
         for side, u, h in ((1, a, top), (-1, b, state.low+section.freeboard)):
             sign = make('sign'+str(side))
             v = side*(half+1.64)
             sign.turned('iron', u, v, [(h-.22,.055),(top+1.44,.055)])
             sign.box('red', u, v, top+.98, .068, .72, .56)
             sign.box('white', u, v, top+1.18, .082, .6, .16)
-    house(make('keeper'), x_house, half+5., top, fine)
     if item.get('weir', True):
         m = make('weir')
         y = -half-4.

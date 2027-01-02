@@ -411,3 +411,51 @@ def test_swing_joint_around_both_ends():
         radius = np.linalg.norm(points, axis=1)
         for end in (heel, nose):
             assert np.count_nonzero(np.isclose(radius, end+gap)) >= 25
+
+
+def test_lock_grounds_do_not_move_with_water():
+    for layout in ('single','staircase','incline','lift'):
+        p, high = transport(layout, 0)
+        q, low = transport(layout, 100)
+        assert p.trees == q.trees and len(p.trees) > 10
+        assert p.sites == q.sites
+        for key in ('path','keeper','pales','slope','lamps','bank'):
+            np.testing.assert_array_equal(high['L/'+key].vertices, low['L/'+key].vertices)
+        assert min(high['L/path'].vertices[:,2]) < 2.5
+        assert max(high['L/path'].vertices[:,2]) > 8.4
+
+
+def test_staircase_levels_for_each_pool():
+    for slider in (0, 15, 33, 50, 67, 82, 100):
+        p, groups = transport('staircase', slider, setup=2)
+        for i in range(3):
+            s = locks.cycle(8-2*i, 6-2*i, min(100,max(0,3*slider-i*100)))
+            key = 'L/pool' if not i else f'L/step/{i}/pool'
+            assert np.allclose(groups[key].vertices[:,2],s.level)
+            assert p.level(72+i*28) == s.level
+        assert p.level(0) == 8 and p.level(200) == 2
+
+
+def test_joined_lift_cut_and_avenue():
+    import sys
+    from pathlib import Path
+    from fresing_render.core import place_details as D, place_fit
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tasks/1035/z'))
+    try:
+        import views
+    finally:
+        sys.path.pop(0)
+    pl = views.square('canal', 240)
+    key = next(t.id for t in pl.raw.map.things if t.what == 'canal')
+    additions = [dict(id='L', s=100, kind='lock', length=28, width=5.3, layout='incline', drop=6)]
+    options = D.Options(frozenset({'canals','green','seams'}), month=10, edits={key:{'items':additions}})
+    rd = place_fit.work_out(lambda: pl, details=options)
+    p, = rd.details.canals.values()
+    assert p.trees and all(row['month']==10 and row in rd.details.green for row in p.trees)
+    m = meshes(p)
+    t = rd.details.t
+    for name in ('L/pool', 'L/outlet', 'L/inlet', 'L/guides'):
+        points = m[name].vertices
+        x,y = points[:,:2].mean(axis=0)
+        assert t.height(x,y) < points[:,2].mean()
+    assert np.isfinite(t.h).all()

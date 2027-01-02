@@ -1,5 +1,8 @@
 # 1043d · Canals and waterways
 
+**2 Jan 16:35 UTC** · The fitted land now has a keeper’s garden, gravel path, lamps and rows of trees. The map test found dry ground under the track. Next I’ll join the path ends and soften the field edges.
+![avenue](../../1043_page/d/avenue.jpg) ![keeper](../../1043_page/d/keeper.jpg) ![quay](../../1043_page/d/quay.jpg)
+
 **2 Jan 16:31 UTC** · The road closes before the shoes slide back. The two curved joints stay clear as the deck turns. Next I’ll fit the paths, trees and ground.
 ![swingarm-25](../../1043_page/d/swingarm-25.jpg) ![swing-55](../../1043_page/d/swing-55.jpg)
 

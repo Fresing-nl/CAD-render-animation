@@ -80,6 +80,11 @@ def _vertical(make, site, state, a, b, w, base, rim, roof, detail):
                 shoes.box('yellow', u, sign*(w+.98), rim-.64, .22, .14, .59)
             if i and detail != 'far':
                 y = sign*(w+2.89)
+                for xx in (x-pitch+.58, x-.58):
+                    for height in (base, roof):
+                        track.box('steel', xx, y, height-.33, .54, .12, .66, bevel=.04)
+                        for dz in (-.22,.22):
+                            track.rod('zinc', (xx,y,height+dz), (xx,y+sign*.12,height+dz), .046)
                 for h, k in ((base, roof), (roof, base)):
                     track.rod('rust', (x-pitch+.58, y, h), (x-.58, y, k), .086)
             # Weight rises by precisely the distance paid out on the trough side.
@@ -150,9 +155,15 @@ def _inclined(make, site, state, a, b, start, w, depth, roof, detail):
                 h = rail(x)+.24*math.hypot(1, grade)
                 top = state.level-depth-.31
                 bogies.rod('iron', (x,v-.105,h), (x,v+.105,h), .24, 16)
+                bogies.rod('steel', (x,v-sign*.14,h), (x,v-sign*.105,h), .29, 16)
+                bogies.rod('zinc', (x,v-sign*.17,h), (x,v+sign*.17,h), .096, 12)
                 bogies.box('blue', x, v, h, .26, .13, top-h)
+                if detail != 'far':
+                    bogies.box('rust', x, v+sign*.19, h-.09, .42, .075, .19, bevel=.025)
+                    bogies.rod('zinc', (x,v+sign*.22,h), (x,v+sign*.25,h), .07, 8)
                 if prev:
-                    bogies.rod('steel', prev, (x,v,h), .11)
+                    bogies.rod('steel', prev, (x,v,h), .145, 8)
+                    bogies.rod('blue', (prev[0],v,top-.12), (x,v,top-.12), .17, 8)
                     bogies.rod('rust', prev, (x,v,top), .095)
                 prev = (x,v,h)
 

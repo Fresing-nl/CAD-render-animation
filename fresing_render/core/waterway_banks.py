@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import locks, place_region
-from .waterway_things import banks, details, swing, works as structures
+from .waterway_things import banks, details, land, swing, works as structures
 from .waterway_things.mesh import Mesh
 
 # Surface width, depth, freeboard, horizontal bank run, towpath, bank, air draft.
@@ -145,6 +145,8 @@ class Plan:
     notes: list = field(default_factory=list)
     states: dict = field(default_factory=dict)
     guesses: dict = field(default_factory=dict)
+    trees: list = field(default_factory=list)
+    sites: list = field(default_factory=list)
     pockets: list = field(default_factory=list)  # start, end, side, offsets from bank, water level
     reaches: list = field(default_factory=list)  # start m, end m, start z, end z
 
@@ -289,7 +291,7 @@ def _items(plan, items, stations, along, edits):
 
 
 def build(name, line, tags, *, country='', year=None, style=None, level=0., fall=0., items=(),
-          seed=1, detail='normal', edits=None):
+          seed=1, month=6, detail='normal', edits=None):
     """One named waterway. See g-API.md for item fields, limits and persistent overrides."""
     edits = edits or {}
     own = edits.get(name, {})
@@ -326,6 +328,7 @@ def build(name, line, tags, *, country='', year=None, style=None, level=0., fall
     cursor = 0.
     key = 'start'
     blocked = [(w['start'], w['end']) for w in works]
+    landscaped = any(w['kind'] in ('lock','swing_bridge') for w in works)
     for w in [*chambers, None]:
         end = w['start'] if w else stations[-1]
         z = level-slope*(end-cursor)
@@ -333,6 +336,9 @@ def build(name, line, tags, *, country='', year=None, style=None, level=0., fall
             plan.reaches.append((cursor, end, level, z))
             banks.reach(lambda part: make(f'{name}/{key}/{part}'), plan.section, cursor, end, plan.level,
                         stations, f'{seed}/{name}/{key}', detail, blocked)
+            if landscaped:
+                land.approach(plan, lambda part: make(f'{name}/{key}/{part}'), plan.section, cursor, end,
+                              plan.level, blocked, detail, month)
         if w is None:
             break
         key = w['id']
@@ -352,6 +358,7 @@ def build(name, line, tags, *, country='', year=None, style=None, level=0., fall
         state = locks.cycle(z, z-w['drop'], w['slider'])
         plan.states[key] = state
         locks.draw(lambda part: make(f'{key}/{part}'), w, plan.section, state, detail, plan.reaches)
+        land.lock(plan, lambda part: make(f'{key}/{part}'), w, state, detail, month)
         cursor, level = w['end'], state.low
 
     for item in works:
@@ -364,6 +371,11 @@ def build(name, line, tags, *, country='', year=None, style=None, level=0., fall
             details.draw(make(item['id']), item, plan.section, plan.level(item['s']), detail)
     if detail == 'near':
         stations, xy, left = _rounded(stations, xy, left, chambers)
+    if plan.trees:
+        feet = Mesh('feet', [row['place'] for row in plan.trees])
+        feet.place(stations, xy, left, {})
+        for row, point in zip(plan.trees, feet.vertices):
+            row['place'] = point.tolist()
     for m in shapes:
         edit = edits.get(m.name, {})
         if m.faces and not edit.get('deleted'):
