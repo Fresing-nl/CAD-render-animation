@@ -1,5 +1,8 @@
 # 1050e – The joined app measured
 
+2 Jan, 18:07 UTC · Import now reads each placement once. The project still keeps two independent positions for CAD and rest. All 52 import and update checks passed. Next, measure at 100,000 parts.
+![Calls measured in the import of 25,000 parts](import.jpg)
+
 2 Jan, 17:49 UTC · On the farm, a view update threw out the names saved by a click. Keeping them until the rows change passed 30 checks. Next, time the farm again and reach 100,000 parts.
 ![Calls made by a search after a click](settle.jpg)
 

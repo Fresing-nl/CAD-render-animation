@@ -62,6 +62,35 @@ def test_import_structure(scene):
     assert len(roots) == 1 and roots[0].lock_location[0]
 
 
+def test_import_reads_each_basis_and_colour_once(scene, monkeypatch):
+    cache = build.model_roots(scene)[0]["fr_cache"]
+    prep = build.prepare(cache)
+    mats, colours = [], []
+    flatten, hex_code = build.mat_to_list, build.ral.rgb_to_hex
+
+    def flat(m):
+        mats.append(1)
+        return flatten(m)
+
+    def convert(rgb):
+        colours.append(tuple(rgb[:3]))
+        return hex_code(rgb)
+
+    monkeypatch.setattr(build, "mat_to_list", flat)
+    monkeypatch.setattr(build.ral, "rgb_to_hex", convert)
+    start = build.BASIS_GEN[0]
+    build.make_objects(prep)
+    assert build.BASIS_GEN[0] - start == 2 * len(prep.nodes)
+    for node, ob in zip(prep.nodes, prep.objects):
+        assert ob[build.PROP_COLOR] == (hex_code(node["color"]) if node.get("color") else "")
+        basis = list(ob[build.PROP_CAD_BASIS])
+        assert basis == list(ob[build.PROP_REST_BASIS]) == flatten(ob.matrix_basis)
+        ob[build.PROP_REST_BASIS][0] += 1.
+        assert list(ob[build.PROP_CAD_BASIS]) == basis
+    assert len(mats) == len(prep.nodes)
+    assert len(colours) == len(set(colours))
+
+
 def test_sorting_and_materials(scene):
     s = scene.fresing
     groups = {g.name: g for g in s.groups}
