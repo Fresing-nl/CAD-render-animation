@@ -30,6 +30,15 @@ def test_copies_are_the_repository_files():
             f"fresing_render/licenses/{name} differs from {src}: copy it again"
 
 
+def test_development_versions_in_notices_match_the_pins():
+    with open(os.path.join(LIC, "THIRD-PARTY-NOTICES.md"), encoding="utf-8") as f:
+        row = next(line for line in f if "Development and test tools" in line)
+    with open(os.path.join(ROOT, "tools", "requirements-dev.txt"), encoding="utf-8") as f:
+        for name, version in re.findall(r"^([\w-]+)==([\d.]+)", f.read(), re.M):
+            if name not in {"cadquery-ocp", "manifold3d", "pypdfium2"}:
+                assert f"`{name}` {version} " in row
+
+
 def test_licence_is_the_gpl_3():
     text = open(os.path.join(LIC, "LICENSE"), encoding="utf-8").read()
     assert "GNU GENERAL PUBLIC LICENSE" in text and "Version 3, 29 June 2007" in text
