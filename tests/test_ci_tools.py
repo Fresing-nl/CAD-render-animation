@@ -234,7 +234,7 @@ def test_pack_is_balanced_deterministic_and_respects_the_cap():
 
 def test_full_plan_covers_everything_once_and_fits_the_target():
     """Task 0583a: every test file, real-app test, PC-check Full / Heavy line and tour stop in exactly one piece; the
-    pieces near the target; the self-test in one pytest piece; the Windows parts u, i, p…, b…."""
+    pieces near the target; the self-test in one pytest piece; the Windows parts u, i, j, p…, b…."""
     L = _layout()
     p = L.plan()
     assert L.cover_problems(p) == []
@@ -242,7 +242,7 @@ def test_full_plan_covers_everything_once_and_fits_the_target():
     assert L.TARGET_MIN == 8 and max(j["minutes"] for j in p["jobs"]) <= p["target"] + 0.05, s["longest"]    # task 1022
     assert s["wall"] <= max(10, p["target"] + 1) and s["jobs"] >= 80 and not _pre().layout_too_big(s["jobs"])        # the rule (task 0792)
     assert sum(g["selftest"] for g in p["pytest"]) == 1
-    assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
+    assert {w["part"] for w in p["windows"]} == {"u", "repair", "j", "p", "b"}
     for g in p["pytest"]:                       # plain: an XDIST_PLAIN file, a timer, or an item too long for 4 cores
         assert g["xdist"] or g["minutes"] > (p["target"] - L.PYTEST_START) / L.XDIST_SLOWDOWN \
             or any(L.plain_reason(f) for f in g["files"].split()), g
@@ -312,8 +312,12 @@ def test_cover_check_finds_a_lost_or_doubled_piece():
     t["ids"] = t["ids"][:-1]
     g["pcc"] = _json.dumps(pieces)
     assert any("tour stops are not in exactly one piece" in x for x in L.cover_problems(tour))
+    for part in ("i", "j"):
+        win = copy.deepcopy(p)
+        win["windows"] = [w for w in win["windows"] if w["name"] != part]
+        assert any(f"Windows part {part}" in x for x in L.cover_problems(win))
     win = copy.deepcopy(p)
-    win["windows"] = [w for w in win["windows"] if w["part"] != "i"]
+    next(w for w in win["windows"] if w["name"] == "i")["part"] = "i"
     assert any("Windows part i" in x for x in L.cover_problems(win))
     winp = copy.deepcopy(p)
     w = next(w for w in winp["windows"] if w["part"] == "p")
@@ -970,12 +974,13 @@ def test_lane_plan_a_file_no_test_names_gives_full():
     assert plan["full"] and "named by no test" in plan["why"][0]
 
 
-def test_lane_plan_windows_code_builds_and_runs_parts_u_i_p():
-    """Task 0583a: Windows code in a lane run builds and runs the Windows parts u, i and p (not Heavy)."""
+def test_lane_plan_windows_code_builds_and_runs_parts_u_i_j_p():
+    """Task 0583a: Windows code in a lane run builds and runs the Windows parts u, i, j and p (not Heavy)."""
     G = _groups()
     plan = G.lane_plan(["fresing_render/core/updates.py"])
     assert not plan["full"] and plan["build"]
-    assert {p["part"] for p in plan["windows"]} == set(G.LANE_WINDOWS) == {"u", "i", "p"}
+    assert set(G.LANE_WINDOWS) == {"u", "i", "j", "p"}
+    assert {p["part"] for p in plan["windows"]} == {"u", "repair", "j", "p"}
     plan = G.lane_plan(["fresing_render/selftest.py"])
     assert any(g["selftest"] for g in plan["pytest"])                          # the packaged self-test too
 
@@ -1060,8 +1065,18 @@ def test_workflow_runs_windows_in_parts_and_judges_lane_runs():
     assert "fromJSON(needs.precheck.outputs.windows)" in text and "-Part $env:PART" in text
     assert "lane run - not a release check" in text and "lane)  [ \"$PRE\" = \"success\" ] && lane_ok" in text
     ps = open(os.path.join(ROOT, "tools", "ci_windows_install.ps1"), encoding="utf-8-sig").read()
-    assert '[ValidateSet("all", "a", "b", "u", "i", "p")] [string]$Part = "all"' in ps
-    for part in ("u", "i", "p", "b"):                         # task 0583a: every part has its steps in the job
+    assert '[ValidateSet("all", "a", "b", "u", "i", "repair", "j", "p")] [string]$Part = "all"' in ps
+    # The two new jobs judge their own results on separate runners (task 1040e).
+    assert '$uninstallAfterRepair = $Part -eq "repair"' in ps
+    assert 'if ($uninstallAfterRepair) { $Part = "i" }' in ps
+    assert '-File $PSCommandPath -Uninstall -WorkDir $WorkDir -OutDir $OutDir' in ps
+    assert '$testApp = $Part -in @("all", "a", "j")' in ps
+    assert '$Part -in @("b", "j", "p")) { @("install") }' in ps
+    assert '$Part -in @("all", "a", "i")) { Check-StoppedRepair; Check-KeepsFiles }' in ps
+    assert '"i" { @() } "j" { @() }' in ps
+    verdict = ps.split('if ($Part -eq "j") {')[1].split('$renders =')[0]
+    assert 'ci_check_selftest.py' in verdict and '--strict' in verdict and '$LASTEXITCODE -ne 0' in verdict
+    for part in ("u", "p", "b"):
         assert f"matrix.part.part == '{part}'" in text
 
 

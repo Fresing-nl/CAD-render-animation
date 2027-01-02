@@ -1,5 +1,7 @@
 # 1041c – Older ones with your OK
 
+00:02 UTC · The shared lists settled and four Windows and CI planning checks passed. Next is precheck and the full run.
+
 00:01 UTC · 89 support checks passed and one click-only case skipped. Next is the final check against main.
 
 23:52 UTC · 69 checks passed. The trucks and trains keep their different blues. Next is Carry my model.
