@@ -1080,11 +1080,11 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1040c | **Quicker repeat Builds and pictures** – 1006g (including 0955) and 1006h on current main. tasks/1040-his-priorities-of-1-january.md | 0.2.759 |
 | 1044a | **A changed model keeps its joints, axes, chains and routes, or says what it lost** (dry run of his January job; first of all); tasks/1044-what-a-dry-run-found.md | 0.2.758 |
 | 1036g | **The five house catalogues together with street planning** · tasks/1036-his-yes-of-31-december.md | no version |
-| 1018w1 | **Windows and doors** · tasks/1018-buildings-of-every-kind.md | train |
-| 1018w2 | **Roof fittings** · tasks/1018-buildings-of-every-kind.md | train |
-| 1018w3 | **Walls, steps and fences** · tasks/1018-buildings-of-every-kind.md | train |
-| 1018w4 | **Shops, awnings and terraces** · tasks/1018-buildings-of-every-kind.md | train |
-| 1018w5 | **Close finishes** · tasks/1018-buildings-of-every-kind.md | train |
+| 1018w1 | **Windows and doors** · tasks/1018-buildings-of-every-kind.md | no version |
+| 1018w2 | **Roof fittings** · tasks/1018-buildings-of-every-kind.md | no version |
+| 1018w3 | **Walls, steps and fences** · tasks/1018-buildings-of-every-kind.md | no version |
+| 1018w4 | **Shops, awnings and terraces** · tasks/1018-buildings-of-every-kind.md | no version |
+| 1018w5 | **Close finishes** · tasks/1018-buildings-of-every-kind.md | no version |
 | 1044b | **Find joints and a built-in crane** · tasks/1044/b/REPORT.md | 0.2.758 |
 | 1041a | **His yes, joined: water, sea, lifting tools** (1037a, 1037b, 1037m, 0862d, 0858h) · tasks/1041-his-yes-of-1-january.md | 0.2.759 |
 | 0858h | **Cranes on a ship's deck: Foundation tools** · tasks/1039-new-year-next.md | 0.2.759 |
