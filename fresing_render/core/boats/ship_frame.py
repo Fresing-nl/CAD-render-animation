@@ -408,6 +408,8 @@ def may(p, level: str) -> int:
 def share(pieces: list, level: str, count=None, whole: tuple = ()) -> float:
     """How much more or less than its limit each shape may have: a ship of few parts has triangles to spare, one with everything on her must save.
     In steps, so that shapes stay shared. ``count(piece, more)`` -> how many triangles it has then."""
+    if level == "full":
+        return 1.0
     k = LEVELS.index(level)
     top = (whole or WHOLE)[k]
     used = sum(may(p, level) for p in {p.key: p for p in pieces}.values())
@@ -423,6 +425,11 @@ def share(pieces: list, level: str, count=None, whole: tuple = ()) -> float:
 
 def model_of(p: Piece, level: str, more: float = 1.0) -> Model:
     """The module's shape in its own coordinates, within its limit."""
+    if level == "full":
+        if p.module.full:
+            with kit.at_level("close"):
+                return p.module.make(p.v.at("full", False))
+        level = "close"
     if level == "close" and not p.module.close:
         level = "near"
     with kit.at_level(level):

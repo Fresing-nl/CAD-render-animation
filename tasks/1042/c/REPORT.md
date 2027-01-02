@@ -28,3 +28,9 @@ READY FOR THE LEAD: 1042c, joined
 ## The first two for review
 
 Joined head verified at [896dc90d5](https://github.com/Fresing-nl/CAD-render-animation/commit/896dc90d53b9df07eff82aa1803f2d1d12eaf55e). All subsequent work is separate from that head. See [the reference sheet](REF.md) for measurements and 30 photographs of each family, further machinery references and the 30 priorities. Used the project's prior measurements of general arrangements because the original PDF hosts were inaccessible. The open covers are component references, not verified views inside these exact two boats.
+
+### Full on request
+
+The tug and catamaran now have separate deck openings and engine spaces, opening covers with fixed pins, seals, dogs, stays and inner panels, ladders, machinery foundations, twin diesels, filters, reduction gears, pipework and tanks. Added deck doublers and web frames, chain pipes through the deck and hollow chain lockers, reused the cab suspension seats and fitted the bridge screens. The tug has clearance pockets for the rotating nozzles. The crew boat has extra transfer beams, guarded bow screws and clearance changes to cargo, rails and deck crane.
+
+The new test failed on the joined branch because Full returned Close. It subsequently caught an orphaned searchlight lens on the tug. Passing the correct pivot into the searchlight maker keeps the lens, lamp and fork together. The standard checker caught five doubled-back hose ends on the crew crane. They now terminate directly at the manifold. All ten new cases passed in 37.18 s. The unfiltered static checker reported zero findings on 1,606 and 2,222 parts respectively. No new exception rows.

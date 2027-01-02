@@ -10,7 +10,7 @@ import math
 from dataclasses import replace
 
 import numpy as np
-from .. import boat_kit as K, fit as F, hull as H, shared as S
+from .. import boat_full, boat_kit as K, fit as F, hull as H, shared as S
 from ..boat_kit import box, by, cyl, light
 from ..cabin import Ring, plate as wall_plate
 from ..model import Model, Move
@@ -148,7 +148,7 @@ def body(b):
     return M
 
 
-def hull(b, parts):
+def hull(b, parts, moves):
     M = body(b)
     V, T = H.arrays(M)
     shown = M
@@ -156,7 +156,9 @@ def hull(b, parts):
         for s in (1, -1):                                                                          # the bow thruster's tunnel, the grating's bed
             shown = shown - kit.m3.Manifold.cylinder(3, .33, .33, by(32, 20, 8)).rotate([90, 0, 0]).translate([b.X(21.5), s * 3.4 + 1.5, -.92])
         shown = shown - (H.prism(nose(b, .10), BOW - .045, 9) ^ S.box((-99, b.X(24.55)), (-9, 9), (0, 9)))
-    parts += S.hull_parts(shown, .9, 24)
+    if b.detailed:
+        shown = boat_full.crew_hold(b, shown, parts, moves)
+    parts[:0] = S.hull_parts(shown, .9, 24)
     # bulwark: a plate that stands free over the deck's edge, on its stays
     P, Q = E(TOP), E(LOW)
     f = np.unique(np.r_[P[:, 0], Q[:, 0], np.linspace(8, 21.05, 7 if light() else 22)])
@@ -230,11 +232,14 @@ def decks(b, parts, moves):
         # over the bulwark, and round the deck aft
         lo = [(X(v), s * (b.on(1, v)[0] - .01), b.top(v) + .01) for v in np.linspace(10.0, 17.8, 7)]
         parts += _over(lo, 3.36, by(1.0, 1.15, 2.2))
-        parts += K.rail([(X(8.9), e(8.9, .13), Z1), (X(.12), e(.3, .13), Z1), (X(.12), s * 1.25, Z1)], 1.0, step=1.05)
+        inset = .026 if b.detailed else .13
+        parts += K.rail([(X(8.9), e(8.9, inset), Z1), (X(.12), e(.3, inset), Z1), (X(.12), s * 1.25, Z1)], 1.0, step=1.05)
         parts += K.bitts((X(1.35), e(1.35, .42), Z1), 0) + K.bitts((X(7.35), e(7.3, .42), Z1), 0) + K.bitts((X(20.0), e(20.0, .40), Z2), 0, .92)
         parts += K.fairlead((X(6.3), e(6.3, .10), Z1), 0) + K.fairlead((X(2.5), e(2.5, .10), Z1), 0)
         parts += K.hatch((X(21.45), s * Y(3.52), Z2), .83, .80, .30, 0, "hull", "red")
-        parts += K.manhole((X(13.5), s * Y(4.0), Z2)) + K.manhole((X(2.55), s * Y(4.0), Z1), turn=70)
+        parts += K.manhole((X(13.5), s * Y(4.0), Z2))
+        if not b.detailed:
+            parts += K.manhole((X(2.55), s * Y(4.0), Z1), turn=70)
         parts += K.hydrant((X(11.6), e(11.6, .30), Z2), -90 * s)
         parts += K.cabinet((X(15.35), s * (b.on(1, 15.35)[0] - .035), Z2 + .47), (0, -s, 0), .62, .62, .20)
         parts += F.both(F.vent((X(12.5), Y(4.62), Z2), .62, .055, 90, "hull")) if s > 0 else []
@@ -288,7 +293,7 @@ def _mob(b, moves):
     """A small davit to get someone out of the water, aft to starboard."""
     x, y = b.X(3.0), -(b.on(1, 3)[0] - .38)
     n = by(12, 8, 5)
-    moves["mob"] = Move((x, y, AFT), (0, 0, 1), title="Rescue davit")
+    moves["mob"] = Move((x, y, AFT), (0, 0, 1), lo=-95 if b.detailed else -180, hi=0 if b.detailed else 180, title="Rescue davit")
     return [cyl("DAVIT FOOT", "hull", (x, y, AFT), (x, y, AFT + .55), .085, bevel=.01), tube("DAVIT", "signal", F._soft([(x, y, AFT + .3), (x, y, AFT + 2.05), (x + .95, y, AFT + 2.45)], .3), .045, n, "mob"),
             box("DAVIT WINCH", "black", (.20, .16, .20), (x - .11, y, AFT + 1.05), .03, "mob"), tube("DAVIT WIRE", "steel", [(x - .10, y, AFT + 1.1), (x + .02, y, AFT + 2.15), (x + .90, y, AFT + 2.47), (x + .93, y, AFT + 1.75)], .005, 5, "mob"),
             cyl("DAVIT HOOK", "signal", (x + .93, y, AFT + 1.60), (x + .93, y, AFT + 1.76), .035, None, "mob")]
@@ -300,6 +305,7 @@ def cabin(b, name, parts, moves):
     hw = Y(4.17)
     half = [(X(FRONT), hw - .10), (X(FRONT) - .10, hw), (X(3.70), hw), (X(3.70), Y(2.13)), (X(1.90), Y(2.13))]
     c = K.House([Ring(AFT - .02, tuple(K.mirrored(half))), Ring(4.35, tuple(K.mirrored(half)))], .07, .07)
+    c.detailed = b.detailed
     z = lambda v: v - AFT + .02                                                                      # noqa: E731
     f0 = X(FRONT) - .10
     a = lambda f: f0 - X(f)                                                                         # noqa: E731   (on the port side, from the front corner)
@@ -309,7 +315,7 @@ def cabin(b, name, parts, moves):
         u0, u1 = q(7.45, 9.05)
         c.pane(0, i, u0, z(2.98), u1, z(3.86), bolts=True)
         u0, u1 = q(6.09, 6.86)
-        c.leaf(0, i, (u0 + u1) / 2, z(2.14), u1 - u0, 1.80, f"door_side_{'p' if s > 0 else 's'}", left=s > 0, title="Side door")
+        c.leaf(0, i, (u0 + u1) / 2, z(2.14), .60 if b.detailed else u1 - u0, 1.80, f"door_side_{'p' if s > 0 else 's'}", left=s > 0, title="Side door")
         u0, u1 = q(4.05, 4.92)
         c.bits += K.louvre(c.wall(0, i), u0, z(2.73), u1 - u0, 1.49)
         if not light():
@@ -381,7 +387,7 @@ def dress_house(b, c, z, name):
     m = aft.w / 2
     add(K.drip(aft, m - 1.08, m - .16, z(3.76)) + K.drip(aft, m + .04, m + .88, z(3.68)) + K.wall_lamp(aft, m - .06, z(4.06), .095))
     add(K.wall_box(aft, m + 1.25, z(3.25), .34, .46, .16, "louvre", "signal", z(4.30)) + K.wall_box(aft, m - 1.42, z(3.12), .22, .30, .11, "black", "red", z(4.30)))
-    add(K.hose_reel(aft, m + 1.36, z(2.42)) + K.extinguisher(aft, m - 1.62, z(2.05)) + K.sign(aft, m - .10, z(3.30), .14, .20, "white", "red") + K.sign(aft, m + .50, z(2.80), .30, .20, "white", "crate_blue") + K.sign(aft, m - 1.42, z(3.62), .16, .16, "green", "white"))
+    add(K.hose_reel(aft, m + 1.36, z(2.42), detailed=b.detailed) + K.extinguisher(aft, m - 1.62, z(2.05)) + K.sign(aft, m - .10, z(3.30), .14, .20, "white", "red") + K.sign(aft, m + .50, z(2.80), .30, .20, "white", "crate_blue") + K.sign(aft, m - 1.42, z(3.62), .16, .16, "green", "white"))
     for i, s in ((2, 1), (6, -1)):
         w = c.wall(0, i)
         add(K.wall_lamp(w, w.w / 2, z(4.10), .085) + K.sign(w, w.w / 2 + s * .72, z(2.55), .15, .15, "signal", "black"))
@@ -415,6 +421,7 @@ def wheelhouse(b, parts, moves):
     x = X(2.60)
     c.extra.append(S.box((x, X(3.6)), (-.52, .52), (4.36, 6.41)))
     q = K.face((x, .52, 4.36), (0, -1, 0), (0, 0, 1), 1.04, 2.05)
+    c.detailed = b.detailed
     c.leaf(q, None, .52, .14, .70, 1.76, "door_bridge", title="Wheelhouse door", low=True)
     w = c.wall(1, 4)
     for s in (-1, 1):
@@ -471,9 +478,12 @@ def w_strip(w, z0, z1):
 def inside(b, parts):
     X, Y, z = b.X, b.Y, 4.45
     parts += K.console(X(8.98), 0, z, 2.95, .62, 6, .86)
+    if b.detailed:
+        boat_full.instruments(parts, X(8.98), 0, z, 2.95, 6, .86, .62)
     for s in (1, -1):
         parts.append(box("CONSOLE", "console", (.42, 1.15, .74), (X(8.82), s * Y(2.12), z + .37), .03))
-        parts += K.chair((X(7.72), s * .52, z), 0)
+        at = (X(7.72), s * .52, z)
+        parts += boat_full.pilot_seat(at, s) if b.detailed else K.chair(at, 0)
     parts += [box("CONSOLE", "console", (.55, .34, .70), (X(7.75), 0, z + .35), .03), box("SCREEN FRAME", "black", (.03, .30, .22), (X(7.98), 0, z + .82), .008), box("CHART TABLE", "lining", (.75, 1.9, .95), (X(6.85), 0, z + .475), .02)]
     n = int(b.get("seats"))
     at = [(f, s * y) for s in (1, -1) for f, ys in ((5.55, (3.35, 2.68, 2.01)), (6.55, (3.35, 2.68, 2.01))) for y in ys][:n]
@@ -498,7 +508,7 @@ def roof_gear(b, parts, moves, lamps):
     for k, (h, w) in enumerate(((.55, 1.55), (1.25, .95))):
         parts += [tube("MAST YARD", "house", [(mx, -w / 2, top + h), (mx, w / 2, top + h)], .021, by(10, 7, 4))]
         parts += [tube("MAST YARD", "house", [(mx, s * w * .36, top + h), (mx, 0, top + h - .26)], .012, by(8, 5, 4)) for s in (1, -1)]
-    got, mv = K.radar((mx + .72, 0, top - .09), 1.30, "radar", 25)
+    got, mv = K.radar((mx + (.91 if b.detailed else .72), 0, top - .09), 1.30, "radar", 25)
     parts += got
     moves.update(mv)
     p = (X(6.75), -Y(1.45), r - .03)
@@ -526,7 +536,12 @@ def roof_gear(b, parts, moves, lamps):
     parts += rr([(X(4.3), Y(2.05), 6.72), (X(2.75), Y(2.05), 6.68), (X(2.75), .45, 6.68)]) + rr([(X(4.3), -Y(2.05), 6.72), (X(2.75), -Y(2.05), 6.68), (X(2.75), -.85, 6.68)])
     # the small deck behind the wheelhouse
     e = Y(2.13) - .08
-    parts += K.rail([(X(3.68), e, 4.41), (X(1.98), e, 4.41), (X(1.98), -e, 4.41), (X(3.68), -e, 4.41)], .98, step=1.0, low=True)
+    end = X(1.55 if b.detailed else 1.98)
+    if b.detailed:
+        parts.append(box("BRIDGE LANDING", "deck", (.59, 2*e+.10, .075), (end+.24, 0, 4.373), .012))
+        for s in (-1, 1):
+            parts.append(box("LANDING KNEE", "house", (.48, .055, .15), (end+.19, s*1.5, 4.27), .009))
+    parts += K.rail([(X(3.68), e, 4.41), (end, e, 4.41), (end, -e, 4.41), (X(3.68), -e, 4.41)], .98, step=1.0, low=True)
     for s in (1, -1):
         parts += K.rail([(X(4.95), s * (Y(4.17) - .06), 4.41), (X(3.78), s * (Y(4.17) - .06), 4.41), (X(3.78), s * (Y(2.13) + .12), 4.41)], .98, step=1.0)
     parts += F.ladder((X(2.50), -.98, 4.41), (X(2.50), -.98, 6.95), .42) + F.ladder((X(1.80), -Y(1.75), AFT), (X(1.80), -Y(1.75), 5.35), .42)
@@ -544,22 +559,34 @@ def roof_gear(b, parts, moves, lamps):
     moves.update(mv)
 
 
-def under(b, parts):
+def under(b, parts, moves):
     """Fixed to her under water: the thruster in its tunnel, anodes, keels."""
     X = b.X
     y = b.Y(3.55)
     if light():
         return
     for s in (1, -1):
+        if b.detailed:
+            # The hull tapers almost to a point below the tunnel. A sleeve carries the grilles.
+            profile = [(.327, -.35), (.344, -.35), (.344, .35), (.327, .35)]
+            parts.append(kit.revolve("THRUSTER TUNNEL", "hull", profile, 48, "y", 35, closed=True).moved(t=(X(21.5), s*3.46, -.92)))
         for u in np.linspace(-.24, .24, 5):                                                              # the thruster's bars, in the mouths of its tunnel
             for k, d in ((4, -.022), (6, .022)):
                 (y0, z0), (y1, z1), h = b.on(k, 21.5 + u), b.on(5, 21.5 + u), math.sqrt(.33 ** 2 - u * u) + .004
                 P = [(X(21.5) + u, s * (float(np.interp(-z, (-z0, -z1), (y0, y1))) + d), z) for z in (-.92 - h, -.92 + h)]
+                if b.detailed:
+                    P = [(x, s*3.46+math.copysign(.343, d), z) for x, _, z in P]
                 parts.append(tube("THRUSTER BARS", "steel", P, .010, by(6, 4, 3)))
-        with kit.at_level("light"):
-            got, _mv = F.propeller((0, 0, 0), .30, 4, "body")
-        parts += [q.moved(np.array([[0., -1, 0], [1, 0, 0], [0, 0, 1]]), (X(21.5), s * 3.46, -.92)) for q in got]
-        parts.append(box("THRUSTER LEG", "steel", (.07, .16, .34), (X(21.5), s * 3.46, -.76), .02, seg=0))
+        node = "body"
+        if b.detailed:
+            node = "tunnel_p" if s > 0 else "tunnel_s"
+            moves[node] = Move((X(21.5), s*3.46, -.92), (0, 1, 0), free=True, title="Bow thruster")
+        with kit.at_level("close" if b.detailed else "light"):
+            got, _mv = F.propeller((0, 0, 0), .30, 4, node)
+        parts += [q.moved(np.array([[0., -1, 0], [1, 0, 0], [0, 0, 1]]), (X(21.5), s * 3.46, -.92), node=node) for q in got]
+        if b.detailed:
+            parts.append(cyl("THRUSTER SHAFT", "steel", (X(21.5), s*3.46+.0605, -.92), (X(21.5), s*3.46+.16, -.92), .03))
+        parts.append(box("THRUSTER LEG", "steel", (.07, .16, .34), (X(21.5), s * 3.46 + (.19 if b.detailed else 0), -.76), .02, seg=0))
         parts += [box("ANODE", "anode", (.34, .10, .045), (X(f), s * (y + .55), -1.01 + .30), .012) for f in (.35, .85)]
         parts += [part("KEEL", "hull", *H.arrays(H.side_prism([(X(3.4), -1.06), (X(4.6), -1.12), (X(15.5), -1.40), (X(15.5), -1.58), (X(4.4), -1.58), (X(3.9), -1.45)], s * y - .03, s * y + .03)), 25)]
 
@@ -680,10 +707,11 @@ def _hull(v):
     f = form(v)
     b = Boat(v.length, v.beam, v._got)
     parts, moves = [], {}
-    V, T, tree = hull(b, parts)
+    b.detailed = v.level == "full"
+    V, T, tree = hull(b, parts, moves)
     fenders(b, parts)
     decks(b, parts, moves)
-    under(b, parts)
+    under(b, parts, moves)
     marks(b, v.name, v.port, parts, tree)
     people(b, v.busy, f.up, parts)
     M = K.dressed(K.seen(f.up.parts(parts)))
@@ -712,6 +740,7 @@ def _rooms(v):
 
 def _house(v):
     b = Cabin(v.wide, v._got)
+    b.detailed = v.level == "full"
     parts, moves, lamps = [], {}, []
     cabin(b, v.name, parts, moves)
     wheelhouse(b, parts, moves)
@@ -741,11 +770,11 @@ def _pick(i, label, options, group):
 
 SHIPS = (20, 28)
 MODULES = (
-    Hull("crew_foredeck", "Two hulls, foredeck with a platform at the bow", _hull, form=lambda v: Foredeck(v.length, v.beam, v.depth, v.draught), family="two", ships=SHIPS, weight=0,
+    Hull("crew_foredeck", "Two hulls, foredeck with a platform at the bow", _hull, full=True, form=lambda v: Foredeck(v.length, v.beam, v.depth, v.draught), family="two", ships=SHIPS, weight=0,
          asks=("length", "beam", "depth", "draught", "name", "port", "busy"), size=lambda v: (v.length, v.beam, v.depth), extent=_extent, distant=_hull_far, limits=(94000, 40000, 3600),
          fields=(_pick("fender", "Bow fender", (("blocks", "Blocks of rubber"), ("tubes", "Two round rubbers", .5)), "Hull"), _pick("rafts", "Life rafts", (("four", "Four"), ("two", "Two", .5)), "Hull"),
                  _pick("people", "People on deck", (("crew", "At their work"), ("lift", "At a lift, clear of the hook", 0), ("none", "Nobody", .5)), "Hull"))),
-    House("crew_wheelhouse_on_top", "Cabin with a wheelhouse all of glass on top", _house, ships=SHIPS, weight=0, share=0, places=("middle",), asks=("name",), size=lambda v: (HOUSE[1] - HOUSE[0], v.wide, 5.33), rooms=_rooms,
+    House("crew_wheelhouse_on_top", "Cabin with a wheelhouse all of glass on top", _house, full=True, ships=SHIPS, weight=0, share=0, places=("middle",), asks=("name",), size=lambda v: (HOUSE[1] - HOUSE[0], v.wide, 5.33), rooms=_rooms,
           roof=lambda v: (0.0, 0.0, 0.0, 5.33), eye=lambda v: (3.2, 4.1), mass=lambda v: 13.0 * v.wide / (2 * HOUSE[2]), high=lambda v: 2.3, distant=_house_far, limits=(100000, 42000, 3600),
           fields=(Number("wide", "Breadth", 6.6, 9.0, .05, "m", True, "House"), _pick("mast", "Mast", (("single", "Tall"), ("short", "Short", .5)), "House"),
                   _pick("seats", "Seats behind the wheel", (("12", "Twelve"), ("6", "Six", .5), ("0", "None", .2)), "House"), _pick("helm", "Someone at the wheel", (("yes", "Yes"), ("no", "No", .5)), "House")),

@@ -4,7 +4,7 @@ import math
 
 import numpy as np
 
-from .. import boat_kit as K, fit as F, harbour_kit as G, shared as S
+from .. import boat_full, boat_kit as K, fit as F, harbour_kit as G, shared as S
 from ..boat_kit import box, by, cyl, light
 from ..harbour_kit import Drawn, Shape
 from ..model import Model, Move
@@ -114,21 +114,23 @@ def _gear(v, g, f, parts, moves, lamps):
     e = lambda x: f.edge(x)                                                                             # noqa: E731
     for x, t in ((X(2.6), 58), (X(5.6), 15)):
         parts += G.both(K.bitts((x, e(x) - .95, z0), t, 1.25, "gear"))
-    parts += G.both(K.bitts((X(16.6), e(X(16.6)) - .85, z1), -14, 1.25, "gear")) + G.h_bitt((X(17.9), 0, z1), 1.55, 1.10, .20)
+    parts += G.both(K.bitts((X(16.6), e(X(16.6)) - .85, z1), -14, 1.25, "gear")) + G.h_bitt((X(17.9), 0, z1), 1.55, 1.10, .20, detailed=v.level == "full")
     parts += G.capstan((X(16.7), -Y(2.05), z1), .9)
     parts += G.roller((X(.75), -Y(1.35), z0 + .66), (X(.75), Y(1.35), z0 + .66), .13) + [box("ROLLER POST", "hull", (.22, .10, .84), (X(.75), s * (Y(1.35) + .06), z0 + .40), .01) for s in (1, -1)] + [cyl("FAIRLEAD", "gear", (X(20.6), s * .62, z1), (X(20.6), s * .62, g.top(X(20.6)) + .12), .11, by(18, 10, 6)) for s in (1, -1)]
     if v.stern == "hook":
         parts += G.tow_hook((X(7.35), 0, z0))
     else:
         parts += G.h_bitt((X(7.5), 0, z0), 1.3, 1.0, .17)
-    parts += K.hatch((X(5.8), 0, z0), 1.15, 1.6, .22) + [box("GRATING", "grating", (1.0, .62, .03), (X(17.6), s * Y(3.3), z1 + .015), .004) for s in (1, -1)]
+    if v.level != "full":
+        parts += K.hatch((X(5.8), 0, z0), 1.15, 1.6, .22)
+    parts += [box("GRATING", "grating", (1.0, .62, .03), (X(17.6), s * Y(3.3), z1 + .015), .004) for s in (1, -1)]
     if not light():
         for x, y in ((3.6, 1.7), (3.3, -1.9), (5.2, 3.0)):
             parts += K.manhole((X(x), Y(y), z0), .27, "deck")
         parts += K.manhole((X(15.7), Y(2.4), z1), .27, "deck") + K.coil((X(4.6), -Y(3.3), z0), .42, 6, .05, "rope_new", 3) + K.coil((X(16.1), Y(1.15), z1), .40, 5, .05, "rope_new", 5)
         parts += F.vent((X(10.4), e(X(10.4)) - .45, z0), 1.0, .09, 180) + F.vent((X(10.4), .45 - e(X(10.4)), z0), 1.0, .09, 180)
         parts += [q for s in (1, -1) for q in K.stairs((g.step - .62, s * (g.w + .58), z0), (g.step + .02, s * (g.w + .58), z1), .62, 4, "gear", rails=False)]
-        for s in (1, -1):                                                                                # anchor pipes and the anchor's bed
+        for s in (() if v.level == "full" else (1, -1)):                                                     # anchor pipes and the anchor's bed
             parts += [cyl("ANCHOR PIPE", "gear", (X(20.0), s * .9, z1), (X(20.0), s * .9, z1 + .34), .16, by(16, 8, 6))]
     if not light():                                                                  # a deck that is worked on
         parts += K.crate((X(6.9), Y(3.5), z0), 1.2, .8, .72, "crate_blue", "crate_blue", 8) + G.fire_hose([(X(7.4), -Y(4.6)), (X(6.4), -Y(3.8)), (X(6.1), -Y(2.9)), (X(5.2), -Y(2.3)), (X(3.9), -Y(1.5))], z0)
@@ -136,7 +138,7 @@ def _gear(v, g, f, parts, moves, lamps):
         parts += [q for y in (.0, .28) for q in F.turned([cyl("GAS BOTTLE", ("grating", "crate_blue")[y > 0], (0, 0, 0), (0, 0, 1.35), .11, by(14, 8, 5), bevel=.03)], t=(g.back - .15, -g.w * .80 - y, z0))]
     # the towing rope
     y = 0.0
-    z = z1 + .12
+    z = z1 + (.045 if v.level == "full" else .12)
     if v.tow == "out":                                                                                   # out over the bow, slack enough to dip into the sea
         a = [(g.front - .9, y, z1 + 1.15), (X(17.9), y, z1 + 1.18), (X(20.9), y, g.top(X(20.9)) + .10)]
         parts += [tube("TOW ROPE", "rope_new", a, .045, by(12, 8, 5))] + G.drop_line(a[-1], (X(20.9) + 17, y + 2.5, -.6), .045, .9)
@@ -170,13 +172,14 @@ def _house(v, g, parts, moves, lamps):
     O = K.mirrored([(c, w - .95), (c - .55, w - .12), (c - 1.0, w), (a, w)])
 
     def work(c_):
+        c_.detailed = v.level == "full"
         side = G.facing(c_, (0, 1)), G.facing(c_, (0, -1))
         aft, fore = G.facing(c_, (-1, 0)), G.facing(c_, (1, 0))
         c_.minus.append(S.box((g.step - 1.95, c + 1), (-1.92, 1.92), (g.fore + .01, up - .42)))              # the winch's tunnel
         q = c_.wall(0, aft)
         G.side_door(c_, aft, q.w / 2 + w * .10, .22, "door_aft", "Door aft")
         G.side_door(c_, aft, q.w / 2 - w * .54, .22, "door_engine", "Door to the engine room", None)
-        c_.bits += K.louvre(q, q.w / 2 - w * .33, 1.1, w * .21, .95) + K.hose_reel(q, q.w / 2 - w * .82, 1.0) + K.wall_box(q, q.w / 2 + w * .67, 1.3, .34, .46, .16, "louvre", "signal", 2.5)
+        c_.bits += K.louvre(q, q.w / 2 - w * .33, 1.1, w * .21, .95) + K.hose_reel(q, q.w / 2 - w * .82, 1.0, detailed=v.level == "full") + K.wall_box(q, q.w / 2 + w * .67, 1.3, .34, .46, .16, "louvre", "signal", 2.5)
         for i, s in zip(side, (1, -1)):
             q = c_.wall(0, i)
             at = lambda x: (c - 1.0 - x) if s > 0 else (x - a)                                          # noqa: E731, B023
@@ -198,7 +201,7 @@ def _house(v, g, parts, moves, lamps):
             f = K.face((X(9.0) if s < 0 else c - 1.1, s * (w + .004), up - .62), (-s, 0, 0), (0, 0, 1), 4, .5)
             parts += K.letters(v.name, .26, lambda s_, t_, f=f: (f.space(E([2.0 + s_, .10 + t_]), 0), f.n), "hull", "NAME")
     # the winch in its tunnel
-    parts += G.tow_winch((c - 1.05, -.10, g.fore), 1.02, .34, 2 if v.winch == "double" else 1)
+    parts += G.tow_winch((c - 1.05, -.10, g.fore), 1.02, .34, 2 if v.winch == "double" else 1, detailed=v.level == "full")
     parts += [tube("TUNNEL EDGE", "signal", [(c + .012, -1.90, g.fore), (c + .012, -1.90, up - .44), (c + .012, 1.90, up - .44), (c + .012, 1.90, g.fore)], .035, by(8, 5, 4))]
     if not light():
         lamps.append(K.flood(parts, "flood.winch", (c - .9, 1.45, up - .55), (-.5, -.7, -.6), .2, .14))
@@ -206,7 +209,7 @@ def _house(v, g, parts, moves, lamps):
     L, W = 2.62, min(1.78, w - .9)
     xc = X(10.8)
     half = [(xc + L, .82), (xc + L - .92, W), (xc - L + .92, W), (xc - L, .82)]
-    p, mv, roof, _T = G.bridge(half, up, g.sill, g.head, .16, .34, .20, "side", door_x=xc - .10, sky=.42, panes=1.5, over=.10, helm=v.helm == "yes")
+    p, mv, roof, _T = G.bridge(half, up, g.sill, g.head, .16, .34, .20, "side", door_x=xc - .10, sky=.42, panes=1.5, over=.10, helm=v.helm == "yes", detailed=v.level == "full")
     parts += p
     moves.update(mv)
     x0, x1 = xc - L - .2, xc + L + .2
@@ -221,7 +224,7 @@ def _house(v, g, parts, moves, lamps):
     for s in (1, -1):
         parts += G.funnel((a + .88, s * (w - .56), up), 1.55, 1.05, 1.45, -.42, 1.75, -s * .28, .17)
     if v.fire == "yes":
-        parts += [q for s in (1, -1) for q in ([cyl("MONITOR FOOT", "house", (a + .10, s * w * .50, up), (a + .10, s * w * .50, up + .95), .17, by(18, 10, 6)), box("MONITOR SHELF", "house", (.62, .62, .03), (a + .10, s * w * .50, up + .96), .006)] + G.monitor((a + .10, s * w * .50, up + .97), 180 - s * 12, 1.0))]
+        parts += [q for s in (1, -1) for q in ([cyl("MONITOR FOOT", "house", (a + .10, s * w * .50, up), (a + .10, s * w * .50, up + .95), .17, by(18, 10, 6)), box("MONITOR SHELF", "house", (.62, .62, .03), (a + .10, s * w * .50, up + .96), .006)] + G.monitor((a + .10, s * w * .50, up + .97), 180 - s * 12, 1.0, detailed=v.level == "full"))]
     parts += K.raft((X(11.6), w - .62, up + .06), 0) + K.raft((X(11.6), .62 - w, up + .06), 0)
     if not light():
         parts += [box("LOCKER", "house", (1.1, .55, .85), (X(13.1), s * (w - .55), up + .48), .02) for s in (1, -1)] + K.buoy((c - .06, 1.0, up + .72), (1, 0, 0), .34) + K.cooler((c - .55, -.55, up + .05), 0, 1.0, .75, .4) + [q for s in (1, -1) for q in K.buoy((X(12.6), s * (e + .03), up + .66), (0, s, 0), .32)]
@@ -229,7 +232,7 @@ def _house(v, g, parts, moves, lamps):
     r = roof
     mx = xc - .15
     parts += K.pylon((mx, 0, r - .02), .95, 1.1, .55, .72, .56, 0)
-    p, mv, tip = G.ladder_mast((mx, 0, r + .92), min(6.2, .30 * g.L), .46, radars=2, fold=v.mast == "down")
+    p, mv, tip = G.ladder_mast((mx, 0, r + .92), min(6.2, .30 * g.L), .46, radars=2, fold=v.mast == "down", detailed=v.level == "full")
     if v.mast == "down":                                                                                      # it lies down aft on its hinge
         ang = math.radians(-82)
         Rm = E([[math.cos(ang), 0, math.sin(ang)], [0, 1, 0], [-math.sin(ang), 0, math.cos(ang)]])
@@ -240,12 +243,10 @@ def _house(v, g, parts, moves, lamps):
     moves.update(mv)
     top = E(tip)
     for s in (1, -1):
-        q, mv = F.search(parts, f"search_{'ps'[s < 0]}", (xc + 1.55, s * 1.05, r - .02), .17)
+        node = f"search_{'ps'[s < 0]}"
+        q, mv = F.search(parts, node, (xc + 1.55, s * 1.05, r - .02), .17, node)
         lamps.append(q)
-        moves.update({f"search_{'ps'[s < 0]}": mv["search"]})
-        for t in parts[-6:]:
-            if t.node == "search":
-                t.node = f"search_{'ps'[s < 0]}"
+        moves.update(mv)
     parts += K.dome((xc - 1.55, .95, r - .02), .24, .52) + K.whip((xc - 1.7, -1.1, r), 3.4, (-.3, 0))
     if not light():
         parts += F.horn((xc + .95, 0, r)) + K.camera((x1 - .4, -.7, r - .05)) + K.mushroom((xc - 1.2, -.8, r)) + K.rail([(xc - 1.95, .95, r), (xc - 1.95, -.95, r)], .5, (.5,), 1.0, .016)
@@ -300,8 +301,11 @@ def pods(v):
     parts, moves = [], {}
     for n, (x, y, z, r, top) in zip("ps", v.spots):
         a, s = "pod_" + n, 1 if y > 0 else -1
+        detailed = v.level == "full"
+        if detailed:
+            z -= .42 * r
         got = [cyl("LEG", "hull", (.55 * r, 0, top - z + .3 * r), (.55 * r, 0, .15 * r), .34 * r, by(28, 14, 8), r2=.27 * r), cyl("LEG RING", "gear", (.55 * r, 0, top - z - .10 * r), (.55 * r, 0, top - z + .16 * r), .66 * r, by(36, 18, 9)),
-               F.outward(revolve("POD", "hull", [(0, -.42 * r), (.20 * r, -.38 * r), (.30 * r, -.05 * r), (.34 * r, .5 * r), (.30 * r, 1.0 * r), (.16 * r, 1.28 * r), (0, 1.34 * r)], by(32, 16, 8), "x", 35))]
+               F.outward(revolve("POD", "hull", [(0, (-.26 if detailed else -.42) * r), (.20 * r, (-.22 if detailed else -.38) * r), (.30 * r, -.05 * r), (.34 * r, .5 * r), (.30 * r, 1.0 * r), (.16 * r, 1.28 * r), (0, 1.34 * r)], by(32, 16, 8), "x", 35))]
         t = np.linspace(-.52, .52, by(9, 7, 4))                                                                  # the ring: round in, slender out
         S_ = [*((1.05 * r + .16 * r * (1 - (2 * q) ** 2) ** .5 * .9 + .05 * r, q * r) for q in np.clip(t, -.499, .499)), *((1.04 * r + .035 * r * abs(2 * q) ** 2, q * r) for q in t[::-1])]
         got.append(F.outward(revolve("NOZZLE", "hull", [(p, -.12 * r + q) for p, q in S_], by(56, 30, 12), "x", 35, closed=True)))
@@ -311,8 +315,10 @@ def pods(v):
                 got.append(box("NOZZLE STRUT", "hull", (.40 * r, .08 * r, .85 * r), (0, 0, 0), .02 * r).moved(q, q @ E([.34 * r, 0, .68 * r])))
         parts += [p.moved(t=(x, y, z), node=a) for p in got]
         with kit.at_level("close" if K.close() else "light" if light() else "near"):
-            q, mv = F.propeller((x - .30 * r, y, z), r * .99, 4, a + "_prop", hand=s)
+            q, mv = F.propeller((x - (.56 if detailed else .30) * r, y, z), r * .99, 4, a + "_prop", hand=s)
         parts += q
+        if detailed:
+            parts.append(cyl("PROP SHAFT", "steel", (x-.36*r, y, z), (x-.18*r, y, z), .115*r, 24, a))
         moves[a] = Move((x + .55 * r, y, z), (0, 0, 1), "turn", -180, 180, title="Pod")
         moves[a + "_prop"] = Move(mv[a + "_prop"].at, mv[a + "_prop"].axis, free=True, on=a, title="Propeller")
     return Model(K.dressed(K.seen(parts)), moves=moves)
@@ -324,11 +330,11 @@ def pod_rooms(v):
 
 SHIPS = (17, 36)
 MODULES = (
-    hull("tug_round_hull", "Round tug hull, rubber all round", Tug, _gear, _extent, ships=SHIPS, far=_far, name=lambda g: (g.X(17.3), g.main + .52), stern=lambda g: (0, g.main + .16), size=.34, port=.14, marks=(lambda g: g.X(5.2), lambda g: g.X(15.6)), limits=(110000, 43000, 4600),
+    hull("tug_round_hull", "Round tug hull, rubber all round", Tug, _gear, _extent, full=True, interior=boat_full.tug_hold, shell=boat_full.pockets, ships=SHIPS, far=_far, name=lambda g: (g.X(17.3), g.main + .52), stern=lambda g: (0, g.main + .16), size=.34, port=.14, marks=(lambda g: g.X(5.2), lambda g: g.X(15.6)), limits=(110000, 43000, 4600),
          fields=(pick("fender", "Bow fender", (("tyres", "Tyres on the log"), ("log", "The log alone", .4))), pick("tow", "Towing rope", (("in", "On deck"), ("out", "Out over the bow", 0))),
                  pick("stern", "On the aft deck", (("hook", "Towing hook"), ("staple", "A staple", .5))), pick("people", "People on deck", (("crew", "At their work"), ("tow", "At a tow", 0), ("none", "Nobody", .5))))),
-    house("tug_bridge", "House with the winch in a tunnel, wheelhouse all of glass", Tug, _house, _span, _rooms, lambda g: 34.0 * g.k * g.kb, lambda g: (g.X(10.8) + 2.6, g.sill + .8), ships=SHIPS, far=_house_far, limits=(86000, 34000, 3000),
+    house("tug_bridge", "House with the winch in a tunnel, wheelhouse all of glass", Tug, _house, _span, _rooms, lambda g: 34.0 * g.k * g.kb, lambda g: (g.X(10.8) + 2.6, g.sill + .8), full=True, ships=SHIPS, far=_house_far, limits=(86000, 34000, 3000),
           fields=(pick("mast", "Mast", (("up", "Upright"), ("down", "Laid down aft", .1)), "House"), pick("winch", "Winch", (("double", "Two drums"), ("single", "One drum", .5)), "House"), pick("fire", "Fire monitors", (("yes", "Two"), ("no", "None", .7)), "House"),
                   pick("helm", "Someone at the wheel", (("yes", "Yes"), ("no", "No", .5)), "House"))),
-    Drive("tug_pods", "Two pods in rings under the stern", pods, ships=(14, 60), weight=0, asks=("spots",), what="pod", count=lambda v: 2, rooms=pod_rooms, mass=lambda v: 7.5 * v.spots[0][3] ** 2, high=lambda v: .01, limits=(26000, 7000, 1400)),
+    Drive("tug_pods", "Two pods in rings under the stern", pods, full=True, ships=(14, 60), weight=0, asks=("spots",), what="pod", count=lambda v: 2, rooms=pod_rooms, mass=lambda v: 7.5 * v.spots[0][3] ** 2, high=lambda v: .01, limits=(26000, 7000, 1400)),
 )

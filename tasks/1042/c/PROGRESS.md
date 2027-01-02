@@ -1,5 +1,9 @@
 # 1042c · Boats and work ships
 
+**02 Jan 01:37 UTC** · Both boats passed the opening and motion checks. Next are matching pictures from all sides and the loading figures.
+
+![Tug hatch](../../1042_page/c/t-full-open.jpg) ![Crew vessel hatch](../../1042_page/c/c-full-open.jpg)
+
 **02 Jan 01:33 UTC** · [Reference sheet](REF.md) with 30 pictures for each boat, open covers, machinery, and the measurements and estimates behind them. The joined commit is 896dc90d5.
 
 **02 Jan 01:33 UTC** · JOINED. All five groups are together. The test schedule passed. This is the one full run for the lead. The two boats for your look follow separately.

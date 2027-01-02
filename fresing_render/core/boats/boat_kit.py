@@ -160,7 +160,9 @@ class House(Cabin):
         node = node or f"door_{len(self.moves) + 1}"
         put = lambda cs, d0, d1: arrays(cs.extrude(d1 - d0).transform(np.stack([wall.u, wall.v, wall.n, wall.o + wall.n * d0], 1)))     # noqa: E731
         rr = lambda d, r: m3.CrossSection([ccw(rounded(inset(P, d) if d else P, r, n))])            # noqa: E731
-        hinge = wall.space(E([a - w / 2 - .03 if left else a + w / 2 + .03, z]), .05)
+        detailed = getattr(self, "detailed", False)
+        offset = .056 if detailed else .03
+        hinge = wall.space(E([a - w / 2 - offset if left else a + w / 2 + offset, z]), .05)
         self.moves[node] = Move(tuple(hinge), tuple(wall.v), "turn", *((-110.0, 0.0) if left else (0.0, 110.0)), title=title)
         if light():
             self.bits.append(part("DOOR LEAF", self.mat, *put(rr(0, .12), 0, .03), 30, node))
@@ -183,7 +185,7 @@ class House(Cabin):
         self.bits.append(part("DOOR LEAF", self.mat, *put(slab, .040, .066), 30, node))
         s = 1 if left else -1
         for t in (.16, .84):                                                       # a strap and its knuckle
-            q = wall.space(E([a - s * (w / 2 + .03), z + h * t]), .05)
+            q = wall.space(E([a - s * (w / 2 + offset), z + h * t]), .05)
             self.bits += [box("DOOR HINGE", self.mat, (.05, .05, .05), (0, 0, 0), .008).moved(np.stack([wall.u, wall.v, wall.n], 1), q - wall.u * s * .035 - wall.n * .02),
                           cyl("DOOR HINGE", self.mat, q - wall.v * .065, q + wall.v * .065, .021, by(12, 8, 6), node),
                           box("DOOR HINGE", self.mat, (.17, .07, .016), (0, 0, 0), .004, node).moved(np.stack([wall.u, wall.v, wall.n], 1), q + wall.u * s * .095 + wall.n * .026)]
@@ -193,7 +195,7 @@ class House(Cabin):
                       tube("DOOR LEVER", "steel", [at(w * .40, .46, .10), at(w * .26, .455, .112)], .011, by(8, 5, 4), node)]
         if close():
             for v_ in (.20, .80):                                                    # dogs
-                self.bits += [cyl("DOOR DOG", "steel", at(w * .47, v_, .05), at(w * .47, v_, .092), .016, 10), box("DOOR DOG", "steel", (.09, .022, .014), (0, 0, 0), .004).moved(
+                self.bits += [cyl("DOOR DOG", "steel", at(w * .47, v_, .05), at(w * .47, v_, .092), .016, 10, node if detailed else "body"), box("DOOR DOG", "steel", (.09, .022, .014), (0, 0, 0), .004, node if detailed else "body").moved(
                     np.stack([wall.u, wall.v, wall.n], 1), at(w * .43, v_, .088))]
         q = wall.space(E([a, z - .16]), .13)
         self.bits += [box("DOOR STEP", "alu", (w * .95, .26, .035), (0, 0, 0), .006).moved(np.stack([wall.u, np.cross(wall.v, wall.u), wall.v], 1), q)]
@@ -257,7 +259,7 @@ def mirrored(half):
     return list(half) + [(x, -y) for x, y in half][::-1]
 
 
-def wiper(wall, foot, a, b, arm=None):
+def wiper(wall, foot, a, b, arm=None, detailed=False):
     """A wiper on a wall: motor at ``foot``, its blade from ``a`` to ``b`` (metres on the wall), two arms to its middle."""
     if light():
         return []
@@ -268,7 +270,7 @@ def wiper(wall, foot, a, b, arm=None):
            tube("WIPER ARM", "black", [s(f, .06), s(f * .5 + m * .5, .055), s(m, .034)], .008, by(6, 4, 4)), tube("WIPER BLADE", "black", [s(a, .022), s(m, .022), s(b, .022)], .010, by(6, 4, 4))]
     if close():
         d = E([.045, .0])
-        out += [tube("WIPER ARM", "black", [s(f + d, .06), s((f + m) / 2 + d, .055), s(m + d * .5, .036)], .005, 5), tube("WIPER HOSE", "black", [s(f, .05), s(f - [.02, .14], .02)], .005, 5)]
+        out += [tube("WIPER ARM", "black", [s(f + d, .06), s((f + m) / 2 + d, .055), s(m + d * .5, .036)], .005, 5), tube("WIPER HOSE", "black", [s(f, .05), s(f - [.02, .04], .0) if detailed else s(f - [.02, .14], .02)], .005, 5)]
     return out
 
 
@@ -722,12 +724,18 @@ def moulding(path, r=.020, mat="house", closed=False):
     return [tube("HOUSE MOULDING", mat, path, r, by(8, 5, 4), closed=closed)]
 
 
-def hose_reel(wall, a, b, r=.26):
+def hose_reel(wall, a, b, r=.26, detailed=False):
     """A red wash-down hose on its reel."""
     if light():
         return []
     n = by(30, 18, 8)
     out = [cyl("HOSE REEL", "red", (x, 0, 0), (x + .012, 0, 0), r, n) for x in (.06, .24)] + [cyl("HOSE REEL", "steel", (0, 0, 0), (.29, 0, 0), .035)]
+    if detailed:
+        # One continuous helix with room between turns, on a drum between flanges.
+        t = np.linspace(0, 8*math.pi, 137)
+        path = np.column_stack((np.linspace(.09, .22, len(t)), (r-.07)*np.cos(t), (r-.07)*np.sin(t)))
+        out += [cyl("REEL DRUM", "red", (.07, 0, 0), (.24, 0, 0), r-.083, n), tube("HOSE", "rubber", path, .014, 10)]
+        return _onto(out, wall, a, b)
     out += [tube("HOSE", "rubber", [(.09 + .13 * (k % by(16, 6, 3)) / by(15, 8, 2), (r - .07 + .012 * (k // by(16, 6, 3) % 2)) * math.cos(t), (r - .07) * math.sin(t)) for k, t in enumerate(np.arange(by(16, 6, 3) * 6) * 2 * math.pi / 14)], .014, 5)]
     return _onto(out, wall, a, b)
 
@@ -850,9 +858,10 @@ class Crane:
     included. ``REST`` = folded on its cradle, ``fold`` = the side the jib lies on (+1 port)."""
     REST, WORK = (-57.0, 123.0, 0.0), (46.0, 9.0, 1.1)
 
-    def __init__(self, at, k=1.0, slew=0.0, boom=None, jib=None, out=0.0, mat="lift", node="crane", fold=-1):
+    def __init__(self, at, k=1.0, slew=0.0, boom=None, jib=None, out=0.0, mat="lift", node="crane", fold=-1, detailed=False):
         boom, jib = (self.REST[0] if boom is None else boom), (self.REST[1] if jib is None else jib)
         self.at, self.k, self.pose, self.mat, self.node, self.fold = E(at, float), k, (boom, jib, out, slew), mat, node, fold
+        self.detailed = detailed
         self.L1, self.L2 = 2.50 * k, 2.05 * k
         self.A = E([-.36, 2.72]) * k                                                                 # the boom's pin (x forward, z up)
         self.B, self.C = E([.12, .92]) * k, E([.55, -.27]) * k                                       # the lifting ram: in the head, under the boom
@@ -910,7 +919,15 @@ class Crane:
             for q in range(by(5, 2, 0)):                                                               # hoses up its back, each hanging its own way, over the pin into the boom
                 y, o = (-.064 + .032 * q) * k, (.0, .035, .012, .045, .02)[q]
                 P = [(-.30, .86), (-.42 - o, 1.15), (-.415, 1.40), (-.53 - o, 1.72), (-.60 - o, 2.15), (-.605, 2.52), (-.60 - o, 2.80), (-.44, 3.00 + o), (-.24, 2.985 + o), (-.10, 2.86)]
+                if self.detailed:
+                    # Terminate on the fixed port of the rotary union behind the lifting pin.
+                    P[6:] = [(-.68-o, 2.70), (-.65, 2.84)]
                 post.append(tube("CRANE HOSE", "rubber", [(u * k, y + (.012 * k if i % 3 == 1 else 0) * (-1) ** q, v * k) for i, (u, v) in enumerate(P)], .0105 if q % 2 else .013, by(5, 4, 4), spline=by(2, 1, 0)))
+            if self.detailed:
+                post.append(box("LIFT MANIFOLD", "steel", (.10*k, .20*k, .12*k), (-.65*k, 0, 2.86*k), .013))
+                for s in (-1, 1):
+                    post.append(box("MANIFOLD FOOT", "steel", (.24*k, .022*k, .065*k), (-.54*k, s*.187*k, 2.85*k), .006))
+                post.append(cyl("MANIFOLD BEARER", "steel", (-.65*k, -.19*k, 2.85*k), (-.65*k, .19*k, 2.85*k), .022*k))
             post += [box("CRANE CLAMP", "steel", (.045 * k, .19 * k, .03 * k), (x * k, 0, z * k), .006) for x, z in ((-.41, 1.40), (-.60, 2.52))]
         post += self._pin(self.A, .235, .055) + self._pin(self.B, .235, .040)
         # the boom, along x from its pin
@@ -918,6 +935,12 @@ class Crane:
         M = side_prism(E(rounded(S, .05, by(5, 3, 1))) * k, -.135 * k, .135 * k)
         M = M - side_prism(E([(2.12, .5), (2.12, -.04), (2.9, -.04), (2.9, .5)]) * k, -.055 * k, .055 * k)      # where the lever swings
         M = M - side_prism(E([(.36, -.5), (.36, -.15), (.74, -.15), (.74, -.5)]) * k, -.085 * k, .085 * k)     # where the lifting ram pushes
+        if self.detailed:
+            # The folding cylinder lies between the cheeks. Leave the lower web below it.
+            aperture = E([(.74, .55), (.74, .12), (1.97, -.09), (2.12, -.46), (2.8, -.46), (2.8, .55)]) * k
+            M -= side_prism(aperture, -.092*k, .092*k)
+            # Space between the two ears for the lift cylinder at rest.
+            M -= side_prism(E([(.32, -.50), (.32, -.145), (.68, -.145), (1.20, -.215), (1.20, -.5)]) * k, -.102*k, .102*k)
         b = [part("CRANE BOOM", m, *arrays(M), 28)]
         if not light():
             for s in (-1, 1):
@@ -954,7 +977,7 @@ class Crane:
                   cyl("CRANE ROD", "chrome", (1.62 * k, u, -.185 * k), (2.02 * k, u, -.182 * k), .032 * k)]
             j += [cyl("CRANE REEL", "white", (1.02 * k, side, .02 * k), (1.02 * k, side + sd * .085 * k, .02 * k), .15 * k, by(30, 18, 8), bevel=.014), cyl("CRANE REEL", "black", (1.02 * k, side + sd * .08 * k, .02 * k), (1.02 * k, side + sd * .095 * k, .02 * k), .055 * k)]
             j += [cyl("CRANE WINCH", "black", (.58 * k, side, .10 * k), (.58 * k, side + sd * .20 * k, .10 * k), .125 * k, by(28, 16, 8), bevel=.02), cyl("CRANE WINCH", "steel", (.58 * k, side + sd * .20 * k, .10 * k), (.58 * k, side + sd * .23 * k, .10 * k), .06 * k)]
-            j += [tube("CRANE HOSE", "rubber", [(-.12 * k, dy * .4, .10 * k), (.02 * k, dy + (y - .02) * k, .215 * k), (.30 * k, dy + y * k, .165 * k), (.95 * k, dy + y * k, .155 * k), (1.75 * k, dy + y * k, .150 * k)], .010, by(5, 4, 4), spline=by(3, 1, 0)) for y in np.linspace(-.04, .04, by(4, 2, 0))]
+            j += [tube("CRANE HOSE", "rubber", [(-.12 * k, dy if self.detailed else dy * .4, .10 * k), (.02 * k, dy + (y - .02) * k, .215 * k), (.30 * k, dy + y * k, .165 * k), (.95 * k, dy + y * k, .155 * k), (1.75 * k, dy + y * k, .150 * k)], .010, by(5, 4, 4), spline=by(3, 1, 0)) for y in np.linspace(-.04, .04, by(4, 2, 0))]
             j += [tube("CRANE PIPE", "steel", [(1.20 * k, side + sd * .012, (z + .02) * k), (1.90 * k, side + sd * .012, z * k)], .008, 6) for z in (-.02, -.05, .06)[:by(3, 2, 0)]]
             j += [box("CRANE LAMP", "black", (.09 * k, .10 * k, .08 * k), (self.L2 - .16 * k, side + sd * .06 * k, .06 * k), .012)]
             j += [] if not close() else letters("NO 2", .09 * k, lambda u, v: (E([1.72 * k - sd * u, side + sd * .002, .01 * k + v]), E([0., sd, 0])), "black", "CRANE SIGN", off=.001)
@@ -982,7 +1005,13 @@ class Crane:
         drop = .30 if abs(boom - self.REST[0]) < 1 else 1.5                                             # (hook block under the sheave: rope, ball, hook)
         hook = [cyl("CRANE ROPE", "black", (0, 0, -.07 * k), (0, 0, -drop * k), .007, 6), cyl("CRANE BALL", "red", (0, 0, -(drop - .02) * k), (0, 0, -(drop + .17) * k), .062 * k, bevel=.025), cyl("CRANE SWIVEL", "steel", (0, 0, -(drop + .16) * k), (0, 0, -(drop + .24) * k), .022 * k),
                 tube("CRANE HOOK", "signal", [(0, 0, -(drop + .22) * k), (0, 0, -(drop + .28) * k), *[(.062 * k * math.sin(a), 0, -(drop + .342) * k + .062 * k * math.cos(a)) for a in np.linspace(.2, 4.3, turn)]], np.r_[.020 * k, .020 * k, np.linspace(.024, .010, turn) * k], by(8, 5, 4))]
-        put([q.moved(t=(0, dy, 0)) for q in hook], n + "_hook", I, hang)
+        # Lead over an outboard sheave so the hook clears both sliding sections while unfolding.
+        lead = sd*.25*k if self.detailed else 0
+        if self.detailed:
+            put([cyl("SHEAVE PIN", "steel", (tip[0], dy, tip[1]), (tip[0], dy+lead+sd*.04*k, tip[1]), .024*k),
+                 cyl("LEAD SHEAVE", "steel", (tip[0], dy+lead-.026*k, tip[1]), (tip[0], dy+lead+.026*k, tip[1]), .085*k)],
+                n + "_out2", p["R2"], p["elbow"])
+        put([q.moved(t=(0, dy+lead, 0)) for q in hook], n + "_hook", I, hang)
         axes = []
         for i, (a, c, r, share) in enumerate(((p["B"], p["C"], .078, 1.02), (p["D"], p["G"], .060, 1.12)), 1):          # the two rams
             d = c - a

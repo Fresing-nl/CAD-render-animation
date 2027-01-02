@@ -438,7 +438,7 @@ def slab(name, mat, outline, z0, z1, angle=30):
 
 
 def bridge(half, z0, sill, head, roof=.30, foot=.20, lean=.22, door="aft", door_y=0.0, door_x=None, low=None, sky=0.0, panes=1.35, mat="house", band="frame", fascia="trim", over=.18, title="Wheelhouse door", floor=None,
-           posts=.10, wipers=True, helm=1, chairs=2, desk=None, front=None, step=None, slope=0.0):
+           posts=.10, wipers=True, helm=1, chairs=2, desk=None, front=None, step=None, slope=0.0, detailed=False):
     """A wheelhouse all of glass from the port half of its outline at the window sill, [(x, y)] from the middle of the front to the middle of the stern: it leans
     out ``lean`` metres from the sill to the head, below the sill it draws in by ``foot``. ``sky`` = a sloping ring of roof windows so many metres high over the
     head. ``slope``: the roof's edge leans in so far (a coloured, sloping band). ``door``: "aft", "side" (both sides, at ``door_x``) or "". -> (parts, moves, the height of its roof, the outline there)"""
@@ -451,6 +451,7 @@ def bridge(half, z0, sill, head, roof=.30, foot=.20, lean=.22, door="aft", door_
     if sky:
         rings.append(Ring(head + sky, o(lean - 1.25 * sky)))
     c = K.House(rings, .05, .07, bands={1: band, **({2: band} if sky else {})}, mat=mat)
+    c.detailed = detailed
     c.drop = .05
     z0f = floor if floor is not None else z0
     n = len(O)
@@ -488,7 +489,7 @@ def bridge(half, z0, sill, head, roof=.30, foot=.20, lean=.22, door="aft", door_
                 c.pane(2, i, .16, .09, v.w - .16, v.h - .07, **kw)
     if wipers:
         for w in face_on:
-            c.bits += K.wiper(w, (w.w * .5, .04), (w.w * .5 + .10, .26), (w.w * .5 + min(.42, w.w * .28), min(.85, w.h * .72)))
+            c.bits += K.wiper(w, (w.w * .5, .04), (w.w * .5 + .10, .26), (w.w * .5 + min(.42, w.w * .28), min(.85, w.h * .72)), detailed=detailed)
     # the ways in: upright casings of their own, for the walls lean
     zt = min(head - .02, z0f + 2.12)
     if door == "aft":
@@ -528,8 +529,12 @@ def bridge(half, z0, sill, head, roof=.30, foot=.20, lean=.22, door="aft", door_
         d = desk or min(2.6, wide - 1.3)
         parts += K.console(fx, 0, z0f + .05, d, .60, max(2, int(d / .55)), min(.98, sill - z0f + .10))
         seats = [(0.0,), (0.0,), (.62, -.62)][min(2, chairs)]
+        if detailed:
+            from . import boat_full
+            boat_full.instruments(parts, fx, 0, z0f + .05, d, max(2, int(d / .55)), min(.98, sill - z0f + .10), .60)
         for y in seats:
-            parts += K.chair((fx - 1.22, y, z0f + .05), 0)
+            at = (fx - 1.22, y, z0f + .05)
+            parts += boat_full.pilot_seat(at, 1 if y > 0 else -1) if detailed else K.chair(at, 0)
         parts += [box("BRIDGE LOCKER", "lining", (.55, wide * .32, .92), (x0 + .55 + foot + lean, s * wide * .28, z0f + .50), .02) for s in ((1, -1) if door != "aft" or wide > 2.8 else ())]
         parts += [box("OVERHEAD PANEL", "console", (.26, d * .8, .18), (fx - .25, 0, z - .18), .03)]
         if helm:
@@ -596,7 +601,7 @@ def drum(r, w, rope=.055, full=1.35, flange=1.75, mat="gear", line="rope", y=0.0
     return out
 
 
-def tow_winch(at, w=1.7, r=.36, drums=2, turn=0.0, mat="gear", node="", line="rope", motor=1):
+def tow_winch(at, w=1.7, r=.36, drums=2, turn=0.0, mat="gear", node="", line="rope", motor=1, detailed=False):
     """A towing winch across the deck: drums side by side on one shaft between heavy side frames, brake bands with their levers, gear box and motor at the end."""
     H0 = r * 2.05
     out, y = [], -drums * (w + .34) / 2 + .17 + w / 2
@@ -622,15 +627,24 @@ def tow_winch(at, w=1.7, r=.36, drums=2, turn=0.0, mat="gear", node="", line="ro
         out += [box("WINCH GEAR", mat, (r * 2.5, .30, r * 2.3), (0, e + .22, H0), .05), box("WINCH MOTOR", mat, (r * 1.2, .55, r * 1.0), (-r * .5, e + .62, H0 + r * .25), .06), cyl("WINCH MOTOR", "black", (-r * .5, e + .88, H0 + r * .25), (-r * .5, e + 1.02, H0 + r * .25), r * .36)]
         if not light():
             out += K.hose([(-r * .5, e + 1.0, H0 + r * .3), (-r * 1.4, e + 1.0, H0 * .8), (-r * 1.9, e + .7, .06), (-r * 3.0, e + .2, .05)], .022) + K.hose([(-r * .4, e + 1.0, H0 + r * .2), (-r * 1.3, e + .9, H0 * .7), (-r * 1.8, e + .6, .06), (-r * 3.0, e + .12, .05)], .022)
+            if detailed:
+                for u in (.12, .20):
+                    out += [cyl("HYDRAULIC GLAND", "steel", (-3*r, e+u, -.04), (-3*r, e+u, .072), .034, 12)]
     out.append(box("WINCH FOOT", mat, (r * 4.4, foot, .09), (0, 0, .045), .012))
     return F.turned(out, z=turn, t=at)
 
 
-def h_bitt(at, w=1.5, h=1.15, r=.19, turn=0.0, mat="gear", horns=True):
+def h_bitt(at, w=1.5, h=1.15, r=.19, turn=0.0, mat="gear", horns=True, detailed=False):
     """The staple the towing rope runs over: two thick posts with a round bar across, its ends bent up."""
     out = [cyl("TOW BITT", mat, (0, s * w / 2, 0), (0, s * w / 2, h * .80), r, by(24, 12, 7)) for s in (-1, 1)]
     e = w / 2 + r * 2.2
     path = [(0, -e, h + .22), (0, -e + .05, h + .03), (0, -w / 2 + r * .4, h * .86), (0, w / 2 - r * .4, h * .86), (0, e - .05, h + .03), (0, e, h + .22)] if horns else [(0, -w / 2 - r, h * .86), (0, w / 2 + r, h * .86)]
+    if detailed and horns:
+        # Fabricated horns with round cast end fittings.
+        for s in (-1, 1):
+            out.append(cyl("BITT HORN", mat, (0, s*(e-.13), .86*h), (0, s*e, h+.22), r*1.04, 24, bevel=.055))
+        path = [(0, -e+.08, .86*h), (0, e-.08, .86*h)]
+        horns = False
     out.append(tube("TOW BITT", mat, F._soft(path, .18) if horns else path, r * 1.04, by(22, 11, 6)))
     out += [box("TOW BITT", mat, (r * 3.4, r * 3.4, .04), (0, s * w / 2, .02), .01) for s in (-1, 1)]
     if not light():
@@ -672,13 +686,16 @@ def anchor_gear(at, turn=0.0, k=1.0, mat="gear"):
     return F.turned([p.moved(np.eye(3) * k) for p in K.boxed(out)], z=turn, t=at)
 
 
-def monitor(at, turn=0.0, k=1.0, mat="red", up=18.0):
+def monitor(at, turn=0.0, k=1.0, mat="red", up=18.0, detailed=False):
     """A fire monitor: its pipe, the turning elbow, the long barrel."""
     a = math.radians(up)
     d = E([math.cos(a), 0, math.sin(a)])
     c = E([.10, 0, .62])
     out = [cyl("MONITOR", mat, (0, 0, 0), (0, 0, .42), .085), cyl("MONITOR", "steel", (0, 0, .42), (0, 0, .47), .12), tube("MONITOR", mat, F._soft([(0, 0, .46), (0, 0, .60), c], .06), .075, by(12, 8, 5)),
            tube("MONITOR", mat, [c, c + d * .75, c + d * 1.05], [.075, .055, .095], by(14, 8, 5)), cyl("MONITOR", "black", c + d * 1.05, c + d * 1.12, .10)]
+    if detailed:
+        out[2:3] = [cyl("MONITOR ELBOW", mat, (0, 0, .45), (0, 0, .65), .084, 24, bevel=.038),
+                    cyl("MONITOR ELBOW", mat, (-.025, 0, .58), c, .076, 24)]
     if not light():
         out += [tube("MONITOR WHEEL", "black", [(.10 * math.cos(t) + .02, .19, .52 + .10 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 12, endpoint=False)], .010, 4, closed=True), cyl("MONITOR", "black", (.02, .06, .52), (.02, .19, .52), .02), box("MONITOR WHEEL", "black", (.20, .012, .016), (.02, .19, .52), .002, seg=0), box("MONITOR WHEEL", "black", (.016, .012, .20), (.02, .19, .52), .002, seg=0)]
     return F.turned([p.moved(np.eye(3) * k) for p in K.boxed(out)], z=turn, t=at)
@@ -709,7 +726,7 @@ def _u(v):
     return v / np.linalg.norm(v)
 
 
-def ladder_mast(at, h=6.4, w=.44, yards=((.35, 1.5), (.62, 1.9), (.82, 1.5)), mat="house", radars=1, lean=-.02, fold=None):
+def ladder_mast(at, h=6.4, w=.44, yards=((.35, 1.5), (.62, 1.9), (.82, 1.5)), mat="house", radars=1, lean=-.02, fold=None, detailed=False):
     """A tug's mast: two uprights with rungs, narrow yards with lamps and aerials, one or two radars on brackets before its foot. ``fold`` = the node it lies down with.
     -> (parts, moves, top)"""
     x, y, z = at
@@ -729,7 +746,9 @@ def ladder_mast(at, h=6.4, w=.44, yards=((.35, 1.5), (.62, 1.9), (.82, 1.5)), ma
     for k in range(radars):
         c = top(.02 + .17 * k) + [.62, 0, .32 + .15 * k]
         parts += K.shelf((c[0] - .10, c[1], c[2]), 1.22, .42, mat)
-        got, mv = K.radar((c[0] + .15, c[1], c[2] + .012), 1.55 - .35 * k, "radar" + ("" if k == 0 else f"_{k + 1}"), 25 - 60 * k)
+        if detailed:
+            parts += K.shelf((c[0]+.31, c[1], c[2]), .80, .38, mat)
+        got, mv = K.radar((c[0] + (.57 if detailed else .15), c[1], c[2] + .012), 1.55 - .35 * k, "radar" + ("" if k == 0 else f"_{k + 1}"), 25 - 60 * k)
         parts += got
         moves.update(mv)
     parts += [tube("MAST STAY", mat, [top(.30) + [0, 0, 0], (x + .75, y + s * .55, z)], .024, by(8, 5, 4)) for s in (-1, 1)] if not fold else []

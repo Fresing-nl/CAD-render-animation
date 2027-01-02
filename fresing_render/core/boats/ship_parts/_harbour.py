@@ -20,13 +20,18 @@ def geo_of(cls, v):
     return cls(v.length, v.beam, v.depth, v.draught)
 
 
-def hull(i, label, geo, draw, extent, fields=(), far=None, ships=(5, 100), limits=(94000, 40000, 3600), name=None, stern=None, size=.42, port=.2, marks=(), logo=None, high=None, **kw) -> Hull:
+def hull(i, label, geo, draw, extent, fields=(), far=None, ships=(5, 100), limits=(94000, 40000, 3600), name=None, stern=None, size=.42, port=.2, marks=(), logo=None, high=None, interior=None, shell=None, **kw) -> Hull:
     """``geo(L, B, D, T)`` has ``.form()``; ``draw(v, g, f, parts, moves, lamps)`` adds all that is fixed to her. ``high(g)`` = where her draught marks end. ``name`` / ``stern`` = f(g) -> (x, z) / (y, z)."""
     def make(v):
         g, f = geo_of(geo, v), form(v)
         M = f.solid((v.pick(80, 40, 12), v.pick(200, 90, 30)))
+        if shell and v.level == "full":
+            M = shell(g, M)
         V, T = arrays(M)
-        parts, moves, lamps = f.skin(M), {}, []
+        parts, moves, lamps = [], {}, []
+        if interior and v.level == "full":
+            M = interior(g, M, parts, moves)
+        parts[:0] = f.skin(M)
         draw(v, g, f, parts, moves, lamps)
         if name:
             W = [V], [T]

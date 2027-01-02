@@ -464,7 +464,14 @@ def maker_level(sp, level):
     from .vehicles import modular
     level = detail(level)
     if boats.get(sp["kind"]) is not None:
-        return "close" if level == "full" else level
+        if level == "full":
+            from .boats import ship_frame
+            design = boats.design_of(sp)
+            if design and design.frame is ship_frame.FRAME:
+                if any(p.kind == "hull" and p.module.full for p in design.frame.layout(sp).pieces()):
+                    return level
+            return "close"
+        return level
     if level == "full" and not hasattr(modular, "FULL"):
         return "close"
     return level

@@ -566,8 +566,8 @@ def change(scene, root, lights=True, **choices) -> list:
 
 
 def set_level(scene, root, level: str, lights=True) -> None:
-    """Show her as "close", "near", "light" or "far"; her place, her parts and their pose stay."""
-    if level not in LEVELS:
+    """Show her as "full", "close", "near", "light" or "far"; her place, her parts and their pose stay."""
+    if level not in (*LEVELS, "full"):
         raise ValueError(f"no level '{level}'")
     if level == root.get(LEVEL):
         return

@@ -21,7 +21,7 @@ def _crane_at(v):
     """The crane in its own place, seen from amidships: to port its boom lies on the inner side, to starboard the same mirrored."""
     s = v.side or 1
     boom, jib, out = K.Crane.WORK if v.rest == "work" else K.Crane.REST
-    return K.Crane((0, 0, 0), v.big, v.turn * s if v.rest == "work" else 0.0, boom, jib, out, fold=-s), s
+    return K.Crane((0, 0, 0), v.big, v.turn * s if v.rest == "work" else 0.0, boom, jib, out, fold=-s, detailed=v.level == "full"), s
 
 
 def _turned(m: Model) -> Model:
@@ -86,6 +86,10 @@ def _crates(v):
 def _crate_row(v):
     parts = []
     for y, l, m, lid in _crates(v):
+        if v.level == "full" and y < 0 and y+l > -.90:
+            l = -.90-y
+            if l < .12:
+                continue
         parts += K.crate((0, y + l / 2, 0), .95, l, .74, m, lid)
     if v.near:
         w, z = v.wide / 2 - 4.64, .775                                                               # (its breadth as first drawn: 9.28 m)
@@ -135,11 +139,11 @@ def _shaft_rooms(v):
 
 
 MODULES = (
-    Thing("work_crane", "Folding deck crane with a winch", _crane, where="crane", asks=("side",), most=2, ships=BOATS, weight=0, likes=.876, over=True, size=lambda v: (1.9, 1.52, 3.3 * v.big), rooms=_crane_rooms, far="crane",
+    Thing("work_crane", "Folding deck crane with a winch", _crane, full=True, where="crane", asks=("side",), most=2, ships=BOATS, weight=0, likes=.876, over=True, size=lambda v: (1.9, 1.52, 3.3 * v.big), rooms=_crane_rooms, far="crane",
           distant=_crane_far, limits=(30000, 8800, 1050), mass=lambda v: 1.35 * v.big ** 2.5, high=lambda v: 1.5 * v.big,
           fields=(_stand("port"), X, Number("big", "Size", .7, 1.5, .02, "", True, "Cranes"), Field("rest", "It is", (Option("folded", "Folded on its cradle"), Option("work", "At work", 0)), True, "Cranes"),
                   Number("turn", "At work: turned from the bow outwards", -90, 150, 1, "°", True, "Cranes")), auto={"big": lambda f: 1.0, "turn": lambda f: 62.0}),
-    Thing("crate_row", "Row of crates before the house", _crate_row, where="edge", ships=BOATS, weight=0, likes=0, size=lambda v: (1.02, v.wide - .9, 1.15), far="box", limits=(9000, 3400, 170),
+    Thing("crate_row", "Row of crates before the house", _crate_row, full=True, where="edge", ships=BOATS, weight=0, likes=0, size=lambda v: (1.02, v.wide - .9, 1.15), far="box", limits=(9000, 3400, 170),
           mass=lambda v: .09 * len(_crates(v)), spots=lambda v, room: ((room[0] + .52, 0.0, (1, 1)),), fields=(Number("wide", "Breadth", 4, 14, .01, "m", True, "On deck"),), auto={"wide": lambda f: f["wide"]}),
     Load("work_container", "Small container on its feet", _container, ships=BOATS, weight=0, once=True, asks=("bed", "wide"), fields=(Number("count", "How many", 1, 3, 1, "", True, "Load"),), auto={"count": lambda f: 1},
          size=lambda v: (2.99 if _across(v) else 0.0, 2.64 * _across(v) - .2, 2.66), mass=lambda v: 2.4 * _across(v), limits=(9000, 2600, 60)),
