@@ -718,7 +718,7 @@ class Drawing:
                     # Map finishes and edits already written for fitting win.
                     if not wall.material:
                         wall.material = finish
-            if bays and wall.id not in self.pattern_walls:
+            if bays and wall.id not in self.pattern_walls and not wall.more.get("front_openings"):
                 wall.more["place_bays"] = bays
             else:
                 wall.more.pop("place_bays", None)

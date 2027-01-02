@@ -9667,6 +9667,40 @@
 "short": "The far land"
 },
 {
+"id": "scene.check_street",
+"title": "Check this street, house by house",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.check_street",
+"text": "",
+"prop": "",
+"guide": "check-street",
+"tour": [
+"check_street"
+],
+"pccheck": [
+"maker.check_street"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+600,
+"check ten fronts against a street drawing and edit their openings individually"
+],
+"headline": false,
+"short": "Street check"
+},
+{
 "id": "scene.world_ai",
 "title": "Improve with AI by folder, link or .frworld list",
 "family": "scene",

@@ -2023,6 +2023,35 @@ def _place_bays(part, s, height, bays, holes):
             panel(mid+.025, b-f, bottom+f, top-f, "glass")
 
 
+def _front_dormers(part, T, s, count):
+    """Flat-capped dormers. Set the sill above the roof skin and end the cheeks in the slope."""
+    left = T.side.get((s.j, True))
+    sh = left or T.side.get((s.j, False))
+    if not sh or sh.r.roof != "pitched" or type(count) is not int or not 1 <= count <= 4:
+        return
+    fr = sh.frame
+    if abs(s.dx*fr.ux + s.dy*fr.uy) < .999 or fr.tp < .01:
+        return
+    dx, dy = (s.dx, s.dy) if left else (-s.dx, -s.dy)
+    inset = .52
+    bottom = fr.base + fr.th + inset*fr.tp
+    depth = min(1.25/fr.tp, fr.half-inset)
+    height = min(1.12, depth*fr.tp)
+    if height < .35:
+        return
+    for i in range(count):
+        u = (i+.5)*s.L/count
+        x, y = s.ax + s.dx*u, s.ay + s.dy*u
+
+        def at(d):
+            return x-dy*d, y+dx*d
+
+        part.box(at(inset+depth/2), (dx, dy), 1.18, depth, bottom-.10, bottom+height, "frame")
+        part.box(at(inset+depth/2), (dx, dy), 1.32, depth+.15, bottom+height, bottom+height+.09, "trim")
+        part.box(at(inset-.016), (dx, dy), .98, .03, bottom+.09, bottom+height-.08, "glass")
+        part.box(at(inset-.035), (dx, dy), .05, .04, bottom+.08, bottom+height-.07, "frame")
+
+
 def _build_wall(T: _Topo, w: Wall, full: bool) -> Part:
     part = Part(f"wall {w.id}", "walls")
     H = T.H[w.id]
@@ -2030,6 +2059,21 @@ def _build_wall(T: _Topo, w: Wall, full: bool) -> Part:
     mine = T.of_wall[w.id]
     if len(mine) == 1 and w.more.get("place_bays"):
         _place_bays(part, T.segs[mine[0]], H, w.more["place_bays"], holes)
+    if len(mine) == 1 and w.more.get("front_openings") and not full:
+        s = T.segs[mine[0]]
+        bays = [(o.at/s.L, o.width, o.sill, o.sill+o.height, o.kind) for o in T.openings if o.wall == w.id]
+        _place_bays(part, s, H, bays, [])
+    if len(mine) == 1 and w.more.get("front_gable_end"):
+        s = T.segs[mine[0]]
+        left = T.side.get((s.j, True))
+        sh = left or T.side.get((s.j, False))
+        if sh and sh.r.roof == "pitched" and (s.L/2-.55)*sh.frame.tp > 1.45:
+            dx, dy = (s.dx, s.dy) if left else (-s.dx, -s.dy)
+            x, y = (s.ax+s.bx)/2 + dy*(s.h+.035), (s.ay+s.by)/2 - dx*(s.h+.035)
+            part.box((x, y), (dx, dy), .9, .09, H+.30, H+1.30, "frame")
+            part.box((x+.06*dy, y-.06*dx), (dx, dy), .75, .04, H+.38, H+1.22, "glass")
+    if len(mine) == 1 and w.more.get("front_dormers"):
+        _front_dormers(part, T, T.segs[mine[0]], w.more["front_dormers"])
     pl = T.plinth(w, H) if full else 0.0
     inf = math.inf
     for j in mine:

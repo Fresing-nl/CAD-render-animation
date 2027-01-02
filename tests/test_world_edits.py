@@ -366,7 +366,12 @@ def test_5000_rows_by_chance_never_crash_and_break_no_rule(village):
     for _k in range(5000):
         n = r.choice(names)
         p = book.pieces.get(n) if isinstance(n, str) else None
-        f = r.choice([*WE.FIELDS, "nonsense"] if p is None or r.random() < 0.2 else [k for k, q in WE.FIELDS.items() if p.kind in q.kinds] or ["gone"])
+        # Outside lists cannot supply hand-only fields. Keep them among the junk, but
+        # draw the potentially valid rows from fields a list can actually change.
+        if p is None or r.random() < 0.2:
+            f = r.choice([*WE.FIELDS, "nonsense"])
+        else:
+            f = r.choice([k for k, q in WE.FIELDS.items() if k not in WE.HAND_ONLY and p.kind in q.kinds] or ["gone"])
         rows.append({"piece": n, "field": f, "to": r.choice(junk), "wall": r.choice(("", p.walls[0][0] if p and p.walls else "174")), "why": "x" * r.randint(0, 400)})
     text = json.dumps({"fresing": "changes to a place", "format": 1, "place": {"lat": book.lat, "lon": book.lon}, "rows": rows}).replace("Infinity", "1e999")
     got = WE.read_file(text.encode(), book)

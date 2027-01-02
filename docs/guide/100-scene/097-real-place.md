@@ -217,6 +217,34 @@ and a roof of leaves inside. In clear air, high ridges show through more clearly
 
 For a close view, make the square larger to include the spot. The far land adds at most 150,000 triangles to the project.
 
+<a id="check-street"></a>
+#### Check this street, house by house
+
+<img src="img/check-street.jpg" alt="Check this street with two dormers, four windows on each upper level and a map value in amber">
+
+1. After **Make this place**, press **Check this street** in **Real place…**. To compare a picture
+   on this PC, start with the picture button beside it instead. Choose a local JPEG or PNG.
+   The picture stays beside the drawing for this visit. It never goes onto a wall, into the project or to the AI link.
+2. Pick the street with the top arrows or **Page Up** and **Page Down**. The longest list comes first.
+   Follow the house names and map numbers. Only separate, editable houses with a known front appear.
+3. Press **+** or **−**. The letter beside each row goes forward, **Shift** with it goes back.
+   Count street level as one level. **Windows above** repeats on each upper level.
+   **Street windows** leaves the door out. Pick the door as you see it from the pavement.
+   **Shop** makes display windows. **Gable** shows the long roof slope and can carry dormers.
+   **Peak** turns the gable towards you. Levels change the height too. Wall finish and colour apply to the house.
+4. **Next** and **Back** or the arrow keys move between houses. Check the amber map values before you say **Yes**.
+   **Reset** starts this house again. **Skip house** drops its changes and moves on.
+5. Press **Apply street** or **Enter**. Review any remaining questions, then apply again if asked.
+   **Ctrl+Z** takes the street back together. **Esc** drops the open check. See **Review > Changes** for the list.
+   Making the place again keeps the edits and fits the ground around the doors again.
+
+**AI suggestions** are optional. Link your app under **Settings > General > AI apps** and choose
+**Text and pictures** with the necessary permission. Press **AI suggestions**, then **Yes** for this street.
+Paste the copied request into that app. Give it your observations in house order. The app can only use evidence
+it has separately. Anything you give it there can go to its provider. No street pictures are fetched here.
+Check **sure** and **unsure** answers on each house. A blank label means there was no answer or you changed it.
+**Stop AI** clears its suggestions. Your hand corrections stay. Hand entry works without a link or picture.
+
 <a id="world-ai"></a>
 #### Improve the place with an AI app
 

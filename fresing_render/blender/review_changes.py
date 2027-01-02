@@ -195,6 +195,8 @@ def read(scene, force=False):
             r["who"] = "AI · " + r["who"]
         if r["state"] in ("proposed", "choose") and not r["card"] and not r.get("candidates"):
             r["external"] = "Previous proposal · ask again to get a new card"
+    from . import street_fronts
+    items.extend(street_fronts.history(scene))
     return C.compare(items), why, notes
 
 
@@ -709,6 +711,8 @@ def _plan(scene, ids, put):
     chosen = set(ids)
     if not chosen or not chosen <= {r["id"] for r in all_rows}:
         raise Refused("Pick a change that is still in the list")
+    if any(r["id"] in chosen and r.get("street") for r in all_rows):
+        raise Refused("Use Check this street to revise a front, or Ctrl+Z just after applying the street")
     notes, edits, made, bundle = [], [], [], None
     if animation.has_keys(scene):
         notes.append("The built animation comes off. Build it again afterwards")

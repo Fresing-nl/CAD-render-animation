@@ -32,7 +32,7 @@ LAYER_MOST = 20_000        # rows a project keeps
 WHY_MOST = 300
 STOREYS_MOST = 40
 ALONG_MOST = 6_000         # places tried along streets, in all
-HAND_ONLY = ("eaves",)     # fields no AI's row can have
+HAND_ONLY = ("eaves", "dormers", "gable_end")     # fields no AI's row can have
 ALONG_LEAST = 2.0          # m between two things along a street
 MARKINGS = ("none", "centre", "edges", "edges_centre")
 SURFACES = ("asphalt", "concrete", "gravel", "sand", "mud", "grass")
@@ -185,6 +185,8 @@ FIELDS = {   # in the order they are laid
     "walls": Field("walls", ("building",), _look("walls")),
     "roof_look": Field("roof covering", ("building",), _look("roof_look")),
     "windows": Field("windows and doors", ("building",), _rows, wall=True),
+    "gable_end": Field("gable facing the street", ("building",), _yes, wall=True),
+    "dormers": Field("dormers", ("building",), _num("Dormers", 0, 4, whole=True), wall=True),
     "shop": Field("shop front", ("building",), _yes, wall=True),
     "year": Field("year", ("building",), _num("The year", 1000, 2100, whole=True)),
     "care": Field("care", ("building",), _one_of("care", WLK.care_words)),
@@ -409,7 +411,7 @@ def read_row(d, stranger: bool = False) -> Row:
     wall = d.get("wall", "")
     if not isinstance(wall, str) or not re.fullmatch(r"([0-9]{1,3}[a-z]?)?", wall) or bool(wall) != FIELDS[field_].wall \
             or wall and int(wall.rstrip("abcdefghijklmnopqrstuvwxyz")) > 360:
-        raise EditError("Windows and shop fronts need the name of a wall (such as 174); nothing else has one")
+        raise EditError("Windows, shop fronts, gables and dormers need the name of a wall (such as 174)")
     source, sure, by = d.get("source", "usual"), d.get("sure", "guess"), d.get("by", "ai")
     if not isinstance(source, str) or source not in SOURCES or not isinstance(sure, str) or sure not in SURE or by not in ("ai", "hand"):
         raise EditError(f"A change says where it comes from ({', '.join(SOURCES)}) and how sure it is ({', '.join(SURE)})")
@@ -418,6 +420,8 @@ def read_row(d, stranger: bool = False) -> Row:
     if (by == "hand") != (source == "hand"):
         raise EditError("A change of the user's own hand says so in both places")
     if field_ in HAND_ONLY and by != "hand":
+        if field_ in ("dormers", "gable_end"):
+            raise EditError("Only the user can set dormers and gable direction in Check this street")
         raise EditError("The height up to the roof is the user's own to set: change the storeys instead")
     run = d.get("run", "run")
     if not isinstance(run, str) or not _RUN.fullmatch(run) or by == "ai" and run == "hand":

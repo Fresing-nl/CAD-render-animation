@@ -7230,6 +7230,22 @@
    "code": "f27ab425159036d1"
   },
   {
+   "id": "maker.check_street",
+   "title": "Check this street · change a house by hand",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Make the example village offline, change a wall and check that Review lists it.",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_check_street",
+   "code": "92d19bc0791fafb6"
+  },
+  {
    "id": "maker.world_ai",
    "title": "Improve the place: review one house and take the change back",
    "since": "0.2.759",
@@ -9812,6 +9828,7 @@
   "maker_area_line",
   "maker_beach",
   "maker_buildings",
+  "maker_check_street",
   "maker_crane",
   "maker_doors",
   "maker_generate",
@@ -10552,6 +10569,7 @@
    "maker.generate",
    "maker.beach",
    "maker.real_place",
+   "maker.check_street",
    "maker.world_ai",
    "maker.world_plot",
    "scene.falling_water",
@@ -11285,6 +11303,7 @@
     "maker.generate",
     "maker.beach",
     "maker.real_place",
+    "maker.check_street",
     "maker.world_ai",
     "maker.world_plot",
     "scene.falling_water",
@@ -11464,6 +11483,7 @@
     "tour.car_parks",
     "tour.moving_water_ford",
     "tour.real_place_pieces",
+    "tour.check_street",
     "tour.rail_tracks",
     "tour.world_ai",
     "tour.rail_works",
@@ -12246,6 +12266,7 @@
    "maker.generate",
    "maker.beach",
    "maker.real_place",
+   "maker.check_street",
    "maker.world_ai",
    "maker.world_plot",
    "scene.falling_water",

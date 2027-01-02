@@ -1,5 +1,8 @@
 # 1053a – The map tasks in one branch
 
+2 Jan 20:14 UTC · Joined 1046e. Its five tests passed. One house kept its setback, six openings and parked car after Make. I see grass on the new walk and will check the planting rules.
+![Combined house after Make](combined.jpg)
+
 2 Jan 20:09 UTC · Joined 1021f. A setback wrongly used September on a June map. The new check and both plot app tests pass with June kept. Next I’ll check the street fronts.
 ![1021f plot and tree examples](../../1021/f/review.jpg)
 

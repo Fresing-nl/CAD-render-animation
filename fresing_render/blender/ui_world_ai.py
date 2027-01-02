@@ -13,6 +13,10 @@ def draw(layout, context, still):
     if WA.available(context.scene):
         row = layout.row()
         row.enabled = still
+        row.operator("fresing.check_street", icon="HOME")
+        row.operator("fresing.check_street", text="", icon="IMAGE_DATA").with_picture = True
+        row = layout.row()
+        row.enabled = still
         row.operator("fresing.world_page", icon="WORLD_DATA")
 
 
