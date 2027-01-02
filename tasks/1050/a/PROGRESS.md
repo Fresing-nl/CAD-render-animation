@@ -1,5 +1,8 @@
 # 1050a · Twelve places
 
+**2 Jan · 17:46 UTC** · All [twelve places](PAGE.md), [measurements](MEASURED.md) and the [report](REPORT.md) are ready. The trail now meets the asphalt. Next, the full run and the lead’s review.
+![wood 1 all drone](wood-1-all-drone.jpg) ![after wood 1 all drone](after-wood-1-all-drone.jpg)
+
 **2 Jan · 17:44 UTC** · The [twelve pairs](PAGE.md) are complete. Both reviewers found the wood path extends 2.75 m into the road. Next, check the repair on this road without a kerb.
 ![wood 1 defaults drone](wood-1-defaults-drone.jpg) ![wood 1 all drone](wood-1-all-drone.jpg)
 

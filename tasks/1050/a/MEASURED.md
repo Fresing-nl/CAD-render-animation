@@ -2,7 +2,7 @@
 
 [Pictures](PAGE.md) · [Raw timings and counts](results.csv) · [Checks at the joins](SEAMS.md)
 
-**Survey in progress.** Rows appear as each scene and its inspection finish.
+**Across the 24 survey runs** the checker examined 697,329 solid entries, counting repeated views of the same place once per setting. It found no feet more than 25 cm clear of support or buried beyond that limit, and two overlap warnings involving vegetation. It separately found the warehouse across the road in both rail runs. The [seam notes](SEAMS.md) explain the 1,290 parking contacts and why a visible problem can pass a solid check.
 
 **The ground costs most in the larger airfield.** At 25 km² it accounts for 47.2 of 91.3 s on defaults (52%) and 44.2 of 94.8 s with all details (47%). Sky, sea and cameras come second. On this sparse map, going from 1 to 25 km² adds 58 s of Make and about 3.4 GiB of peak memory. Going from defaults to all at 25 km² adds 3.5 s of Make. These are single runs. The fluctuations in the short playback samples are too large to infer that a larger place plays faster.
 
@@ -24,9 +24,9 @@ The centre of the square and all three cameras stay fixed. Select a view for the
 * One cold Make per row, in a fresh Blender 5.2.3 Python process on Linux, Intel Xeon Platinum 8573C, four CPU cores of quota, 16 GiB limit. CPU Cycles at 640 × 360, three samples, denoised. Timed picture is the first drone view, including scene preparation. The eye and distance views reuse scene data and are timed separately in the CSV.
 * A fresh scene with the add-on enabled, invented map and heights already in hand. The same Make job as the Real place button, through the last scene update. No download, aerial photograph or wait for a click. Defaults leave the three optional details for footpaths, moor brooks and river geometry off. All turns on all 16 detail switches, detailed land and Many street things. Gardens and the invented distant landscape are on in both.
 * Peak is the process high-water resident memory through Make, including Blender. File is an actual saved project including the camera and sun. 1 MiB = 1,048,576 bytes. Stages are the app's recorded fitting and scene construction times. Gaps such as waiting for distant land are included in Make and may fall outside these stages.
-* Steps/s measures the speed of advancing an animated camera with scene updates, without drawing a viewport. The scale runs use 12 successive frames. The first survey runs used 100, recorded in the CSV. This measures the CPU work playback needs. A displayed frame rate also depends on the graphics card and shading mode.
+* Steps/s measures the speed of advancing an animated camera with scene updates, without drawing a viewport. The scale runs use 12 successive frames. A 1 m terrain grid is used through 4 km² and a 2 m grid at 25 km². The first survey runs used 100, recorded in the CSV. This measures the CPU work playback needs. A displayed frame rate also depends on the graphics card and shading mode.
 * Compare sizes within the airport series. The same 11 hangars, fence, apron and strips stay put while the square grows from 1 to 2 to 5 km on a side. Terrain snaps to complete tiles. The view stays fixed. This isolates the cost of more land around one place. A dense city growing with the square is a separate question for 1050b.
-* The 12-place survey uses 1 km² each. Some survey runs shared the machine with other renders and tests. Use the times to locate expensive stages within a job. Do not rank small differences between survey rows. The larger airfield runs use the machine separately.
+* The 12-place survey uses 1 km² each. Some survey runs shared the machine with other renders and tests. Use the times to locate expensive stages within a job. Do not rank small differences between survey rows. The matched airfield runs were isolated from the other Blender jobs. Two small unit tests ran during the first 1 km² repeat.
 
 ## Repeating a row
 

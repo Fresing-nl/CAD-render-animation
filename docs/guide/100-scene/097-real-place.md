@@ -103,7 +103,8 @@ when you press **Make this place** or **Make it again**.
   Never use the heights, slopes or clearances to plan a lift or drive.
 - **Footpaths and cycleways** and **Drives and front paths** add surfaces between
   the road and the buildings. A garden keeps its own path to the door. A path that leaves the square and comes back
-  appears in both places. If a separate path cannot be made, look for its surface on the ground.
+  appears in both places. A plain footpath ending squarely at a street stops at the pavement or the edge of the road.
+  Street trees leave room for fitted drives. If a separate path cannot be made, look for its surface on the ground.
 - **Wear and wet ground** shows traffic and wet patches. On a long, rectangular runway marked as asphalt or concrete,
   the app estimates white edge lines and centre dashes unless the map says the strip is unmarked.
   These lines are for scenery only.

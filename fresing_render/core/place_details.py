@@ -489,14 +489,14 @@ class Drawing:
                 self.note(th.id, "The runway edge lines and centre dashes are a guess")
 
     def at_pavement(self, q):
-        """Trim a plain, nearly perpendicular dead end from the centre of a street to its pavement."""
+        """Trim a plain, nearly perpendicular dead end to the walk or to the asphalt on roads without kerbs."""
         end = q[0]
         nearby = self.street_index().near(end, 3)
         best = min(nearby, key=lambda a: np.linalg.norm(end-a[0]), default=None)
         if best is None:
             return q
-        origin, u, _, edge, kerb = best
-        if not kerb or np.linalg.norm(end-origin) > 1.6:
+        origin, u, _, edge, _kerb = best
+        if np.linalg.norm(end-origin) > 1.6:
             return q
         normal = np.array([-u[1], u[0]])
         offsets = (q-origin) @ normal

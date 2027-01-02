@@ -43,6 +43,7 @@ SIZE_MOST = 12_000.0           # m a side: more is no longer one flat map
 FINE_TO = 4.0                  # km² with a ground point every metre; 2 m above
 SPAN_MOST = 20.0               # m: cutoff for inferred spans only; a mapped bridge also spans a narrow river
 STEEP = 0.78                   # rise per metre (38 degrees): steeper ground is rock
+PAINTED_WALKS = {"path", "steps", "footway", "cycleway", "bridleway", "pedestrian"}
 PORTS = {"port", "harbour", "industrial", "commercial", "depot", "works", "retail"}
 NO_GARDEN = {"park", "pitch", "playground", "cemetery", "forest", "wood", "golf_course", "sports_centre", "allotments", "stadium",
              "parking", "school", "military", "aerodrome", "quarry", "landfill", "construction", "track"}      # task 1015a
@@ -782,7 +783,7 @@ class _Maker:
                 self.strips.append((th, q, 3.2, "gravel", True))
             elif not way.row.kind:
                 self.strips.append((th, q, way.width, way.slot, False))
-                if th.what in ("path", "steps", "footway", "cycleway", "bridleway", "pedestrian"):
+                if th.what in PAINTED_WALKS:
                     self.place.raw.walks.append((th.id, q, th.tags, way.width))
                 if th.tags.get("service") == "driveway":
                     self.place.raw.drives.append((th.id, q, th.tags, way.width))
@@ -1200,9 +1201,9 @@ class _Maker:
 
     def _strip_groups(self):
         groups: dict = {}
-        walks = {id(q) for _, q, _, _ in self.place.raw.walks}
-        for _th, q, wide, slot, rail in self.strips:
-            e = groups.setdefault((rail, slot, round(wide, 1), id(q) in walks), [[], []])
+        for th, q, wide, slot, rail in self.strips:
+            walk = not rail and th.what in PAINTED_WALKS
+            e = groups.setdefault((rail, slot, round(wide, 1), walk), [[], []])
             e[0].append(q[:-1])
             e[1].append(q[1:])
         for (rail, slot, wide, walk), (A, B) in sorted(groups.items()):

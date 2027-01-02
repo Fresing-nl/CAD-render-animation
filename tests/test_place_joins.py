@@ -223,3 +223,36 @@ def test_the_late_street_trees_respect_the_drive(monkeypatch):
     rd = home("MANY")
     assert [p.id for p in rd.things] == ["verge"]
     assert any("1 street tree" in note for note in rd.notes)
+
+
+def test_a_path_continued_by_a_second_map_way_keeps_the_shared_end():
+    m = sample._new(1)
+    m.street([(-90, 0), (90, 0)], "residential")
+    m.way([(0, -90), (0, 0)], highway="footway")
+    m.way([(0, 0), (0, 90)], highway="footway")
+    a, b = fit(m).details.meshes
+    assert abs(np.max(np.asarray(a.vertices)[:, 1])) < .01
+    assert abs(np.min(np.asarray(b.vertices)[:, 1])) < .01
+
+
+def test_runway_ink_follows_the_wear_switch():
+    m = sample._new(1)
+    m.area(m.box(0, 0, 800, 36), aeroway="runway", surface="asphalt")
+    data = mapdata.read(json.dumps(m.data()).encode())
+    opts = place_details.Options(place_details.DEFAULTS - {"wear"})
+    rd = place_fit.work_out(lambda: real_place.make(data, sample.LAT, sample.LON, 120), details=opts)
+    assert not rd.details.meshes
+    assert not any("runway" in message for message in rd.notes)
+
+
+def test_woodland_track_stops_at_asphalt_without_a_kerb():
+    from fresing_render.core import roads
+
+    m = sample._new(1)
+    m.street([(-90, -17), (0, -17), (90, -17)], "unclassified")
+    m.way([(0, -17), (0, 10), (20, 77)], highway="path", surface="gravel")
+    rd = fit(m)
+    path, = rd.details.meshes
+    road = roads.roads(rd.place.terrain)[0]
+    assert not road.kerb_h
+    assert np.min(np.asarray(path.vertices)[:, 1]) == pytest.approx(-17 + road.half, abs=.05)

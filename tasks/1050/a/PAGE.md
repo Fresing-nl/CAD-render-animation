@@ -2,17 +2,17 @@
 
 **Meant to reach** · Find what gives a made place away, measure the cost and mend ten small faults.
 
-**Reached** · The survey is in progress. Finished pairs appear below.
+**Reached** · All twelve places are shown twice from three angles. Ten small repairs are in, including the paths, drives and bridge joint.
 
 **Not part of it** · Real rail heads (1045), occupied yards (0860h) and recognisable shop fronts (1046e) still need work.
 
 **Next** · The lead checks the repairs. The first large gaps to tackle are empty sites and blank walls.
 
-[Photo and drawing comparisons](REF.md) · [Joins](SEAMS.md) · [Speed and counts](MEASURED.md) · [First findings](FINDINGS.md)
+[Photo and drawing comparisons](REF.md) · [Joins](SEAMS.md) · [Speed and counts](MEASURED.md) · [First findings](FINDINGS.md) · [Report and remaining work](REPORT.md)
 
 Each pair shows the same invented square, 1 km², from the same three cameras. **First row** uses the starting settings. **Second row** turns on every detail, detailed land and Many street things. Select a picture to enlarge it. The first clue comes first in each description. The horizon uses the example hills everywhere. It can put mountains behind a polder. The square ends of roads and rivers show where the supplied lines stop.
 
-Most pictures show the joined world before the small repairs. The town and suburb needed the split-street fix to finish the second row. Direct comparisons follow the bridge and airport.
+Most pictures show the joined world before the small repairs. The town and suburb needed the split-street fix to finish the second row. Repair pictures follow the bridge, suburb, airport and wood.
 
 ## Dutch village
 
@@ -133,3 +133,7 @@ Compare with [Veluwe](https://commons.wikimedia.org/wiki/File:Netherlands%2C_Vel
 |---|---|---|
 | ![Wood, defaults, eye](wood-1-defaults-eye.jpg) | ![Wood, defaults, drone](wood-1-defaults-drone.jpg) | ![Wood, defaults, far](wood-1-defaults-far.jpg) |
 | ![Wood, all, eye](wood-1-all-eye.jpg) | ![Wood, all, drone](wood-1-all-drone.jpg) | ![Wood, all, far](wood-1-all-far.jpg) |
+
+**After the repair.** The trail meets the asphalt at its edge. It used to run another 2.75 m into the road. The dark rectangular canopy is still there.
+
+![The repaired woodland path](after-wood-1-all-drone.jpg)
