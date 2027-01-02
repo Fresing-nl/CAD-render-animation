@@ -863,6 +863,8 @@ class Drawing:
         for key, q, tags, width in self.pl.raw.drives:
             drives.add(q.mean(0), (key, q, tags, width))
         for h in self.pl.raw.houses:
+            if getattr(h, "plot_parts", None):
+                continue
             q = h.ring
             centre = q.mean(0)
             nearby = list(samples.near(centre, 48))

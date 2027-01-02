@@ -1247,6 +1247,8 @@ def _gardens(t, pl, g: _Ground, names, out: Extras) -> list:
     new: list = []
     homes = []
     for h in raw.houses:
+        if getattr(h, "plot_parts", None):
+            continue  # no guessed shed, hedge or path over an edited plot
         kind = str(h.thing.tags.get("building", h.thing.what)).lower()
         if kind not in HOMES or not HOME_AREA[0] <= abs(P.area(h.ring)) <= HOME_AREA[1]:
             continue

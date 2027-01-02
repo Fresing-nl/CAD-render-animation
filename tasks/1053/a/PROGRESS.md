@@ -1,5 +1,8 @@
 # 1053a – The map tasks in one branch
 
+2 Jan 20:09 UTC · Joined 1021f. A setback wrongly used September on a June map. The new check and both plot app tests pass with June kept. Next I’ll check the street fronts.
+![1021f plot and tree examples](../../1021/f/review.jpg)
+
 2 Jan 20:04 UTC · Joined 1050a. All five earlier failures passed on the base. The first 161 checks passed here, including the 24 repairs. More map tests continue while I check the plot tools.
 ![Woodland path before the repair](../../1050/a/wood-1-all-drone.jpg) ![Path ending at the asphalt](../../1050/a/after-wood-1-all-drone.jpg)
 

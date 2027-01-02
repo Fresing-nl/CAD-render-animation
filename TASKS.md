@@ -958,7 +958,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1053b | **Film, trucks, boats joined:** 1040f, 1040g, 1050d, 1048a, 1048b, 1042c, 1050z | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
 | 1048a | **The level for far away, for every vehicle of today** (0885a, left out by 1041c) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1048b | **The truck crane’s hook reeled in and out by its rope** (0897b, left out by 1041c) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
-| 1021f | **Tools the AI missed: yards in parts, houses set back, a second volume, one tree named** (1021c) | second AI | GPT-6.3 Astra · High | running (second AI) – `task/1021f-tools-it-missed` | tasks/1050-the-week-to-9-january.md |
 | 1045 | **Metro and trams by region and country, one type a city, coloured insides; more bridges, signals, masts by country** (his words 1 Jan on 0905h, 0904i, 0904f2) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1023b | **… all kinds gone through with it** (findings only) | second AI | GPT-6.3 Astra · High | done – findings (30 Dec), its fix rows read by the lead → 1023e, f: `tasks/1023/FOUND-all.md` | tasks/1023-a-built-thing-checks-itself.md |
 | 1024a | **Looked at again beside the real one: Cutter dredger** (owner 30 Dec; findings only, for 0890e3) | second AI | GPT-6.3 Astra · High | done – findings (30 Dec), its conclusions read by the lead; goes to 0890e3: `tasks/1024/a/REF.md` | tasks/1024-looked-at-beside-the-real-one.md |
@@ -1040,6 +1039,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1021f | **Tools the AI missed: yards in parts, houses set back, a second volume, one tree named** · tasks/1021/f/REPORT.md | train |
 | 1050a | **The whole world judged and measured: twelve places** · tasks/1050/a/REPORT.md | train |
 | 1041c | **His yes, joined: older ones** (0887b2, 0908b, 0639d, 0927, 0894g, 0889d); tasks/1041-his-yes-of-1-january.md | 0.2.759 |
 | 0889d | **Between bed and load: beams, stools, saddles, lashing; "carry my model"** (owner 25 Dec); tasks/0889-heavy-transporters-you-put-together.md | 0.2.759 |

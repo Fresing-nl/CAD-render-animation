@@ -141,6 +141,7 @@ FROZEN_POPUPS = [
     "fresing.travel_ask", "fresing.units_rename", "fresing.units_save_as", "fresing.update_install", "fresing.usage_clear",
     "fresing.vessel_tow_line",     # task 0843c: one length on the active tow
     "fresing.web3d_export", "fresing.welcome", "fresing.whats_new",
+    "fresing.world_plot",         # 1021f: one local choice for a named piece
     "fresing.world_wish",         # 1021d: one line for the next request, unavailable in Client view
 ]
 # fmt: on

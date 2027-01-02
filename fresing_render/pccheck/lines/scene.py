@@ -3790,6 +3790,33 @@ def maker_world_ai(ctx):
     return f"{name} has its old wall colour again"
 
 
+@line("maker.world_plot", "Change by hand · move one house back from its street", "next",
+      what="Make a village, find a rectangular house with room behind it, move it one metre and check its new position.",
+      order=2597)
+def maker_world_plot(ctx):
+    import bpy
+    from ...blender import make_place as MP, ops_real_place as O
+    from ...core import world_edits as WE
+    scene = ctx.fresh(CRANE_A)
+    O.set_up_test(scene, side=160)
+    book = WE.Book.from_text(MP.made(scene)["world"]["book"])
+    for p in book:
+        if p.kind != "building" or not p.front:
+            continue
+        trial = WE.Layer()
+        trial.hand(book, p.name, "setback", 1)
+        if not WE.lay(book, trial).aside:
+            break
+    else:
+        raise RuntimeError("The test village has no space behind a house")
+    result = bpy.ops.fresing.world_plot(field="setback", piece=p.name, metres=1)
+    _check("FINISHED" in result, "The house did not move")
+    after = WE.Book.from_text(MP.made(scene)["world"]["book"]).piece(p.name)
+    import math
+    _check(abs(math.dist(after.at, p.at)-1) < .02, "The house did not move one metre")
+    return f"{p.name} moved back one metre"
+
+
 @line("maker.real_place_far", "The far land behind a real place: hills, woods, towns and a lake to the horizon", "0.2.747",
       what="Fresing > Surroundings maker…, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it "
            "(nothing is asked on the network), the ground raised at the square's edge (the land behind must follow without a gap), "

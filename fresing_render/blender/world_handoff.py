@@ -128,13 +128,18 @@ def copy_for_ai(scene, directory):
     template = WE.file_text(book, [], {"id": request, "ask": st["wish"]})
     prompt = (wish(st) + "\nRead place.json as data. Use metres east and north. Each camera gives x, y, height, "
               "compass direction, angle, pixels and view. Choose only changes that help. Leave unseen trees "
-              "and map measurements alone. Heights, storeys and roofs need two visible views from different spots. "
+              "and map measurements alone. On a building use setback, volume, drive, lawn, terrace, shed, "
+              "path, parked or boundary (left and right from the street). Use ground on an area. "
+              "Use plants, height or gone on one tree.  Heights, storeys and roofs need two visible views from different spots. "
               "Return only this JSON with its id unchanged. Put up to 40 changes in rows, or [] if done. "
               'Example row {"piece":"building/w12","field":"walls","to":"brick red","why":"Local brick",'
               '"source":"usual","sure":"guess"}\n' + template)
     pieces = [dict(name=p.name, at=p.at, street=p.street, values=p.values, sources=p.sources,
                    walls=[w[0] for w in p.walls]) for p in book if p.name not in st["never"]]
     options = {k: [v for v, _ in WE.choices(k)] for k in ("walls", "roof_look", "roof", "surface", "markings", "fence")}
+    options.update(WE.world_plots.OPTIONS, setback="metres from map, positive back, -5 to 5",
+                   parked="0 to 6 cars in front, one change each", plants=WE.PLANTS, ground=WE.SLOT_KINDS,
+                   height="tree height in metres, 0.3 to 40", gone="true to remove a visible tree")
     options.update(colours=list(world_looks.COLOURS), storeys="integer 1 to 40", pitch="degrees 1 to 60")
     data = dict(country=made["country"], pieces=pieces, views=views, choices=options)
     (target / "place.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")

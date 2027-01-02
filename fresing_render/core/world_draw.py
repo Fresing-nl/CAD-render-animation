@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import real_shapes as P
+from . import real_shapes as P, world_plots
 from . import real_tables as TB
 from . import world_looks as WLK
 from .world_names import SLOT_KINDS, WET_CELL, Piece
@@ -36,6 +36,8 @@ class Written:
     seconds: float = 0.0
     _place: object = field(default=None, repr=False)
     _laid: object = field(default=None, repr=False)
+    _centres: dict = field(default_factory=dict, repr=False)
+    _trees: dict = field(default_factory=dict, repr=False)
     _paint: dict = field(default_factory=dict, repr=False)
     _openings: dict = field(default_factory=dict, repr=False)
     pattern_walls: set = field(default_factory=set)  # includes the blank bays of an explicit layout
@@ -55,6 +57,7 @@ class Written:
         walls = {frozenset((w.a, w.b)): w for w in ws.walls}
         openings = {o.id: vars(o) for o in ws.openings}
         fences = {q.name: q.fence for q in self.fences}
+        things = {q.id: q for q in ready.things}
         standing = set(ready.extras.fence_sources.values())
         for no, row in laid.rows.items():
             if laid.states[no].state != "laid":
@@ -70,6 +73,11 @@ class Written:
                     if a is None or not np.allclose(a.flat[indices], value):
                         ok = False
                         break
+            elif f in world_plots.FIELDS:
+                ok = world_plots.confirmed(row, self, ready, rooms, stamps, things)
+            elif name in self._trees:
+                th = things.get("plot:"+name)
+                ok = th and th.shape[1] == self._trees[name][2] and th.high == self._trees[name][3]
             elif p is None:
                 if f == "gone":
                     ok = name not in stamps and laid.piece(name) is None
@@ -151,9 +159,13 @@ def write(laid, place, plants: bool = True) -> Written:
     t = place.terrain
     rects: list = []
     _buildings(laid, place, out, rects)
+    if laid.plots:
+        world_plots.build(laid, place, out, rects)
     _streets(laid, place, out, rects)
     _grounds(laid, place, out, rects)
     _fences(laid, place, out, rects)
+    if laid.plots or out._trees or any(f == "ground" for _, f in out._paint):
+        place.raw.world_write = out
     if rects:
         t.refresh_areas(rects)
         if plants and not place.scatter.deferred:
@@ -390,7 +402,8 @@ def _grounds(laid, place, out: Written, rects: list) -> None:
     t, book = place.terrain, laid.book
     g = P.Grid.of(t)
     areas = [n for n in laid.changed if n.partition("/")[0] in ("ground", "yard", "trees") and n in book.pieces]
-    trees = [n for n in laid.gone if n.startswith("tree/")]
+    trees = [n for n, v in laid.changed.items() if n.startswith("tree/") and
+             (n in laid.gone or "height" in v or "plants" in v)]
     top = marks = dry = None
     for n in areas:
         p, v = book.pieces[n], laid.changed[n]
@@ -445,6 +458,11 @@ def _grounds(laid, place, out: Written, rects: list) -> None:
         p = book.piece(n)
         if p is not None and (r := _clear_tree(t, place, book, p, out)):
             rects.append(r)
+            if n not in laid.gone:
+                now = laid.values(n)
+                kind = now["plants"]
+                from .scatter import KINDS
+                out._trees[n] = (r[0]+2, r[1]+2, kind, now.get("height", KINDS[kind].height))
 
 
 def _layer(t, place, sort: str):
@@ -471,16 +489,10 @@ def _clear_tree(t, place, book, p: Piece, out: Written):
     x, y = p.at
     lid = p.refs.get("layer")
     if lid is None:
-        best = None
-        for name, a, b in book.plants_near(x, y, 8.6):
-            if not name.startswith("tree/trees:") or "s_trees" not in t.channels:
-                continue
-            j, i = int((b - t.origin[1]) / t.step), int((a - t.origin[0]) / t.step)
-            if t.channels["s_trees"][j:j + 2, i:i + 2].min(initial=1.0) >= 0.5 and (best is None or math.dist((a, b), (x, y)) < best[0]):
-                best = (math.dist((a, b), (x, y)), a, b)
-        if best is None:
+        cell = place.raw.tree_cells.get(p.thing)
+        if cell is None:
             return None
-        lid, x, y = "trees", best[1], best[2]
+        lid, (x, y) = "trees", cell
     ch = t.channels.get("s_" + lid)
     if ch is None:
         return None
@@ -488,8 +500,9 @@ def _clear_tree(t, place, book, p: Piece, out: Written):
     rows = np.arange(max(j, 0), min(j+2, ch.shape[0]))
     cols = np.arange(max(i, 0), min(i+2, ch.shape[1]))
     cells = (rows[:, None] * ch.shape[1] + cols).ravel()
-    if ch.flat[cells].any():
-        out._paint[p.name, "gone"] = cells, {"s_" + lid: 0.}
+    if not ch.flat[cells].any():
+        return None
+    out._paint[p.name, "gone"] = cells, {"s_" + lid: 0.}
     ch.flat[cells] = 0.
     return x - 2, y - 2, x + 2, y + 2
 

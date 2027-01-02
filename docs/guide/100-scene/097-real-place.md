@@ -266,6 +266,32 @@ Save the project to keep the choices. Keep its map folder too. If you have chang
 read the list at **Make the place** first. Cancel to keep everything as it is. Making it again can
 replace work such as paint on a single face. A change that no longer fits the map is set aside.
 
+<a id="world-plot"></a>
+#### Change a house plot, tree or ground by hand
+
+1. Under **Real place… > Improve with AI… > Proposals**, press **Change by hand…**.
+   This works with **No AI**. Pick **Change** first, then search **Piece** by name or position
+   in metres east and north from the centre of the map.
+2. Choose a value and confirm. **Move house** measures metres from the original map position.
+   Positive moves back from the street, negative moves forwards. Use zero to return to the map position.
+3. Check the result in the view. **Ctrl+Z** undoes a hand change. Your choices take priority when
+   you accept later proposals. Keep the map folder to use them again at **Make the place**.
+
+A rectangular building with a clear street front can have a drive on the right, a path to the
+front door, a terrace, lawn and shed behind it, and one rear extension or garage.
+Left and right are as you face the house from the street. Choose **Fence or hedge** for one side.
+These choices replace the guessed garden. The app estimates space from the house and nearby features.
+It cannot tell you where a legal property line runs.
+
+**Parked cars** counts cars in front of this building. Zero removes the ones you added.
+Street parking stays separate. Each car costs one change, clearing costs one.
+Each other choice costs one change. A choice that needs more room tells you what is in the way.
+
+For a single tree choose **Tree kind**, **Tree height** or **Remove tree**. **Area material**
+changes the ground of one named area. Roads and building pads keep their own surfaces.
+You can ask the AI for these changes too. It must see the tree by name before proposing a change.
+Use **Take back this run** to undo all accepted proposals from the request together.
+
 <a id="real-place-credits"></a>
 #### Whose map it is: the line in your pictures
 

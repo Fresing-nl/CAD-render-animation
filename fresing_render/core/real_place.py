@@ -95,6 +95,7 @@ class Raw:
     kept: object = None                            # … parks, sports grounds, graves, woods: no garden there
     own: object = None                             # … number of the water, 0 = dry
     level: object = None                           # … that water's level, by number - 1
+    tree_cells: dict = field(default_factory=dict)  # single map node -> the exact scatter candidate it got
     removed_fences: set = field(default_factory=set)  # layer removals by map id, before clipping
     map: object = None                             # the map it was made from (``core/place_things.py``, task 1031b)
     relief: dict = field(default_factory=dict)
@@ -1347,10 +1348,11 @@ class _Maker:
         if not pts:
             return None, None
         q = np.vstack(pts)
+        nodes = [th.id for th, _ in self.by["tree"]]
         g, t = self.g, self.t
         x0, y0, x1, y1 = self.rect
         m = 2 * t.step
-        q = q[(q[:, 0] > x0 + m) & (q[:, 0] < x1 - m) & (q[:, 1] > y0 + m) & (q[:, 1] < y1 - m)]
+        indices = np.flatnonzero((q[:, 0] > x0 + m) & (q[:, 0] < x1 - m) & (q[:, 1] > y0 + m) & (q[:, 1] < y1 - m))
         c = S.candidates(S.KINDS["broadleaf"], 4, self.rect)
         cell = float(S.KINDS["broadleaf"].cell)
         at = {(int(i), int(j)): k for k, (i, j) in enumerate(zip(c["i"], c["j"]))}
@@ -1358,7 +1360,8 @@ class _Maker:
         spots = np.zeros(g.shape, bool)
         used: set = set()
         lost = 0
-        for x, y in q.tolist():
+        for index in indices:
+            x, y = q[index].tolist()
             i, j = int(math.floor(x / cell)), int(math.floor(y / cell))
             best = None
             for di in (-1, 0, 1):
@@ -1378,6 +1381,8 @@ class _Maker:
             if r + 2 > g.shape[0] or s + 2 > g.shape[1] or (self.w.own[r:r + 2, s:s + 2] > 0).any():
                 lost += 1
                 continue
+            if index < len(nodes):
+                self.place.raw.tree_cells[nodes[index]] = (float(c["x"][best[1]]), float(c["y"][best[1]]))
             a[r:r + 2, s:s + 2] = 1.0
             spots[r:r + 2, s:s + 2] = True
         if lost:

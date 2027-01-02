@@ -247,6 +247,8 @@ def call(session, name, args):
 
 def _wait(row):
     f = row.field
+    if row.piece.startswith("tree/") and f == "height":
+        return False
     if f == "put" and "points" in row.to:
         return row.to["style"] not in ("mesh", "palisade") or row.to["height"] < .5
     if f in ("style", "kind", "year", "care", "wear", "along", "put", "at", "turn", "height", "fence"):
@@ -500,7 +502,7 @@ def _terrain(scene, t, sc):
             MS.write(scene, ly.id)
 
 
-def _plan(scene, card, back):
+def _plan(scene, card, back, manual=None):
     """Read and validate again at the moment of acceptance. No writes to Blender."""
     if not available(scene) or MP.busy():
         raise P.No("Wait for a finished place.")
@@ -510,7 +512,9 @@ def _plan(scene, card, back):
     book, layer, notes = _read(scene, made)
     if notes:
         raise P.No(notes[0][1] + ". Review your changes at Make the place first.")
-    if back:
+    if manual:
+        rows = [layer.hand(book, *manual)]
+    elif back:
         rows = layer.take_back(run=back, by="ai")
     else:
         run = P.S["runs"][card["run"]]
@@ -542,7 +546,8 @@ def _plan(scene, card, back):
     before = MW.get(scene)
     rd = None
     ids = set()
-    if local and all(r.field not in ("gone", "shop", "windows") for r in rows):
+    plot = any(r.piece in names and r.field in WE.world_plots.FIELDS for r in layer.rows)
+    if local and not plot and all(r.field not in ("gone", "shop", "windows") for r in rows):
         ws, ids = _houses(scene, d, book, layer, names)
     elif all(_wait(r) and r.field != "number" and not (r.field == "put" and "points" in r.to) for r in rows):
         for r in rows:
@@ -553,7 +558,15 @@ def _plan(scene, card, back):
         ws = before
     else:
         trial, rd = _fit(scene, made, book, layer)
+        for r in rows:
+            if not r.off and (r.field in WE.world_plots.FIELDS or r.piece.startswith("tree/") or r.field == "ground"):
+                state = trial.laid.states[r.no]
+                if state.state != "laid" or r.no in trial.written.reasons:
+                    raise P.No(state.words or f"The {WE.FIELDS[r.field].words} of {r.piece} does not fit on this ground.")
         ws = rd.place.workshop
+        for model in (before, ws):
+            if model:
+                ids.update(r.id for r in model.rooms if r.id.startswith("plot:"))
         for source in (book, trial.book):
             for n in names | set(trial.laid.changed):
                 if (p := source.piece(n)) is not None:
@@ -570,14 +583,23 @@ def compare(scene, card):
                                  WE.Book.from_text(made["world"]["book"]), ws, ids, rd, rows, card["marks"])
 
 
-def _change(scene, card=None, back=None):
-    made, ws, ids, rd, rows = _plan(scene, card, back)
+def _change(scene, card=None, back=None, manual=None):
+    from . import maker_things
+    made, ws, ids, rd, rows = _plan(scene, card, back, manual)
+    old = [ob for ob in maker_things.objects(scene) if ob[maker_things.TAG].startswith("plot:")] if rd else []
+    coll = maker_things.collection(scene) if rd else None
     previous = (MT.current(scene).to_data(), MS.live(scene)) if rd else None
     before = MW.get(scene)
     try:
         if previous:
             _terrain(scene, rd.place.terrain, rd.scatter)
         parts = _rebuild(scene, ws, ids)
+        if rd:
+            loose = [q for q in rd.things if q.id.startswith("plot:")]
+            for ob in old:
+                coll.objects.unlink(ob)
+            for _ in maker_things.put_steps(scene, loose, coll):
+                pass
         if parts and not previous and all(k in made["stamp"]["pieces"] for k in parts):
             _restamp(scene, made["stamp"], ws, parts)
         elif ids or previous:
@@ -585,12 +607,33 @@ def _change(scene, card=None, back=None):
         scene[MP.MADE] = json.dumps(made)
     except Exception:
         if previous:
+            new = [ob for ob in maker_things.objects(scene) if ob[maker_things.TAG].startswith("plot:") and ob not in old]
+            if new:
+                MT._remove_objects(new)
+            for ob in old:
+                if ob.name not in coll.objects:
+                    coll.objects.link(ob)
             from ..core.terrain import Terrain
             _terrain(scene, Terrain.from_data(*previous[0]), previous[1] or scatter.Scatter())
         if before is not None:
             _rebuild(scene, before, ids)
         raise
+    if old:
+        MT._remove_objects(old)
     return made["world"]["waits"], rows
+
+
+def by_hand(scene, piece, field, value):
+    """Only a local operation may add a hand row. Files and Review remain untrusted."""
+    from . import compat
+    P._gates(scene, {"state": P.WAITING, "scene": scene.session_uid})
+    if why := compat.blocked(scene):
+        raise P.No(why)
+    if field in ("height", "plants", "gone") and not piece.startswith("tree/"):
+        raise P.No("Choose one named tree.")
+    if field not in (*WE.world_plots.FIELDS, "ground", "plants", "height", "gone"):
+        raise P.No("Choose a plot, a tree or a ground material.")
+    _change(scene, manual=(piece, field, value))
 
 
 def accept(scene, card, by_itself):

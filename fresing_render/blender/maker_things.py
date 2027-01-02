@@ -126,14 +126,15 @@ def matrix(th, high: float = 0.0) -> Matrix:
 
 # ------------------------------------------------------------------------------------------------------------ putting
 
-def put_steps(scene, things: list):
+def put_steps(scene, things: list, coll=None):
     """The things made in ``scene`` (the one a place is built in): a mesh or up to 50 objects a step."""
     tc = MT.collection(scene)
     if not things or tc is None:
         return
-    coll = bpy.data.collections.new(COLL)
-    coll[COLL_TAG] = 1
-    tc.children.link(coll)
+    if coll is None:
+        coll = bpy.data.collections.new(COLL)
+        coll[COLL_TAG] = 1
+        tc.children.link(coll)
     meshes: dict = {}
     for i, th in enumerate(things):
         if th.shape not in meshes:

@@ -1,0 +1,189 @@
+{
+  "fresing": "changes to a place",
+  "format": 1,
+  "place": {
+    "lat": 52.3,
+    "lon": -1.6
+  },
+  "run": {
+    "ask": "Give the street individual plots"
+  },
+  "rows": [
+    {
+      "piece": "building/w5",
+      "field": "setback",
+      "to": 1.6,
+      "why": "Break the straight building line.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w5",
+      "field": "volume",
+      "to": "extension",
+      "why": "Add a low wing behind the main roof.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w5",
+      "field": "drive",
+      "to": "gravel",
+      "why": "Give the entrance a firm approach.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w5",
+      "field": "path",
+      "to": "concrete",
+      "why": "Connect the door to the street.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w5",
+      "field": "boundary",
+      "to": "left hedge",
+      "why": "Separate this plot from its neighbour.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w5",
+      "field": "parked",
+      "to": 1,
+      "why": "Leave a car space clear of the door.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w6",
+      "field": "setback",
+      "to": -1,
+      "why": "Break the straight building line.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w6",
+      "field": "terrace",
+      "to": "concrete",
+      "why": "Make a hard landing behind the house.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w6",
+      "field": "path",
+      "to": "concrete",
+      "why": "Connect the door to the street.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w6",
+      "field": "shed",
+      "to": "timber",
+      "why": "Put a timber store beyond the lawn.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w9",
+      "field": "drive",
+      "to": "gravel",
+      "why": "Give the entrance a firm approach.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w9",
+      "field": "lawn",
+      "to": "grass",
+      "why": "Keep an open green yard.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w9",
+      "field": "path",
+      "to": "concrete",
+      "why": "Connect the door to the street.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w9",
+      "field": "parked",
+      "to": 1,
+      "why": "Leave a car space clear of the door.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w11",
+      "field": "setback",
+      "to": 1.6,
+      "why": "Break the straight building line.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w11",
+      "field": "drive",
+      "to": "gravel",
+      "why": "Give the entrance a firm approach.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w11",
+      "field": "path",
+      "to": "concrete",
+      "why": "Connect the door to the street.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w11",
+      "field": "parked",
+      "to": 1,
+      "why": "Leave a car space clear of the door.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w11",
+      "field": "boundary",
+      "to": "left hedge",
+      "why": "Separate this plot from its neighbour.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w14",
+      "field": "setback",
+      "to": -1,
+      "why": "Break the straight building line.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w14",
+      "field": "terrace",
+      "to": "concrete",
+      "why": "Make a hard landing behind the house.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w14",
+      "field": "path",
+      "to": "concrete",
+      "why": "Connect the door to the street.",
+      "source": "usual",
+      "sure": "guess"
+    }
+  ]
+}
