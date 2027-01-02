@@ -203,6 +203,8 @@ def draw(blocks, kind="", style="", *, number=113, level="full", edits=None, cou
             idx = int(f.key.split(".")[0])
             rows, triangles = _walls(f, sources[idx], blocks[idx].get("kind", kind), neighbours)
             panels.extend(rows)
+            if ground is not None:
+                _plinth(m0, main, f, ground)
             slot, field, what = "wall", "wall", "wall"
         else:
             triangles = f.triangles
@@ -240,7 +242,7 @@ def draw(blocks, kind="", style="", *, number=113, level="full", edits=None, cou
         openings = _panel(h, p, row)
         entered |= any(o.kind in ("door", "gate") for o in openings)
         if ground is not None and abs(p.bottom) < EPS:
-            _foot(m0, main, p, openings, ground, said)
+            _steps(m0, main, p, openings, ground, said)
     if not entered:
         said.add("There is no clear ground floor bay for an entrance.")
     if set(edits)-seen:
@@ -278,15 +280,25 @@ def _edges(mesh, h, skin):
                     mesh.tube([a, b], .065, trim, n=4, caps=(True, True))
 
 
-def _foot(mesh, h, panel, openings, ground, said):
+def _plinth(mesh, h, face, ground):
+    """Continue the whole bottom seam, even round facets too narrow for a bay."""
+    mat = LK.choice("plinth", h.b.looks["base"])
+    mesh.tag = h.slot(face.key)*D.STEP + D.WHAT["plinth"]
+    for tri in face.triangles:
+        for a, b in zip(tri, (tri[1], tri[2], tri[0])):
+            if max(abs(a[2]), abs(b[2])) > EPS:
+                continue
+            a, b = a[:2], b[:2]
+            depth = min(ground(*q) for q in (a, b, (a+b)/2))
+            if depth < -.01:
+                mesh.plank(a, b, 0, .18, depth-.15, 0, mat, skip="u")
+
+
+def _steps(mesh, h, panel, openings, ground, said):
     a, b = np.array(panel.outline[:2])
     d = (b-a)/panel.width
     out = np.array([d[1], -d[0]])
     mat = LK.choice("plinth", h.b.looks["base"])
-    mesh.tag = h.slot(panel.key)*D.STEP + D.WHAT["plinth"]
-    depth = min(ground(*q) for q in (a, b, (a+b)/2))
-    if depth < -.01:
-        mesh.plank(a, b, 0, .18, depth-.15, 0, mat, skip="u")
     for o in openings:
         if o.kind != "door":
             continue

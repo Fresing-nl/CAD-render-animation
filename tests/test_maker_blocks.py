@@ -70,3 +70,18 @@ def test_two_wings_and_bad_mesh(scene):
     with pytest.raises(ValueError):
         M.build(scene, data, ob)
     assert ob.data == old and json.loads(ob[M.BODY]) != data
+
+
+def test_map_keeps_ridge_and_protects_contents(scene):
+    ws = M.site.W.rectangle(12, 8, 6, "pitched", pitch=30)
+    M.maker_workshop.put(scene, ws)
+    b = M.site.buildings(scene)[0]
+    ws.markings.append(dict(points=[[3, 3], [4, 4]]))
+    with pytest.raises(ValueError, match="empty"):
+        M.from_map(scene, b)
+    assert M.site.buildings(scene) and not M.picked(scene)
+    ws.markings.clear()
+    ob, _ = M.from_map(scene, b)
+    pts = M.read(ob)["blocks"][0]["v"]
+    assert max(p[2] for p in pts) == pytest.approx(6 + 4/3**.5)
+    assert all(abs(p[1]-4) < 1.e-5 for p in pts if p[2] > 6.01)

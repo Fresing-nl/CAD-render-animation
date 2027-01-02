@@ -116,10 +116,15 @@ def envelope(blocks):
         if solid.status() != m.Error.NoError or solid.volume() <= EPS:
             raise BuildingError("Pick a closed block with its faces pointing outwards.")
         sources.extend((f"{i}.{j}", normal) for j, normal in enumerate(normals))
-        solids.append(solid)
+        # A STEP assembly can arrive as separate, intersecting shells in one mesh.
+        # Keep inward shells with their parent so cavities are not filled.
+        parts = solid.decompose()
+        solids.extend(parts if all(part.volume() > EPS for part in parts) else [solid])
     whole = m.Manifold.batch_boolean(solids, m.OpType.Add)
     if whole.status() != m.Error.NoError or whole.is_empty():
         raise BuildingError("The blocks cannot be joined here. Move the last side a little.")
+    if any(part.bounding_box()[2] > EPS and part.volume() > EPS for part in whole.decompose()):
+        raise BuildingError("A block is hanging in the air. Let it touch a roof or the ground.")
     mesh = whole.to_mesh64()
     groups = {}
     for k, tri in zip(mesh.face_id, mesh.tri_verts):
@@ -147,3 +152,31 @@ def pull(blocks, key, distance):
     result[i] = moved
     envelope(result)
     return result
+
+
+def room_block(room, level):
+    """Clip the footprint (including any yard) to the Workshop roof in its ridge frame."""
+    fr = room._frame
+    base = room.level - level
+    if not room.holes and room.roof == "flat":
+        return prism(room.outline, room.eaves, base)
+    # Clip in ridge coordinates. A rotated footprint in world space would leave
+    # micron slivers where its bounding edge and the roof meet.
+    path = [(v, room.eaves + fr.under(v) - fr.base)
+            for v in (room.vmin, *fr.breaks, room.vmax)]
+    profile = [(room.vmin, 0), (room.vmax, 0), *reversed(path)]
+    u = room.umin - 1
+    cap = m.CrossSection([profile]).extrude(room.umax-u+1).transform((
+        (0, 0, 1, u), (1, 0, 0, 0), (0, 1, 0, 0)))
+    rings = [[room.uv(x, y) for x, y in ring] for ring in [room.outline, *room.holes]]
+    footprint = m.CrossSection(rings, m.FillRule.EvenOdd)
+    solid = footprint.extrude(max(z for v, z in path)+1) ^ cap
+    if room.roof == "hipped":
+        for sign, end in ((1, room.umin), (-1, room.umax)):
+            slope = sign * fr.tp
+            solid = solid.trim_by_plane((slope, 0, -1), (end*slope-room.eaves)/math.hypot(1, slope))
+    if solid.is_empty() or solid.status() != m.Error.NoError:
+        raise BuildingError("The footprint and roof do not make a closed block.")
+    mesh = solid.simplify(1.e-6).transform(((room.ux, room.vx, 0, 0),
+                                           (room.uy, room.vy, 0, 0), (0, 0, 1, base))).to_mesh64()
+    return dict(v=mesh.vert_properties.tolist(), t=mesh.tri_verts.tolist())

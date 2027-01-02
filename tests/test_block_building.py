@@ -52,3 +52,8 @@ def test_gable_filled_and_gate_refused():
     assert "0.2.1" not in places(d, "door")
     assert "0.4.0" in places(d, "glass")
     assert d.whole().V[:, 2].max() >= 8
+
+
+def test_plinth_runs_under_round_corner():
+    d = bb.draw([body.box(0, 0, 10, 8, 6, radius=2)], ground=lambda x, y: y/8-1)
+    assert {"0.2", "0.8", "0.16"} <= places(d, "plinth")

@@ -14,6 +14,6 @@ Use **Fresing > Surroundings maker… > Outdoor** to stand a building beside the
 
 **Pick side** selects a building and the row you click. Choose **Side and storey** to change its style, close its windows, fit glass, add shop windows or put gates on the ground floor. **As built** clears that choice. A covered choice comes back when the side is clear again.
 
-**Pick mesh** takes the outside of a closed mesh, including a plain block imported from STEP. Its foot sits on the ground. The original is hidden. Pick a side and use the bin beside **Side and storey** to remove the building and show the original again.
+**Pick mesh** takes the outside of a closed mesh of at most 20,000 triangles, including a plain block imported from STEP. Its foot sits on the ground. The original is hidden. Pick a side and use the bin beside **Side and storey** to remove the building and show the original again.
 
-**Replace map house** replaces the house you click and its Workshop parts. Use this on an empty house. It keeps the outline and eaves. A pitched roof becomes flat. Use **Ctrl+Z** to undo the replacement. The new building is edited with **Pick side** and **Pull side**.
+**Replace map house** replaces the house you click and its Workshop parts. Use this on an empty house. It keeps the outline, open yards and roof shape. A building with a machine, crane or other equipment stays in place. Use **Ctrl+Z** to undo the replacement. The new building is edited with **Pick side** and **Pull side**.

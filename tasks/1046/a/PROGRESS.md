@@ -1,5 +1,8 @@
 # 1046a · A block becomes a building
 
+**13:51 UTC** · A map house keeps its roof. The base follows the slope even under a rounded corner. I checked that a house with floor markings stays put. Next I’ll compare all twelve pulls from the same camera.<br>
+![Pitched, hipped and barrel roofs on sloping ground](roofs.jpg)
+
 **13:46 UTC** · I drew a house and pulled its front in Blender. Here are the Outdoor controls opened separately to check their width. Next I’ll check map roofs and measure all twelve examples.<br>
 ![House and controls](controls.jpg)
 

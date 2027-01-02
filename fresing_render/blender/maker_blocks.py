@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import math
 
 import bpy
 import numpy as np
@@ -88,8 +87,8 @@ def build(scene, data, ob=None, *, source=None, replace=None):
     why = compat.blocked(scene)
     if why or maker_workshop.locked(scene):
         raise BuildingError(why or "The Client view is locked.")
-    if replace and (site.machines_in(scene, replace) or maker_workshop.get(scene).cranes):
-        raise BuildingError("Keep the workshop with its machine or crane. Pick an empty map house.")
+    if replace:
+        _check_empty(scene, replace)
     height, options = _site(scene, data["blocks"], replace, ob)
     d = bb.draw(**{key: data[key] for key in ("blocks", "kind", "style", "number", "edits")}, **options)
     text = json.dumps(data, separators=(",", ":"), allow_nan=False)
@@ -155,24 +154,29 @@ def from_mesh(context, ob):
     return build(context.scene, data, source=ob)
 
 
+def _check_empty(scene, b):
+    from ..core import workshop_halls as halls
+    ws = maker_workshop.get(scene)
+    left = site.W.duplicate(ws)
+    halls.remove(left, b)
+    if (site.machines_in(scene, b) or any(len(getattr(left, k)) != len(getattr(ws, k))
+                                        for k in ("columns", "mezzanines", "markings", "cranes"))
+            or len(halls._things(left)) != len(halls._things(ws))
+            or set(r.id for r in ws.rooms) - set(r.id for r in left.rooms) - set(b.rooms)):
+        raise BuildingError("This building contains other work. Pick an empty map house.")
+
+
 def from_map(scene, b):
-    """Only convert after an explicit Replace. Keep each room's actual footprint and eaves."""
+    """Replace only the selected site building, preserving roof profiles and open yards."""
     if b is None:
         raise BuildingError("Pick a house in the map first.")
-    ws = maker_workshop.get(scene)
-    rooms = [ws.room(r) for r in b.rooms]
-    if any(r.roof == "open" for r in rooms):
-        raise BuildingError("This house has an open yard. Draw the wings around it separately.")
-    blocks = []
-    for r in rooms:
-        ring = shape.ccw([ws.nodes[n] for n in r.nodes])
-        _, y, _, end = shape.bbox(ring)
-        rise = (end-y)*math.tan(math.radians(r.pitch)) if r.roof == "mono" else 0
-        blocks.append(body.prism(ring, r.eaves, r.level-b.level, rise))
-    ob, said = build(scene, recipe(scene, blocks), replace=b)
-    if any(r.roof not in ("mono", "flat") for r in rooms):
-        said.append("The outline keeps its eaves height with a flat top.")
-    return ob, said
+    frames = site.W.room_frames(maker_workshop.get(scene))
+    if any(r not in frames for r in b.rooms):
+        raise BuildingError("Close the outline of this house first.")
+    blocks = [body.room_block(frames[r], b.level) for r in b.rooms if frames[r].roof != "open"]
+    if not blocks:
+        raise BuildingError("This is an open yard. Pick a house with a roof.")
+    return build(scene, recipe(scene, blocks), replace=b)
 
 
 def example(scene):
