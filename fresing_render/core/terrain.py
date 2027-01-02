@@ -834,6 +834,8 @@ class Terrain:
             d = d + edge_noise * fbm(X, Y, max(0.6, radius * 0.35), 3, self.seed + 5)
         w = _fall(1.0, hardness, d) * amount
         P = _give(self.paint[:, win[0], win[1]].astype(np.float64), slot, w)
+        if "season_plot" in self.channels:
+            self.channels["season_plot"][win][w > 0] = 0  # manual paint owns this ground
         self.paint[:, win[0], win[1]] = P / P.sum(0)        # float32 rounding never lets the sum drift from 1
         self._changed(win, base=False)
         return True
