@@ -37,9 +37,10 @@ def checked(p):
                 and v.shape == (len(v), 3) and len(v) <= 3*LIMIT and t.min() >= 0 and t.max() < len(v)
                 and size.shape == (3,) and size.min() > .0001 and size.max() <= 30
                 and np.allclose(v.min(0), 0) and np.allclose(v.max(0), size)
-                and 0 <= p["frame"] <= 1 and len(p["colours"]) == len(t)
+                and 0 <= p["frame"] <= 1 and isinstance(p["colours"], list) and len(p["colours"]) == len(t)
+                and isinstance(p.get("name", ""), str)
                 and all(re.fullmatch("#[0-9a-fA-F]{6}g?", c) for c in set(p["colours"]))):
-            return p
+            return dict(p, size=size.tolist())
     except (ValueError, KeyError, TypeError, IndexError, OverflowError):
         pass
     raise BuildingError("Use a solid upright mesh, up to 30 m and 20,000 triangles, with its face colours.")
@@ -61,27 +62,35 @@ def stretched(p, width, height):
             continue
         if min(old, target) <= 2*edge:
             raise BuildingError("This frame leaves no room to stretch the middle.")
-        v[:, axis] += (target-old)*np.clip((v[:, axis]-edge)/(old-2*edge), 0, 1)
+        # Stretch wide clear spans first, keeping narrow beads, bars and mullions rigid.
+        # A dense curved mesh may have no clear span. Its marked edges still stay put.
+        pos = v[:, axis]
+        ticks = np.unique(np.clip(np.r_[edge, pos, old-edge], edge, old-edge))
+        spans = np.diff(ticks)
+        free = np.where(spans > edge, spans, 0.)
+        if free.sum() > max(0., old-target)+1e-6:
+            factor = np.interp(pos, ticks, np.r_[0., np.cumsum(free)]/free.sum())
+        else:
+            factor = np.clip((pos-edge)/(old-2*edge), 0, 1)
+        pos += (target-old)*factor
     return v
 
 
 def twin(v, t):
-    """Keep the outward skin. Cluster fine detail into cells for distant views."""
+    """Keep the outward skin and broad returns, including long, thin guard rails.
+
+    Use a subset of the original triangles so both the live modifier and Light
+    use the exact same points. A tiny snap grid would erase narrow mullions.
+    """
     a, b, c = v[t].transpose(1, 0, 2)
     normals = np.cross(b-a, c-a)
     area = np.linalg.norm(normals, axis=1)
     keep = (normals[:, 1] < -.25*area) | ((np.abs(normals[:, 1]) < .25*area) & (area > .06))
     if not keep.any():
         keep = normals[:, 1] > .25*area
-    # Snap to the first actual point in each small cell. Keep narrow frames on small objects.
-    cell = np.ptp(v, axis=0).max()/36
-    _, first, groups = np.unique(np.round(v/cell), axis=0, return_index=True, return_inverse=True)
-    reduced = v[first[groups.ravel()]]
-    a, b, c = reduced[t].transpose(1, 0, 2)
-    keep &= np.linalg.norm(np.cross(b-a, c-a), axis=1) > 1e-7
     if not keep.any():
-        return v, np.array([area.argmax()])
-    return reduced, np.flatnonzero(keep)
+        keep[area.argmax()] = True
+    return np.flatnonzero(keep)
 
 
 def piece(p, w, h, light=False, surround=True, depth=.10):
@@ -95,12 +104,11 @@ def piece(p, w, h, light=False, surround=True, depth=.10):
     v[:, 1] += -p["size"][1] if proud else depth
     m = Mesh()
     m.tag = WHAT[{"window": "frame", "lamp": "bell"}.get(kind, kind)]
-    reduced, keep = twin(v, t)
+    keep = twin(v, t)
     detail = np.ones(len(t), bool)
     detail[keep] = False
-    points, indices = (reduced, keep) if light else (v, range(len(t)))
-    for i in indices:
-        pts = points[t[i]].tolist()
+    for i in keep if light else range(len(t)):
+        pts = v[t[i]].tolist()
         col = p["colours"][i]
         if col.endswith("g") and not detail[i]:
             # Use the building renderer's own glass and interior at the scale of this opening.

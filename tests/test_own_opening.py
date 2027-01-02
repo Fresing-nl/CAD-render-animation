@@ -55,3 +55,20 @@ def test_front_flip_and_invalid_shelf_item():
     assert np.array(q["v"])[:, 0] == pytest.approx(p["size"][0]-np.array(p["v"])[:, 0])
     with pytest.raises(ValueError):
         own.checked(dict(p, t=[[0, -1, 1]], colours=["#112233"]))
+
+
+def test_stretch_keeps_mullion_and_glazing_beads():
+    p = dict(own.sample(), stretch="both")
+    x, y, z = own.stretched(p, 1.96, 2.2).T
+    assert np.ptp(x) == pytest.approx(1.96)
+    assert np.ptp(z) == pytest.approx(2.2)
+    assert np.unique(x[(x > .8) & (x < 1.2)]) == pytest.approx([.928, .95, 1.01, 1.032])
+    assert np.ptp(y) == pytest.approx(.12)
+
+
+def test_twin_keeps_the_front_of_thin_bars():
+    p = own.sample()
+    v, t = np.array(p["v"]), np.array(p["t"])
+    kept = own.twin(v, t)
+    assert 0 < len(kept) < len(t)/2
+    assert any(np.ptp(face[:, 0]) == pytest.approx(.022) for face in v[t[kept]])

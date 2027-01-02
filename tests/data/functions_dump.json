@@ -8928,6 +8928,66 @@
 "short": "Buildings"
 },
 {
+"id": "scene.shape_building",
+"title": "Building from a shape",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.shape_building_tool",
+"text": "",
+"prop": "",
+"guide": "shape-building",
+"tour": [
+"shape_building"
+],
+"pccheck": [
+"maker.shape_building"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Shape building"
+},
+{
+"id": "scene.own_opening",
+"title": "My own window or door",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.own_opening",
+"text": "",
+"prop": "",
+"guide": "own-opening",
+"tour": [
+"own_opening"
+],
+"pccheck": [
+"maker.own_opening"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "My own fitting"
+},
+{
 "id": "scene.car_parks",
 "title": "Car parks: bays, lanes, trees, lamps and barriers, multi-storeys with ramps, filled with vehicles",
 "family": "scene",

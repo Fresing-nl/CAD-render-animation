@@ -166,7 +166,7 @@ def _row(h, panel, mode, entrance, said):
     return "".join(row)
 
 
-def _panel(h, panel, row, fittings, used, part):
+def _panel(h, panel, row, fittings, used, part, cache):
     """Reuse the actual 1018 reveal, glazing, hardware and far pane drawers."""
     p = B.Part(id=part, outline=panel.outline, base=panel.bottom, heights=[panel.height],
                on="upper" if panel.bottom > EPS else "",
@@ -178,7 +178,7 @@ def _panel(h, panel, row, fittings, used, part):
     sh.open = [h.openings(p, 0), [], [], []]
     holes = D._holes(h, sh, 0)
     if fittings and h.level >= D.LIGHT:
-        _fit(h, panel, holes, fittings, used)
+        _fit(h, panel, holes, fittings, used, cache)
     sh.blocked = [[(o.x0, o.x1, o.z0, o.z1) for o in holes], [], [], []]
     D._wall(h, sh, 0, holes, None, None, (), lambda lo, hi: [
         (a, b) for a, b, z, t in sh.blocked[0] if z < hi and t > lo])
@@ -227,7 +227,7 @@ def draw(blocks, kind="", style="", *, number=113, level="full", edits=None, cou
                 and p.width > 1.55 and p.clear(0, p.width)]
     front = max(possible, key=score, default=None)
     seen, entered = set(), False
-    counts = {}
+    counts, cache = {}, {}
     if used is None:
         used = set()
     for p in panels:
@@ -247,7 +247,7 @@ def draw(blocks, kind="", style="", *, number=113, level="full", edits=None, cou
         count = counts.get(p.key, 0)
         counts[p.key] = count+1
         part = p.key if not count else f"{p.key}~{count}"
-        openings = _panel(h, p, row, fittings, used, part)
+        openings = _panel(h, p, row, fittings, used, part, cache)
         entered |= any(o.kind in ("door", "gate") for o in openings)
         if ground is not None and abs(p.bottom) < EPS:
             _steps(m0, main, p, openings, ground, said)
@@ -327,13 +327,14 @@ def _steps(mesh, h, panel, openings, ground, said):
                        -drop-.15, -drop*k/n, mat)
 
 
-def _fit(h, panel, holes, fittings, used):
+def _fit(h, panel, holes, fittings, used, cache):
     """The most local choice wins. Fit against the original bay and the neighbouring holes."""
     from . import own_opening as own
     a, b = np.array(panel.outline[:2])
     d = (b-a)/panel.width
     side = panel.key.rsplit(".", 1)[0]
-    for o in holes:
+    reserved = .10
+    for o in sorted(holes, key=lambda hole: hole.x0):
         rules = {}
         for key in ("style:"+h.b.style, "side:"+side, "floor:"+panel.key, "one:"+o.slot):
             for kind, p in fittings.get(key, {}).items():
@@ -341,13 +342,15 @@ def _fit(h, panel, holes, fittings, used):
 
         def place(kind, x, z, width, height):
             key, p = rules[kind]
-            piece = own.piece(p, width, height, light=h.level == D.LIGHT)
-            h.packs.append(piece.pack().moved((*map(float, a+d*x), z), d, tag=h.slot(o.slot)*D.STEP))
+            shape = id(p), width, height
+            if shape not in cache:
+                cache[shape] = own.piece(p, width, height, light=h.level == D.LIGHT).pack()
+            h.packs.append(cache[shape].moved((*map(float, a+d*x), z), d, tag=h.slot(o.slot)*D.STEP))
             used.add((key, kind))
 
         q = o.q
         centre = (q.u0+q.u1)/2
-        left = max([.10]+[r.x1+.17 for r in holes if r.x1 <= o.x0])
+        left = max([reserved]+[r.x1+.17 for r in holes if r.x1 <= o.x0])
         right = min([panel.width-.10]+[r.x0-.17 for r in holes if r.x0 >= o.x1])
         kind = "window" if q.kind == "shop" else q.kind
         if kind in rules and kind in ("window", "gate", "door"):
@@ -375,6 +378,7 @@ def _fit(h, panel, holes, fittings, used):
                     o.box = False
                     o.words = dict(leaves=2, frame=.055, depth=.09, opens="fixed")
                 place("balcony", centre, panel.bottom-.14, w, height)
+                reserved = max(reserved, centre+w/2+.09)
         if "lamp" in rules:
             p = rules["lamp"][1]
             w, _, height = p["size"]
@@ -384,3 +388,4 @@ def _fit(h, panel, holes, fittings, used):
                 h.said.add("The wall beside the opening is too narrow or low for this lamp.")
             else:
                 place("lamp", x, z, w, height)
+                reserved = max(reserved, x+w/2+.09)

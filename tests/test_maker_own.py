@@ -135,3 +135,23 @@ def test_too_wide_leaves_previous_fit_in_place(scene):
     with pytest.raises(ValueError, match="too narrow"):
         ui.block_fit(scene, p)
     assert ob[blocks.BODY] == saved
+
+
+def test_workshop_door_replaces_the_leaf_and_resets(scene):
+    from fresing_render.core import workshop_doors
+    from fresing_render.blender import maker_doors
+    ws = W.rectangle(12, 8, 6, doors=False)
+    o = ws.add_opening("wAB", 6, "door")
+    mw.new_from(scene, ws)
+    scene.fresing.maker.pick = "opening "+o.id
+    p = dict(own.sample(), kind="door")
+    ui.apply_part(scene, p, True, False)
+    name = "opening "+o.id+" leaf"
+    assert not maker_doors.objects(scene, o.id)
+    assert not workshop_doors.opens(mw.get(scene).opening(o.id))
+    assert len(mw.objects(scene)[name].data.polygons) == len(p["t"])
+    assert mw.objects(scene)[name].modifiers
+    ui.apply_part(scene, None, True, True)
+    assert workshop_doors.opens(mw.get(scene).opening(o.id))
+    assert name not in mw.objects(scene)
+    assert "door" in maker_doors.objects(scene, o.id)

@@ -1,5 +1,8 @@
 # 1046c · My own window in a style
 
+**2 Jan · 16:44 UTC** The rails stay visible from 78 m while the flats drop from 7,212 faces to 3,744. A repeated frame is made once per size. All 29 fitting and block checks passed. Next I’ll finish checking the guide and write the report.
+![The flats from 78 metres with the longer lens](distance.jpg)
+
 **2 Jan · 16:38 UTC** The imported STEP door and a turned map site passed. The controls now show the whole measurement. The tour and PC check passed. Next I’ll finish the guide checks and measure repeated parts.
 ![Read size and front in Blender](controls.jpg)
 

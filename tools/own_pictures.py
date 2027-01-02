@@ -128,7 +128,7 @@ def measure():
                 print(i, label, level, round(median(times[1:]), 1), pack.triangles())
     for name, p in examples().items():
         w, _, h = p["size"]
-        print(name, len(p["t"]), len(own.twin(np.array(p["v"]), np.array(p["t"]))[1]))
+        print(name, len(p["t"]), len(own.twin(np.array(p["v"]), np.array(p["t"]))))
 
 
 if __name__ == "__main__":
