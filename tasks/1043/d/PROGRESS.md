@@ -1,5 +1,8 @@
 # 1043d · Canals and waterways
 
+**2 Jan 16:38 UTC** · The new angles show the flanged wheels and the rollers between the two rings. [Lift sections](../../1043_page/d/mechanisms.svg) show what moves. Next are the final checks beside the photos.
+![running](../../1043_page/d/running.jpg) ![swingring-100](../../1043_page/d/swingring-100.jpg)
+
 **2 Jan 16:35 UTC** · The fitted land now has a keeper’s garden, gravel path, lamps and rows of trees. The map test found dry ground under the track. Next I’ll join the path ends and soften the field edges.
 ![avenue](../../1043_page/d/avenue.jpg) ![keeper](../../1043_page/d/keeper.jpg) ![quay](../../1043_page/d/quay.jpg)
 
