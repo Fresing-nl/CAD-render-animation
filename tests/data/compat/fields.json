@@ -10387,6 +10387,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRMaker.place_shape": {
+   "default": "",
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRMaker.place_stand": {
    "default": "LEVEL",
    "file": "blender/ops_real_place.py",

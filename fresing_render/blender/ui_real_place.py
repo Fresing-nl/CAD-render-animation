@@ -70,6 +70,12 @@ def _where(col, context, ui, mk, st, sq, why, still) -> None:
     ll = OP.at(context.scene)
     _box_title(col, "1", "Where", geo.in_words(*ll) if ll else "no place yet")
     col.enabled = still
+    if F.map_access()[2]:
+        ui.hint(col, context, "Map off. Paste a link or type coordinates below.")
+    elif st.get("map_view"):
+        ui.hint(col, context, "Use the map in the view, or enter a link or coordinates here.")
+    else:
+        col.operator("fresing.place_map", icon="WORLD_DATA")
     row = col.row(align=True)
     row.prop(mk, "place_text", text="", placeholder="Map link or 53.5373 N 9.918 E")
     row.operator("fresing.place_paste", text="", icon="PASTEDOWN")
@@ -80,10 +86,19 @@ def _where(col, context, ui, mk, st, sq, why, still) -> None:
     elif st["message"] and not ll:
         ui.wrap(col, context, st["message"], icon="ERROR")
     else:
-        ui.hint(col, context, "In your browser: open a map, click the spot, copy the page's address and press the paste button.")
+        ui.hint(col, context, "Paste a map link or type latitude and longitude, for example 58.15 N 8 E.")
     row = col.row(align=True)
-    UF.prop(row, mk, "place_width")
-    UF.prop(row, mk, "place_depth")
+    if mk.place_shape:
+        from ..core.place_shape import from_json
+        try:
+            s = from_json(mk.place_shape)
+            kind = "Circle" if s.kind == "CIRCLE" else f"{len(s.points)} corners"
+            ui.hint(col, context, f"{kind} · {s.area_m2()/10000:.2f} ha. Open the map to edit. Fetch size below.")
+        except ValueError as ex:
+            ui.wrap(col, context, str(ex), icon="ERROR")
+    else:
+        UF.prop(row, mk, "place_width")
+        UF.prop(row, mk, "place_depth")
     if sq is None:
         ui.hint(col, context, why if ll else "Then: how large the square round it is.")
         return

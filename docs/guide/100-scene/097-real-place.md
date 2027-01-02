@@ -1,18 +1,16 @@
 <a id="real-place"></a>
 ### A real place from the map
 
-**Real place…** makes the ground, streets, water, plants and buildings of a real spot, from a link you copy out of a map
-in your browser. Everything it makes are the **Outdoor** tab's own pieces: you can move a building, change a street or paint
-the ground afterwards, one by one.
+**Real place…** makes the ground, streets, water, plants and buildings of a real spot, from the map in the app,
+a link or coordinates. You can move a building, change a street or paint the ground afterwards.
 
-1. **Fresing > Surroundings maker…**, tab **Outdoor**. In step **1** press **Real place…**. The page has six boxes, from top
-   to bottom.
-2. **1 Where.** In your browser: open OpenStreetMap, Google Maps, Bing or Apple Maps, click the spot, copy the page's address and
-   press the paste button at the end of the row. Coordinates work too ("53.5373 N 9.918 E"). If the numbers can mean two
-   places, both are shown: click yours. Under it the **Width** and **Depth** of the square, and how much is fetched and how long
-   that takes. From 4 km² the line warns you: it still works, it takes minutes and the project gets big.
+1. Open **Surroundings maker…**, choose **Outdoor** and press **Real place…** in step 1.
+2. **1 Where** opens the map for a new place. For an existing place press **Open the map**.
+   [Search and draw the area](#place-map), or paste a link from OpenStreetMap, Google Maps, Bing or Apple Maps.
+   You can also type coordinates such as **53.5373 N 9.918 E**. If two places match, click yours.
+   A link or coordinates start a rectangle. Adjust **Width** and **Depth** below.
 3. **2 Get the map.** The first time the page lists which servers it asks and what each one is sent: the corners of the
-   square, never your project or your name. **Nothing is sent before you press Yes, fetch it.** **Cancel** stops it at any
+   square, never your project or your name. Press **Yes, fetch it** to allow this separate request. **Cancel** stops it at any
    moment. Without a network, or when your organisation switched this off (the page says so), **From files…** takes a
    downloaded map (`.osm`) and height files (GeoTIFF).
 4. **3 Is this the spot?** The map is drawn in the window's view with a green square on it. **Drag** the square to move it, a side
@@ -29,6 +27,27 @@ the ground afterwards, one by one.
 <img src="img/real_place_map.png" alt="The Real place page beside the map drawn from above, with streets, buildings, water and woods and a green square with handles">
 
 <img src="img/real_place.png" alt="The same village made: ground, streets with crossings, houses and trees from above">
+
+<a id="place-map"></a>
+#### Search for a town and draw an area on the map
+
+1. Read the map question. **Yes, open the map** lets the picture server see the part of the world on screen.
+   The search server gets only the words you submit. Both see your IP address. Keep confidential places out.
+   The app remembers your answer and the last view on this PC. Choose **Use a link or coordinates** to skip this.
+2. Click the field above the map, type a town, street, postcode or name and press **Enter**.
+   Click a result. Drag to move, turn the wheel to zoom or double-click to centre and zoom.
+3. For **Square**, drag from one corner to the other. For **Circle**, drag out from the middle.
+   With **Corner by corner**, click along the boundary and press **Enter** or click the first point.
+   With **By hand**, hold the left button and trace the edge. Release to keep up to 60 corners.
+4. Drag inside the outline to move it. Drag a corner to adjust it. On a drawn line, click a side to add a corner
+   or right-click a corner to remove it. **Ctrl+Z** goes back one change. **Esc** cancels a stroke.
+   Click **Width**, **Depth** or **Radius** below the map, type metres and press **Enter**.
+5. Check the area and the estimated download size and time. The app fetches the rectangle around your outline.
+   Both sides must be between 50 m and 12 km. From 4 km² the estimate turns red because it can take minutes.
+   **Use area** keeps the drawing without fetching. **Get the map** continues to step 2.
+   If a picture is missing, press **Retry** or **Close** and use the link or coordinates field.
+
+<img src="img/place_map.jpg" alt="Five corners around an invented harbour in the map view, with the size and Get the map below">
 
 **An older map** still opens. Press **Get it again** to fetch newer details such as building parts, cliffs and locks.
 The map keeps these details even where the scene does not draw them yet.

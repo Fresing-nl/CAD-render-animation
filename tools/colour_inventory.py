@@ -509,6 +509,8 @@ PLACES = {
     # --- task 0863c, 24 Dec 2026 --------------------------------------------------------------------------------------
     B + "place_far.py": row("The far land's colour picture (land cover or photo, put on its ground) and its plain colours in the solid "
         "3D view: a landscape in the model, no text or icon on it", "in the 3D view", "no", FINE, "Task 0863d."),
+    B + "place_map_view.py": row("Map controls and outline", "on the map", "yes", ASKS,
+        "The theme palette supplies control colours. A white border separates the accent line from the map."),
     B + "ops_real_place.py": row("Real place's check picture over the 3D view: a paper-light map of its own (core/place_picture.py), "
         "the square's green line and white handles, dark words with a light shadow", "on the 3D view", "no", FINE,
         "The map fills the view behind the lines, so the theme's ground is never under them."),

@@ -71,6 +71,9 @@ def set_at(scene, lat, lon) -> None:
 def read_text(scene, text: str | None = None) -> str:
     """The typed or pasted text read: "ok", "ask" (two ways to read it: ``state["choices"]``) or "no"."""
     mk, st = scene.fresing.maker, state(scene)
+    if view := st.pop("map_view", None):
+        view.close()
+    mk.place_shape = ""
     if text is not None and mk.place_text != text:
         mk["place_text"] = text
     st.update(choices=(), message="", error="", sure=[])
@@ -362,6 +365,14 @@ def drop(scene) -> str:
     except place_store.PlaceStoreError as ex:
         st["frame"] = place_picture.Frame(0.0, 0.0, pic.square.width, pic.square.depth)
         return str(ex)
+    mk = scene.fresing.maker
+    if mk.place_shape:
+        from ..core.place_map import resized
+        from ..core.place_shape import from_json
+        shape = from_json(mk.place_shape)
+        if shape.kind == "CIRCLE" and sq.width != sq.depth:
+            return "Open the map to change the radius of a circle."
+        mk.place_shape = resized(shape, sq.width, sq.depth).to_json()
     set_square(scene, sq)
     if (f.x, f.y) != (0.0, 0.0):                              # (the pasted link is another spot now)
         scene.fresing.maker["place_text"] = geo.in_words(round(sq.lat, 6), round(sq.lon, 6))
@@ -659,7 +670,7 @@ class _Op:
 
 
 class FRESING_OT_place_page(_Op, bpy.types.Operator):
-    """A real place in the world as the ground round the machine: paste a link from a map, and its ground, streets, water, trees and buildings are made. Opens its own page here; Back brings you to the Outdoor steps"""
+    """A real place in the world as the ground round the machine: search and draw on a map or paste a link. Its ground, streets, water, trees and buildings are made. Opens its own page here; Back brings you to the Outdoor steps"""
     bl_idname = "fresing.place_page"
     bl_label = "Real place…"
     on: BoolProperty(default=True, options={"HIDDEN", "SKIP_SAVE"}, description="Open the page, or go back")
@@ -672,7 +683,11 @@ class FRESING_OT_place_page(_Op, bpy.types.Operator):
         st = state(context.scene)
         st["open"] = self.on
         if not self.on:
+            if view := st.pop("map_view", None):
+                view.close()
             hide_picture(context.scene)
+        elif not at(context.scene) and bpy.ops.fresing.place_map.poll() and not F.map_access()[2]:
+            bpy.ops.fresing.place_map("EXEC_DEFAULT")
         elif kept(context.scene) is not None and not MP.stands(context.scene):
             show_picture(context.scene)
         maker_window.redraw()
@@ -1152,6 +1167,10 @@ def draw_view() -> None:
 def draw_words() -> None:
     ctx = bpy.context
     scene = ctx.scene
+    if scene is not None and maker_window.is_view(ctx) and (view := S.get(scene.session_uid, {}).get("map_view")):
+        from . import place_map_view
+        place_map_view.draw(view, ctx)
+        return
     if scene is None or not shown(scene) or not maker_window.is_view(ctx):
         return
     import blf
@@ -1217,6 +1236,9 @@ def _on_undo(*_args) -> None:
 
 # the page's own settings (task 0880b: they stand on ``scene.fresing.maker``)
 MAKER_PROPS = {
+    "place_shape": StringProperty(
+        name="Drawn area", default="", options={"HIDDEN"},
+        description="The area drawn on the map in metres from the picked spot. Empty uses the width and depth"),
     "place_text": StringProperty(
         name="Place", default="", update=text_changed,
         description="Where the place is: a link copied from OpenStreetMap, Google Maps, Bing or Apple Maps, or coordinates "

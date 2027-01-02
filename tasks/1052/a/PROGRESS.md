@@ -1,5 +1,9 @@
 # 1052a · The map in the app
 
+**20:12 UTC** · 17/17 checks in the Blender 4.3.2 window with local servers. Next, the independent harbour trial and the guide checks.
+![First question](consent.jpg) ![Search](search.jpg) ![Square](square.jpg) ![750 m typed](size.jpg)
+![Circle](circle.jpg) ![Corner by corner](corners.jpg) ![By hand](hand.jpg)
+
 **20:06 UTC** · Drawing, moving, undo, typed sizes and crossing the date line pass in the editor. This is a geometry check on the test picture. Next comes the Blender view.
 ![Seven corners around the harbour](outline.jpg)
 
