@@ -57,12 +57,40 @@ def seen(eye: Eye, places, boxes) -> tuple:
     if n == 0:
         return np.zeros(0), np.zeros(0)
     V = eye.view @ M                                                    # the thing's own frame → the camera's
-    size = B[:, 1] - B[:, 0]
-    pts = B[:, None, 0] + _GRID[None] * size[:, None]                    # 27 points of each box …
-    R, o = V[:, :3, :3], V[:, :3, 3]
-    stretch = np.linalg.norm(R, axis=1)                                 # (a scaled thing)
+    R = V[:, :3, :3]
     with np.errstate(divide="ignore", invalid="ignore"):
         inv = np.linalg.pinv(R)
+    through = _through(V, B, inv)
+    # A crowd of plants can fill a whole kilometre. Bound its boxes in clip
+    # space first. Keep middle-ray hits even for singular or shifted cameras.
+    if n >= 64:
+        keep = through | _possible(eye.proj, V, B)
+        if not keep.all():
+            fine, long = np.full(n, np.inf), np.zeros(n)
+            if keep.any():
+                fine[keep], long[keep] = _sample(eye, V[keep], B[keep], inv[keep], through[keep])
+            return fine, long
+    return _sample(eye, V, B, inv, through)
+
+
+def _possible(proj, V, B):
+    """Reject only a box wholly outside a plane. Round-off and boxes crossing the eye stay in."""
+    # The projection acts on (camera x, y, z, 1), including for orthographic views.
+    planes = np.array([proj[3], MARGIN * proj[3] + proj[0], MARGIN * proj[3] - proj[0],
+                       MARGIN * proj[3] + proj[1], MARGIN * proj[3] - proj[1]])
+    axes = planes[:, :3] @ V[:, :3, :3]
+    centre = B.mean(axis=1)
+    radius = np.abs(B[:, 1] - B[:, 0]) * .5
+    mid = np.einsum("nij,nj->ni", V[:, :3, :3], centre) + V[:, :3, 3]
+    high = mid @ planes[:, :3].T + planes[:, 3] + np.einsum("nij,nj->ni", np.abs(axes), radius)
+    return ~np.any(high < -1e-6, axis=1)
+
+
+def _sample(eye, V, B, inv, through):
+    R, o = V[:, :3, :3], V[:, :3, 3]
+    size = B[:, 1] - B[:, 0]
+    pts = B[:, None, 0] + _GRID[None] * size[:, None]                    # 27 points of each box …
+    stretch = np.linalg.norm(R, axis=1)
     near = np.clip(np.einsum("nij,nj->ni", inv, -o), B[:, 0], B[:, 1])  # … and the one nearest to the camera
     pts = np.concatenate([pts, near[:, None]], 1)
     cam = np.einsum("nij,npj->npi", R, pts) + o[:, None]
@@ -76,7 +104,6 @@ def seen(eye: Eye, places, boxes) -> tuple:
     # a camera inside or right before a large thing may see it between the points: its nearest place counts when the
     # picture's middle goes through the box
     fine = per.min(axis=1)
-    through = _through(V, B)
     if through.any():
         d = np.maximum(np.linalg.norm(cam[:, -1], axis=1), 1e-3)
         flat = abs(P[3, 2]) < 0.5                                       # (parallel rays: the same everywhere)
@@ -85,12 +112,11 @@ def seen(eye: Eye, places, boxes) -> tuple:
     return fine, np.where(np.isfinite(fine), long / np.maximum(fine, 1e-9), 0.0)
 
 
-def _through(V, B) -> np.ndarray:
+def _through(V, B, inv) -> np.ndarray:
     """Does the camera's middle ray meet the box? (n,)"""
     n = len(V)
     out = np.zeros(n, bool)
     with np.errstate(divide="ignore", invalid="ignore"):
-        inv = np.linalg.pinv(V[:, :3, :3])
         o = -np.einsum("nij,nj->ni", inv, V[:, :3, 3])
         d = -inv[:, :, 2]                                                # the camera looks along its −z
         a, b = (B[:, 0] - o) / d, (B[:, 1] - o) / d

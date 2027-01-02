@@ -149,3 +149,47 @@ def test_the_letters_name_what_the_piece_knows():
              and isinstance(n.value, str)][1:]
     assert words and not any("WLL" in w or w.endswith("T") for w in words)
     assert math.isclose(len(HW.shackle(*SHACKLES[0], lv=HW.CLOSE).verts), len(gear_close.shackle(*SHACKLES[0]).verts))
+
+
+def test_a_crowd_needs_one_inverse_and_only_visible_boxes_get_sampled(monkeypatch):
+    places = np.repeat(np.eye(4)[None], 256, axis=0)
+    places[:, 1, 3] = np.arange(-128, 128)
+    places[:20, 0, 0] = -1
+    places[128, 2, 2] = 0  # degenerate transform
+    boxes = np.broadcast_to(CUBE, (256, 2, 3))
+    camera = eye((0, 0, .5))
+    expected = np.array([C.seen(camera, p, CUBE) for p in places]).squeeze().T
+    calls, points = [], []
+    inverse, product = np.linalg.pinv, np.einsum
+
+    def counted(m):
+        calls.append(len(m))
+        return inverse(m)
+
+    def projected(eq, *args, **kw):
+        if eq == "nij,npj->npi":
+            points.append(len(args[1]))
+        return product(eq, *args, **kw)
+
+    monkeypatch.setattr(np.linalg, "pinv", counted)
+    monkeypatch.setattr(np, "einsum", projected)
+    np.testing.assert_array_equal(C.seen(camera, places, boxes), expected)
+    assert calls == [256]
+    assert points and sum(points) <= 129
+
+
+@pytest.mark.parametrize("ortho", [True, False])
+def test_culling_matches_individual_boxes_for_shifted_lens_and_mirrored_parts(ortho):
+    rng = np.random.default_rng(1054)
+    places = np.repeat(np.eye(4)[None], 160, axis=0)
+    places[:, :3, 3] = rng.uniform(-5, 5, (160, 3))
+    places[:, :3, :3] = rng.normal(size=(160, 3, 3))
+    places[::19, 0, :3] = 0
+    boxes = np.sort(rng.uniform(-1, 1, (160, 2, 3)), axis=1)
+    camera = eye((0, 0, .5))
+    if ortho:
+        camera = C.Eye(camera.view, np.eye(4), camera.wide)
+    camera.proj[0, 2] += .35
+    camera.proj[1, 2] -= .1
+    expected = np.array([C.seen(camera, p, b) for p, b in zip(places, boxes)]).squeeze().T
+    np.testing.assert_array_equal(C.seen(camera, places, boxes), expected)
