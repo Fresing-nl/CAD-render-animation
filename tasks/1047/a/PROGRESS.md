@@ -1,5 +1,8 @@
 # 1047a · Plants that bend
 
+**2 Jan, 13:19 UTC** · Plant sway now updates while the film is paused. These three renders are the same frame. Both film reviews are done. Next, put the five clips together for your look.
+![Frame 23 at zero, half and full sway](slider.jpg)
+
 **2 Jan, 01:50 UTC** · The new map played the excavator film three times. No reed tip entered the load in 240 pictures. The 11,228-part timing check met both limits. Next, finish the independent film checks.
 ![Load in reed](set-down.jpg) ![Stress model in Cycles](cost.jpg)
 

@@ -17,8 +17,14 @@ MAKER_PROPS = {
 MAKER_PROPS["place_month"] = IntProperty(name="Month", min=1, max=12, default=6,
     description="Month of the year for snow, leaves and water on the next Make. January is 1")
 
+
+def _sway_changed(self, context):
+    # Re-evaluate the scene driver even while parked on a single still.
+    self.id_data.update_tag()
+
+
 MAKER_PROPS["plant_wind"] = FloatProperty(
-    name="Plant sway", subtype="FACTOR", default=.35, min=0., max=1.,
+    name="Plant sway", subtype="FACTOR", default=.35, min=0., max=1., update=_sway_changed,
     description="How much new Real place plants bend in the scene wind. Zero stops the wind in plants only")
 MAKER_PROPS["plant_touch"] = BoolProperty(
     name="Bend on contact", default=True,

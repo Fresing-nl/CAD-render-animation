@@ -137,3 +137,43 @@ def test_machine_air_and_swept_load():
         field.visit(i+2, lo, hi, np.array([12, 0, 0]), kind)
         assert field.touches[1][-1][0] == i+2
         assert field.touches[1][-1][1] > 0 and not field.touches[1][-1][3]
+
+
+def test_sway_slider_refreshes_a_paused_frame_and_touch_can_be_disabled():
+    import bpy
+    import fresing_render
+    from fresing_render.blender import green_wind, maker_world_parts, plant_touch
+    from fresing_render.core import green_plan, weather
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    own = not hasattr(bpy.types.Scene, "fresing")
+    if own:
+        fresing_render.register()
+    try:
+        sc = bpy.context.scene
+        p = green_plan.from_key("green:hay_tuft:0:LIGHT:low:6")
+        p.update(role="herbs", size=[.03, .03, .7], turn=.3, place=[0., 0., 0.])
+        list(maker_world_parts._plants(sc.collection, [p]))
+        ob, = plant_touch.planters(sc)
+        green_wind.bind(sc, ob)
+        for k, v in (("wind", 5.), ("wind_x", 1.), ("wind_y", 0.)):
+            sc[weather.prop(k)] = v
+        sc.update_tag()
+        sc.frame_set(9)
+        maker = sc.fresing.maker
+        values = []
+        for amount in (0., .5, 1.):
+            maker.plant_wind = amount
+            dg = bpy.context.evaluated_depsgraph_get()
+            values.append(next(d.matrix_world.col[2].x for d in dg.object_instances if d.is_instance))
+        assert sc.frame_current == 9
+        assert values[0] == 0 and values[2] > values[1] > 0
+        bpy.ops.mesh.primitive_cube_add(size=.5)
+        bpy.context.object["fr_kind"] = "part"
+        for enabled in (False, True, False):
+            maker.plant_touch = enabled
+            plant_touch.bake(sc, 24)
+            assert bool(ob.data.attributes["fr_strip"].data[0].vector.length) == enabled
+    finally:
+        if own:
+            fresing_render.unregister()
