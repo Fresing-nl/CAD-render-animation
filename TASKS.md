@@ -988,7 +988,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1046e | **Check this front: a real street, house by house** (1046d’s advice) – page for him | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1050c | **People who hold up at two metres** – pictures and clips for his OK | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1050d | **An animator’s day: three films made by hand, what hurts, and the small mends** | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/1050-the-week-to-9-january.md |
-| 1050e | **The joined app measured against 0.2.750, what got slower mended** | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
+| 1050e | **The joined app measured against 0.2.750, what got slower mended** | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/1050-the-week-to-9-january.md |
 | 1040f | **A colleague’s notes** (0749 RV5) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1040g | **The AI looks at the film and proposes a fix** (0749 RV8) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1050z | **Libraries: a reported weakness, and the STEP reader’s licence note** | second AI | GPT-6.3 Astra · Medium | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
