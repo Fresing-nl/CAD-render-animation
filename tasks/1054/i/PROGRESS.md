@@ -1,5 +1,8 @@
 # 1054i · A quicker Make
 
+**21:29 UTC** · One grid check now covers all the strips behind a house. All 1,100 garden records match, and three garden tests passed. Next I am following the long wait for Blender objects.
+![Garden placement in one district](garden.jpg)
+
 **21:27 UTC** · For 200 repeated walls the writing fell from 455 to 88 ms among 5,350 objects. Each wall can still be edited on its own. The 657 meshes match again. Next I am checking the town runs.
 ![Repeated walls in an isolated test](repeat.jpg)
 

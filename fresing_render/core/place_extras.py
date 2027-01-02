@@ -1309,29 +1309,36 @@ def _one_garden(t, g: _Ground, h, c, street):
     pick = np.random.default_rng(seed).random(8)
     block = np.random.default_rng(zlib.crc32(np.floor(mid / 70.0).astype(np.int64).tobytes())).random(4)
 
-    def free(a0, a1, b0, b1) -> bool:
-        """Is the piece a0 … a1 m to the front, b0 … b1 m to the right of the house's middle free?"""
-        a = np.linspace(a0, a1, max(2, int((a1 - a0) / 0.8) + 1))
-        b = np.linspace(b0, b1, max(2, int((b1 - b0) / 0.8) + 1))
-        q = mid[None, None] + a[:, None, None] * f + b[None, :, None] * r
+    def samples(lo, hi):
+        return np.linspace(lo, hi, max(2, int((hi - lo) / .8) + 1))
+
+    def strips(a, b):
+        """Check all strips at once. The first blocked one ends the garden.
+        The metre and half-metre strips each have just the two end samples."""
+        q = mid + a[..., None] * f + b[..., None] * r
         x, y = q[..., 0], q[..., 1]
-        return bool(g.inside(x, y, 1.5).all()) and not g.on("taken", x, y).any()
+        free = g.inside(x, y, 1.5) & ~g.on("taken", x, y)
+        return int(np.logical_and.accumulate(free.all(axis=(-2, -1))).sum())
+
     want = 6.0 + 9.0 * pick[0]
-    off_wall = 0.8 + 0.75 * t.step                            # (the mask round the house itself reaches this far)
-    deep, near = 0.0, hf + off_wall
-    while deep < want and free(-near - deep - 1.0, -near - deep, -hr, hr):
-        deep += 1.0
+    off_wall = 0.8 + 0.75 * t.step
+    near = hf + off_wall
+    edges = -near - np.arange(math.ceil(want))
+    deep = float(strips(np.stack((edges - 1., edges), axis=1)[:, :, None], samples(-hr, hr)[None, None, :]))
     if deep < 3.0:
         return None
     back = near + deep
     side = {}
+    ends = samples(-back, hf * .4)[None, :, None]
+    widths = np.arange(0., 3.5, .5)
+    offsets = np.stack((hr + off_wall + widths, hr + off_wall + .5 + widths), axis=1)
     for sg in (1.0, -1.0):
-        w = 0.0
-        while w < 3.5 and free(-back, hf * 0.4, *sorted((sg * (hr + off_wall + w), sg * (hr + off_wall + 0.5 + w)))):
-            w += 0.5
+        w = .5 * strips(ends, sg * offsets[:, None, :])
         side[sg] = hr + off_wall + w if w > 0 else hr
-        if w == 0.0 and not free(-back, -near, *sorted((sg * hr * 0.5, sg * hr))):
-            return None
+        if w == 0.0:
+            lo, hi = sorted((sg * hr * .5, sg * hr))
+            if not strips(samples(-back, -near)[None, :, None], samples(lo, hi)[None, None, :]):
+                return None
 
     def at(a, b):
         q = mid + f * a + r * b
