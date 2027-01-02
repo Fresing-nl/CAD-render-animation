@@ -1,5 +1,8 @@
 # 1037k · Seasons for the whole place
 
+**2 Jan · 16:51 UTC** · The slope shows a later May and an earlier autumn. The task branch now includes the latest brief from main. Next, check the farm south of the equator.
+![May on the slope](look-1-near-5.jpg) ![September on the slope](look-1-far-9.jpg)
+
 **2 Jan · 16:48 UTC** · The plant collection now stays in place when emptied for reuse. The save and reopen check passed, and the trees on the slope keep their branches. Next, finish the other dates.
 ![Firs beside bare trees](look-1-near-1.jpg)
 

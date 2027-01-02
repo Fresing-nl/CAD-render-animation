@@ -106,3 +106,15 @@ The choice of the area works and stays. The finish itself is the task.
 5. **One slider from new to old** that goes through the true order; kinds by themselves behind "More".
 6. Two who did not build it pick the real photo out of ten pairs; what gave it away is mended, twice. Time of a picture: at most 1.25 x without.
 **Page** `tasks/1037_page/i2/`: eight parts, twelve kinds, 1 m and 30 cm, photo links beside. No `[full run]` before his answer. "READY FOR THE LEAD: 1037i2".
+
+---
+
+# 1041f, round 3 – the world and the AI layer in one place (lead, 2 Jan, 17:30)
+
+Your branch was green but for the Undo fault, and that one is mended. The lead has merged you with everything else in **`origin/lead/join-b`** (all conflicts settled, 1044c, 1041a – c, e, 1040d, 1021d in it). **Go on from there**, branch `task/1041f-world-3`. Run 53311730463 shows four true joints between your details and 1021's changes to a place; the lead does not build:
+1. **`test_make_place::test_a_place_is_the_outdoor_tabs_own_pieces`:** making the same place a second time over itself: `KeyError: 'r9'`. A room of the last making is looked for in the new one.
+2. **`test_world_ai`, `test_world_handoff`:** a house whose walls were changed by an accepted card ("brick red") is white render after the place is made; and no house with brown brick is left in the test village. Which one writes last? **The order is: the map, our guess, the details, then what a person accepted or did by hand, and that is never written over.** `Ready` has both now: `edits=self.world.write`, `details=self.details` in `core/place_fit.py` (edits are written before the fitting; your `details.buildings()` runs after it).
+3. The railway bridges' new materials in a road bridge (`KeyError: 'leaf'`): mended by the lead in `bridge_looks.py`. Look whether `test_falls_real_place` and `test_joined_place` are green with it.
+4. The far land's collection now stays empty under the terrain when it is taken away (`place_far.EMPTY`): your own counting of collections and your `detail_objects` leave it out as `place_changes.collections` does.
+5. Then your own four places once more, each made twice, and each with three changes accepted before the second making: nothing lost, nothing doubled.
+**End:** one full run; "READY FOR THE LEAD: 1041f". `main` has 0.2.759 by then: merge it in first.
