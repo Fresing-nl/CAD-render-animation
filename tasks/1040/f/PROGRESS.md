@@ -1,5 +1,8 @@
 # 1040f · A colleague’s notes
 
+16:37 UTC · The Blender buttons made a 640 × 360 page and read two notes. Answers reopen at the marked frame. The independent tester reopened all 300 notes with their links intact. Next, check two desks on one folder.
+![The five-second export opened offline with its answers](wide.jpg)
+
 16:33 UTC · Took both downloads into Blender and opened the answers on the same page. The independent test found a problem after reopening the project. I’m checking which identity changed.
 ![Two answers and the arrow at the original moment](answers.jpg)
 

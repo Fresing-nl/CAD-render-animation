@@ -21,7 +21,9 @@ def _active(scene):
 def film_stamp(scene):
     a = _active(scene)
     windows, on = notes._windows(scene, a, give=True)
-    steps = [(w.id, b.kind, w.start, w.end, w.joint, w.target) for w, (_, b, _) in zip(windows, on)]
+    steps = [(w.id, b.kind, w.start, w.end, w.joint, w.target, b.easing,
+              b.from_angle, b.from_dist, b.from_stroke, b.from_height, b.speed_rpm)
+             for w, (_, b, _) in zip(windows, on)]
     return intake.digest([R.link_to(scene, "animation", a)["id"], animation.fps_of(a),
                           animation.length_seconds(a), steps])
 
@@ -79,3 +81,37 @@ def answers(scene, note_id):
     if notes.locked(scene):
         raise S.Refused("Film notes are private in Client view")
     return intake.replies(notes.read(scene), note_id)
+
+
+def export(scene, source, width, include_parts=False):
+    """Only newly encoded video goes out. Audio, file tags and other streams stay here."""
+    import os
+    import tempfile
+
+    from ..core import picture_file, review_page, video_file
+    from . import compat, review_try, screens
+
+    a = _active(scene)
+    why = compat.blocked(scene) or review_try.blocked(scene)
+    if why:
+        raise S.Refused(why)
+    if not R.id_of("animation", a) or any(not w.id for w in notes._windows(scene, a)[0]):
+        raise S.Refused("Save this film before making a page so the notes can find it again")
+    if not source.lower().endswith(".mp4") or not os.path.isfile(source):
+        raise S.Refused("Choose the full MP4 of the selected animation")
+    fps, frames, sw, sh = screens.video_info(source)
+    if min(fps, frames, sw, sh) <= 0 or width not in (640, 960, 1280, 1920):
+        raise S.Refused("Check the MP4 and page size")
+    if abs(frames / fps - animation.length_seconds(a)) > 1.5 / fps:
+        raise S.Refused("The length differs. Choose the whole film without extra title or end frames.")
+    stamp = film_stamp(scene)
+    width = min(width, sw - sw % 2)
+    height = max(2, round(sh * width / sw / 2) * 2)
+    labels = sorted(name for name, ob in parts(scene).items() if ob is not None) if include_parts else []
+    with tempfile.TemporaryDirectory() as work:
+        mp4 = screens.lighter_copy(source, os.path.join(work, "film.mp4"), width)
+        video_file.check(mp4, frames, fps, (width, height), sound=False)
+        html = os.path.join(work, "review.html")
+        with open(html, "wb") as out, open(mp4, "rb") as movie:
+            review_page.write(out, movie, stamp, labels)
+        return picture_file.put(html, os.path.join(os.path.dirname(source), "film-review.html"), move=True)

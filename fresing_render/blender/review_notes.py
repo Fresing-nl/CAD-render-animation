@@ -40,7 +40,11 @@ def scene_key(scene, give=False):
 def before_save(*_):
     if R.may_write():
         for scene in bpy.data.scenes:
-            if not scene.library and (scene.session_uid in _SCENES or T.is_id(scene.get(R.FR_ID))):
+            # The first page may go out after this save. An id first given at
+            # export would disappear on reopening without another save.
+            if not scene.library and scene.fresing.animations:
+                R.give_all(scene, ("animation", "step"))
+            if not scene.library and (scene.fresing.animations or scene.session_uid in _SCENES or T.is_id(scene.get(R.FR_ID))):
                 scene_key(scene, give=True)
 
 
@@ -69,11 +73,21 @@ def loaded(*_):
             taken.add(_SCENES[scene.session_uid])
 
 
-def _writer(scene):
+def _writer(scene, *, shared=False):
     if locked(scene):
         raise S.Refused("Film notes are private in Client view")
-    from . import review_try
-    why = compat.blocked(scene) or review_try.blocked(scene)
+    from . import project_lock, review_try
+    why = compat.blocked(scene)
+    if shared and why and not compat.STATE.get("newer") and project_lock.read_only_note():
+        # A second desk can append to its own review file, never make a project
+        # identity or change the file that the first desk is editing.
+        if review_try.blocked(scene):
+            raise S.Refused(review_try.blocked(scene))
+        st = R.store(scene, make=False)
+        if not st.exists() or st.head().get("broken") or not scene.get(R.FR_ID):
+            raise S.Refused("Ask the owner to keep a first note and save this shared project")
+        return st
+    why = why or review_try.blocked(scene)
     if why:
         raise S.Refused(why)
     return R.store(scene)
@@ -140,7 +154,7 @@ def _make(scene, t0, t1, part, step=None):
         if movers:
             offer("joint", movers[0])
     anim = R.link_to(scene, "animation", a) if a is not None else None
-    windows, on = _windows(scene, a, give=True)
+    windows, on = _windows(scene, a, give=R.may_write())
     moves = film_walk.walk(scene, a) if a is not None and movers else []
     prefer = {w.id for w, (i, _, _) in zip(windows, on) if i == step}
     for w, (i, b, _) in zip(windows, on):
@@ -207,10 +221,13 @@ def add(scene, text, *, end=None, part=None, source="me", picture=None, spot=Non
     last = first if end is None else end
     if not 1 <= first <= last <= 1_048_574:
         raise S.Refused("End the note at this frame or later")
-    st = _writer(scene)
+    st = _writer(scene, shared=source == "me")
     key = S.new_id("n-" + st.who["id"])
     at, links = _make(scene, (first - 1) / fps, (last - 1) / fps, part, step)
-    body = dict(text=text, source=source, scene=scene_key(scene, True), scene_name=scene.name, at=at, links=links, spot=spot, picture=picture is not None)
+    if not R.may_write() and (not scene_key(scene) or not at["anim"] or not at["anim"].get("id")
+                              or any(not w.id for w in _windows(scene, a)[0])):
+        raise S.Refused("Ask the owner to save this film before adding shared notes")
+    body = dict(text=text, source=source, scene=scene_key(scene, R.may_write()), scene_name=scene.name, at=at, links=links, spot=spot, picture=picture is not None)
     if source.startswith("app:"):
         body["subject"] = S.clean(subject)
     if picture is not None:
@@ -248,7 +265,7 @@ def fixed_by(scene, key, records):
 
 
 def change(scene, note_id, action, *, who="", reason="", index=0, fix_ids=None):
-    st = _writer(scene)
+    st = _writer(scene, shared=True)
     owner = st.owner().get("id")
     note = next((n for n in current(scene, st, st.lines()) if n["id"] == note_id), None)
     if not note:
