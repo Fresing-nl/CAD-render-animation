@@ -329,8 +329,16 @@ def level_at(metres: float, close: float = 0.0, full: float = 16.0, light: float
     return "close" if metres < close else "full" if metres < full else "light" if metres < light else "block"
 
 
-def street(buildings, level="light", name: str = "Building", collection=None, joined: bool = False) -> list:
-    """Many buildings: [their objects], every shared piece made once. ``level`` = one for all, or a function of the building (``level_at``)."""
+def street(buildings, level=None, name: str = "Building", collection=None, joined: bool = False) -> list:
+    """Default: light for small streets, a camera-planned town for 100 or more.
+    An explicit level (or function of a building) always draws every house.
+    """
+    if level is None:
+        buildings = list(buildings)
+        if len(buildings) >= 100 and not joined:
+            from . import building_town
+            return building_town.make(bpy.context.scene, buildings, name, collection)
+        level = "light"
     known = {} if joined else _known()
     out = []
     for k, b in enumerate(buildings):
