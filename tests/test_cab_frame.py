@@ -8,7 +8,7 @@ from mathutils.bvhtree import BVHTree
 
 from fresing_render.core.vehicles import cab_kit as K, cab_move as M, cab_room as R, parts
 
-SECS = 185  # First estimate until the run records this file.
+SECS = 97
 ALL = [(c.id, s.id) for c in K.cabs().values() for s in c.sizes]
 STEPS = np.linspace(0, 1, 26)
 

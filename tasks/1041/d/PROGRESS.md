@@ -1,5 +1,7 @@
 # 1041d · One truck
 
+00:03 UTC · All 20 frame checks passed again. The [full truck comparison](REPORT.md) found no new rows in 25 states. All 14 new test files have individual timings. The local precheck passed. Next is the final push for the lead.
+
 00:00 UTC · The scuttle ties, lamp brackets and radiator tabs reached both ends in the service check. The low-entry hoses now dip below the floor rail. The six clearance cases and ten front fit cases passed. Finishing the comparison and recording the frame timings.
 
 23:58 UTC · The [contact table](CONTACTS.md) gives the worst wheel positions and the millimetres for each pair. The 84 supported combinations passed all 672 stop positions. Checking the service carrier against the pillars and the low electric floor.

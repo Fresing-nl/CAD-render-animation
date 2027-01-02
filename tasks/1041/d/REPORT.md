@@ -59,3 +59,37 @@ The 504-truck test uses reproducible random specifications, signed steering limi
 The [contact table](CONTACTS.md) records the worst frame of each pair in 1019a and the worst positions across the axle sets. The original film had eleven touching pairs. The replay had none across the same 108 frames. Of 90 axle and rear spring pairings, six cannot take a walking beam. All 84 supported ones completed both steering stops at four combinations of wheel travel. The old hose solver interrupted 20 original sweeps. Those are marked individually.
 
 The [comparison](../../1041_page/d/suspension.mp4) gives the road tractor, site tipper and electric truck five seconds each. It uses the two revisions' actual running gear at matching commands, viewed from the same camera. It shows the rear axles. The raised tag and driven front checks are in the table. The film and pictures preceded the final hidden bracket and service hose adjustments. The measurements and tests cover those separately.
+
+## 1023g on the complete trucks
+
+[1017q witness set](../../1017/q/check.py), Full, Work, seed 3, few personal items. I ran it on the starting main `2cc14acf6` and the joined truck with 1040e. Parts with identical build keys were reused. All 19 installed mount and pin checks passed. The three extra door comparisons include half travel and fully open. Each cell gives findings before → after. Comparing **kind, both part names and multiplicity** gives zero new rows in all 25 states. The total went from 633 to 301. The remaining rows include accelerator spring self-crossings, older cab spring and steering contacts, and electric air conditioning pipe ends. They remain open. No checker allowance changed.
+
+| Cab | Size | Shut | Half | Open |
+|---|---|---:|---:|---:|
+| electric | day | 31 → 13 | — | — |
+| electric | high | 32 → 15 | — | — |
+| electric | low_entry | 21 → 11 | 21 → 11 | 21 → 11 |
+| electric | sleeper | 32 → 15 | — | — |
+| long_round | extra_high | 25 → 13 | — | — |
+| long_round | high | 25 → 13 | — | — |
+| long_round | sleeper | 25 → 13 | 26 → 13 | 25 → 13 |
+| long_square | day | 23 → 11 | — | — |
+| long_square | high | 24 → 13 | — | — |
+| long_square | sleeper | 24 → 13 | — | — |
+| old_bonnet | day | 30 → 18 | — | — |
+| old_bonnet | sleeper | 29 → 17 | — | — |
+| site | day | 19 → 7 | 19 → 7 | 19 → 7 |
+| site | short_day | 20 → 8 | — | — |
+| site | sleeper_low | 23 → 9 | — | — |
+| town | crew | 32 → 12 | — | — |
+| town | day | 26 → 12 | — | — |
+| town | long_day | 30 → 12 | — | — |
+| town | sleeper | 31 → 14 | — | — |
+
+## Handoff
+
+The six fitted clearance regressions passed together. Ten electric, site and rounded front fit cases passed again after the bracket work. All eight cab photographs are separate JPEGs. The side-by-side H.264 file has 360 frames at 24 frames per second.
+
+The local precheck used the full plan. The environment permits Git access to this repository but does not expose the GitHub Actions API or the releases list. I cannot verify a run number or a green run here. The final push requests one full run. If the second-scene case in test_place_far_break fails there, 1041f owns that case. I did not see that failure in the truck runs.
+
+The assigned level was **GPT-6.3 Astra · High**. High was appropriate for the geometry and motion checks. The runtime identifies itself as Codex on GPT-6 and does not expose the exact picker variant or effort. No subagents were used.

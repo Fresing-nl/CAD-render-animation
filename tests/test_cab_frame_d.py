@@ -3,7 +3,7 @@ import pytest
 
 from test_cab_frame import ALL, check_frame
 
-SECS = 150  # First estimate until the run records this file.
+SECS = 126
 SPLIT_FROM = "test_cab_frame"
 
 
