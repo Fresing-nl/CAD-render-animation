@@ -1,5 +1,9 @@
 # 1054m · Blender 5.3 trial
 
+**2 Jan, 21:48 UTC** · All six checks passed on 5.2.3. On 5.3.1 the app picked a different bolt face and 50 colours need attention.
+Both Linux copies opened the village. I’m checking the Windows button again alongside the usual 5.2.3 tests.
+![The same village used on both machines](final.jpg)
+
 **2 Jan, 21:36 UTC** · The packaged 5.3.1 app passed its self-test. Picking, panel order, colours and floors need a closer look.
 The first Windows check stopped. Please wait while I test the start script again and compare with 5.2.3.
 ![Village detail and ground, 5.3.1 CPU, packaged app](final.jpg)

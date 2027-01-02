@@ -1,8 +1,10 @@
 """Pack a branch-built extension and the public test village. No installer or app changes."""
 import argparse
+import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 from zipfile import ZipFile, ZIP_DEFLATED
 
 HERE = Path(__file__).resolve().parent
@@ -37,8 +39,18 @@ def build(extension, dest, cache=None):
         shutil.copyfile(REPO/name, dest/Path(name).name)
     shutil.copyfile(HERE/"Village.blend", dest/"Village.blend")
     if cache:
-        subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-                        dest/"trial.ps1", "-Check", "-Cache52", cache], check=True, timeout=1100)
+        # Windows PowerShell 5.1 must find its own modules, even when CI is running pwsh 7.
+        env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
+        # Exercise the same launcher as a double click. The runner supplies its verified 5.2 archive.
+        env["FR53_CHECK_CACHE"] = str(cache.resolve())
+        sys.stdout.reconfigure(errors="replace")
+        proc = subprocess.run([dest/"Start.bat", "--check"], cwd=dest, env=env, timeout=1100,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        print(proc.stdout.decode(errors="replace"))
+        if proc.returncode:
+            for log in dest.glob("Results-*/run.log"):
+                print(log.read_bytes()[-5000:].decode(errors="replace"))
+            raise SystemExit(proc.returncode)
     with ZipFile(dest.with_suffix(".zip"), "x") as out:
         for name in (*names, "extension.zip", "Village.blend", "Read me.txt", "LICENSE",
                      "THIRD-PARTY-NOTICES.md", "COMPANY-USE.md"):

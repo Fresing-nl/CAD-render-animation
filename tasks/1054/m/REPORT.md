@@ -1,8 +1,8 @@
 # 1054m · Blender 5.3.1 trial
 
 **Recommendation — stay on 5.2 LTS until the PC comparison.** The current support window runs to July 2028.
-If the new view holds 30 fps, has no pause over 100 ms and keeps the wires and lettering clear, consider moving
-now. If DLSS helps but there are glitches or missed clicks, try 5.4 first. Otherwise wait for the next LTS.
+A move now needs both a fix for the compatibility issues below and a clear gain on the PC. Aim for 30 fps
+in Live with no pause over 100 ms and no loss of detail in the wires or lettering. If DLSS helps but there are glitches or missed clicks, try 5.4 first. Otherwise wait for the next LTS.
 The owner decides. [Six steps](guide.md) · [Trial progress](PROGRESS.md).
 
 ## Scope
@@ -28,7 +28,7 @@ a real project. No assets pack or private model. To remake it on Linux use a 5.2
   The capability check uses the active Cycles devices. An unavailable backend or GPU never gets a substitute score.
 - Each row warms up, turns for four seconds, pans for four and rests for one (Plain) or seven (Live).
   A camera move must reach the 3D view's POST_PIXEL callback before another is issued. This measures app redraws,
-  not monitor presentation. The worst gap includes the turn-to-pan change. Stillness needs no target frame rate.
+  including waiting for one pixel from the card. Monitor presentation can differ. The worst gap includes the turn-to-pan change. Stillness needs no target frame rate.
   Clean time is a proxy. Every 0.2 s, compare the central 320 × 160 pixels with the last sample, requiring mean
   absolute error at most two 8-bit levels for the remaining second or longer. Gaps over 0.6 s break the sequence.
   Stable blur can pass. Compare both lossless viewport pictures at actual size.
@@ -72,9 +72,27 @@ The brief's May and November 2027 dates are planning estimates. No future versio
 
 [GitHub run on de081f994](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53358884758).
 This commit records the four temporary harness changes needed to rerun the Python suite on 5.3.1.
-The packaged self-test passed. The Windows trial check failed without a detailed annotation. The cloud network
+The packaged self-test passed. The full run finished red with 175 successful jobs, nine failed
+(including the verdict) and eight skipped. One Linux 5.2.3 real app catch-up job, rest3, reported only
+exit code 1. Its cause could not be established from the available annotations. The Windows trial check failed without a detailed annotation. The cloud network
 policy blocked its log host. The new screenshot reader needed a colour inventory entry, now tested locally.
-No app assertion changed. The control will restore the standard Python pins while keeping both Windows versions.
+No app assertion changed. The control restores the standard Python pins while keeping both Windows versions.
+
+I repeated the six failing app checks individually with the two versions of bpy. All six pass in 5.2.3.
+Five failures repeat in 5.3.1 here. To reproduce, run each file below separately under pytest using the
+named version of bpy. The test names and the first places to investigate are below.
+
+| What changed | Reproduce in tests/ | Result and action before a move |
+| --- | --- | --- |
+| Picking a face | test_hover_boxes.py, test_stale_boxes_after_a_move_a_frame_hide_show_add_and_remove | The first move, third ray. The same M30 bolt, face 4 in hover against face 1 in the scene. The points are only 0.00000053 scene units apart but the normals differ by 60°. Check choosing a working face close to an edge. A matching part alone is insufficient. |
+| Quay height | test_manoeuvres_app.py, test_what_the_mouse_is_on | GitHub measured 3.000003815 m against 3 m with a 0.000003 m tolerance. Both versions passed locally. Check precision on different processors before drawing conclusions. |
+| Light and dark appearance | test_modes.py, test_switch_both_ways_puts_every_field_back | Even the initial dark check differs by 50 fields. 18 header_text, 18 header_text_hi and 14 title fields no longer exist there. Rebuild the theme mapping for 5.3 and compare readability in both modes. |
+| Panel order | test_panel_order.py, test_sections_drawn_late_are_put_back_in_their_order and test_sub_panels_are_put_right_among_their_siblings_only | Both fail at the deliberate memory safety guards described above. Keep those guards until the layout is proven. |
+| Hall floor materials | test_maker_looks_floors.py, test_the_halls_floors_are_node_for_node_what_they_were | Both signatures contain 2,217 records. Only 20 differ. 12 Attribute nodes gained LightIndex at 0 and 8 Principled nodes gained two dispersion inputs at 0 and 20. Omitting only those new defaults in a separate comparison reproduces the exact 5.2 signature. Confirm with a hall picture before accepting a new signature. |
+
+The old Vector Transform failure from 0417 did not recur. Of these differences, investigate face picking
+and the user interface first. The speed trial measures a scripted route and cannot clear either risk.
+
 
 ![5.3.1 CPU sample from the packaged app, not a DLSS result](final.jpg)
 
@@ -88,11 +106,15 @@ No app assertion changed. The control will restore the standard Python pins whil
   full scale RMS. This is one shot, before increasing the sign contrast. It cannot certify project compatibility
   or predict GPU speed. The 300 m alternative still contained 2,067 objects. The kit keeps the original extent.
 - Both versions read the final fixture with all 3,071 objects and the updated sign. The 16 ground images
-  were linked to the build checkout. The trial resolves them in the private extension. Tested in 5.3.1 with
-  the staged package, zero absent. Both extension validators passed. Both ZIPs passed CRC checks, the four
+  were linked to the build checkout. The trial resolves them in the private extension. Both Linux packages passed the trial check.
+  All 16 images resolved in the staged package. Both extension validators passed. Both ZIPs passed CRC checks, the four
   wheels and template were present. Local FR53.zip size 158 MiB.
-- 8 kit tests passed on each version. The 5.3.1 rerun of the update and asset checks with the first six kit
-  tests passed 107 of 107. Local PowerShell syntax check found no new parse errors. Windows execution pending.
+- 9 kit tests passed on each version, including a simulated Windows launcher check. The 5.3.1 rerun of the update and asset checks with the first six kit
+  tests passed 107 of 107. The three colour inventory tests passed on each version.
+  The packaged Linux 5.3.1 self-test passed with a writable private profile, three GPU checks skipped.
+  A render server test that timed out under load passed alone in 212 s. Two public kit build tests needed
+  a writable home and external repositories unavailable here. GitHub did not report those failures.
+  Local PowerShell syntax check found no new parse errors. Windows verification is in progress.
 - One independent tester tried to break timing, isolation and reporting, read the Windows scripts and
   checked the Cycles API. No other writers. The brief requested GPT-6.3 Astra, High, appropriate for this
   Windows and performance work. Codex identifies this session as GPT-6 and does not expose a picker effort.

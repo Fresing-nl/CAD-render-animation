@@ -94,3 +94,24 @@ def test_reports_real_dimensions_and_partial_results(tmp_path):
     assert "Below 4K" in html and "View sizes differ" in html
     assert html.count('>still</a>') == 2 and 'moving.png' not in html
     assert "103" in html and "1920 × 1080" in html
+
+
+def test_windows_check_starts_through_the_owner_button(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    archive = tmp_path/"app.zip"
+    with ZipFile(archive, "w") as out:
+        out.writestr("blender_manifest.toml", 'blender_version_max = "5.3.0"')
+    cache = tmp_path/"Blender 5.2.zip"
+    monkeypatch.setenv("PSModulePath", "incompatible runner modules")
+    def launch(cmd, cwd, env, **kwargs):
+        assert cmd == [cwd/"Start.bat", "--check"]
+        assert env["FR53_CHECK_CACHE"] == str(cache)
+        assert not any(key.upper() == "PSMODULEPATH" for key in env)
+        assert b'-Check -Cache52 "%FR53_CHECK_CACHE%"' in cmd[0].read_bytes()
+        assert (cwd/"trial.ps1").is_file()
+        return SimpleNamespace(returncode=0, stdout=b"ok")
+    monkeypatch.setattr(build.subprocess, "run", launch)
+    build.build(archive, tmp_path/"FR53", cache)
+    with ZipFile(tmp_path/"FR53.zip") as out:
+        assert out.read("FR53/Start.bat") == (tmp_path/"FR53/Start.bat").read_bytes()
+        assert "FR53/Village.blend" in out.namelist()

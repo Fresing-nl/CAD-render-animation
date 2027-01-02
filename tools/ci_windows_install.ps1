@@ -612,10 +612,18 @@ if ($Uninstall) {
         if ($Part -eq "j" -and $env:GITHUB_REF_NAME -eq "task/1054m-blender-53-trial") {
             Note "1054m: open the trial village in Blender 5.2.3 and 5.3.1"
             $trial = Join-Path $env:RUNNER_TEMP "FR53"
-            & python (Join-Path $PSScriptRoot "trial53/build.py") $zipExt.FullName $trial --check-windows $BlenderZip
+            $trialOutput = & python (Join-Path $PSScriptRoot "trial53/build.py") $zipExt.FullName $trial --check-windows $BlenderZip 2>&1
             $trialCode = $LASTEXITCODE
             Get-ChildItem -LiteralPath $trial -Filter "Results-*" -Directory | Copy-Item -Destination $OutDir -Recurse
-            if ($trialCode -ne 0) { Problem "1054m: trial verification failed ($trialCode)" }
+            $trialOutput | Out-File (Join-Path $OutDir "trial.txt") -Encoding utf8
+            if ($trialCode -ne 0) {
+                Problem "1054m: trial verification failed ($trialCode)"
+                $issues = @($trialOutput | Where-Object { "$_" -match 'error|exception|failed|cannot|wrong checksum|no unique|not found|preparing blender|setting up the trial|CHECK$' })
+                if (-not $issues) { $issues = @($trialOutput | Select-Object -Last 5) }
+                foreach ($line in ($issues | Select-Object -Last 12)) {
+                    Problem ("1054m " + ("$line" -replace '[%\r\n]', ' '))
+                }
+            }
             else {
                 Copy-Item -LiteralPath "$trial.zip" -Destination $OutDir
                 $Summary += "| 1054m trial village in both app copies (no graphics card) | OK | |"

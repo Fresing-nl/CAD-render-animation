@@ -30,7 +30,7 @@ foreach ($v in '5.2.3', '5.3.1') {
     [void](New-Item -ItemType Directory -Path $folder)
     & "$system\tar.exe" -xf $zip -C $folder
     if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$folder\$base\blender.exe")) { throw "Cannot unpack $zip" }
-    [void](New-Item -ItemType Directory -Path "$folder\$base\portable")
+    [void](New-Item -ItemType Directory -Force -Path "$folder\$base\portable")
     Set-Content -LiteralPath "$folder\ready.txt" -Value $v
 }
 $python = '.\5.2.3\blender-5.2.3-windows-x64\5.2\python\bin\python.exe'

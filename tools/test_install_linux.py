@@ -37,9 +37,6 @@ def build_linux_zip(wheel_dir: str, out_dir: str, blender: str | None = None, ve
         shutil.copy2(whl, os.path.join(stage, "wheels"))
         names.append(f'"./wheels/{os.path.basename(whl)}"')
     man = open(os.path.join(stage, "blender_manifest.toml"), encoding="utf-8").read()
-    # 1054m only. The packaged bpy self-test runs on 5.3.1.
-    if not blender:
-        man = man.replace('blender_version_max = "5.3.0"', 'blender_version_max = "5.4.0"')
     man = man.replace('platforms = ["windows-x64"]', 'platforms = ["linux-x64"]')
     man = re.sub(r"wheels = \[[^\]]*\]", "wheels = [" + ", ".join(names) + "]", man, flags=re.S)
     open(os.path.join(stage, "blender_manifest.toml"), "w", encoding="utf-8").write(man)

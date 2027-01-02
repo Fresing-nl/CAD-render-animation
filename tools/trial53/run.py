@@ -168,8 +168,12 @@ class Trial:
         if not self.pending or bpy.context.region != self.region:
             return
         try:
+            x, y, w, h = gpu.state.viewport_get()
+            if self.pending in self.times:
+                # As in the app's PC check, wait for the card to finish this redraw.
+                gpu.state.active_framebuffer_get().read_color(x, y, 1, 1, 4, 0, "UBYTE")
             now = clock()
-            size = tuple(gpu.state.viewport_get()[2:])
+            size = (w, h)
             if self.size and self.size != size:
                 raise RuntimeError("View resized during the test")
             self.size = size
@@ -267,6 +271,7 @@ if __name__ == "__main__":
     version, backend, output = sys.argv[sys.argv.index("--")+1:]
     bpy.ops.wm.open_mainfile(filepath=str(HERE/"Village.blend"), load_ui=False, use_scripts=False)
     verify(version, HERE / version)
+    bpy.context.preferences.view.show_splash = False
     restore_textures(Path(importlib.import_module(APP).__file__).parent)
     if backend == "CHECK":
         print("Verified", version, bpy.context.scene["trial_count"], flush=True)

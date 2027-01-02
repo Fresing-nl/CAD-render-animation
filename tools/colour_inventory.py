@@ -652,6 +652,7 @@ TESTS = {   # tests/ + tools/: what compares pixels or theme fields  (file -> wh
                                 "the dark panel and the 3D view's dark background (l.410 'away from the background').",
     "tools/ui_test_highlight.py": "REAL APP: lesson-highlight looks judged by the side panel's pixels before/after (_S['shot']) and WCAG luminance "
                                   "`lum` of areas (l.162-297): 'dimmed' = darker than before: assumes a dark panel gets darker, a light one needs 'changed' not 'darker'.",
+    "tools/trial53/run.py": "1054m trial only: compares the centre of the 3D view against its last frame, with overlays off. Independent of theme colours.",
     "tools/ui_test_first_setup.py": "REAL APP: reads theme wcol_tool.inner_sel (l.139) and finds the lowest blue (pressed-in) button by pixel colour on the set-up page (l.128).",
     "tools/ui_test_setup.py": "REAL APP: theme wcol_tool.inner_sel (l.179) compared with the pixels of the Set-up window's buttons.",
     "tools/ui_test_paths.py": "REAL APP: theme wcol_list_item.inner_sel (l.140) vs the picked row's pixels.",
