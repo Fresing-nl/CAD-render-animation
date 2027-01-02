@@ -27,6 +27,7 @@ These are fit checks. They cannot clear individual roof triangles, every blade o
 
 | Place | km² | Details | Make s | Peak MiB | File MiB | Drone s | Steps/s | Two slowest timed stages in seconds |
 |---|---:|---|---:|---:|---:|---:|---:|---|
+| Airport | 1 | defaults | 33.4 | 1,838 | 9.0 | 9.9 | 58.34 | ground 8.8 · Sky, sea and cameras 6.2 |
 
 ## Twelve one-kilometre squares
 
@@ -46,6 +47,7 @@ These are fit checks. They cannot clear individual roof triangles, every blade o
 | Polder | 1 | defaults | 131.3 | 5,148 | 12.5 | 35.2 | 0.91 | Sky, sea and cameras 37.0 · ground 16.4 |
 | Polder | 1 | all | 184.9 | 5,603 | 13.4 | 41.2 | 7.88 | Sky, sea and cameras 37.8 · Fit streets 19.6 |
 | Suburb | 1 | defaults | 115.9 | 2,769 | 9.9 | 27.2 | 3.51 | plants 24.6 · ground 13.4 |
+| Suburb | 1 | all | 115.9 | 2,945 | 15.8 | 24.9 | 4.56 | plants 20.0 · ground 13.9 |
 | Airport | 1 | defaults | 39.0 | 1,951 | 9.0 | 10.6 | 149.07 | ground 9.2 · Sky, sea and cameras 8.3 |
 | Airport | 1 | all | 62.5 | 1,855 | 9.2 | 21.6 | 53.98 | ground 16.8 · Sky, sea and cameras 9.9 |
 
@@ -69,5 +71,7 @@ All warning kinds are in the last column, including the three totals.
 | survey | Polder | 1 | defaults | 161,886 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | survey | Polder | 1 | all | 162,250 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | survey | Suburb | 1 | defaults | 986 | 0 | 0 | 0 | +0.12 to +0.27 | — |
+| survey | Suburb | 1 | all | 2,338 | 0 | 0 | 0 | -0.32 to +0.27 | street/car+road × 298 · street/road+street × 3 |
 | survey | Airport | 1 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | survey | Airport | 1 | all | 54 | 0 | 0 | 0 | +0.03 to +0.17 | — |
+| scale | Airport | 1 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |

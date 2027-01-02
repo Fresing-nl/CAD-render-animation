@@ -31,3 +31,7 @@ In the [eye view](bridge-1-defaults-eye.jpg), at the near joint a green band cro
 ## At the foot of a path
 
 A footway from (0, −90) ending at (0, 0) in the centre of an east–west residential street has 32 mesh vertices in the carriageway. Its last 4.55 m duplicate existing paving or run into the lanes. Reversing the map line gives the same result. A named crossing and a path continuing beyond the road need to keep their route.
+
+## The last tree pass
+
+In the [suburb with all details](suburb-1-all-drone.jpg), a tree stands on the orange approach to a white house, just right of centre. The drive mask is already passed to the grass and undergrowth. The later street trees do not see it. There are also short dark lines under some front aprons.

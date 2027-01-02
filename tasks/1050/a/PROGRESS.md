@@ -1,5 +1,8 @@
 # 1050a · Twelve places
 
+**2 Jan · 17:10 UTC** · The runway now has centre dashes and the timber perimeter became mesh. The suburb shows one tree in a drive. Next, check the last tree pass and the 25 km² square.
+![after airport 1 defaults drone](after-airport-1-defaults-drone.jpg) ![after airport 1 defaults eye](after-airport-1-defaults-eye.jpg) ![suburb 1 all drone](suburb-1-all-drone.jpg)
+
 **2 Jan · 17:05 UTC** · The [picture page](PAGE.md) now compares six places. Town details completed with all twelve pavement pieces. The shop corners are still blank. Next, check the suburban plots.
 ![town 1 all eye](town-1-all-eye.jpg) ![town 1 all drone](town-1-all-drone.jpg)
 

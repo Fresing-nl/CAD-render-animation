@@ -16,7 +16,7 @@ Most pictures show the joined world before the small repairs. The town and subur
 
 ## Town centre
 
-Compare with [Delft](https://commons.wikimedia.org/wiki/File:Oude_Langendijk_Delft.jpg). The flat shop walls and black roofs look repeated before the street itself gives the place away. The church has arched windows and a readable roof. Dark gaps show between the doorsteps and the walk on the right. Beyond it the paving ends in a rectangle, with very little between the rows. All adds red paths, street lights and trees. There are now twelve continuous sections on the six sides of the three split streets. The Dutch give-way teeth were already there.
+Compare with [Delft](https://commons.wikimedia.org/wiki/File:Oude_Langendijk_Delft.jpg). The flat shop walls and black roofs look repeated before the street itself gives the place away. The church has arched windows and a readable roof. Dark gaps show between the doorsteps and the walk on the right. Beyond it the paving ends in a rectangle, with very little between the rows. All adds red paths, street lights and trees. There are now twelve sections on the six sides of the three split streets. The Dutch give-way teeth were already there.
 
 | Eye height | Drone | Far |
 |---|---|---|
@@ -72,6 +72,15 @@ Compare with [Stingsloot](https://commons.wikimedia.org/wiki/File:Netherlands%2C
 | ![Polder, defaults, eye](polder-1-defaults-eye.jpg) | ![Polder, defaults, drone](polder-1-defaults-drone.jpg) | ![Polder, defaults, far](polder-1-defaults-far.jpg) |
 | ![Polder, all, eye](polder-1-all-eye.jpg) | ![Polder, all, drone](polder-1-all-drone.jpg) | ![Polder, all, far](polder-1-all-far.jpg) |
 
+## Suburb
+
+Compare with [Macclesfield](https://commons.wikimedia.org/wiki/File:Houses_on_N_end_of_Newton_St%2C_Macclesfield.jpg). One gable, window pattern and door repeat along the rows. Then look for the dark stripe under the orange drive tips and squared hedges. Windows and doors are much clearer than on the town shops. All adds cars, trees and bollards. A tree stands in the drive just right of centre in the drone view.
+
+| Eye height | Drone | Far |
+|---|---|---|
+| ![Suburb, defaults, eye](suburb-1-defaults-eye.jpg) | ![Suburb, defaults, drone](suburb-1-defaults-drone.jpg) | ![Suburb, defaults, far](suburb-1-defaults-far.jpg) |
+| ![Suburb, all, eye](suburb-1-all-eye.jpg) | ![Suburb, all, drone](suburb-1-all-drone.jpg) | ![Suburb, all, far](suburb-1-all-far.jpg) |
+
 ## Airport edge
 
 Compare with [Schiphol](https://commons.wikimedia.org/wiki/File:Ams-above-2007.jpg) and the [Runway plan](https://commons.wikimedia.org/wiki/File:Runway_diagram.svg). Three dark disconnected strips lack the distinguishing runway paint. The map has no connectors. Then eleven near-identical hangars and a short walk to a blank face. Grass intrudes on the roadside beside a wooden fence. All changes little here. See the same airfield after repair below.
@@ -80,3 +89,7 @@ Compare with [Schiphol](https://commons.wikimedia.org/wiki/File:Ams-above-2007.j
 |---|---|---|
 | ![Airport edge, defaults, eye](airport-1-defaults-eye.jpg) | ![Airport edge, defaults, drone](airport-1-defaults-drone.jpg) | ![Airport edge, defaults, far](airport-1-defaults-far.jpg) |
 | ![Airport edge, all, eye](airport-1-all-eye.jpg) | ![Airport edge, all, drone](airport-1-all-drone.jpg) | ![Airport edge, all, far](airport-1-all-far.jpg) |
+
+**Same airport after the repair.** Compare the fence and the runway. The stripes are estimated. The scene cannot tell us a runway number, a threshold position or a safe route.
+
+![Airfield edge](after-airport-1-defaults-eye.jpg) ![Runway after repair](after-airport-1-defaults-drone.jpg)
