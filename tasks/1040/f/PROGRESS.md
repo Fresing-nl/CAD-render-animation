@@ -1,5 +1,8 @@
 # 1040f · A colleague’s notes
 
+17:37 UTC · The downloaded files survived a full round trip, including the answer and its reason. GitHub caught a different PC check order. Next, finish checking the correction.
+![The returned answers with the original arrow and the reason for one decision](return.jpg)
+
 16:57 UTC · The independent tester reopened all 300 notes. Five arrows found the boom. All 16 film notes and page tests passed. Next, check the full run on GitHub.
 ![The practice crane test results for five writers](results.jpg)
 
