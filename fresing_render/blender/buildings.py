@@ -42,7 +42,9 @@ def _rgb(text: str) -> tuple:
 
 def material(field: str, choice: str, age: str = "lived"):
     """The material of a face: 1018b's look, or one of the plain ones."""
-    if field not in LK.OWN:
+    if field in ("own", "own_detail"):
+        field = "panel_colour"
+    if field != "panel_colour" and field not in LK.OWN:
         try:
             from . import building_looks as L
             return L.material(field, choice, age)

@@ -166,9 +166,9 @@ def _row(h, panel, mode, entrance, said):
     return "".join(row)
 
 
-def _panel(h, panel, row):
+def _panel(h, panel, row, fittings, used, part):
     """Reuse the actual 1018 reveal, glazing, hardware and far pane drawers."""
-    p = B.Part(id=panel.key, outline=panel.outline, base=panel.bottom, heights=[panel.height],
+    p = B.Part(id=part, outline=panel.outline, base=panel.bottom, heights=[panel.height],
                on="upper" if panel.bottom > EPS else "",
                walls=[B.Wall("front", [row], margin=.18)] + [B.Wall("joint") for _ in range(3)])
     sh = D.SH.Shell(h, p)
@@ -177,6 +177,8 @@ def _panel(h, panel, row):
     sh.lean = [0.]*4
     sh.open = [h.openings(p, 0), [], [], []]
     holes = D._holes(h, sh, 0)
+    if fittings and h.level >= D.LIGHT:
+        _fit(h, panel, holes, fittings, used)
     sh.blocked = [[(o.x0, o.x1, o.z0, o.z1) for o in holes], [], [], []]
     D._wall(h, sh, 0, holes, None, None, (), lambda lo, hi: [
         (a, b) for a, b, z, t in sh.blocked[0] if z < hi and t > lo])
@@ -185,7 +187,7 @@ def _panel(h, panel, row):
 
 
 def draw(blocks, kind="", style="", *, number=113, level="full", edits=None, country="",
-         neighbours=(), street=None, ground=None):
+         neighbours=(), street=None, ground=None, fittings=None, used=None):
     """edits maps 'block.triangle.storey' to a style id, blank, glass, gate or shop.
     Coordinates, neighbour roofs, street point and ground(x, y) are local metres.
     """
@@ -225,6 +227,9 @@ def draw(blocks, kind="", style="", *, number=113, level="full", edits=None, cou
                 and p.width > 1.55 and p.clear(0, p.width)]
     front = max(possible, key=score, default=None)
     seen, entered = set(), False
+    counts = {}
+    if used is None:
+        used = set()
     for p in panels:
         seen.add(p.key)
         mode = edits.get(p.key, "")
@@ -239,7 +244,10 @@ def draw(blocks, kind="", style="", *, number=113, level="full", edits=None, cou
             designs[design] = other
         h = designs[design]
         row = _row(h, p, mode, p is front, said)
-        openings = _panel(h, p, row)
+        count = counts.get(p.key, 0)
+        counts[p.key] = count+1
+        part = p.key if not count else f"{p.key}~{count}"
+        openings = _panel(h, p, row, fittings, used, part)
         entered |= any(o.kind in ("door", "gate") for o in openings)
         if ground is not None and abs(p.bottom) < EPS:
             _steps(m0, main, p, openings, ground, said)
@@ -317,3 +325,62 @@ def _steps(mesh, h, panel, openings, ground, said):
         for k in range(n):
             mesh.plank(a+d*(o.u0-.1), a+d*(o.u1+.1), -.3*(k+1), -.3*k,
                        -drop-.15, -drop*k/n, mat)
+
+
+def _fit(h, panel, holes, fittings, used):
+    """The most local choice wins. Fit against the original bay and the neighbouring holes."""
+    from . import own_opening as own
+    a, b = np.array(panel.outline[:2])
+    d = (b-a)/panel.width
+    side = panel.key.rsplit(".", 1)[0]
+    for o in holes:
+        rules = {}
+        for key in ("style:"+h.b.style, "side:"+side, "floor:"+panel.key, "one:"+o.slot):
+            for kind, p in fittings.get(key, {}).items():
+                rules[kind] = key, p
+
+        def place(kind, x, z, width, height):
+            key, p = rules[kind]
+            piece = own.piece(p, width, height, light=h.level == D.LIGHT)
+            h.packs.append(piece.pack().moved((*map(float, a+d*x), z), d, tag=h.slot(o.slot)*D.STEP))
+            used.add((key, kind))
+
+        q = o.q
+        centre = (q.u0+q.u1)/2
+        left = max([.10]+[r.x1+.17 for r in holes if r.x1 <= o.x0])
+        right = min([panel.width-.10]+[r.x0-.17 for r in holes if r.x0 >= o.x1])
+        kind = "window" if q.kind == "shop" else q.kind
+        if kind in rules and kind in ("window", "gate", "door"):
+            p = rules[kind][1]
+            w, height = own.dimensions(p, q.u1-q.u0, q.z1-q.z0)
+            lo, hi = centre-w/2, centre+w/2
+            if lo < left or hi > right or q.z0+height+.10 > panel.bottom+panel.height:
+                h.said.add(f"The wall is too narrow or low for this {kind}. The original stays.")
+            else:
+                o.fitted, o.box, o.words = True, False, {}
+                o.x0 = q.u0 = lo
+                o.x1 = q.u1 = hi
+                o.z0, o.z1 = q.z0, q.z0+height
+                q.z1 = o.z1
+                place(kind, centre, q.z0, w, height)
+        if "balcony" in rules and panel.bottom > EPS and kind == "window":
+            p = rules["balcony"][1]
+            w, height = own.dimensions(p, o.x1-o.x0+.45, 1.18)
+            if centre-w/2 < left or centre+w/2 > right or height > panel.height:
+                h.said.add("The wall is too narrow or low for this balcony.")
+            else:
+                if not o.fitted:
+                    # Glazed access down to the slab. Do not retain a projecting bay.
+                    q.z0 = o.z0 = panel.bottom+.065
+                    o.box = False
+                    o.words = dict(leaves=2, frame=.055, depth=.09, opens="fixed")
+                place("balcony", centre, panel.bottom-.14, w, height)
+        if "lamp" in rules:
+            p = rules["lamp"][1]
+            w, _, height = p["size"]
+            x = o.x1+.16+w/2
+            z = panel.bottom+min(1.95, panel.height-.10-height/2)-height/2
+            if x+w/2 > right or z < panel.bottom:
+                h.said.add("The wall beside the opening is too narrow or low for this lamp.")
+            else:
+                place("lamp", x, z, w, height)

@@ -95,6 +95,7 @@ class Hole:
     right: float = 0.0
     up: float = 0.0
     box: bool = False
+    fitted: bool = False  # 1046c supplies the insert, this drawer still cuts the hole
 
 
 class _House:
@@ -638,6 +639,8 @@ def _wall(h: _House, sh, i, holes, gable, crown, gone, gaps) -> None:
         return
     timber = [("wall", wall)] + ([("ground", ground)] if zg > 0 else []) + ([("gable", gab)] if ze < 1e9 else [])
     for o in holes:
+        if o.fitted:
+            continue
         start = len(h.packs)
         _opening(h, sh, i, o, holes, looks((o.z0 + o.z1) / 2), top)
         if h.close_opening(o):
