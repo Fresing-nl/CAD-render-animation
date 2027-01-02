@@ -97,13 +97,14 @@ class TOPBAR_MT_fresing_tools(bpy.types.Menu):
         layout.operator_context = "INVOKE_DEFAULT"
         layout.operator("fresing.self_test", icon="CHECKBOX_HLT")
         layout.operator("fresing.pc_check", text="PC check…", icon="CHECKMARK")
+        layout.operator("fresing.speed", icon="TIME")
         layout.separator()
         layout.operator("fresing.open_app_folder", icon="FILE_FOLDER")
 
 
 def entries() -> list:
     """The submenu's operator ids in order (tests, the PC check)."""
-    return ["fresing.self_test", "fresing.pc_check", "fresing.open_app_folder"]
+    return ["fresing.self_test", "fresing.pc_check", "fresing.speed", "fresing.open_app_folder"]
 
 
 CLASSES = (FRESING_OT_self_test, FRESING_OT_open_app_folder, TOPBAR_MT_fresing_tools)

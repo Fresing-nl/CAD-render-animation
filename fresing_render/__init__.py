@@ -472,6 +472,8 @@ def register():
     from .blender import lib_blendkit
     lib_blendkit.register()                  # task 0511: Blendkit (their add-on; Get… / Open; its downloads on this PC)
     from .blender import compat
+    from .blender import speed_recorder
+    speed_recorder.register()
     compat.register()                        # task 0352: the format stamp and the upgrade chain, FIRST of the handlers
 
 
@@ -481,6 +483,8 @@ def unregister():
     from . import pccheck
     from .blender import clash, coolant, decals, handlers, hover, linkages, machining, project_lock, props, updates
     from .blender import units_choice
+    from .blender import speed_recorder
+    speed_recorder.unregister()
     units_choice.unregister()                # task 0536b (before the classes go)
     # task 0399 (0394): first, so a step below that fails can never leave the project's ".inuse" file behind
     project_lock.unregister()

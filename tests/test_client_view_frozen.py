@@ -74,7 +74,7 @@ FROZEN_ALLOWED = [
     "fresing.server_files",        # 1013f: confirm only the files of the already restricted queue
     "fresing.server_here",         # task 0878b: Render again on this PC, own jobs only (as fresing.queue_again)
     "fresing.shot_apply", "fresing.shot_save", "fresing.show_in_folder", "fresing.show_panel",
-    "fresing.space_key", "fresing.text_size", "fresing.text_size_pick", "fresing.time_test_esc",
+    "fresing.space_key", "fresing.speed", "fresing.speed_save", "fresing.text_size", "fresing.text_size_pick", "fresing.time_test_esc",
     "fresing.toolbox_not_now", "fresing.toolbox_report", "fresing.turntable", "fresing.units_copy", "fresing.units_delete", "fresing.units_rename",
     "fresing.units_save", "fresing.units_save_as", "fresing.units_tip", "fresing.units_use",
     "fresing.update_look",         # task 1000g: what a model update would lose, before anything changes
@@ -136,6 +136,7 @@ FROZEN_POPUPS = [
     "fresing.save_picture",        # task 0835b: that name is there already – Keep both / Replace it
     "fresing.search_do",           # task 0852f: the question in the search window, narrow enough for it
     "fresing.server_files",        # 1013f: confirm before sending
+    "fresing.speed",  # 1054a: local timings only
     "fresing.toolbox_arrived",
     "fresing.track_more_pairs",  # 1044b: confirm the previewed list of wheel pairs, outside Client view
     "fresing.travel_ask", "fresing.units_rename", "fresing.units_save_as", "fresing.update_install", "fresing.usage_clear",
