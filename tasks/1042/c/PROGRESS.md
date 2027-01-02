@@ -1,5 +1,9 @@
 # 1042c · Boats and work ships
 
+**02 Jan 18:13 UTC** · [Full run 53328735688 passed](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53328735688) on f38c5ab10. GitHub reported 184 successful jobs and eight skips. [The lead can take the joined delivery](REPORT.md). The two review boats stay on their own branch.
+
+![Paddle, lifeboat hatch and rescue equipment on the Normal models](joined.jpg)
+
 **02 Jan 17:01 UTC** · All 504 design checks and 36 shared frame checks passed. The precheck passed too. The full run covers just the joined boats and their repairs. The two boats for review stay on the original branch.
 
 ![Local wall time of the twelve groups, each with 42 passing checks](frame.jpg)

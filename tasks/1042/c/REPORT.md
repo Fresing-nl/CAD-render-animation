@@ -1,5 +1,40 @@
 # 1042c · Boats and work ships
 
+## Round 2 · 2 January 2027
+
+**[Full run 53328735688 passed](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53328735688)** on [f38c5ab10](https://github.com/Fresing-nl/CAD-render-animation/commit/f38c5ab108accd81b2679c4ee79cc0b5c631579f), after bringing main at `3c63a3075` into this branch. One full run in round 2. GitHub Actions reported 184 successful jobs and 8 skips in 71.9 minutes, including the final verdict. All five jobs that picked up outstanding checks passed. [Progress and pictures](PROGRESS.md).
+
+[Run 53230074714](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53230074714) failed on the original joined delivery. This round starts at `896dc90d5` on `task/1042c-boats-joined`. The two later boats remain on `task/1042c-boats` for the owner. No queue or merge into main.
+
+- **Connections.** The longer design list changed both defaults and the selection at seed 10231. The test had started looking for dredging gear on a standby ship and a bulk carrier’s crane wire on a container coaster. It now names the seven original designs. The seeds, required parts and connection checks stay in place.
+- **Open boats.** The test is right to expect an edge in each direction where the outside meets the rim and the well. Both the reducer and the test were missing the outer paint called `HULL` because both look for `HULL` followed by a space. The skin, including the landing craft’s inside bulwark, now stays together through simplification. No lid over the cockpit, tolerance change or exception.
+- **Animation.** At Light the paddlers disappear. Their hand pivots now remain for keys and attachments. Also kept the propellers, davits, hatches, doors and both work ship radar pivots. A small bracket supports each Light scanner. The mast’s Light allowance went from 170 to 400 triangles within the same 8,000 for the ship. Named Blender cases protect the canoe, enclosed lifeboat and two crew boats if the roster changes again.
+- **Test time.** Twelve files each cover seven designs. At three lengths the displacement test reads the same hull mesh straight from its module, skipping the cabins and gear. Whole ships still go through the assembly and triangle checks. Split the four room checks, the 88 baked joint cases, the 50 seeded Blender boats and the 336 visible hull cases across files. The baked joint tests use a temporary cache. Blender still checks real keys and attachments.
+
+### Evidence
+
+Local runs used the public examples on Linux, Intel Xeon Platinum 8573C, a quota of four CPUs, Python 3.13.5 and bpy 5.2.3. Times are elapsed with other tests running.
+
+| Local check | Result |
+| --- | --- |
+| `test_ship_mended` | 2 failures before, all 14 passed in 113 s after |
+| Visible plating, 20 designs at four levels | 80 passed in 189 s |
+| Joint comparison on nine boats and named Blender regressions | 13 passed in 321 s |
+| `test_ship_levels` groups 1 and 4, including seeds 13 and 49 | 2 passed in 480 s, covering 20 boats |
+| Work ships, three joint and three cargo checks | 6 passed in 524 s |
+| Light radar supports with full and half allowance | 1 passed in 11 s |
+| Work ships, default and maximum equipment | 6 frame checks repeated after the radar change, passed in 533 s |
+| Shared frame checks including the four room groups | 36 passed in 879 s combined, before distributing the room groups |
+
+[All twelve groups passed](frame.jpg), 42 cases each, 504 total. Groups took 145–602 s locally, with the loaded second landing craft taking 185 s in group 12. These local times include CPU contention. I used the relative times to set scheduling estimates until a recorded run replaces them. `python3 tools/ci_precheck.py` passed with release access. The grouping check and full plan passed again after adjusting the estimates. Built the 37.5 MB guide with `tools/build_guide.py` and checked the Light instructions in the HTML.
+
+**Warnings.** Blender reported a deprecated material property. The 3.3 m kayak triggered a divide warning in `hull.curve`. I reproduced it at the starting commit and checked 21 lengths at Close-up, Normal and Light after the repairs. All 261,239 vertex positions and normals and the displacement vertices were finite. The interpolation warning remains.
+
+**Scope and effort.** No new boat designs, independent reviewers or subagents in this repair round. The brief specified GPT-6.3 Astra, High. This session identifies itself as GPT-6 Codex and does not expose a more specific variant or effort. High was appropriate given the Blender, geometry and scheduling checks.
+
+<details>
+<summary>Original joined delivery at 896dc90d5, before round 2</summary>
+
 ## Design
 
 Join 0892c, d, e, f and 0890e1 in that order. Keep current ship limits, frame tests and hardware fixes. The independent reviewer compares the two-pod harbour tug and the long-foredeck crew vessel with reference pictures and drawings. No repository edits by the reviewer. The worker owns code, tests, pictures and reports. Distances are in metres, turns in degrees, water at z = 0.
@@ -23,4 +58,6 @@ The brief requests GPT-6.3 Astra High. The session identifies itself as GPT-6 an
 
 Precheck passed with 178 jobs. It could not list releases through the API. The large-ship budget and equipment checks passed again after the rail changes.
 
-READY FOR THE LEAD: 1042c, joined
+</details>
+
+READY FOR THE LEAD: 1042c
