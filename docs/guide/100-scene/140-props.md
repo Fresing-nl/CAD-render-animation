@@ -296,6 +296,7 @@ coupled on your PC its shapes are made first, up to a minute; the bar at the bot
 
 - **Start** from a train under **Ready-made**, or choose under **What is it for?** – container, bulk, mixed goods, regional, intercity, work train and more – and press
   **Random** as often as you like. A use that is greyed has no vehicles in this version yet.
+- For city stock, **Ready-made** has eight metros and eight trams. **Random** with **Metro** or **Tram** follows the country and the line picked under **Railway tracks**. The design stays the same as you add cars to the place. Their numbers vary.
 - **Click a line** to change it; the choices and the paint below are then for that one. **How many** makes the line longer or shorter; a train in one piece has buttons for its cars.
 - **Add behind it…** shows every locomotive, wagon and train. What is grey does not couple there; hold the mouse over it for the reason. **Designs** puts another in the place of the line.
 - The arrows turn a line round, **X** takes it out.

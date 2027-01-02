@@ -1,5 +1,9 @@
 # 1045 – Rail by country
 
+**16:31 UTC** · All sixteen ready-made trains fit together and keep their choices after saving. Here are Petal and Dune. Next I’ll connect the national equipment to the lines.
+
+![Petal](petal.jpg) ![Dune](dune.jpg)
+
 **16:27 UTC** · Six inside colours and the metro tyre and guide rollers passed their first checks. Next come the eight train and eight tram designs.
 
 ![Walnut and garnet, from a seat](walnut_seat.jpg)

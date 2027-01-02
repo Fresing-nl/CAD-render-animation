@@ -219,13 +219,16 @@ def _length_drawn(seed, those: list) -> list:
     return R.cars(whole)
 
 
-def random_train(seed: int, what: str = "") -> dict:
+def random_train(seed: int, what: str = "", place=None) -> dict:
     """A train of this use, "" = of any. ``ValueError``, a sentence, when its vehicles are not there yet."""
     u = use(what) if what else use(pick(seed, "use", [(u.id, u.weight) for u in uses()]) or "")
     if u is None:
         raise ValueError("There are no trains to choose yet")
     if why_not(u):
         raise ValueError(f"{u.label}: {why_not(u)[:1].lower() + why_not(u)[1:]}")
+    if place and u.id in ("metro", "tram"):
+        from . import city_fleet
+        return city_fleet.for_line(*place, u.id).train(seed)
     why = ""
     for k in range(TRIES):
         s = seed if not k else f"{seed} {k}"
@@ -299,7 +302,10 @@ READY = (
 
 @lru_cache(1)
 def _ready(_n) -> tuple:
-    return tuple((i, name, R.made(dress(built(items), seed, colours))) for i, name, _use, items, seed, colours in READY if all(has(w) for w, _n, _way in items))
+    from .city_fleet import FLEETS
+    base = tuple((i, name, R.made(dress(built(items), seed, colours))) for i, name, _use, items, seed, colours in READY if all(has(w) for w, _n, _way in items))
+    return base + tuple(("city_" + key, f"{f.use.title()} · {f.name}", f.train(1045)) for key, f in FLEETS.items()
+                        if has("unit:" + f.use))
 
 
 def ready() -> list:

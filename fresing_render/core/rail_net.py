@@ -70,6 +70,8 @@ class Track:
     follow: bool = False        # the heights were taken from the ground (``fit_heights``)
     name: str = ""
     floor: bool = False         # task 0904c: it lies on a floor or on the user's own model: the ground under it stays as it is
+    style: str = ""             # equipment country, empty follows the network
+    fleet: str = ""             # city stock override, empty follows the place
 
 
 @dataclass(frozen=True)
@@ -258,6 +260,9 @@ def check(net: Net) -> None:
     if len(set(ids)) != len(ids):
         raise RailError("Two tracks or turnouts have the same name")
     tracks, points = {t.id: t for t in net.tracks}, {p.id: p for p in net.points}
+    for t in net.tracks:
+        if t.style:
+            RT.need(RT.COUNTRIES, t.style, "equipment country")
     for k in net.works:
         RT.need(WK.KINDS, k.kind, "bridge or tunnel")
         if k.on not in tracks:

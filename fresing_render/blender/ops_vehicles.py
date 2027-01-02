@@ -77,13 +77,19 @@ def ready() -> None:
     ops_setup.redraw_all()
 
 
+def _railway(scene):
+    """The selected line decides the stock. Without a selection use the city default."""
+    from . import maker_rails, ops_maker_rails
+    return maker_rails.country(scene), ops_maker_rails.track(scene)
+
+
 def next_one() -> None:
     """Keep open (task 0927): the vehicle after the one that was put down – the same, or with the page's tick another one at random."""
     p = page()
     if p is None or p.change or not bpy.context.window_manager.fr_v_next_random:
         return
     try:
-        p.random(_new_seed())
+        p.random(_new_seed(), railway=_railway(bpy.context.scene) if p.train else None)
     except ValueError as exc:
         p.said = [str(exc)]
     ready()
@@ -502,7 +508,7 @@ class FRESING_OT_veh_random(_Page, bpy.types.Operator):
         p, was = page(), page().at
         try:
             p.at = min(self.at, len(p.row) - 1) if self.at >= 0 else was
-            page().random(_new_seed(), self.heading, ops_truck_page.specs(), self.all)
+            p.random(_new_seed(), self.heading, ops_truck_page.specs(), self.all, railway=_railway(context.scene) if p.train else None)
         except ValueError as exc:
             page().said = [str(exc)]
         p.at = min(was, len(p.row) - 1)
@@ -680,7 +686,9 @@ class FRESING_OT_veh_another(_Selected, bpy.types.Operator):
             if len(names) > 1:
                 from ..core.vehicles import train_uses
                 p = page()
-                return _train_changed(self, context, names, train_uses.random_train(_new_seed(), p.use if p is not None and p.train and train_uses.use(p.use) else ""))
+                return _train_changed(self, context, names, train_uses.random_train(
+                    _new_seed(), p.use if p is not None and p.train and train_uses.use(p.use) else
+                    {"rail_metro": "metro", "rail_tram": "tram"}.get(whole["kind"], ""), _railway(context.scene)))
         for r in rows:
             sp = B.spec(r)
             if SP.design_of(sp) is None:

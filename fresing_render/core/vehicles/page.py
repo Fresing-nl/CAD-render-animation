@@ -792,11 +792,11 @@ class Page:
         ids = self.ids_of(heading)
         self.locks = self.locks - ids if ids <= self.locks else self.locks | ids
 
-    def random(self, seed: int, heading: str = "", mine=(), all_: bool = False) -> None:
+    def random(self, seed: int, heading: str = "", mine=(), all_: bool = False, *, railway=None) -> None:
         """Another one at random, but for what is locked. ``heading``: only this group. ``mine``: the user's own vehicles, for ``self.mine``. ``all_``: every
         vehicle of the row; else the one that is changed, and the others stay."""
         if self.train and not heading and not self.one:
-            return self._random_train(seed, mine)
+            return self._random_train(seed, mine, railway)
         if all_ and len(self.row) > 1:
             return self._random_row(seed, mine)
         if self.held(self.at):
@@ -829,7 +829,7 @@ class Page:
         self.whole, self.said = whole, []
         self.at = min(at, len(self.row) - 1)
 
-    def _random_train(self, seed: int, mine) -> None:
+    def _random_train(self, seed: int, mine, railway) -> None:
         """Another train, by what it is for."""
         new = None
         if self.mine == "ONLY" or self.mine == "HALF" and spec.draw(seed, "half mine") < .5:
@@ -837,7 +837,7 @@ class Page:
             if new is None and self.mine == "ONLY":
                 raise ValueError("None of your own vehicles is a train: save one first with Save as mine…")
         state = self.whole.get("state", "AUTO")
-        new = new or train_uses.random_train(seed, self.use if train_uses.use(self.use) else "")
+        new = new or train_uses.random_train(seed, self.use if train_uses.use(self.use) else "", railway)
         self._train_is(combo.mapped(new, lambda q: {**q, "state": state}), 0)
         self.own = ""
 
