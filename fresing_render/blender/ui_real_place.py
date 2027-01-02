@@ -220,6 +220,10 @@ def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
                 grid.prop(mk, "place_detail_"+key)
         if {"green", "mountains", "waters"} & keys:
             col.prop(mk, "place_month", slider=True)
+        if "green" in keys and mk.place_detail_green:
+            col.prop(mk, "plant_wind", slider=True)
+            if mk.mode == "MORE":
+                col.prop(mk, "plant_touch")
     if same and got.coast is not None:
         row = col.row(align=True)
         row.prop(mk, "place_water", expand=True)

@@ -53,11 +53,23 @@ def fill(me, buf, season):
         return
     names = sorted({m for f, m, u in buf._f})
     leaf = {"leaf_holly", "leaf_box", "leaf_laurel", "leaf_ivy", "leaf_nettle", "leaf_fallen", "leaf_bramble"}
-    if hasattr(buf, "corners") and any(n.startswith("leaf_") for n in names):
+    if any(n.startswith("leaf_") for n in names):
         # Folded leaves have four vertices per row, right, rib, rib, left.
         mesh_points = buf.verts()
         wing = np.zeros(len(mesh_points), np.float32)
-        for (faces, material, _), uv in zip(buf._f, buf._uv):
+        # The lighter canopy uses five left/right pairs and a common tip.
+        # Check the topology before interpreting another generator's faces.
+        for faces, material, _ in buf._f:
+            if not material.startswith("leaf_") or faces.shape[1] != 4 or len(faces) % 4:
+                continue
+            base = faces[::4, :1]
+            if not np.array_equal(faces, (base[:, None]+np.arange(0, 8, 2)[None, :, None]
+                                          + [0, 1, 3, 2]).reshape(-1, 4)):
+                continue
+            right = base+np.arange(0, 10, 2)
+            half = .5*np.linalg.norm(mesh_points[right]-mesh_points[right+1], axis=2)
+            wing[right], wing[right+1] = half, -half
+        for (faces, material, _), uv in zip(buf._f, getattr(buf, "_uv", ())):
             if material.startswith("leaf_") and np.isin(uv[:, 0], (-1, 0, 1)).all():
                 ids = faces.ravel()
                 side = uv[:, 0].astype(int)

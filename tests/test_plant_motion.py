@@ -93,17 +93,33 @@ def test_contact_map_from_built_movement_survives_reopen_and_clears(tmp_path):
         s = bpy.context.scene
         s.frame_set(f)
         ob, = plant_touch.planters(s)
-        a = ob.data.attributes["fr_push"]
+        from fresing_render.blender import maker_scatter as ms
+        mod = ob.modifiers["Plants"]
+        a = ob.data.attributes["fr_strip"]
         assert a.data[1].vector.length == 0
-        return a.data[0].vector.z
+        base, start, last = a.data[0].vector
+        if not base:
+            return 0
+        sample = (f-1)/ms.get_input(mod, "Interval")
+        index = int(base+np.clip(sample-start, 0, last))
+        return ms.get_input(mod, "Contacts").data.vertices[index].co.z
 
     assert press(1) == 0 and press(25) == 1
+
+    def read_bent():
+        ob, = plant_touch.planters(bpy.context.scene)
+        verts = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.vertices
+        assert len(verts)
+        return max(v.co.z for v in verts)
+
+    assert read_bent() < .001
     assert 0 < press(70) < .5
     fn = str(tmp_path/"motion.blend")
     bpy.ops.wm.save_as_mainfile(filepath=fn)
     bpy.ops.wm.open_mainfile(filepath=fn)
     sc = bpy.context.scene
     assert press(25) == 1
+    assert read_bent() < .001
     box = sc.objects["Cube"]
     box["fr_name"] = "TRACK L"
     plant_touch.bake(sc, 100)

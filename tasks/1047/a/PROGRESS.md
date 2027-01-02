@@ -1,5 +1,8 @@
 # 1047a · Plants that bend
 
+**2 Jan, 01:50 UTC** · The new map played the excavator film three times. No reed tip entered the load in 240 pictures. The 11,228-part timing check met both limits. Next, finish the independent film checks.
+![Load in reed](set-down.jpg) ![Stress model in Cycles](cost.jpg)
+
 **2 Jan, 01:37 UTC** · The excavator leaves two tracks. A load presses down the reed. Save, reopen and clear passed. Next, check costs and review all five films.
 ![Draft frames at the start, middle and end](contact.jpg)
 

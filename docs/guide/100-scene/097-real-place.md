@@ -105,6 +105,18 @@ or **Make it again**. Changing a tick leaves the place on screen alone.
   for January to 12 for December. It affects leaves, snow and water. **Distant buildings
   and woods** needs the far land.
 
+**Plant sway** in **4 Make** sets how strongly the plants follow the wind in the
+scene. It works on newly made trees and undergrowth. An existing place keeps
+its former movement until you make it again. Set the slider to zero to stop
+wind in the plants while leaving the weather alone.
+
+In **More**, **Bend on contact** lets a passing machine press down grass or
+push a bush aside. Use **Build** again after changing the tick or the film.
+A second pass can leave grass flat. Tracks clear a strip for the ground marks.
+The app estimates contact from the space around each part. Check your film
+for gaps or leaves through a part, especially around thin or sloping pieces.
+This movement stays out of the 3D web page and the clash check.
+
 On the same square, a moved or deleted detail keeps that change when you make the
 place again. The new plants move together as one group. For changes to individual
 vertices, save a separate copy before making the place again.

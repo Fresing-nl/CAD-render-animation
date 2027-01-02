@@ -1,28 +1,27 @@
-"""Read the built film once. Only affected plants acquire curves, on the point mesh."""
+"""Read the built film once. Only affected feet get strips in a static lookup mesh."""
 import bpy
 import numpy as np
 
 from ..core import plant_motion as motion
-from . import animation, build, maker_world_parts, water_edge
-
-PATH = 'attributes["fr_push"].data['
+from . import build, live_made, maker_scatter as MS, maker_world_parts, water_edge
 
 
 def planters(scene):
     return [o for o in scene.objects if o.get(maker_world_parts.KEY) == "Seasonal plants"
-            and o.type == "MESH" and "fr_push" in o.data.attributes]
+            and o.type == "MESH" and "fr_strip" in o.data.attributes and o.modifiers.get("Plants") is not None]
 
 
 def clear(scene):
     for ob in planters(scene):
         me = ob.data
-        bag = animation._bag(me)
-        if bag is not None:
-            for fc in list(bag.fcurves):
-                if fc.data_path.startswith(PATH):
-                    bag.fcurves.remove(fc)
-        me.attributes["fr_push"].data.foreach_set("vector", np.zeros(len(me.vertices)*3, np.float32))
-        me.update()
+        mod = ob.modifiers["Plants"]
+        # Keep the same hidden data blocks for rebuild and undo.
+        table = MS.get_input(mod, "Contacts")
+        if table is not None:
+            table.data.clear_geometry()
+            table.data.update()
+            me.attributes["fr_strip"].data.foreach_set("vector", np.zeros(len(me.vertices)*3, np.float32))
+            me.update()
 
 
 def _kind(o):
@@ -56,33 +55,54 @@ def _boxes(o, transform, cable):
         yield v.min(0), v.max(0)
 
 
-def _write(me, field, frames, fps):
-    from bpy_extras import anim_utils
-    if not field.touches:
+def _write(ob, field, frames, fps, step):
+    """Row zero is calm. Trim leading zeros and constant tails (e.g. tracks).
+    No per-frame RNA writes into a mesh being read by the dependency graph.
+    """
+    touched = field.touches.keys() | field.edges.keys()
+    if not touched:
         return
-    ad = me.animation_data_create()
-    if ad.action is None:
-        ad.action = bpy.data.actions.new("FR plant contact")
-    if ad.action_slot is None:
-        ad.action_slot = ad.action.slots.new(id_type="MESH", name=me.name)
-    bag = anim_utils.action_ensure_channelbag_for_slot(ad.action, ad.action_slot)
-    for i, events in field.touches.items():
-        values = motion.response(frames/fps, events, field.soft[i])
+    me = ob.data
+    mod = ob.modifiers["Plants"]
+    table = MS.get_input(mod, "Contacts")
+    if table is None:
+        data = live_made.made("meshes", bpy.data.meshes.new("FR contact map"))
+        table = live_made.made("objects", bpy.data.objects.new("FR contact map", data))
+        table.hide_viewport = table.hide_render = table.hide_select = True
+        ob.users_collection[0].objects.link(table)
+        MS.set_input(mod, "Contacts", table)
+    MS.set_input(mod, "Interval", float(step))
+    strips = np.zeros((len(me.vertices), 3), np.float32)
+    rows = [np.zeros((1, 6), np.float32)]
+    offset = 1
+    seconds = frames/fps
+    for i in sorted(touched):
+        values = motion.response(seconds, field.touches[i], field.soft[i])
         if i in field.parked:
             hold = field.parked[i]
             values[values[:, 2] < hold[2]] = hold
-        for axis, line in enumerate(values.T):
-            if not line.any():
-                continue
-            # Keep both ends of a hold and drop its identical interior.
-            keep = np.r_[True, np.abs(np.diff(line, 2)) > 1e-6, True][:len(line)]
-            fc = bag.fcurves.new(f"{PATH}{i}].vector", index=axis)
-            pts = fc.keyframe_points
-            pts.add(int(keep.sum()))
-            pts.foreach_set("co", np.column_stack((frames[keep], line[keep])).astype(np.float32).ravel())
-            pts.foreach_set("interpolation", np.ones(len(pts), np.int32))  # linear
-            fc.update()
-    me.update_tag()
+        edges = field.edges[i]
+        fixed = edges.get(-1, (np.inf, 0., 0., 0.))
+        planes = np.tile(fixed[1:], (len(frames), 1))
+        for index, edge in edges.items():
+            if index >= 0 and edge[0] < fixed[0]:
+                planes[index] = edge[1:]
+        data = np.column_stack((values, planes)).astype(np.float32)
+        data[np.abs(data) < .0001] = 0
+        changes = np.flatnonzero(np.any(np.diff(data, axis=0), axis=1))
+        start, end = (changes[0], changes[-1]+1) if changes.size else (0, 0)
+        strips[i] = offset, start, end-start
+        rows.append(data[start:end+1])
+        offset += end-start+1
+    all_rows = np.concatenate(rows)
+    mesh = table.data
+    mesh.vertices.add(len(all_rows))
+    mesh.vertices.foreach_set("co", all_rows[:, :3].ravel())
+    edge = mesh.attributes.get("fr_stop") or mesh.attributes.new("fr_stop", "FLOAT_VECTOR", "POINT")
+    edge.data.foreach_set("vector", all_rows[:, 3:].ravel())
+    mesh.update()
+    me.attributes["fr_strip"].data.foreach_set("vector", strips.ravel())
+    me.update()
 
 
 def bake(scene, end):
@@ -90,6 +110,8 @@ def bake(scene, end):
     if not plants:
         return
     clear(scene)
+    if hasattr(scene, "fresing") and not scene.fresing.maker.plant_touch:
+        return
     actors = []
     for o in scene.objects:
         if o.type != "MESH" or o.get(build.PROP_EXCLUDED):
@@ -103,7 +125,8 @@ def bake(scene, end):
     if not actors:
         return
     fps = scene.render.fps/scene.render.fps_base
-    frames = np.unique(np.r_[np.arange(1, end+1, max(1, round(fps/12))), end])
+    step = max(1, round(fps/12))
+    frames = np.arange(1, end+step, step)
     original = scene.frame_current
     for ob in plants:
         me = ob.data
@@ -125,7 +148,7 @@ def bake(scene, end):
             mod.show_viewport = False
             inverse = np.array(ob.matrix_world.inverted_safe())
             for j, frame in enumerate(frames):
-                scene.frame_set(int(frame))
+                scene.frame_set(min(end, int(frame)))
                 dg = bpy.context.evaluated_depsgraph_get()
                 for actor, kind, moving in actors:
                     if j and not moving:
@@ -148,7 +171,7 @@ def bake(scene, end):
                         else:
                             # Parked parts keep plants down throughout the shot.
                             field.visit(0, lo, hi, velocity, kind, parked=True)
-            _write(me, field, frames, fps)
+            _write(ob, field, frames, fps, step)
         finally:
             mod.show_viewport = shown
             scene.frame_set(original)

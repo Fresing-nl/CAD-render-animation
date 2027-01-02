@@ -12,7 +12,7 @@ def flexibility(p):
     return motion.profile(p["plant"], p["role"]).flex
 
 
-def prepare(mesh, rows, walls):
+def prepare(mesh, rows, walls, radii):
     """Metres. Group the tree line into porous screens, not one shadow per twig."""
     def put(name, data, kind="FLOAT"):
         a = mesh.attributes.new(name, kind, "POINT")
@@ -28,14 +28,14 @@ def prepare(mesh, rows, walls):
     woods = [((x, y, min(v)[0]), (x+9, y+9, max(a[1] for a in v)))
              for (x, y), v in cells.items() if len(v) >= 2]
     screen, room = motion.shelter(roots, h, walls, woods)
-    put("fr_screen", screen, "FLOAT_VECTOR")
+    put("fr_wind_screen", screen, "FLOAT_VECTOR")
     put("fr_height", h)
-    put("fr_room", np.clip(room/np.maximum(h, .01)-.18, 0, 1))
+    put("fr_sway_room", np.clip((room-radii)/np.maximum(2*h, .01), 0, 1))
     put("fr_flex", [p.flex for p in profiles])
     put("fr_beat", [p.hz for p in profiles])
     put("fr_crown", [p.crown for p in profiles])
     put("fr_soft", [p.soft for p in profiles])
-    put("fr_push", np.zeros_like(roots), "FLOAT_VECTOR")
+    put("fr_strip", np.zeros_like(roots), "FLOAT_VECTOR")
 
 
 def group():
@@ -48,6 +48,8 @@ def group():
     for axis in "XY":
         MS._sock(ng, "Wind "+axis, "INPUT", "NodeSocketFloat", 0.)
     MS._sock(ng, "Movement", "INPUT", "NodeSocketFloat", 1.)
+    MS._sock(ng, "Contacts", "INPUT", "NodeSocketObject")
+    MS._sock(ng, "Interval", "INPUT", "NodeSocketFloat", 1.)
     t = MS._Tree(ng)
     gi = next(n for n in ng.nodes if n.type == "GROUP_INPUT").outputs
     go = next(n for n in ng.nodes if n.type == "GROUP_OUTPUT")
@@ -92,6 +94,27 @@ def group():
     def sine(angle):
         return t.math("SINE", angle)
 
+    # Sample a pair of rows in each affected foot's strip. Materialise the
+    # result on the feet before instancing so vertices share the lookup.
+    table = t.out(t.n("GeometryNodeObjectInfo", {"Object": gi["Contacts"]}), "Geometry")
+    base, first, last = split(t.attr("fr_strip", "FLOAT_VECTOR"))
+    frame = t.out(t.n("GeometryNodeInputSceneTime"), "Frame")
+    cursor = sub(t.math("DIVIDE", sub(frame, 1.), gi["Interval"]), first)
+    cursor = add(base, t.math("MINIMUM", last, t.math("MAXIMUM", 0., cursor)))
+    left = t.math("FLOOR", cursor)
+
+    def sample(value):
+        def at(index):
+            return t.out(t.n("GeometryNodeSampleIndex", {"Geometry": table, "Index": index, "Value": value},
+                             data_type="FLOAT_VECTOR", domain="POINT"))
+        a, b = at(left), at(add(left, 1.))
+        part = t.out(t.n("ShaderNodeVectorMath", {0: vector("SUBTRACT", b, a),
+                                                  "Scale": sub(cursor, left)}, operation="SCALE"))
+        return vector("ADD", a, part)
+
+    points = inst.inputs["Points"].links[0].from_socket
+    points = store(points, "fr_push", sample(pos))
+    points = store(points, "fr_stop", sample(t.attr("fr_stop", "FLOAT_VECTOR")))
     wind = vec(gi["Wind X"], gi["Wind Y"])
     unit = vector("NORMALIZE", wind)
     along = vector("DOT_PRODUCT", pos, unit)
@@ -101,12 +124,12 @@ def group():
         gust = add(gust, mul(a, sine(mul(w, clock))))
     yaw = attr("yaw")
     beat = mul(math.tau, attr("beat"), add(1., mul(.067, sine(yaw))))
-    wave = add(gust, mul(.085, sine(add(mul(beat, secs), yaw))))
-    lee = sat(vector("DOT_PRODUCT", unit, t.attr("fr_screen", "FLOAT_VECTOR")))
-    gain = mul(gi["Movement"], attr("room"))
-    angle = mul(gain, attr("flex"), sub(1., lee), wave)
+    wave = add(gust, mul(.105, gust, sine(add(mul(beat, secs), yaw))))
+    lee = sat(vector("DOT_PRODUCT", unit, t.attr("fr_wind_screen", "FLOAT_VECTOR")))
+    gain = attr("sway_room")
+    angle = mul(gi["Movement"], gain, attr("flex"), sub(1., lee), wave)
     px, py, pressure = split(t.attr("fr_push", "FLOAT_VECTOR"))
-    press = mul(sat(pressure), attr("soft"), gain)
+    press = mul(sat(pressure), attr("soft"))
     wx, wy, _ = split(wind)
     ax = add(mul(angle, wx, sub(1., press)), mul(px, gain))
     ay = add(mul(angle, wy, sub(1., press)), mul(py, gain))
@@ -116,8 +139,12 @@ def group():
     # continuously before handing back to the cheap rigid rotation.
     near = mul(cam[6], sat(mul(.4, sub(add(5., mul(.65, height)), cam[5]))))
     fade = t.math("MAXIMUM", near, sat(mul(20., add(t.math("ABSOLUTE", px), t.math("ABSOLUTE", py)))))
-    fade = mul(fade, t.math("GREATER_THAN", gain, 0.))
-    points = inst.inputs["Points"].links[0].from_socket
+    sx, sy, ceiling = split(t.attr("fr_stop", "FLOAT_VECTOR"))
+    edge = vec(sx, sy)
+    gap = vector("LENGTH", edge)
+    has_edge = t.math("GREATER_THAN", gap, .0001)
+    fade = t.math("MAXIMUM", fade, has_edge)
+    fade = mul(fade, t.math("GREATER_THAN", attr("flex"), 0.))
     points = store(store(points, "fr_foot", pos), "fr_bend", vec(ax, ay, fade))
     t.L.new(points, inst.inputs["Points"])
     x, y, f = split(t.attr("fr_bend", "FLOAT_VECTOR"))
@@ -127,7 +154,7 @@ def group():
     # Nearby vertices rotate below, about the unrotated root.
     t.L.new(t.out(t.n("GeometryNodeSwitch", {"Switch": f, "True": rot, "False": spun},
                       input_type="ROTATION")), inst.inputs["Rotation"])
-    t.L.new(t.math("LESS_THAN", mul(pressure, gi["Movement"]), 1.5), inst.inputs["Selection"])
+    t.L.new(t.math("LESS_THAN", pressure, 1.5), inst.inputs["Selection"])
     realized = t.out(t.n("GeometryNodeRealizeInstances", {"Geometry": inst.outputs[0], "Selection": f}))
     foot = t.attr("fr_foot", "FLOAT_VECTOR")
     local = vector("SUBTRACT", pos, foot)
@@ -146,11 +173,21 @@ def group():
     bx, by, bz = split(bent)
     # Signed distance from the midrib. Opposite edges rise and fall together
     # around it, showing the existing two-sided leaf material.
-    flutter = sine(add(mul(8*math.tau, secs), add(yaw, mul(53., attr("leaf")))))
+    # A single 8 Hz beat repeats every three pictures at 24 fps. Spread
+    # torsion about that measured mean, preserving each blade's own phase.
+    hz = add(6.7, mul(2.6, sat(attr("leaf"))))
+    flutter = mul(.73, sine(add(mul(hz, math.tau, secs), add(yaw, mul(53., attr("leaf"))))))
     flap = mul(f, sat(mul(45., vector("LENGTH", vec(x, y)))), attr("wing"), attr("size"), flutter)
-    raised = mul(add(bz, flap), sub(1., mul(.95, press)))
+    raised = t.math("MINIMUM", add(bz, flap), mul(height, sub(1., press)))
     high = t.math("MAXIMUM", t.math("MINIMUM", z, 0.), raised)
-    final = vector("ADD", foot, vec(bx, by, high))
+    # Slide the tips along the nearest side once they reach the
+    # underside of a passing part. A stem below it is still free.
+    normal = vector("NORMALIZE", edge)
+    side = add(gap, vector("DOT_PRODUCT", normal, vec(bx, by)))
+    overlap = t.math("MAXIMUM", 0., sub(.008, side))
+    length = mul(has_edge, overlap, t.math("GREATER_THAN", high, ceiling))
+    offset = t.out(t.n("ShaderNodeVectorMath", {0: normal, "Scale": length}, operation="SCALE"))
+    final = vector("ADD", foot, vector("ADD", vec(bx, by, high), offset))
     moved = t.out(t.n("GeometryNodeSetPosition", {"Geometry": realized, "Position": final,
                                                    "Selection": t.math("GREATER_THAN", z, 0.)}))
     t.L.new(moved, go.inputs[0])
@@ -167,4 +204,12 @@ def bind(scene, ob):
         for var in ob.animation_data.drivers[-1].driver.variables:
             target = var.targets[0]
             target.use_fallback_value = True
-            target.fallback_value = 0.
+            # No weather channels yet on a new background. An explicit
+            # zero wind still takes precedence over this light breeze.
+            target.fallback_value = 2. if var.name == "w" else float(axis == "X")
+
+    if hasattr(scene, "fresing"):
+        key = weather_fx._ident(mod.node_group, "Movement")
+        weather_fx._drive(ob, mod, key, "amount", {"amount": "wind"}, scene)
+        target = ob.animation_data.drivers[-1].driver.variables[0].targets[0]
+        target.data_path = "fresing.maker.plant_wind"

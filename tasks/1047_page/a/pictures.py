@@ -38,7 +38,7 @@ def view(sc, name):
     elif name == "wood":
         for i in range(25):
             plant(rows, rng, ("beech", "norway_spruce", "silver_birch")[i % 3],
-                  rng.uniform(-12, 12), rng.uniform(5, 14), rng.uniform(6, 12), "trees", "far")
+                  rng.uniform(-12, 12), rng.uniform(15, 26), rng.uniform(5, 9), "trees", "far")
         for i, pid in enumerate(("norway_spruce", "silver_birch", "beech")):
             plant(rows, rng, pid, i*3.1-3, .3*i, (6.2, 7.6, 6.4)[i], "trees")
         patch(rows, rng, "hay_tuft", 95, (.4, .92), (-7, 7, -3, .8))
@@ -50,12 +50,12 @@ def view(sc, name):
                   rng.uniform(7, 14), "trees", "far")
         speed = 19
         for f, x in [(1, -8), (240, 8)]:
-            photo.camera(sc, (x, -44, 49), (x*.35, 1, 5), 27)
+            photo.camera(sc, (x, -37, 68), (x*.35, -5, 5), 25)
             for path in ("location", "rotation_euler"):
                 sc.camera.keyframe_insert(data_path=path, frame=f)
     elif name == "reed":
         patch(rows, rng, "reed", 188, (1.05, 1.64), (-3., 3., -1.6, 2.4))
-        photo.camera(sc, (3.4, -5.7, 4.65), (0, 0, 1.05), 43)
+        photo.camera(sc, (3.7, -6.2, 4.8), (0, 0, 1.57), 35)
         speed = 5
         cargo = photo.plain("Cargo", (.93, .41, .06))
         cable = photo.plain("Cable", (.14, .14, .14))
@@ -97,13 +97,14 @@ def view(sc, name):
         patch(rows, rng, "hay_tuft meadow hay_tuft", 418, (.45, .8), (-2.2, 10., 4.6, 7.6))
         for i in range(13):
             plant(rows, rng, "box_hedge", -1.5+i*.86, 7.71, rng.uniform(1.33, 1.6), "shrubs")
-        photo.camera(sc, (-3., -2., 6.7), (3.6, 6.5, .82), 37)
+        photo.camera(sc, (-2.2, -1.6, 9.4), (3.5, 6.5, .82), 35)
         speed = 4
     list(maker_world_parts._plants(sc.collection, rows))
     photo.slab("Soil", -90, 90, -90, 90, -.005, photo.plain("Soil", (.32, .36, .12), .96, .67, 9.))
     photo.sky(sc, "day")
     sc.view_settings.exposure = 1.1
     ob = sc.objects["FR place Seasonal plants"]
+    sc.fresing.maker.plant_wind = 1.
     green_wind.bind(sc, ob)
     for k, v in (("wind", speed), ("wind_x", 1), ("wind_y", 0)):
         sc[weather.prop(k)] = float(v)

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import bpy
 import numpy as np
-from bpy.props import BoolProperty, IntProperty
+from bpy.props import BoolProperty, FloatProperty, IntProperty
 
 from ..core import place_details as D
 
@@ -16,6 +16,13 @@ MAKER_PROPS = {
 }
 MAKER_PROPS["place_month"] = IntProperty(name="Month", min=1, max=12, default=6,
     description="Month of the year for snow, leaves and water on the next Make. January is 1")
+
+MAKER_PROPS["plant_wind"] = FloatProperty(
+    name="Plant sway", subtype="FACTOR", default=.35, min=0., max=1.,
+    description="How much new Real place plants bend in the scene wind. Zero stops the wind in plants only")
+MAKER_PROPS["plant_touch"] = BoolProperty(
+    name="Bend on contact", default=True,
+    description="At Build, bend nearby plants along the path of moving parts. Build again after changing this")
 
 
 def options(mk):
@@ -90,7 +97,7 @@ def _plants(col, rows, walls=()):
     from ..core import green_plan
     shapes = bpy.data.collections.new("FR place plant shapes")
     shapes[TAG] = True
-    cache, sizes, indices = {}, [], []
+    cache, sizes, indices, radii = {}, [], [], []
     for row in rows:
         key = green_plan.shape_key(row)
         if key not in cache:
@@ -102,11 +109,13 @@ def _plants(col, rows, walls=()):
             green_finish.fill(mesh, buf, season=row["colours"])
             height = max((float(v[:,2].max()) for v in buf.v if len(v)), default=1.)
             shapes.objects.link(bpy.data.objects.new(name,mesh))
-            cache[key] = i, max(height,.01)
+            radius = np.linalg.norm(buf.verts()[:, :2], axis=1).max(initial=0.) if walls else 0.
+            cache[key] = i, max(height,.01), radius
             yield
-        i,height = cache[key]
+        i,height,radius = cache[key]
         sizes.append(row["size"][2]/height)
         indices.append(i)
+        radii.append(sizes[-1]*radius)
     me = bpy.data.meshes.new("FR place green")
     me.vertices.add(len(rows))
     me.vertices.foreach_set("co",np.array([p["place"] for p in rows],np.float32).ravel())
@@ -118,7 +127,7 @@ def _plants(col, rows, walls=()):
     def values(name, data):
         me.attributes.new(name, "FLOAT", "POINT").data.foreach_set("value", np.asarray(data, np.float32))
 
-    green_wind.prepare(me, rows, walls)
+    green_wind.prepare(me, rows, walls, radii)
     values("fr_yaw", rotations[:, 2])
     values("fr_age", [.14 if p["role"] in ("young", "saplings") else .83 if p["role"] == "old_tree"
                       else .5 for p in rows])

@@ -19,14 +19,14 @@ def profile(name, role):
     if "palm" in name:
         return Profile(.0035, .28, 1.6)
     if any(k in name for k in ("pine", "spruce", "fir", "larch", "cedar")):
-        return Profile(.0025, .38, .56)
+        return Profile(.0031, .38, .56)
     if name == "reed":
         return Profile(.024, 1.05, .4, True)
     if role == "herbs":
         return Profile(.036, 2.2, .28, True)
     if role in ("young", "saplings", "shrubs"):
         return Profile(.012, .69, .8)
-    return Profile(.0028, .26, 1.)
+    return Profile(.0041, .26, 1.)
 
 
 FRONT_SPEED = 3.1
@@ -85,7 +85,7 @@ def response(seconds, touches, soft):
     last = -np.inf
     passes = 0
     for i, x, y, pressure in sorted(touches):
-        if pressure and soft:
+        if pressure >= .85 and soft:
             if seconds[i]-last > .65:
                 passes += 1
             last = seconds[i]
@@ -118,6 +118,8 @@ class Field:
         self.cells = defaultdict(list)
         self.touches = defaultdict(list)
         self.parked = {}
+        self.edges = defaultdict(dict)
+        self.reach = max(1.8, min(9., 2.*max(heights, default=0.)))
         for i, key in enumerate(np.floor(roots[:, :2]/4).astype(int)):
             self.cells[tuple(key)].append(i)
 
@@ -125,18 +127,26 @@ class Field:
         """Wind from a vehicle, rotor or pipe falls off outside the footprint."""
         speed = np.linalg.norm(velocity[:2])
         air = {"rotor": 7., "exhaust": 2.5, "vehicle": min(4., speed*.25) if speed > 6 else 0}.get(kind, 0)
-        reach = max(air, 1.8)
+        reach = max(air, self.reach)
         x, y = np.floor((lo[:2]-reach)/4).astype(int)
         u, v = np.floor((hi[:2]+reach)/4).astype(int)
         for a in range(x, u+1):
             for b in range(y, v+1):
                 for i in self.cells.get((a, b), ()):
                     p, h = self.roots[i], self.heights[i]
-                    if p[2] > hi[2] or p[2]+h+air < lo[2]:
+                    if p[2] > hi[2] or p[2]+1.5*h+air < lo[2]:
                         continue
                     d = p[:2]-np.clip(p[:2], lo[:2], hi[:2])
                     gap = np.linalg.norm(d)
-                    radius = min(.18 if self.soft[i] else 1.8, .26*h)
+                    radius = min(.72, .49*h) if self.soft[i] else min(1.8, .26*h)
+                    # A reed crown can extend a full stem length sideways.
+                    # Keep the nearest separating plane for tips beyond the
+                    # pressed strip. Carry a parked edge throughout the shot.
+                    if .001 < gap < min(self.reach, (2. if self.soft[i] else .95)*h):
+                        slot = -1 if parked else frame
+                        edge = self.edges[i].get(slot)
+                        if edge is None or gap < edge[0]:
+                            self.edges[i][slot] = (gap, d[0], d[1], max(0., lo[2]-p[2]-.04))
                     if gap > max(radius, air):
                         continue
                     if gap < .001:
@@ -145,9 +155,16 @@ class Field:
                         d = velocity[:2]
                     length = np.linalg.norm(d)
                     direction = d/length if length > .001 else np.array([1., 0.])
-                    if gap < radius and p[2]+h >= lo[2]:
+                    if gap < radius and p[2]+1.16*h >= lo[2]:
                         pressure = 2 if kind == "track" and lo[2]-p[2] < .12 else 1
-                        bend = 1.25 if self.soft[i] else min(.78, (radius-gap+.09)/max(.2, h*.53))
+                        if self.soft[i]:
+                            if pressure != 2:
+                                # Follow the underside all the way down. Start
+                                # slightly ahead of it to clear swaying tips.
+                                pressure = min(1., 1.17-(lo[2]-p[2])/max(.01, h))
+                            bend = 1.25*min(1., pressure)
+                        else:
+                            bend = min(.78, (radius-gap+.09)/max(.2, h*.53))
                     elif air:
                         pressure = 0
                         distance = np.hypot(gap, max(0, lo[2]-p[2]-h))
