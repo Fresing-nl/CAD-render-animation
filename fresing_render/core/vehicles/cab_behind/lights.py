@@ -38,6 +38,12 @@ def make(v, grade):
         a.boss("ADJUSTER", "plastic", (x-.021, y, z+.029), .009, .007, 6)
         a.box("LAMP FOOT", "chassis", (x-.023, sign*(w-.016), z-h/2-.003), (.042, .031, .015))
         a.bolt((x-.002, sign*(w-.016), z-h/2-.003))
+    # Third reaction at the upper ear, on the side away from the cap.
+    # A folded upright sits behind the adjuster and bolts to the carrier.
+    y = -w-.007
+    a.box("LAMP UPPER BRACKET", metal, (x+length/6-.003, y, z-h/4+.004),
+          (length/3+.017, .011, h/2+.011), .002)
+    a.bolt((x+length/3+.008, y, z+.006))
     a.boss("AIMING PIVOT", "zinc", (x-.016, 0, z-h/2+.021), .009, .028)
     if v.bay[2]:
         return a.model()
@@ -61,4 +67,4 @@ def make(v, grade):
     return a.model()
 
 
-MODULES = tuple(replace(m, version=2) for m in groups("behind_lamps", make, ("outline", "bay")))
+MODULES = tuple(replace(m, version=3) for m in groups("behind_lamps", make, ("outline", "bay")))

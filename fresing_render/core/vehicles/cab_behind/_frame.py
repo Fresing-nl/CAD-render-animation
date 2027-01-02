@@ -80,6 +80,13 @@ def draw(c, r):
             foot = min(base, r.doors["door_fl"]["low"]+.085) if name == "A POST" else ledge
             foot = max(foot, c.pivot[2]+.105, apron+.012) if c.tilt else foot
             waist = min(r.screen_low, floor + .62)
+            if name == "A POST" and "behind_engine_wall" in slots:
+                wall = slots["behind_engine_wall"]
+                post = min(.953, wall.wide/2-.130) - .034
+                tie_z = min(waist-.025, max(foot+.025, wall.at[2]+wall.high*.65))
+                P.append(section("SCUTTLE TIE", (x, y, tie_z),
+                                 (wall.at[0]+wall.says["carrier"]+.003, s*post, tie_z),
+                                 .028, .036))
             P.extend([section(name, (x, y, foot), (x, y, waist), .050, size),
                       section(name, (x, y, waist-.012), (u, w, top(u)), .050, size),
                       rbox("SILL DOUBLER", "steel", (size+.024, .004, .165),

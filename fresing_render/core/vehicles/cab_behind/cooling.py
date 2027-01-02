@@ -101,6 +101,8 @@ def duct(a, v, metal, grade):
         surround(a, "DUCT SEAL", "seal", (exit_x, 0, (top+bottom)/2), (.013, .605, top-bottom-.04), .012)
     for s in (-1, 1):
         a.box("RADIATOR SADDLE", metal, (xr, s*.308, bottom-.021), (.096, .206, .014))
+        # Tie the 680 mm pack's side frame to the upright above the saddle.
+        a.box("COOLER TAB", metal, (xr, s*.367, bottom+.096), (.041, .052, .007))
         a.box("FRAME STAY", "chassis", (xr, s*.396, bottom+.045), (.073, .021, .146))
 
 
@@ -167,10 +169,15 @@ def make(v, grade):
         a.box("PUMP CRADLE", "rubber", (x-.084, .715, .068), (.108, .106, .017))
         # Run level from the header to the pump. Bring the return down
         # through the central opening, clear of the passenger footwell.
-        a.run("THERMAL HOSE", "hose", [(x-.08, y, z-.061), (x-.104, .495, .132),
-              (x-.11, .675, .111)], .013)
+        # On the low entry the floor rail is up beside the pump. Dip
+        # under it as the hoses cross the rail, above the bumper opening.
+        low = v.mouth[1] > -.40
+        feed = [(x-.12, .428, .052), (x-.13, .59, .052)] if low else [(x-.104, .495, .132)]
+        a.run("THERMAL HOSE", "hose", [(x-.08, y, z-.061), *feed, (x-.11, .675, .111)], .013)
         if v.pack:
-            a.run("CHILLER HOSE", "hose", [(x-.139, .715, .115), (x-.183, .62, .13), (x-.183, .297, .13),
+            route = ([(x-.165, .62, .046), (x-.165, .366, .046)] if low
+                     else [(x-.183, .62, .13), (x-.183, .297, .13)])
+            a.run("CHILLER HOSE", "hose", [(x-.139, .715, .115), *route,
                   (xr+.029, .22, top+.023), (xr-.018, -.165, top+.041), (xr-.174, -.321, top-.018),
                   (outlet[0]-.042, -.343, outlet[2]+.066), outlet], .012)
             a.box("PUMP CONTROLLER", "black", (x-.094, .782, .116), (.098, .046, .069))
@@ -215,4 +222,4 @@ def make(v, grade):
     return a.model()
 
 
-MODULES = tuple(replace(m, version=2) for m in groups("behind_grille", make, ("carrier", "bay", "hand", "mouth", "pack")))
+MODULES = tuple(replace(m, version=3) for m in groups("behind_grille", make, ("carrier", "bay", "hand", "mouth", "pack")))

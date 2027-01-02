@@ -1,5 +1,7 @@
 # 1041d · One truck
 
+00:00 UTC · The scuttle ties, lamp brackets and radiator tabs reached both ends in the service check. The low-entry hoses now dip below the floor rail. The six clearance cases and ten front fit cases passed. Finishing the comparison and recording the frame timings.
+
 23:58 UTC · The [contact table](CONTACTS.md) gives the worst wheel positions and the millimetres for each pair. The 84 supported combinations passed all 672 stop positions. Checking the service carrier against the pillars and the low electric floor.
 
 23:54 UTC · The electric pump return now turns down through the middle opening and the road cab bleed passes inside the floor edge. Both failed checks and the site and lift regressions passed. Next is the final count against main.

@@ -1,6 +1,6 @@
 """1041d · The short site cab has its own floor tie and service routes."""
 
-SECS = 68
+SECS = 176
 
 import pytest
 
@@ -37,6 +37,7 @@ def test_lift_bag_and_driven_front_at_droop():
 
 
 @pytest.mark.parametrize("kind,size,hoses", [
+    ("electric", "low_entry", {"CHILLER HOSE", "THERMAL HOSE"}),
     ("electric", "day", {"CHILLER HOSE", "THERMAL HOSE"}),
     ("long_round", "sleeper", {"HEADER BLEED HOSE"}),
 ])
@@ -45,10 +46,35 @@ def test_service_hoses_clear_the_finished_floor(kind, size, hoses):
                   cab=size, cab_set="work", cab_load="few")
     pieces = F.FRAME.layout(sp).full_pieces()
     with kit.at_level("close"):
-        truck = modular.joined([p for p in pieces if p.kind in ("inside", "behind", "cooling")],
+        truck = modular.joined([p for p in pieces if p.kind in ("inside", "cab", "behind", "cooling")],
                                [], "full", True, F.BUDGET)
-    names = {"FOOT PAN", "FLOOR COVER", "FLOOR INSULATION"} | hoses
+    names = {"CAB FLOOR LONGITUDINAL", "FOOT PAN", "FLOOR COVER", "FLOOR INSULATION"} | hoses
     parts = [p for p in truck.parts if p.name in names]
     assert {p.name for p in parts} == names
     rows = build_check.check(parts, "full")
     assert not [r for r in rows if r.kind in ("through steel", "self crossing")]
+
+
+def test_service_brackets_reach_both_ends():
+    from test_cab_front import mesh
+    sp = V.change(V.new("truck", design="truck_long_round", quality="full", seed=3), cab_set="work")
+    pieces = F.FRAME.layout(sp).full_pieces()
+    with kit.at_level("close"):
+        truck = modular.joined([p for p in pieces if p.kind in ("cab", "behind", "cooling")],
+                               [], "full", True, F.BUDGET)
+
+    def connected(name, *ends):
+        def trees(label):
+            return [mesh([p], (0, 0, 0)) for p in truck.parts if p.name == label]
+        links = trees(name)
+        assert len(links) == 2, name
+        for label in ends:
+            targets = trees(label)
+            assert all(any(a.overlap(b) for b in targets) for a in links), (name, label)
+
+    connected("FLAP ARM", "HATCH HAT SECTION", "FLAP PIN")
+    connected("STAY FOOT", "QUADRANT STAY", "HATCH HAT SECTION")
+    connected("LAMP UPPER BRACKET", "LAMP CARRIER", "AIMING EAR")
+    connected("SCUTTLE TIE", "A POST", "SCUTTLE POST")
+    connected("COOLER TAB", "COOLER FRAME", "FRAME STAY")
+    connected("RADIATOR SADDLE", "COOLER MOUNT", "FRAME STAY")
