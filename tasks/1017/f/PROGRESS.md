@@ -1,5 +1,9 @@
 # 1017f – Accessories fixed for real
 
+**16:41 UTC** · The boards now reach the cab and the low guard has bolted stays. I added feet to the tank tread, fasteners to the box and supports behind the cab. Next I’ll check the cab parts against their space limits.
+
+![Board cleats](board.jpg) ![Guard stay](guard.jpg) ![Beacon foot](amber.jpg)
+
 **16:36 UTC** · Added eleven lights, rails and aerials plus the guarded mirrors. After the first independent check I recessed the lamp cells, darkened the horn throats and shaped the feet to the roof. Next I’ll check the sets and front cleats.
 
 ![Rail foot](foot.jpg) ![Lamp saddle](lamp.jpg) ![Horn flanges](horn.jpg)

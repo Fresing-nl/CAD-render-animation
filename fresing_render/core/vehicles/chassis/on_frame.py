@@ -90,6 +90,9 @@ def tank(v):
             w = min(.62, L - .5)
             x = -L + .10 + w / 2
             t = z + hz + .022
+            for a in (x-w*.36, x+w*.36):
+                b.block("TANK STEP FOOT", "rubber", (.04, .18, .026), (a, y+.10, t-.016), .004, 1)
+                b.add(S.bolts("TANK STEP SCREW", "steel", [(a, y+dy, t+.003) for dy in (.031, .169)], (0, 0, 1), .012, .005))
             b.add(rbox("TANK STEP", "alu", (w, .22, .006), (x, y + .10, t), .002, 1), rbox("TANK STEP EDGE", "alu", (w, .005, .030), (x, y + .21, t - .012), 0, 0), S.tread("TANK STEP TREAD", "alu", x - w / 2, x + w / 2, y, y + .20, t + .003))
     return b.done()
 
@@ -198,6 +201,8 @@ def toolbox(v):
         for x in ((-.17, -L + .17) if L > .6 else (-L / 2,)):
             b.add(revolve("TOOL BOX LATCH", "stainless", [(.036, 0), (.036, .004), (.030, .007), (.012, .007), (.012, .016), (0, .017)], 20).moved(t=(x, y1 + .012, z1 - .085)), rbox("TOOL BOX LATCH", "stainless", (.072, .012, .016), (x, y1 + .031, z1 - .085), .004, 1))
         for x in np.linspace(-.14, -L + .14, max(2, round(L / .45))):
+            b.block("HINGE LEAF", "stainless", (.074, .008, .05), (x, y1+.011, z0+.056), .003, 1)
+            b.add(S.bolts("HINGE RIVET", "steel", [(x+dx, y1+.015, z0+.067) for dx in (-.024, .024)], (0, 1, 0), .009, .004))
             b.add(tube("TOOL BOX HINGE", "stainless", [(float(x) - .04, y1 + .010, z0 + .032), (float(x) + .04, y1 + .010, z0 + .032)], .007, 8))
     return b.done()
 

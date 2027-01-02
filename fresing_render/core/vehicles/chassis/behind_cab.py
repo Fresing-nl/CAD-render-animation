@@ -60,6 +60,9 @@ def stack(v):
             b.add(join([one.moved(t=(0, 0, float(z))) for z in rows]))
     for z in (.20, .62, (z0 + z1) / 2, z1 - .04):
         rr = .147 if z < .74 else .090
+        if c:
+            b.add(S.bolts("CLAMP PINCH BOLT", "steel", [(x+.085, y+rr, z+.015)], (1, 0, 0), .017, .014),
+                  rbox("CLAMP EAR", "steel", (.045, .05, .027), (x+.064, y+rr-.004, z+.015), .004, 1))
         b.add(S.turned("EXHAUST CLAMP", "steel", [(rr, 0), (rr + .004, 0), (rr + .004, .030), (rr, .030)], (x, y, z), (x, y, 9), n), rbox("EXHAUST STAY", "chassis", (.05, .30, .045), (x + .06, y + .24, z + .015), .006, 1))
     b.add(*[rbox("EXHAUST FRAME", "chassis", (.06, .06, top * .86), (x + .06, y + q, top * .43), .008, 1) for q in (.40,)], rbox("EXHAUST FRAME", "chassis", (.16, .50, .012), (x, -.66, .006), .003, 1), rbox("EXHAUST FRAME", "chassis", (.012, .40, .18), (x + .06, -.62, .09), .003, 1))
     return b.done()
@@ -96,6 +99,10 @@ def rack(v):
         return b.done()
     n = 12 if c else 6
     b.pair([tube("RACK POST", "alu", [(-.20, 1.05, .02), (-.20, 1.05, h - .08), (-.20, 1.02, h - .02), (-.20, .96, h)], .03, n), rbox("RACK FOOT", "alu", (.14, .14, .012), (-.20, 1.05, .008), .003, 1)] + ([S.bolts("RACK BOLT", "steel", [(-.20 + q, 1.05 + w, .014) for q in (-.05, .05) for w in (-.05, .05)], (0, 0, 1), .018, .012)] if c else []))
+    if c:
+        for y in (-.43, .43):
+            b.block("RACK PAD", "rubber", (.31, .092, .008), (-.20, y, .003), .003, 1)
+            b.add(S.bolts("RACK ANCHOR", "steel", [(x, y, .006) for x in (-.32, -.08)], (0, 0, 1), .022, .014))
     b.add(tube("RACK BAR", "alu", [(-.20, -.96, h), (-.20, .96, h)], .03, n), *[tube("RACK BAR", "alu", [(-.20, -1.05, z), (-.20, 1.05, z)], .022, n) for z in (.14, .80)], rbox("RACK FLOOR", "alu", (.36, 2.16, .006), (-.20, 0, .003), 0, 0))
     b.add(*[tube("RACK MESH", "galv", [(-.176, y, .14), (-.176, y, h)], .0035, 4) for y in np.arange(-.98, 1.0, .10 if c else .20)], *([tube("RACK MESH", "galv", [(-.171, -1.02, z), (-.171, 1.02, z)], .0035, 4) for z in np.arange(.24, h, .10)] if c else ()))
     for y in np.linspace(-.8, .8, 5 if not c else 7):
