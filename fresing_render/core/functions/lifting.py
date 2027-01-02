@@ -150,7 +150,7 @@ fn(id="lifting.multi", order=1827, short="Multi-crane lift", title="Multi-crane 
    workspaces=_LIFT)
 fn(id="lifting.foundation", order=1828, short="Foundations", title="Upend a monopile through a gripper and set a transition piece",
    family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.foundation", guide="foundation-tools",
-   tour=("foundation",), pccheck=("lifting.foundation",), since="next", workspaces=_LIFT)
+   tour=("foundation",), pccheck=("lifting.foundation",), since="0.2.759", workspaces=_LIFT)
 fn(id="lifting.path", order=1830, short="Lift path", title="Lift path: a set-down point, the proposed steps and every check along "
    "the path with its worst moment", family="lifting", panel="FRESING_PT_lifting_path",
    button="fresing.lifting_set_down_point", guide="lifting-path", tour=("lifting_path",), pccheck=("lifting.path", "lifting.hook_room"),

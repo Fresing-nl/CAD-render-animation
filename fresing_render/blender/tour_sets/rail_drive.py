@@ -10,7 +10,7 @@ from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_se
 ANIM = "Train into the yard"
 
 
-@tour_set("rail_drive", "Trains on tracks", added="0.2.757", order=617.5)
+@tour_set("rail_drive", "Trains on tracks", added="0.2.757", changed="0.2.759", order=617.5)
 def build_rail_drive(b: Build):
     from mathutils import Vector
 
@@ -91,4 +91,4 @@ def _check_work(scene):
 stop("train_work", MOTION, "rail_drive", "Leave the wagons and come back",
      "Watch the coupling behind the locomotive. It leaves the wagons where they stand, moves six metres, then backs up slowly. "
      "In 6 Animation there is a separate bar for each of the three jobs.",
-     where=places.where("FRESING_PT_drive"), animation="Fetch the wagons", play=True, since="next", check=_check_work, order=989.74)
+     where=places.where("FRESING_PT_drive"), animation="Fetch the wagons", play=True, since="0.2.759", check=_check_work, order=989.74)

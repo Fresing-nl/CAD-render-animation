@@ -129,12 +129,12 @@ fn(id="motion.review_try", order=2326, task_ws=('animator', 'reviewer', 'builder
 fn(id="motion.film_notes", order=2326.5, task_ws=('animator', 'reviewer', 'video'), short="Film notes",
    title="Notes on the film with links to the moment, part, joint and step", family="motion",
    panel="FRESING_PT_review", button="fresing.film_note", guide="review-film", tour=("film_notes",),
-   pccheck=("motion.film_notes",), lesson="crane:18", since="next", workspaces=_WORK + ("lifting",),
+   pccheck=("motion.film_notes",), lesson="crane:18", since="0.2.759", workspaces=_WORK + ("lifting",),
    manual_estimate=("use", 40, "write down the frame and camera, find the joint, step and part again"))
 fn(id="motion.film_remarks", order=2326.6, task_ws=('animator', 'reviewer', 'video'), short="Check a film",
    title="Look through my film and leave notes at the moments worth checking", family="motion",
    panel="FRESING_PT_review", button="fresing.film_remarks", guide="film-remarks", tour=("film_remarks",),
-   pccheck=("motion.film_remarks",), lesson="crane:19", since="next", workspaces=_WORK + ("lifting",),
+   pccheck=("motion.film_remarks",), lesson="crane:19", since="0.2.759", workspaces=_WORK + ("lifting",),
    manual_estimate=("use", 60, "watch the film, check the timing and write down moments to revisit"))
 # task 0780 (study 0749 RV-A2): what a helper proposes, on cards
 fn(id="motion.proposals", order=2327, task_ws=('animator', 'reviewer', 'builder'), short="Proposed changes",
@@ -145,7 +145,7 @@ fn(id="motion.proposals", order=2327, task_ws=('animator', 'reviewer', 'builder'
 fn(id="motion.changes", order=2327.5, task_ws=('animator', 'reviewer', 'builder'), short="Change list",
    title="Review changes by run or by thing, try an earlier value and take changes back together",
    family="motion", panel="FRESING_PT_review", button="fresing.review_changes", guide="review-changes",
-   tour=("review_changes",), pccheck=("motion.changes",), since="next", workspaces=_WORK + ("lifting",),
+   tour=("review_changes",), pccheck=("motion.changes",), since="0.2.759", workspaces=_WORK + ("lifting",),
    manual_estimate=("use", 60, "find the old value and check what else depends on it"))
 # task 0846c: anything drives along a path over the ground
 fn(id="motion.drive", order=2328, task_ws=('animator', 'builder', 'video'), short="Drive a path", headline=True,
@@ -302,7 +302,7 @@ fn(id="motion.drive_device", order=2329.8, task_ws=('animator', 'builder', 'vide
    tour=("drive_device",), pccheck=("motion.drive_device",), since="0.2.682")
 fn(id="motion.train_work", order=2329.71, task_ws=('animator', 'builder', 'video'), short="Train jobs",
    title="Couple, uncouple and move, load or empty a wagon, open doors on one side and raise the pantograph", family="motion",
-   panel="FRESING_PT_drive", fold="trains", button="fresing.train_work", guide="train-work", tour=("train_work",), pccheck=("motion.train_work",), since="next")
+   panel="FRESING_PT_drive", fold="trains", button="fresing.train_work", guide="train-work", tour=("train_work",), pccheck=("motion.train_work",), since="0.2.759")
 fn(id="motion.train_shunt", order=2329.72, task_ws=('animator', 'builder', 'video'), short="Shunt a wagon",
    title="Pick a wagon and a siding to plan the moves, stops and turnouts", family="motion",
-   panel="FRESING_PT_drive", fold="trains", button="fresing.train_shunt", guide="train-work", tour=("train_work",), pccheck=("motion.train_work",), since="next")
+   panel="FRESING_PT_drive", fold="trains", button="fresing.train_shunt", guide="train-work", tour=("train_work",), pccheck=("motion.train_work",), since="0.2.759")

@@ -5245,7 +5245,7 @@
 "motion.carry_model"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.759",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -5273,7 +5273,7 @@
 "motion.carry_model"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.759",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -6739,7 +6739,7 @@
 "scene.bg_workshop_small"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.759",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -7039,7 +7039,7 @@
 "scene.jets"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.759",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -7102,7 +7102,7 @@
 "scene.keep_open"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.759",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -7248,7 +7248,7 @@
 "scene.vehicles_inside"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.759",
 "changed": "",
 "workspaces": [
 "offshore",
@@ -9349,7 +9349,7 @@
 "scene.rail_work_kinds"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.759",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -9585,7 +9585,7 @@
 "scene.moving_water_ford"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.759",
 "changed": "",
 "workspaces": [
 "offshore",
@@ -9685,7 +9685,7 @@
 "maker.world_handoff"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.759",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -11481,7 +11481,7 @@
 "lifting.foundation"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.759",
 "changed": "",
 "workspaces": [
 "lifting"
@@ -13383,7 +13383,7 @@
 "motion.film_notes"
 ],
 "lesson": "crane:18",
-"since": "next",
+"since": "0.2.759",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -13417,7 +13417,7 @@
 "motion.film_remarks"
 ],
 "lesson": "crane:19",
-"since": "next",
+"since": "0.2.759",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -13485,7 +13485,7 @@
 "motion.changes"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.759",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -14096,7 +14096,7 @@
 "motion.train_work"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.759",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -14120,7 +14120,7 @@
 "motion.train_work"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.759",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

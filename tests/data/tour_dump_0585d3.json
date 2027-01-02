@@ -8,7 +8,7 @@
    ],
    "build": "build_crane",
    "added": "0.2.47",
-   "changed": "0.2.741"
+   "changed": "0.2.759"
   },
   {
    "id": "looks",
@@ -409,7 +409,7 @@
     "test_jets.step"
    ],
    "build": "build_jets",
-   "added": "next",
+   "added": "0.2.759",
    "changed": ""
   },
   {
@@ -663,7 +663,7 @@
    "title": "Your model on a heavy transporter",
    "models": [],
    "build": "build_carried",
-   "added": "next",
+   "added": "0.2.759",
    "changed": ""
   },
   {
@@ -892,7 +892,7 @@
    ],
    "build": "build_props",
    "added": "0.2.124",
-   "changed": "0.2.755"
+   "changed": "0.2.759"
   },
   {
    "id": "road_vehicles",
@@ -900,7 +900,7 @@
    "models": [],
    "build": "build_road_vehicles",
    "added": "0.2.705",
-   "changed": "0.2.757"
+   "changed": "0.2.759"
   },
   {
    "id": "maker",
@@ -959,7 +959,7 @@
     "test_mill.step"
    ],
    "build": "build_bg_workshop_small",
-   "added": "next",
+   "added": "0.2.759",
    "changed": ""
   },
   {
@@ -1050,7 +1050,7 @@
    ],
    "build": "build_real_place",
    "added": "0.2.747",
-   "changed": "0.2.756"
+   "changed": "0.2.759"
   },
   {
    "id": "beach_waves",
@@ -1100,7 +1100,7 @@
    ],
    "build": "build_rail_works",
    "added": "0.2.741",
-   "changed": ""
+   "changed": "0.2.759"
   },
   {
    "id": "stand",
@@ -1369,7 +1369,7 @@
    "title": "Upend a pile",
    "models": [],
    "build": "build_foundation",
-   "added": "next",
+   "added": "0.2.759",
    "changed": ""
   },
   {
@@ -1390,7 +1390,7 @@
    ],
    "build": "build_parts",
    "added": "0.2.669",
-   "changed": "0.2.707"
+   "changed": "0.2.759"
   },
   {
    "id": "drive",
@@ -1418,7 +1418,7 @@
    "models": [],
    "build": "build_rail_drive",
    "added": "0.2.757",
-   "changed": ""
+   "changed": "0.2.759"
   },
   {
    "id": "drive_sea",
@@ -1665,7 +1665,7 @@
     "test_sea_box.step"
    ],
    "build": "build_moving_water_ford",
-   "added": "next",
+   "added": "0.2.759",
    "changed": ""
   }
  ],
@@ -2163,7 +2163,7 @@
    "title": "Sprays water: hose, burst pipe",
    "see": "Before any Build: the nozzle in the stand sprays a cone, water bursts out of the pipe, the ground under both is wet and dark. Click Cone in the list: a line in the view ends in a dot where the water lands. Drag the dot: the water follows. The line at the bottom of the panel says how much water it is and how far it goes.",
    "where": "5 Scene & Render > Sprays water",
-   "since": "next",
+   "since": "0.2.759",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -2541,7 +2541,7 @@
    "title": "Keep open: one after another",
    "see": "The same row of props. Try it: tick Keep open above the props and click Euro pallet. It hangs on your mouse; click a few places on the floor: each click puts one there and the next one follows. Ctrl+Z takes the last one back, Esc stops. The same tick stands in the Assets window, on the page of the vehicles, and at people, ready-made screens and stickers: there the window stays open too.",
    "where": "5 Scene & Render > Props for scale > Keep open",
-   "since": "next",
+   "since": "0.2.759",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -2751,7 +2751,7 @@
    "title": "Vehicles: camera inside a tram",
    "see": "Try it: press Add vehicle…, then Trains, pick a tram and Place it. Click the tram, then choose Camera inside > From a seat; the first time takes 10 seconds to 3 minutes. Press 0 on the number pad: you sit in it, with seats, posts, doors and lamps round you and the street outside. For people in it press Change… and choose them under Inside. Only this tram has its inside; Automatic beside Quality takes it away. The check asks four cars for their places, without the scene.",
    "where": "5 Scene & Render > Vehicles > Camera inside",
-   "since": "next",
+   "since": "0.2.759",
    "changed": "",
    "shot": "Vehicles: pick, change, many",
    "animation": "",
@@ -3276,7 +3276,7 @@
    "title": "Wheels and tracks through a ford",
    "see": "Press Build & play. The van crosses 30 cm of water, then the box on tracks crosses 60 cm. Watch the water running off the tracks and the dark prints behind them. Select a wheel to see how high the water comes.",
    "where": "5 Scene & Render > Moving water",
-   "since": "next",
+   "since": "0.2.759",
    "changed": "",
    "shot": "",
    "animation": "Two fords",
@@ -3339,7 +3339,7 @@
    "title": "Improve a house on the map",
    "see": "On the Real place page under Improve with AI… press Try one house. A number appears on a house in the village. Move the mouse over it to find its card in Review > Changes > Proposed. Click Before and after to see the two wall colours. Accept the change and go back to Improve with AI…. Take back this run brings the old walls back. This example works without an AI app or a network connection.",
    "where": "Fresing > Surroundings maker… (Outdoor > 1 > Real place… > Improve with AI…)",
-   "since": "next",
+   "since": "0.2.759",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -3381,7 +3381,7 @@
    "title": "Which railway bridge fits here?",
    "see": "There are 17 kinds of bridge and 8 kinds of tunnel mouth. Open Fresing > Surroundings maker…, Outdoor, step 10 Railway tracks. Under Bridges, tunnels, walls and more leave The one that fits, press Put it on a track and click on the track: the app looks at what lies there and says why it chose that bridge. Click the concrete bridge in the view and click its picture on the page: pick another kind. One that cannot carry the distance is not taken, and the page says why. Then try Few, Usual and Many, and the age beside it. Click the tunnel: the two lists beside each other change its two mouths. Ctrl+Z takes every change back.",
    "where": "Fresing > Surroundings maker… (Outdoor > 10 Railway tracks)",
-   "since": "next",
+   "since": "0.2.759",
    "changed": "",
    "shot": "A railway bridge and a tunnel",
    "animation": "",
@@ -3402,7 +3402,7 @@
    "title": "Improve with AI",
    "see": "In Real place… press Improve with AI… and Write a wish. Choose Text only on this invented village. Press Copy for your AI… and choose a folder. The new folder holds wish.txt and place.json, with no pictures. Try one house shows how an answer comes back. Click More like this and Skip. Look again… puts your example in a fresh folder. You can try all of this without sending anything.",
    "where": "Fresing > Surroundings maker… (Outdoor > Real place… > Improve with AI…)",
-   "since": "next",
+   "since": "0.2.759",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -3591,7 +3591,7 @@
    "title": "Small workshop, light crane",
    "see": "The test mill in a small workshop of about 6 x 6 m made close round it: painted block walls, a workbench with a vice and a tool board, a red cabinet, a shelf, and a yellow 2 t light crane hanging from the roof. Click Size: Crane hall and the big hall stands there instead; Small workshop brings this room back. On the top bar, Lead motions > Lift and move takes the hook from the open door to over the mill, its push-button pendant clear of the column.",
    "where": "5 Scene & Render > Background & surroundings > Size",
-   "since": "next",
+   "since": "0.2.759",
    "changed": "",
    "shot": "@bg_workshop_small",
    "animation": "",
@@ -4311,7 +4311,7 @@
    "title": "Notes on the film",
    "see": "Press N while the boom rises. Write ‘Too fast here’ and click Keep note. In Review > Film click the step under the note. The time line returns to this moment and the step opens on the right.",
    "where": "Left panel > Review > Film",
-   "since": "next",
+   "since": "0.2.759",
    "changed": "",
    "shot": "",
    "animation": "Boom up",
@@ -4334,7 +4334,7 @@
    "title": "Look through my film",
    "see": "Save a practice copy. In Review > Film, click Look through my film. Open End cut short to see where the boom stops. Increase Hold at end if you want time to see the last pose.",
    "where": "Left panel > Review > Film",
-   "since": "next",
+   "since": "0.2.759",
    "changed": "",
    "shot": "",
    "animation": "Boom up",
@@ -4357,7 +4357,7 @@
    "title": "Take back a change",
    "see": "In Review > Changes the app has set the trolley's limit to 1800 mm. Click Before, then Back to now. Press Take back and read what will change. Confirm, then Put back to return to 1800 mm.",
    "where": "Left panel > Review > Changes",
-   "since": "next",
+   "since": "0.2.759",
    "changed": "",
    "shot": "Tour view",
    "animation": "",
@@ -5785,7 +5785,7 @@
    "title": "A ship section on stools",
    "see": "A made-up ship section stands on a heavy transporter of two trains: blue beams across, stools of steel and timber that end right under the hull, chains with red tensioners. The panel says what each line carries and shows the centre of gravity from above. Click a stool, press G and move the mouse: its height follows the hull.",
    "where": "4 Motion > Carry my model",
-   "since": "next",
+   "since": "0.2.759",
    "changed": "",
    "shot": "@carry_ship_section",
    "animation": "",
@@ -5827,7 +5827,7 @@
    "title": "Supports changed by hand",
    "see": "A made-up separator. The app proposed beams, stools and a saddle; then one beam was moved with its stools, one made longer, a stack of timber blocks added and the saddle changed to a yellow steel cradle. The list in the panel marks them (yours) and says how many tonnes stand on each. 'Automatic again' brings the app's proposal back.",
    "where": "4 Motion > Carry my model",
-   "since": "next",
+   "since": "0.2.759",
    "changed": "",
    "shot": "@carry_by_hand",
    "animation": "",
@@ -5869,7 +5869,7 @@
    "title": "Taken away and left on stands",
    "see": "Press Build & play. The transporter takes the transformer 25 m ahead, lowers its bed until the beams lie on the stands, the chains go off, and it drives out ahead. The transformer stays.",
    "where": "4 Motion > Carry my model",
-   "since": "next",
+   "since": "0.2.759",
    "changed": "",
    "shot": "",
    "animation": "Transformer left on stands",
@@ -5995,7 +5995,7 @@
    "title": "Sprays water: monitor swings",
    "see": "The truck drives and its spray bar leaves a wet lane on the road. The monitor on its tank opens, swings over the blue container and shuts. Water that is in the air flies on where it was sent: the arc bends while the monitor turns, and after it shuts the last water still comes down.",
    "where": "5 Scene & Render > Sprays water; 6 Animation",
-   "since": "next",
+   "since": "0.2.759",
    "changed": "",
    "shot": "",
    "animation": "Sprays water",
@@ -6837,7 +6837,7 @@
    "title": "Upend a pile",
    "see": "The CC-1600 turns a 30 m pile upright and lowers it through the gripper. Watch the gates close around the pile and the rollers follow its taper. The tool’s own weight counts on the hook. When the hinge reaction reaches zero, the hook carries the 84.512 t pile and its 9 t flange head. These are dry sample figures.",
    "where": "8 Lifting plan > Equipment > Foundation tools…",
-   "since": "next",
+   "since": "0.2.759",
    "changed": "",
    "shot": "",
    "animation": "Tour: upend a pile",
@@ -7834,7 +7834,7 @@
    "title": "Leave the wagons and come back",
    "see": "Watch the coupling behind the locomotive. It leaves the wagons where they stand, moves six metres, then backs up slowly. In 6 Animation there is a separate bar for each of the three jobs.",
    "where": "4 Motion > Drive along a path",
-   "since": "next",
+   "since": "0.2.759",
    "changed": "",
    "shot": "",
    "animation": "Fetch the wagons",
@@ -10365,7 +10365,7 @@
   "crane": {
    "fp": "35498b1dd1fa6e7e",
    "added": "0.2.47",
-   "changed": "0.2.741",
+   "changed": "0.2.759",
    "models": [
     "test_crane_a.step"
    ],
@@ -10601,17 +10601,17 @@
     },
     "film_notes": {
      "fp": "19f82fd3ee291989",
-     "since": "next",
+     "since": "0.2.759",
      "changed": ""
     },
     "film_remarks": {
      "fp": "3c1f6dafcb9f2110",
-     "since": "next",
+     "since": "0.2.759",
      "changed": ""
     },
     "review_changes": {
      "fp": "bc719ab3afbfa64d",
-     "since": "next",
+     "since": "0.2.759",
      "changed": ""
     },
     "lead_bars": {
@@ -11836,7 +11836,7 @@
   },
   "jets": {
    "fp": "934968426cedfcb6",
-   "added": "next",
+   "added": "0.2.759",
    "changed": "",
    "models": [
     "test_jets.step"
@@ -11848,12 +11848,12 @@
    "stops": {
     "jets": {
      "fp": "e1742b9b72a23386",
-     "since": "next",
+     "since": "0.2.759",
      "changed": ""
     },
     "jets_film": {
      "fp": "d2223427c916ff18",
-     "since": "next",
+     "since": "0.2.759",
      "changed": ""
     }
    }
@@ -12398,7 +12398,7 @@
   },
   "carried": {
    "fp": "35885a4b2f5b790e",
-   "added": "next",
+   "added": "0.2.759",
    "changed": "",
    "models": [],
    "helpers": [
@@ -12409,17 +12409,17 @@
    "stops": {
     "carry_ship_section": {
      "fp": "40e51a3ab2d7a3d2",
-     "since": "next",
+     "since": "0.2.759",
      "changed": ""
     },
     "carry_by_hand": {
      "fp": "b0951124288d6db4",
-     "since": "next",
+     "since": "0.2.759",
      "changed": ""
     },
     "carry_and_leave": {
      "fp": "bc56fbf2e45554ba",
-     "since": "next",
+     "since": "0.2.759",
      "changed": ""
     }
    }
@@ -12978,7 +12978,7 @@
   "props": {
    "fp": "6f30f9ea2f76fc25",
    "added": "0.2.124",
-   "changed": "0.2.755",
+   "changed": "0.2.759",
    "models": [
     "test_crane_a.step"
    ],
@@ -12995,7 +12995,7 @@
     },
     "keep_open": {
      "fp": "220e4cdf9801933d",
-     "since": "next",
+     "since": "0.2.759",
      "changed": ""
     },
     "close_up": {
@@ -13008,7 +13008,7 @@
   "road_vehicles": {
    "fp": "a47e75bd8ccf9710",
    "added": "0.2.705",
-   "changed": "0.2.757",
+   "changed": "0.2.759",
    "models": [],
    "helpers": [
     "_check_bus",
@@ -13050,7 +13050,7 @@
     },
     "vehicle_inside": {
      "fp": "cd68145d4d0deb2e",
-     "since": "next",
+     "since": "0.2.759",
      "changed": ""
     }
    }
@@ -13205,7 +13205,7 @@
   },
   "bg_workshop_small": {
    "fp": "33392c4267872797",
-   "added": "next",
+   "added": "0.2.759",
    "changed": "",
    "models": [
     "test_mill.step"
@@ -13216,7 +13216,7 @@
    "stops": {
     "bg_workshop_small": {
      "fp": "6bac4df5e10a0fb0",
-     "since": "next",
+     "since": "0.2.759",
      "changed": ""
     }
    }
@@ -13403,7 +13403,7 @@
   "real_place": {
    "fp": "876998f90c566989",
    "added": "0.2.747",
-   "changed": "0.2.756",
+   "changed": "0.2.759",
    "models": [
     "test_crane_a.step"
    ],
@@ -13431,12 +13431,12 @@
     },
     "world_ai": {
      "fp": "9aad79b52ab59b3b",
-     "since": "next",
+     "since": "0.2.759",
      "changed": ""
     },
     "world_handoff": {
      "fp": "e4fbe5e8b947fb0c",
-     "since": "next",
+     "since": "0.2.759",
      "changed": ""
     }
    }
@@ -13510,7 +13510,7 @@
   "rail_works": {
    "fp": "d93e22a8632c0fc4",
    "added": "0.2.741",
-   "changed": "",
+   "changed": "0.2.759",
    "models": [
     "test_crane_a.step"
    ],
@@ -13523,7 +13523,7 @@
     },
     "rail_work_kinds": {
      "fp": "0fa8103edace4c22",
-     "since": "next",
+     "since": "0.2.759",
      "changed": ""
     }
    }
@@ -14280,7 +14280,7 @@
   },
   "foundation": {
    "fp": "ec6af02674762c95",
-   "added": "next",
+   "added": "0.2.759",
    "changed": "",
    "models": [],
    "helpers": [
@@ -14290,7 +14290,7 @@
    "stops": {
     "foundation": {
      "fp": "d911fa5c9909fcb8",
-     "since": "next",
+     "since": "0.2.759",
      "changed": ""
     }
    }
@@ -14323,7 +14323,7 @@
   "parts": {
    "fp": "2c8bdaea6bbb4589",
    "added": "0.2.669",
-   "changed": "0.2.707",
+   "changed": "0.2.759",
    "models": [
     "test_crane_a.step"
    ],
@@ -14432,7 +14432,7 @@
   "rail_drive": {
    "fp": "d92b60f4d8f5e27f",
    "added": "0.2.757",
-   "changed": "",
+   "changed": "0.2.759",
    "models": [],
    "helpers": [
     "_check_way",
@@ -14456,7 +14456,7 @@
     },
     "train_work": {
      "fp": "d7579ef14614423f",
-     "since": "next",
+     "since": "0.2.759",
      "changed": ""
     }
    }
@@ -14939,7 +14939,7 @@
   },
   "moving_water_ford": {
    "fp": "032f57aeff419009",
-   "added": "next",
+   "added": "0.2.759",
    "changed": "",
    "models": [
     "test_sea_box.step"
@@ -14950,7 +14950,7 @@
    "stops": {
     "moving_water_ford": {
      "fp": "e4e342054e508687",
-     "since": "next",
+     "since": "0.2.759",
      "changed": ""
     }
    }

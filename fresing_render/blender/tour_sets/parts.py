@@ -23,7 +23,7 @@ GROUPS = {"parts_fasteners": ("bolt_set",), "parts_steel": ("beam", "stairs", "h
           "parts_ship": ("bollard", "hatch_cover")}
 
 
-@tour_set("parts", "Parts you can resize", "test_crane_a.step", added="0.2.669", changed="0.2.707", order=616)
+@tour_set("parts", "Parts you can resize", "test_crane_a.step", added="0.2.669", changed="0.2.759", order=616)
 def build_parts(b: Build):
     """Task 0859j: the lesson's project (``lessons/parts.py``) and one part of each group more beside it."""
     from .. import lesson

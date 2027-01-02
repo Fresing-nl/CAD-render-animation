@@ -7,7 +7,7 @@ from ...core import places
 from ..tour import Build, LOOK, MOTION, _check, _look, _shot, _update, stop, tour_set
 
 
-@tour_set("jets", "Sprays water", "test_jets.step", added="next", order=236)
+@tour_set("jets", "Sprays water", "test_jets.step", added="0.2.759", order=236)
 def build_jets(b: Build):
     from .. import jets_example as X
     sc = b.scene
@@ -64,11 +64,11 @@ stop("jets", LOOK, "jets", "Sprays water: hose, burst pipe",
      "Before any Build: the nozzle in the stand sprays a cone, water bursts out of the pipe, the ground under both is wet and "
      "dark. Click Cone in the list: a line in the view ends in a dot where the water lands. Drag the dot: the water follows. The "
      "line at the bottom of the panel says how much water it is and how far it goes.",
-     where=places.where("FRESING_PT_jets"), since="next", check=_check_jets, order=179)
+     where=places.where("FRESING_PT_jets"), since="0.2.759", check=_check_jets, order=179)
 
 stop("jets_film", MOTION, "jets", "Sprays water: monitor swings",
      "The truck drives and its spray bar leaves a wet lane on the road. The monitor on its tank opens, swings over the blue "
      "container and shuts. Water that is in the air flies on where it was sent: the arc bends while the monitor turns, and "
      "after it shuts the last water still comes down.",
-     where=places.where("FRESING_PT_jets") + "; 6 Animation", since="next", animation="Sprays water", play=True,
+     where=places.where("FRESING_PT_jets") + "; 6 Animation", since="0.2.759", animation="Sprays water", play=True,
      check=_check_film, auto="clip", order=695)

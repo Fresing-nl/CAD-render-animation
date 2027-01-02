@@ -11,7 +11,7 @@ from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_se
 FILM = "Transformer left on stands"
 
 
-@tour_set("carried", "Your model on a heavy transporter", added="next", order=272)
+@tour_set("carried", "Your model on a heavy transporter", added="0.2.759", order=272)
 def build_carried(b: Build):
     from .. import vehicle_supports_example as X
     a, _top = X.left_behind(b.scene, 0.0)
@@ -71,12 +71,12 @@ def check_left(scene):
 stop("carry_ship_section", MOTION, "carried", "A ship section on stools",
      "A made-up ship section stands on a heavy transporter of two trains: blue beams across, stools of steel and timber that end right under the hull, chains with red "
      "tensioners. The panel says what each line carries and shows the centre of gravity from above. Click a stool, press G and move the mouse: its height follows the hull.",
-     where=places.where("FRESING_PT_vehicle_supports"), shot="@carry_ship_section", since="next", check=check_section, order=688)
+     where=places.where("FRESING_PT_vehicle_supports"), shot="@carry_ship_section", since="0.2.759", check=check_section, order=688)
 stop("carry_by_hand", MOTION, "carried", "Supports changed by hand",
      "A made-up separator. The app proposed beams, stools and a saddle; then one beam was moved with its stools, one made longer, a stack of timber blocks added and the "
      "saddle changed to a yellow steel cradle. The list in the panel marks them (yours) and says how many tonnes stand on each. 'Automatic again' brings the app's proposal back.",
-     where=places.where("FRESING_PT_vehicle_supports"), shot="@carry_by_hand", since="next", check=check_by_hand, order=688.5)
+     where=places.where("FRESING_PT_vehicle_supports"), shot="@carry_by_hand", since="0.2.759", check=check_by_hand, order=688.5)
 stop("carry_and_leave", MOTION, "carried", "Taken away and left on stands",
      "Press Build & play. The transporter takes the transformer 25 m ahead, lowers its bed until the beams lie on the stands, the chains go off, and it drives out ahead. "
      "The transformer stays.",
-     where=places.where("FRESING_PT_vehicle_supports"), animation=FILM, play=True, since="next", check=check_left, auto="clip", order=689)
+     where=places.where("FRESING_PT_vehicle_supports"), animation=FILM, play=True, since="0.2.759", check=check_left, auto="clip", order=689)

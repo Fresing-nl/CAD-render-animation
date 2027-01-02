@@ -7,7 +7,7 @@ from __future__ import annotations
 from ..tour import ALL, Build, LOOK, _check, _shot, stop, tour_set
 
 
-@tour_set("bg_workshop_small", "Small workshop", "test_mill.step", added="next", order=496.75)
+@tour_set("bg_workshop_small", "Small workshop", "test_mill.step", added="0.2.759", order=496.75)
 def build_bg_workshop_small(b: Build):
     """The mill's import, the small workshop picked round it, seen at eye height from the corner beside the open door."""
     from .. import bg_workshop
@@ -31,5 +31,5 @@ stop("bg_workshop_small", LOOK, "bg_workshop_small", "Small workshop, light cran
      "and the big hall stands there instead; Small workshop brings this room back. On the top bar, Lead motions > Lift "
      "and move takes the hook from the open door to over the mill, "
      "its push-button pendant clear of the column.",
-     where="5 Scene & Render > Background & surroundings > Size", shot="@bg_workshop_small", since="next",
+     where="5 Scene & Render > Background & surroundings > Size", shot="@bg_workshop_small", since="0.2.759",
      check=_check_bg_workshop_small, models=ALL, order=298.75)

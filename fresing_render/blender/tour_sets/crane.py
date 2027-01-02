@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.741", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.759", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1744,13 +1744,13 @@ stop("review", MOTION, HUB_SET, "Review the motions",
 stop("film_notes", MOTION, HUB_SET, "Notes on the film",
      "Press N while the boom rises. Write ‘Too fast here’ and click Keep note. In Review > Film click the step "
      "under the note. The time line returns to this moment and the step opens on the right.",
-     where="Left panel > Review > Film", since="next", animation="Boom up", at=0.5, play=True, select=("BOOM",),
+     where="Left panel > Review > Film", since="0.2.759", animation="Boom up", at=0.5, play=True, select=("BOOM",),
      check=_check_film_notes, order=464)
 
 stop("film_remarks", MOTION, HUB_SET, "Look through my film",
      "Save a practice copy. In Review > Film, click Look through my film. Open End cut short to see where "
      "the boom stops. Increase Hold at end if you want time to see the last pose.",
-     where="Left panel > Review > Film", since="next", animation="Boom up", at=0.5, play=True, select=("BOOM",),
+     where="Left panel > Review > Film", since="0.2.759", animation="Boom up", at=0.5, play=True, select=("BOOM",),
      check=_check_film_remarks, order=464.5)
 
 stop("proposals", MOTION, HUB_SET, "Proposed changes on cards",
@@ -1785,7 +1785,7 @@ def _check_changes(scene):
 stop("review_changes", MOTION, HUB_SET, "Take back a change",
      "In Review > Changes the app has set the trolley's limit to 1800 mm. Click Before, then Back to now. "
      "Press Take back and read what will change. Confirm, then Put back to return to 1800 mm.",
-     where="Left panel > Review > Changes", since="next", shot="Tour view",
+     where="Left panel > Review > Changes", since="0.2.759", shot="Tour view",
      setup=_show_changes, check=_check_changes, order=464.5)
 
 stop("lead_bars", MOTION, HUB_SET, "Lead motions: bars on the slider",

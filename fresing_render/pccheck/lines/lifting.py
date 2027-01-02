@@ -2132,7 +2132,7 @@ def lifting_hook_room(ctx):
     return row.words
 
 
-@line("lifting.foundation", "Lifting plan: upend a pile on deck", "next",
+@line("lifting.foundation", "Lifting plan: upend a pile on deck", "0.2.759",
       what="A six metre pile turns on its heel until the hook takes the whole weight. The gates close and the heel "
            "lands five metres below deck. The sample sheet leaves structural and water checks open.", order=264)
 def lifting_foundation(ctx):

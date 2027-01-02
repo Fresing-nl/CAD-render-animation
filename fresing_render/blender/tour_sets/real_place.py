@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import ALL, Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("real_place", "A real place from a map", "test_crane_a.step", added="0.2.747", changed="0.2.756", order=498.5)
+@tour_set("real_place", "A real place from a map", "test_crane_a.step", added="0.2.747", changed="0.2.759", order=498.5)
 def build_real_place(b: Build):
     from .. import ops_extras, ops_real_place
     ops_real_place.set_up_test(b.scene, far=True)
@@ -77,7 +77,7 @@ stop("world_ai", LOOK, "real_place", "Improve a house on the map",
      "Move the mouse over it to find its card in Review > Changes > Proposed. Click Before and after to see the two wall colours. "
      "Accept the change and go back to Improve with AI…. Take back this run brings the old walls back. "
      "This example works without an AI app or a network connection.",
-     where="Fresing > Surroundings maker… (Outdoor > 1 > Real place… > Improve with AI…)", since="next",
+     where="Fresing > Surroundings maker… (Outdoor > 1 > Real place… > Improve with AI…)", since="0.2.759",
      check=_check_world, models=ALL, order=296.98)
 
 
@@ -95,5 +95,5 @@ stop("world_handoff", LOOK, "real_place", "Improve with AI",
      "Press Copy for your AI… and choose a folder. The new folder holds wish.txt and place.json, with no pictures. "
      "Try one house shows how an answer comes back. Click More like this and Skip. Look again… puts your example "
      "in a fresh folder. You can try all of this without sending anything.",
-     where="Fresing > Surroundings maker… (Outdoor > Real place… > Improve with AI…)", since="next",
+     where="Fresing > Surroundings maker… (Outdoor > Real place… > Improve with AI…)", since="0.2.759",
      check=_check_handoff, models=ALL, order=296.99)
