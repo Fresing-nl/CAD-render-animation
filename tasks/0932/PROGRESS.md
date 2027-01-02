@@ -1,3 +1,6 @@
+21:29 UTC · Shuffle now draws a new third vehicle and leaves the copy 7 m away. The scale check already worked on main. Next I’ll finish the lock sweep and guide checks.
+![The original place and its separate copy](shuffle.jpg)
+
 21:28 UTC · Nine checks pass. Only the matching door changes, Off works, and an empty Only mine draw leaves both vehicles alone. Next is Shuffle.
 ![Changing one colour on the striped trailer](paint.jpg)
 

@@ -167,7 +167,7 @@ When you frame a close view, you can see the clearance above a van’s front tyr
    choice does not fit with the others – its tooltip says why. **Auto** lets the app work a number out. On a truck you can also change single parts of
    the front: bumper, headlamps, fog lamps, grilles, hatch, sun visor, mirrors, steps, wheel arch edges and air deflectors, each with its own colours.
 3. Or press **Random**, as often as you like. **What is it for?** and **Where?** make it a builder's truck, one for a port, one that fits in a town …
-   **Random: only …** in a group changes that group alone. The small locks keep what must stay. **Back** brings back the last ten steps.
+   **Random: only …** in a group changes that group alone. The small locks keep what must stay. If nothing fits, Random tells you which choice to unlock. **Back** brings back the last ten steps.
 4. **Place it: click where it goes.** The vehicle hangs on the mouse and stands on the ground, leaning with a slope. **R** turns it 15° (Shift+R the
    other way); beside a road of the terrain it turns with the lane. Click puts it down, Esc stops.
    With **Keep open** ticked the next one follows: [one after another](#keep-open).
@@ -320,9 +320,12 @@ there. When the track is too short the line at the mouse says by how much. All o
 
 It looks right, but it is no design tool: sizes and weights are those of usual vehicles, and nobody has checked it against railway rules.
 
-**Change it later:** click the vehicle and press **Change…**. It keeps its place, its direction and its lamps; from here you can save it as yours too.
+**Change it later:** click the vehicle and press **Change…**. It keeps its place and direction. Its lamps stay as they are unless you choose another setting.
 **Another at random** changes it at once. With several selected, only what you choose on the page changes on each of them; **Give** gives them one whole
-group instead, for example all the paint, or everything. Tick **Each its own, at random** to make them all different.
+group instead, for example all the paint, or everything. Changing one colour keeps each vehicle’s other colours, stripes and name.
+Opening the first left door opens the first matching door on each truck. Trucks without that door keep their fittings.
+Tick **Each its own, at random** to make them all different. With **Only mine**, if no saved vehicle fits the locks, nothing changes.
+If the app is still making shapes, renaming a vehicle is safe. Removing a target or switching to Client view stops the change.
 **Lamps** sets the lamps of everything selected. A vehicle that stands on its axles with joints but has no trailer keeps its shape: its paint, dirt and lamps can be
 changed; Delete in the view removes it. Drag a vehicle over the ground as you drag a machine; **X** deletes it.
 
@@ -361,7 +364,7 @@ Choose which types are among them and how they are painted: as on the road, all 
 four different bodies per design, so you wait for them only once; colours, number plates and dirt differ on each. For another body, change that van.
 
 Each set has its own box in the panel. **Shuffle** makes other vehicles on the same places, each time you press it; what you changed or moved yourself
-stays, and what you deleted stays away. A small change counts too: its lamps switched, a few millimetres aside, a slight turn. A vehicle that carries
+stays, and what you deleted stays away. A small change counts too: its lamps switched, a few millimetres aside, a slight turn or a change of scale. A copy made with **Shift+D** stands on its own after Shuffle. A vehicle that carries
 something of yours – a load, a machine, a lamp, a camera – stays as well. **Settings…** changes the set.
 
 **What you put on a vehicle is yours.** Change the vehicle and it stays on it, in the same place. A part you gave movement, such as a mixer's drum that turns, keeps

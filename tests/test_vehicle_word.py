@@ -107,14 +107,17 @@ def test_only_mine(scene, monkeypatch):
 
 def test_copy_and_scale(scene):
     sid, _, _ = queue(scene)
-    a, b, c = sorted(T.members(scene, sid), key=lambda r: T.by(r)[1])
-    b.scale *= 2
-    assert T.by_hand(b)
+    _, _, c = sorted(T.members(scene, sid), key=lambda r: T.by(r)[1])
     copy = c.copy()
     scene.collection.objects.link(copy)
     copy.location.y += 7
     uid = c.session_uid
     _, n, _ = T.shuffle(scene, sid)
-    assert b.scale.x == 2 and copy.location.y == pytest.approx(7)
+    assert copy.location.y == pytest.approx(7)
     assert n == len(T.members(scene, sid)) == 3
     assert T.by(copy)[0] == "" and uid not in {r.session_uid for r in T.members(scene, sid)}
+    b = T.members(scene, sid)[1]
+    b.scale *= 2
+    assert T.by_hand(b)
+    T.shuffle(scene, sid)
+    assert b.scale.x == 2 and b in T.members(scene, sid)

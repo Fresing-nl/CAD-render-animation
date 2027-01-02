@@ -405,6 +405,15 @@ def plan(scene, a: dict, sid: str = "") -> dict:
         raise ValueError(why)
     old = sets(scene).get(sid)
     mine = {o: by(o)[1] for o in B.vehicles(scene) if old is not None and by(o)[0] == sid}
+    # Shift+D copies the set mark too. Only the original occupies the numbered
+    # place. The copies are ordinary obstacles, never candidates for replacement.
+    owners, copies = {}, set()
+    for root in sorted(mine, key=lambda r: r.session_uid):
+        if mine[root] in owners:
+            copies.add(root.session_uid)
+            del mine[root]
+        else:
+            owners[mine[root]] = root
     hands = hands_on(scene, mine)
     kept = {i for o, i in mine.items() if o in hands}
     was = M.read(old["ask"]) if old else None
@@ -413,7 +422,7 @@ def plan(scene, a: dict, sid: str = "") -> dict:
         gone = (set(old.get("gone", ())) | set(old.get("put", ()))) - set(mine.values()) | set(old.get("gone", ()))
     busy = [q for q in (_outline(o) for o in B.vehicles(scene) if o not in mine or mine[o] in kept) if q is not None]
     puts, words = M.plan(a, _ways(scene, a), busy, {*kept, *gone})
-    return {"a": a, "sid": sid, "puts": puts, "words": words, "kept": kept, "gone": gone}
+    return {"a": a, "sid": sid, "puts": puts, "words": words, "kept": kept, "gone": gone, "copies": copies}
 
 
 def make(scene, a: dict, sid: str = "", progress=None, planned: dict | None = None) -> tuple:
@@ -425,6 +434,10 @@ def make(scene, a: dict, sid: str = "", progress=None, planned: dict | None = No
         vehicle_ahead.ensure([p.spec for p in planned["puts"]])
     puts, words, kept, gone = planned["puts"], list(planned["words"]), planned["kept"], planned["gone"]
     all_sets = sets(scene)
+    if planned["copies"]:
+        for root in members(scene, sid):
+            if root.session_uid in planned["copies"]:
+                del root[BY]
     B.remove(scene, *[o for o in B.vehicles(scene) if sid in all_sets and by(o)[0] == sid and by(o)[1] not in kept], shapes=False)      # ``tidy`` below
     ground = ground_of(scene)
     if not sid:
