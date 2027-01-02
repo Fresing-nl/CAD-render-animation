@@ -185,12 +185,27 @@ KIND_ICONS = {"ground_pad": "PIVOT_BOUNDBOX", "surface": "MESH_PLANE", "quay": "
 
 def rows(scene) -> list:
     """The pieces of the list: the surfaces, quays and fences, and the level ground that is no car park's own."""
-    return [s for s in M.pieces(scene) if not s.id.startswith("car park")]
+    # Generated gardens also inherit Piece. They have no controls on this page.
+    return [s for s in M.pieces(scene) if s.KIND in KIND_WORDS and not s.id.startswith("car park")]
 
 
 def name_of(scene, st) -> str:
     same = [s for s in rows(scene) if s.KIND == st.KIND]
     n = f" {same.index(st) + 1}" if len(same) > 1 else ""
+    return _label(st, n)
+
+
+def labels(pieces):
+    """Number in terrain order without finding and filtering all the pieces again for each row."""
+    from collections import Counter
+    totals = Counter(st.KIND for st in pieces)
+    seen = Counter()
+    for st in pieces:
+        seen[st.KIND] += 1
+        yield _label(st, f" {seen[st.KIND]}" if totals[st.KIND] > 1 else "")
+
+
+def _label(st, n):
     more = {"surface": lambda: st.surface, "quay": lambda: {"concrete": "concrete wall", "sheet": "sheet piles"}[st.wall],
             "fence": lambda: {"mesh": "mesh", "palisade": "steel pales"}[st.style] + (f", {plural(len(st.gates), 'gate')}" if st.gates else "")}.get(st.KIND)
     return KIND_WORDS[st.KIND] + n + (f" · {more()}" if more else "")

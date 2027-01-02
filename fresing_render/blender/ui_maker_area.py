@@ -147,10 +147,11 @@ def draw(col, context, number, more: bool) -> None:
     _tool(row, "FENCE", "MOD_LATTICE", "Fence…")
     if not rows:
         _hint(col, context, "Draw a paved surface, a quay wall or a fence with clicks on the ground.")
-    at = OA.picked(scene)
+    pid = scene.fresing.maker.area_pick
+    at = next((st for st in rows if st.id == pid), None)
     lst = col.column(align=True)
-    for st in rows:
-        lst.operator("fresing.area_pick", text=OA.name_of(scene, st), icon=OA.KIND_ICONS[st.KIND], depress=at is not None and st.id == at.id).pid = st.id
+    for st, label in zip(rows, OA.labels(rows)):
+        lst.operator("fresing.area_pick", text=label, icon=OA.KIND_ICONS[st.KIND], depress=st.id == pid).pid = st.id
     if at is not None:
         draw_settings(col.box().column(), scene.fresing.maker, at, more)
     text, bad = OA.PSAID["text"], OA.PSAID["bad"]

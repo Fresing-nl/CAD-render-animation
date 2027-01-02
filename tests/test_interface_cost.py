@@ -1,8 +1,8 @@
 """1054c. Count invalidations at the source, without a graphics driver."""
 from types import SimpleNamespace as NS
 
-import bpy
 import pytest
+pytest.importorskip("bpy")
 
 
 def area(calls, key):
@@ -237,3 +237,18 @@ def test_tree_reads_kind_once_and_warms_before_hover_boxes(monkeypatch):
     work = hover._warm_pieces(sc, None, ())
     assert next(work) == "rows"
     assert logic.tree_kept() and len(reads) == 100
+
+
+def test_maker_draw_lists_only_editable_pieces_in_one_pass(monkeypatch):
+    from fresing_render.blender import ops_maker_area as area
+    visits = []
+    pieces = [NS(id=str(i), KIND="surface", surface="stone") for i in range(100)]
+    pieces[1:1] = [NS(id="garden", KIND="garden"), NS(id="car park 1", KIND="surface"),
+                   NS(id="pad", KIND="ground_pad")]
+    monkeypatch.setattr(area.M, "pieces", lambda _: visits.append(1) or pieces)
+    rows = area.rows(None)
+    assert len(rows) == 101
+    labels = list(area.labels(rows))
+    assert visits == [1]
+    assert labels == [area.name_of(None, st) for st in rows]
+    assert labels[:3] == ["Surface 1 · stone", "Level ground", "Surface 2 · stone"]
