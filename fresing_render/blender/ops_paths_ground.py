@@ -176,6 +176,7 @@ class FRESING_OT_ground_bundle(bpy.types.Operator):
     bl_idname = "fresing.ground_bundle"
     bl_label = "Lay the cables"
     bl_options = {"UNDO", "INTERNAL"}
+    fr_form = "popup"                 # one field after the picks in the view: the sizes as one pasted list (task 1044c)
 
     picks: StringProperty(options={"HIDDEN", "SKIP_SAVE"}, description="The wheels in order and the guide's top and foot")
     sizes: StringProperty(name="Cables", options={"SKIP_SAVE"},
