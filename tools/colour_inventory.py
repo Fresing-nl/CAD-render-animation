@@ -174,6 +174,8 @@ PLACES = {
         "Measures the film's light and dark areas independently of the app theme."),
     B + "ui_review_film.py": row("Film notes and the time line marks", "time line", "no", ASKS,
         "Marks use the palette. The arrow and ring use both black and white against any film picture."),
+    B + "ui_street_fronts.py": row("Check this street card and elevation",
+        "on the 3D view", "yes", FINE, "Uses ui_review._colours() for controls. The facade uses the map swatches."),
     B + "ui_world_ai.py": row("Place proposals and comparison labels (task 1021b)",
         "on the 3D view", "yes", FINE, "Uses ui_review._colours() for text, highlight and shadow. The pictures show the place itself."),
     B + "ui_review.py": row("The review's card over the 3D view (task 0779): place_popups' card colours; buttons, slider and marks in the app colour",

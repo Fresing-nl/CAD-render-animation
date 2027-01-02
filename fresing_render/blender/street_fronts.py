@@ -120,3 +120,78 @@ def history(scene):
                         kind="building", name=r.piece, who="you", helper="", why="From the street check",
                         op="make", field=r.field, state="applied", now=None, external=status, checks=[], card=""))
     return out
+
+
+# This is an inbox only. No path, picture, name, model, map or current card is a tool result.
+TOOL = H.Tool("suggest_front", H.CHANGE, H.PICTURES,
+              "Fill one temporary Check this street card from evidence the user gave you separately. "
+              "Use their run code and house number. Omit hidden fields. List confident keys in sure. "
+              "ground excludes the door, upper counts windows per level, peak faces the street. Never fetch pictures.",
+              {"code": {"type": "string"}, "house": {"type": "integer"},
+               "answers": {"type": "object", "additionalProperties": False, "properties": {
+                   key: {"type": {str: "string", bool: "boolean", int: "integer"}[type(values[0])], "enum": list(values)}
+                   for key, values in F.OPTIONS.items()}},
+               "sure": {"type": "array", "items": {"type": "string", "enum": list(F.OPTIONS)}}},
+              ("code", "house", "answers", "sure"))
+ACTIVE = [None]
+
+
+def permitted(scene):
+    from . import ai_level, helper_link
+    return (scene is not None and ai_level.of_project() == H.PICTURES and helper_link.is_open()
+            and not workspaces.locked(scene) and not compat.blocked(scene))
+
+
+class Inbox:
+    def __init__(self, street):
+        self.street = street
+        self.code = ""
+        self.received = set()
+        self.pending = set()
+
+    def allow(self, scene):
+        if not permitted(scene) or self.street.scene != scene.session_uid:
+            raise ValueError("Check your AI link and Text and pictures permission first.")
+        self.stop()
+        self.code = uuid.uuid4().hex[:12]
+        ACTIVE[0] = self
+
+    def stop(self):
+        if ACTIVE[0] is self:
+            ACTIVE[0] = None
+        for i in self.received:
+            self.street.cards[i].reset()
+        self.code = ""
+        self.received.clear()
+        self.pending.clear()
+
+    def check(self, scene):
+        if self.code and (not permitted(scene) or scene.session_uid != self.street.scene
+                          or scene.get(MP.MADE) != self.street.snapshot):
+            self.stop()
+        return bool(self.code)
+
+    def receive(self, scene, args):
+        from . import maker_window
+        if not self.check(scene) or H.check_args(TOOL.schema, args) or args["code"] != self.code:
+            raise H.Refused("No matching street check or invalid answers.")
+        i = int(args["house"])-1
+        if not 0 <= i < len(self.street.cards) or i in self.received:
+            raise H.Refused("Choose one unanswered card in this run.")
+        card = self.street.cards[i]
+        answers = args["answers"]
+        if card.changed or not answers or set(args["sure"]) - answers.keys():
+            raise H.Refused("Leave manual edits alone and mark only supplied answers.")
+        try:
+            for field, value in answers.items():
+                card.set(field, value)
+            if any(card.values[k] != v for k, v in answers.items()):
+                raise ValueError("Incompatible answers")
+        except ValueError as exc:
+            card.reset()
+            raise H.Refused("Choose compatible values on the card.") from exc
+        card.confidence = {k: "sure" if k in args["sure"] else "unsure" for k in answers}
+        self.received.add(i)
+        self.pending.add(i)
+        maker_window.redraw()
+        return {"state": "draft", "message": "The user must check this house. Nothing applied."}

@@ -96,6 +96,9 @@ def _windows() -> list:
 
 def _tool(name):
     from ..core import world_tools
+    from . import street_fronts
+    if name == street_fronts.TOOL.name:
+        return street_fronts.TOOL
     return H.BY_NAME.get(name) or world_tools.BY_NAME.get(name)
 
 
@@ -128,7 +131,10 @@ class Link(core.App):
         world = world_tools.offered(level, locked, level != H.NO_AI and world_ai.available(scene))
         instructions = H.SYSTEM
         if world:
+            from . import street_fronts
             there = [*there, *world]
+            if level == H.PICTURES and not locked:
+                there.append(street_fronts.TOOL)
             instructions += "\n" + world_tools.SYSTEM + "\n" + world_ai.UNTRUSTED
             if scene.fresing.world_hide_model:
                 there = [t for t in there if t.name not in ("view_picture", "film_still")]
@@ -190,6 +196,13 @@ class Link(core.App):
                 from . import world_ai
                 if world_ai.available(scene):
                     return {"refused": "Hide my model is on. Use world_look for the place."}
+            from . import street_fronts
+            if tool is street_fronts.TOOL:
+                inbox = street_fronts.ACTIVE[0]
+                if not inbox:
+                    raise H.Refused("Ask the user to allow this street check first.")
+                # A temporary draft while the street operator owns the mouse. Never writes the project.
+                return inbox.receive(scene, args)
             if tool.kind != H.READ or tool.level == H.PICTURES:
                 doing = busy(scene)
                 if doing:
@@ -248,6 +261,9 @@ class Link(core.App):
         for who in [w for w, k in self.sessions.items() if less or k["t"] < old]:
             del self.sessions[who]
         if less:
+            from . import street_fronts
+            if street_fronts.ACTIVE[0]:
+                street_fronts.ACTIVE[0].stop()
             _forget_parts()
         return less
 
@@ -302,6 +318,9 @@ def start() -> str:
 def stop() -> None:
     """Closes the port; its file goes. Cards that wait stay for the user."""
     from . import addon_guard
+    from . import street_fronts
+    if street_fronts.ACTIVE[0]:
+        street_fronts.ACTIVE[0].stop()
     door, S["door"] = S["door"], None
     if door is not None:
         port = door.port

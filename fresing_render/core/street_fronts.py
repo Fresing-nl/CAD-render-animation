@@ -9,7 +9,7 @@ OPTIONS = {
     "levels": tuple(range(1, 21)), "upper": tuple(range(13)), "ground": tuple(range(13)),
     "door": ("left", "centre", "right", "none"), "wall": ("brick", "render", "concrete", "boards"),
     "colour": ("red", "brown", "yellow", "cream", "white", "blue", "grey", "dark"),
-    "roof": ("gable", "hip", "flat"), "cap": ("dark", "red"), "dormers": tuple(range(5)), "shop": (False, True),
+    "roof": ("gable", "peak", "hip", "flat"), "cap": ("dark", "red", "brown", "black"), "dormers": tuple(range(5)), "shop": (False, True),
 }
 FAMILIES = {"render": "render_smooth", "boards": "boards_upright"}
 OPENINGS = {"ground", "upper", "door", "shop"}
@@ -52,7 +52,7 @@ class Card:
         self.lines = world_rules.wall_rows(p, v).get(self.side) or _mapped(p, self.edge, walls, v["storeys"])
         self.original = dict(levels=v["storeys"], **_pattern(self.lines),
                              wall=next((k for k, f in FAMILIES.items() if f == family), family or "unknown"),
-                             colour=colour.split()[0] if colour else "unknown", roof=v["roof"],
+                             colour=colour.split()[0] if colour else "unknown", roof="peak" if v.get("gable_end", {}).get(self.side) and v["roof"] == "gable" else v["roof"],
                              cap=v.get("roof_look", "").partition(" ")[2] or "unknown",
                              dormers=v.get("dormers", {}).get(self.side, 0))
         self.known = {k for k, names in MEASURED.items() if any(p.sources.get(f) in E.KNOWN for f in names)}
@@ -66,7 +66,7 @@ class Card:
     def set(self, field, value):
         if field not in OPTIONS or type(value) is not type(OPTIONS[field][0]) or value not in OPTIONS[field]:
             raise ValueError("Choose a value from the card.")
-        if field == "roof" and value not in self.roofs:
+        if field == "roof" and ("gable" if value == "peak" else value) not in self.roofs:
             raise ValueError("That roof does not fit this outline.")
         self.values[field] = value
         self.confidence.pop(field, None)
@@ -106,7 +106,9 @@ class Card:
         if "levels" in dirty:
             yield "storeys", v["levels"], ""
         if "roof" in dirty:
-            yield "roof", v["roof"], ""
+            yield "roof", "gable" if v["roof"] == "peak" else v["roof"], ""
+            if v["roof"] in ("peak", "gable") or self.original["roof"] == "peak":
+                yield "gable_end", v["roof"] == "peak", self.side
         if "cap" in dirty or "roof" in dirty and v["cap"] in OPTIONS["cap"]:
             yield "roof_look", ("sheet " if v["roof"] == "flat" else "tiles_pan ") + v["cap"], ""
         if dirty & {"wall", "colour"}:

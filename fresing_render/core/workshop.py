@@ -2063,6 +2063,15 @@ def _build_wall(T: _Topo, w: Wall, full: bool) -> Part:
         s = T.segs[mine[0]]
         bays = [(o.at/s.L, o.width, o.sill, o.sill+o.height, o.kind) for o in T.openings if o.wall == w.id]
         _place_bays(part, s, H, bays, [])
+    if len(mine) == 1 and w.more.get("front_gable_end"):
+        s = T.segs[mine[0]]
+        left = T.side.get((s.j, True))
+        sh = left or T.side.get((s.j, False))
+        if sh and sh.r.roof == "pitched" and (s.L/2-.55)*sh.frame.tp > 1.45:
+            dx, dy = (s.dx, s.dy) if left else (-s.dx, -s.dy)
+            x, y = (s.ax+s.bx)/2 + dy*(s.h+.035), (s.ay+s.by)/2 - dx*(s.h+.035)
+            part.box((x, y), (dx, dy), .9, .09, H+.30, H+1.30, "frame")
+            part.box((x+.06*dy, y-.06*dx), (dx, dy), .75, .04, H+.38, H+1.22, "glass")
     if len(mine) == 1 and w.more.get("front_dormers"):
         _front_dormers(part, T, T.segs[mine[0]], w.more["front_dormers"])
     pl = T.plinth(w, H) if full else 0.0

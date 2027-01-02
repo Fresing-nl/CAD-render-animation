@@ -37,7 +37,7 @@ class Written:
     _place: object = field(default=None, repr=False)
     _laid: object = field(default=None, repr=False)
     _paint: dict = field(default_factory=dict, repr=False)
-    _dormers: dict = field(default_factory=dict, repr=False)
+    _fronts: dict = field(default_factory=dict, repr=False)
     _openings: dict = field(default_factory=dict, repr=False)
 
     def finish(self, ready) -> Written:
@@ -114,10 +114,10 @@ class Written:
             return same and all(r.roof == shape for r in built)
         if f == "pitch":
             return all(r.roof != "flat" and r.pitch == to for r in built)
-        if f == "dormers":
+        if f in ("dormers", "gable_end"):
             from .world_edits import _wall_now
-            wall = self._dormers.get((name, _wall_now(row, p)))
-            return wall is not None and wall.more.get("front_dormers", 0) == to
+            wall = self._fronts.get((name, _wall_now(row, p)))
+            return wall is not None and wall.more.get("front_" + f, 0) == to
         if f in ("shop", "windows"):
             from .world_edits import _wall_now
             side = _wall_now(row, p)
@@ -237,24 +237,24 @@ def _buildings(laid, place, out: Written, rects: list) -> None:
             m, _ = WLK.to_workshop("roof_look", looks["roof_look"])
             for r in built:
                 r.roof_material = m
-        for name, count in v.get("dormers", {}).items():
-            for side, _, a, b in p.walls:
-                if side != name or len(built) != 1:
+        for side in set(v.get("dormers", {})) | set(v.get("gable_end", {})):
+            if len(built) != 1:
+                continue
+            r = built[0]
+            _, _, a, b = next(w for w in p.walls if w[0] == side)
+            for i, j in zip(r.nodes, r.nodes[1:] + r.nodes[:1]):
+                if min(math.dist(ws.nodes[i], a) + math.dist(ws.nodes[j], b),
+                       math.dist(ws.nodes[j], a) + math.dist(ws.nodes[i], b)) > .10:
                     continue
-                r = built[0]
-                for i, j in zip(r.nodes, r.nodes[1:] + r.nodes[:1]):
-                    if min(math.dist(ws.nodes[i], a) + math.dist(ws.nodes[j], b),
-                           math.dist(ws.nodes[j], a) + math.dist(ws.nodes[i], b)) > .10:
-                        continue
-                    if count and (r.roof != "pitched" or math.dist(a, b) < 1.8*count):
-                        continue
-                    for w in walls.get(frozenset((i, j)), ()):
-                        if count:
-                            r.ridge = math.degrees(math.atan2(b[1]-a[1], b[0]-a[0]))
-                            w.more["front_dormers"] = count
-                        else:
-                            w.more.pop("front_dormers", None)
-                        out._dormers[p.name, name] = w
+                count = v.get("dormers", {}).get(side, 0)
+                peak = v.get("gable_end", {}).get(side, False)
+                if (count or peak) and (r.roof != "pitched" or math.dist(a, b) < 1.8*count):
+                    continue
+                for w in walls.get(frozenset((i, j)), ()):
+                    if r.roof == "pitched" and (count or side in v.get("gable_end", {})):
+                        r.ridge = math.degrees(math.atan2(b[1]-a[1], b[0]-a[0])) + (90 if peak else 0)
+                    w.more.update(front_gable_end=peak, front_dormers=0 if peak else count)
+                    out._fronts[p.name, side] = w
         rows = wall_rows(p, v)
         if rows:
             _windows(ws, walls, mine, p, now, rows, free, out)

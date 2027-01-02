@@ -321,6 +321,11 @@ fn(id="scene.real_place", order=1519, title="Real place: a spot on the map made 
    tour=("real_place",), pccheck=("maker.real_place", "maker.place_things"), since="0.2.747", changed="0.2.750", short="Real place",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 28800, "find heights and a map of the site, model the ground, streets and buildings from them"))  # task 0863c
+fn(id="scene.check_street", order=1519.1, title="Check this street, house by house",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.check_street", guide="check-street",
+   tour=("check_street",), pccheck=("maker.check_street",), since="next", short="Check this street",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 600, "check ten fronts against a street drawing and edit their openings individually"))
 fn(id="scene.world_ai", order=1519.2, title="Improve with AI by folder, link or .frworld list",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.world_page", guide="world-ai",
    tour=("world_ai", "world_handoff"), pccheck=("maker.world_ai", "maker.world_handoff"), since="next", short="Place changes",

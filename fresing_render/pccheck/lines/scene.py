@@ -3763,6 +3763,22 @@ def maker_real_place(ctx):
     return f"{note}; made in {MP.TIMES['all']:.1f} s, longest step {MP.TIMES['longest']:.1f} s; render {info['seconds']} s"
 
 
+@line("maker.check_street", "Check this street · change a house by hand", "next",
+      what="Make the example village offline, change a wall and check that Review lists it.", order=2597)
+def maker_check_street(ctx):
+    from ...blender import ops_real_place as O, street_fronts as S
+    scene = ctx.fresh(CRANE_A)
+    O.set_up_test(scene, side=160)
+    st = S.Street(scene)
+    c = st.current
+    c.set("wall", "brick")
+    c.set("colour", "yellow" if c.values["colour"] != "yellow" else "red")
+    c.confirm()
+    _check(st.apply(scene) == 1 and S.history(scene), "the front did not appear in Changes")
+    _check(S.Street(scene).current.values["colour"] == c.values["colour"], "the wall colour did not stay")
+    return "Changed one house on the example street"
+
+
 @line("maker.world_ai", "Improve the place: review one house and take the change back", "next",
       what="Make a village from its local map, open an example .frworld list as a card in Review, compare the pictures, "
            "accept the wall colour and take the whole run back. No AI link or network connection is used.", order=2597)

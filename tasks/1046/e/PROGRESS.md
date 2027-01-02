@@ -1,10 +1,13 @@
 # 1046e · Check this front
 
-**16:29 UTC** · The independent AI reader entered 100 of 100 fields correctly in 35.84 seconds through the text controls. The map guessed 38. Blender kept a separate batch of 110 openings after rebuilding. Next, the on-screen controls.  
+**16:37 UTC** · The live card now shows a local picture and asks before changing a map value. The reader spotted the missing pointed gable, now available as Peak. Next, check undo and the guide.<br>
+![Map confirmation and local reference](reference.jpg)
+
+**16:29 UTC** · The independent AI reader entered 100 of 100 fields correctly in 35.84 seconds through the text controls. The map guessed 38. Blender kept a separate batch of 110 openings after rebuilding. Next, the on-screen controls.<br>
 ![Checked fronts](checked.jpg)
 
-**16:26 UTC** · The map made all ten houses two levels high. The edit test changed one front, rebuilt the street and found its door, shop windows and dormers again. Next comes the card.  
+**16:26 UTC** · The map made all ten houses two levels high. The edit test changed one front, rebuilt the street and found its door, shop windows and dormers again. Next comes the card.<br>
 ![Map estimate](map.jpg)
 
-**16:24 UTC** · Ten invented houses are ready for a blind reading. Next, put the street in the map and check that each edit survives a fresh build.  
+**16:24 UTC** · Ten invented houses are ready for a blind reading. Next, put the street in the map and check that each edit survives a fresh build.<br>
 ![The drawing for the reader](street.jpg)

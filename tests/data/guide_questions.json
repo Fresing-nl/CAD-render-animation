@@ -592,6 +592,7 @@
  ["open train doors", ["train-work"]],
  ["steer a ship with the arrow keys", ["drive-ship"]],
  ["copy for your AI and paste answer", ["world-ai"]],
+ ["check this street house by house", ["check-street"]],
  ["improve the place with an AI app or open a frworld list", ["world-ai"]],
  ["let a ship moor at a quay", ["ready-manoeuvres"]],
  ["tow a barge behind a tug", ["ready-manoeuvres"]],

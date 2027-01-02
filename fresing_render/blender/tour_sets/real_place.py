@@ -14,6 +14,7 @@ def build_real_place(b: Build):
     ops_real_place.set_up_test(b.scene, far=True)
     b.scene.camera = ops_real_place.test_camera(b.scene, "Tour real place")
     _shot(b, "@real_place")
+    _shot(b, "@check_street")
     _shot(b, "@world_ai")
     _shot(b, "@world_handoff")
     b.scene.camera = ops_real_place.far_camera(b.scene, "Tour far land")
@@ -63,6 +64,19 @@ stop("real_place_pieces", LOOK, "real_place", "Gardens and fences of the houses"
      "away, Ctrl+Z brings it back.",
      where="Fresing > Surroundings maker… (Outdoor > 1 > Real place… > Bridges, quays, fences, gardens)", since="0.2.750",
      check=_check_pieces, models=ALL, order=296.97)
+
+
+def _check_street(scene):
+    from .. import street_fronts
+    street = street_fronts.Street(scene)
+    return "First front on the street · " + street.current.piece.words
+
+
+stop("check_street", LOOK, "real_place", "Check this street",
+     "In Real place… press Check this street. Change the door and window counts. The drawing changes as you go. "
+     "Move to the next house with the right arrow. Esc drops the drafts. No picture or link is needed.",
+     where="Fresing > Surroundings maker… (Outdoor > Real place… > Check this street)", since="next",
+     check=_check_street, models=ALL, order=296.975)
 
 
 def _check_world(scene):
