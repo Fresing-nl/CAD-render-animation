@@ -1,5 +1,8 @@
 # 1054i · A quicker Make
 
+**21:37 UTC** · In the window, the first view took 1.94 s and the backup 3.45 s. The longest pause still exceeded 5 s. Writing details before the shells preserves all 657 checked meshes. Next I am testing Cancel again.
+![Two timed window runs](second.jpg)
+
 **21:35 UTC** · 4,400 shells took 967 s before and 548 s with shared slot layouts. The bar now counts details and individual street things, with seven checks passing. Next I am timing the first click and backup again.
 ![Time for house shells](shells.jpg)
 

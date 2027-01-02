@@ -482,6 +482,17 @@ def _put(scene, j: Job):
             yield W3, clock.now
             MS.write(tmp, ly.id)
             yield W3, clock.now
+    # Blender keeps all IDs in name order. Adding FR place / FR thing after
+    # tens of thousands of FR ws IDs makes every insertion walk past them.
+    if rd.details:
+        from . import maker_world_parts
+        with MT.SlotCopies() as copies:
+            for _ in maker_world_parts.draw(tmp, coll, rd.details, copies):
+                yield "The details of the place", clock.up("details")
+    # ---- lamps, signs, cars, single trees (task 1031b)
+    from . import maker_things
+    for placed in maker_things.put_steps(tmp, rd.things):
+        yield "Lamps, signs, cars and trees", clock.up("things") if placed else clock.now
     # ---- houses
     if rd.parts:
         st = MW.state(tmp)
@@ -503,15 +514,6 @@ def _put(scene, j: Job):
                 rd.parts[name] = None  # the switch needs only the presence of the workshop
                 yield W4, clock.up("parts")
             repeats.clear()
-    if rd.details:
-        from . import maker_world_parts
-        with MT.SlotCopies() as copies:
-            for _ in maker_world_parts.draw(tmp, coll, rd.details, copies):
-                yield "The details of the place", clock.up("details")
-    # ---- lamps, signs, cars, single trees (task 1031b)
-    from . import maker_things
-    for placed in maker_things.put_steps(tmp, rd.things):
-        yield "Lamps, signs, cars and trees", clock.up("things") if placed else clock.now
     if t.outline is not None:
         place_outline.install(tmp, t, rd.details)
     # ---- the switch
