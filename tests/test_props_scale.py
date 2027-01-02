@@ -151,11 +151,15 @@ def test_one_mesh_holds_both_levels(scene):
         assert att is not None and att.domain == "FACE"
         vals = np.zeros(len(att.data), dtype=np.int32)
         att.data.foreach_get("value", vals)
-        assert set(vals) == {1, 2}
+        assert set(vals) == ({1, 2, 3} if kind == "PERSON" else {1, 2})
         assert ob.modifiers.get(props_scale.MODIFIER) is not None
         assert props_scale.VER_KEY not in ob            # task 0362: no longer written (nothing reads it)
         det, light = props_scale.triangles(kind, P.DETAILED), props_scale.triangles(kind, P.LIGHT)
         assert light < det / 2.5, f"{kind}: the light version is much lighter ({light} vs {det})"
+        if kind == "PERSON":
+            assert det < 30000
+            det = props_scale.triangles(kind, P.NORMAL)
+            assert light < det / 2.5
         assert det < 12000, "props stay light enough for many copies"
         assert all(m is not None for m in ob.data.materials)
 
@@ -270,3 +274,18 @@ def test_tooltips_of_the_new_settings():
     for name in ("props_detail", "props_far"):
         assert len(srna.properties[name].description) > 30
     assert math.isclose(srna.properties["props_far"].default, 30.0)
+
+def test_people_follow_the_camera_and_keep_their_own_clothes(scene):
+    from fresing_render.blender import props_scale, surroundings
+    a, b = [surroundings.add_prop(scene, "PERSON") for _ in range(2)]
+    assert a.data == b.data
+    a.location = (0, 0, 0)
+    for distance, lod in [(2, P.DETAILED), (10, P.NORMAL), (40, P.LIGHT)]:
+        scene.camera.location = (0, -distance, 1)
+        assert _level(a) == lod
+    a.fresing_person.look = 19
+    assert a.data != b.data and b.fresing_person.look == 0
+    a.fresing_person.outfit = "QUAY"
+    scene.fresing.props_detail = "DETAILED"
+    assert _level(b) == P.DETAILED
+    assert _level(a) == P.DETAILED

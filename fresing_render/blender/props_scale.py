@@ -31,6 +31,7 @@ VER_KEY = "fr_prop_ver"
 LOD_ATTR = "fr_lod"
 GROUP = "FR prop detail"
 GROUP_VERSION = 1
+PEOPLE_GROUP = "FR person detail"
 MODIFIER = "FR prop detail"
 MAT_PREFIX = "FR_prop "
 MAT_VERSION = 1
@@ -56,6 +57,18 @@ def person_settings(ob) -> dict:
     return out
 
 
+def shape_lists(kind, settings):
+    levels = [(1, P.DETAILED), (2, P.LIGHT)]
+    if kind == "PERSON":
+        levels.append((3, P.NORMAL))
+    return [(lv, S.prop_shapes(kind, lod, **settings)) for lv, lod in levels]
+
+
+# Unrigged copies share the generated mesh. A change of clothes or adding a
+# rig replaces only that person's mesh. Never keep RNA wrappers across undo.
+_still = {}
+
+
 def make_mesh(kind: str, name: str, settings: dict | None = None, scene=None) -> bpy.types.Mesh:
     """Both levels of detail of a prop in one mesh (face attribute ``fr_lod``: 1 detailed, 2 light). The pack's prop
     (its own mesh, shared) when the project uses the pack and the pack has one that keeps the contract (task 0362)."""
@@ -65,7 +78,14 @@ def make_mesh(kind: str, name: str, settings: dict | None = None, scene=None) ->
         pack = assets_scene.prop_mesh(scene, kind)
         if pack is not None:
             return pack
-    levels = [(1, S.prop_shapes(kind, P.DETAILED, **settings)), (2, S.prop_shapes(kind, P.LIGHT, **settings))]
+    elif isinstance(settings.get("pose", "STANDING"), str):
+        signature = tuple(sorted(settings.items()))
+        if signature in _still:
+            old_name, uid = _still[signature]
+            me = bpy.data.meshes.get(old_name)
+            if me and me.session_uid == uid and not me.is_editmode and not me.shape_keys:
+                return me
+    levels = shape_lists(kind, settings)
     keys = sorted({sh.mat for _lv, shapes in levels for sh in shapes})
     index = {k: i for i, k in enumerate(keys)}
     m = sur._Mesh()
@@ -80,6 +100,8 @@ def make_mesh(kind: str, name: str, settings: dict | None = None, scene=None) ->
     att.data.foreach_set("value", np.asarray(lods, dtype=np.int32))
     for k in keys:
         me.materials.append(material(k))
+    if kind == "PERSON" and isinstance(settings.get("pose", "STANDING"), str):
+        _still[signature] = me.name, me.session_uid
     return me
 
 
@@ -114,7 +136,7 @@ def rebuild(ob) -> None:
     from . import assets_scene
     old = ob.data
     settings = person_settings(ob) if kind == "PERSON" else {}
-    shared = old is not None and assets_scene.is_pack(old)      # the pack's mesh is shared: never renamed or removed
+    shared = old is not None and (assets_scene.is_pack(old) or old.users > 1)      # the pack's mesh is shared: never renamed or removed
     name = old.name if old is not None and not shared else S.PROPS[kind][0]
     if old is not None and not shared:
         old.name = name + " (old)"               # the new mesh keeps the name
@@ -149,7 +171,11 @@ def hold_normal(ob) -> None:
 def heal() -> None:
     """Whoever still stands on Normal without having to (``hold_normal``: a copy of a held thing, a file saved meanwhile) goes
     by the distance again."""
-    ng = bpy.data.node_groups.get(GROUP)
+    for name in (GROUP, PEOPLE_GROUP):
+        _heal_group(bpy.data.node_groups.get(name))
+
+
+def _heal_group(ng):
     if ng is None or not ng.users:
         return
     who = bpy.data.user_map(subset={ng}, key_types={"NODETREE"}, value_types={"OBJECT"}).get(ng, ())
@@ -165,12 +191,15 @@ def ensure_modifier(ob, scene=None) -> None:
     mod = ob.modifiers.get(MODIFIER)
     if mod is None:
         mod = ob.modifiers.new(MODIFIER, "NODES")
-    ng = node_group()
+    att = ob.data.attributes.get(LOD_ATTR) if is_person(ob) else None
+    # Older saved figures (and pack assets) retain the two-level contract.
+    ng = node_group(bool(att and len(att.data) and att.data[-1].value == 3))
     if mod.node_group is not ng:
         mod.node_group = ng
     s = (scene or bpy.context.scene).fresing if (scene or bpy.context.scene) is not None else None
     if s is not None:
-        own = _BY_HAND.get(by_hand(ob, s.id_data))                     # task 0918: this thing's own choice
+        choice = by_hand(ob, s.id_data)
+        own = 3 if ng.name == PEOPLE_GROUP and choice == "NORMAL" else _BY_HAND.get(choice)                     # task 0918: this thing's own choice
         _set(mod, ng, "Mode", MODES.get(s.props_detail, 0) if own is None else own)
         _set(mod, ng, "Distance", float(s.props_far))
 
@@ -216,7 +245,7 @@ def visible_level(ob, scene=None) -> str:
         return P.DETAILED
     vals = np.zeros(len(att.data), dtype=np.int32)
     att.data.foreach_get("value", vals)
-    return P.LIGHT if (vals == 2).all() else P.DETAILED
+    return P.LIGHT if (vals == 2).all() else P.NORMAL if (vals == 3).all() else P.DETAILED
 
 
 # =============================================================================
@@ -234,17 +263,18 @@ def _set(mod, ng, name, value) -> None:
             return
 
 
-def node_group():
-    ng = bpy.data.node_groups.get(GROUP)
+def node_group(people=False):
+    name = PEOPLE_GROUP if people else GROUP
+    ng = bpy.data.node_groups.get(name)
     if ng is not None and ng.get("fr_version") == GROUP_VERSION:
         return ng
     if ng is None:
-        ng = bpy.data.node_groups.new(GROUP, "GeometryNodeTree")
+        ng = bpy.data.node_groups.new(name, "GeometryNodeTree")
     ng.nodes.clear()
     ng.interface.clear()
     ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
     mode = ng.interface.new_socket("Mode", in_out="INPUT", socket_type="NodeSocketInt")
-    mode.min_value, mode.max_value, mode.default_value = 0, 2, 0
+    mode.min_value, mode.max_value, mode.default_value = 0, 3 if people else 2, 0
     dist = ng.interface.new_socket("Distance", in_out="INPUT", socket_type="NodeSocketFloat")
     dist.min_value, dist.default_value = 0.0, 30.0
     ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
@@ -283,9 +313,34 @@ def node_group():
     attr = N.new("GeometryNodeInputNamedAttribute")
     attr.data_type = "INT"
     attr.inputs["Name"].default_value = LOD_ATTR
-    is_det = int_eq(attr.outputs["Attribute"], 1)
-    is_light = int_eq(attr.outputs["Attribute"], 2)
-    drop = boolean("OR", boolean("AND", is_det, use_light), boolean("AND", is_light, boolean("NOT", use_light)))
+    if people:
+        # Select one number per object, then compare once per face.
+        def switch(condition, yes, no):
+            node = N.new("GeometryNodeSwitch")
+            node.input_type = "INT"
+            L.new(condition, node.inputs["Switch"])
+            for name, value in (("True", yes), ("False", no)):
+                if isinstance(value, int):
+                    node.inputs[name].default_value = value
+                else:
+                    L.new(value, node.inputs[name])
+            return node.outputs[0]
+
+        medium = N.new("FunctionNodeCompare")
+        medium.data_type, medium.operation = "FLOAT", "GREATER_THAN"
+        L.new(length.outputs["Value"], medium.inputs["A"])
+        medium.inputs["B"].default_value = 7.0
+        by_distance = switch(far.outputs[0], 2, switch(medium.outputs[0], 3, 1))
+        keep = switch(auto, by_distance, gin.outputs["Mode"])
+        compare = N.new("FunctionNodeCompare")
+        compare.data_type, compare.operation = "INT", "NOT_EQUAL"
+        L.new(attr.outputs["Attribute"], compare.inputs["A"])
+        L.new(keep, compare.inputs["B"])
+        drop = compare.outputs[0]
+    else:
+        is_det = int_eq(attr.outputs["Attribute"], 1)
+        is_light = int_eq(attr.outputs["Attribute"], 2)
+        drop = boolean("OR", boolean("AND", is_det, use_light), boolean("AND", is_light, boolean("NOT", use_light)))
     delete = N.new("GeometryNodeDeleteGeometry")
     delete.domain = "FACE"
     L.new(gin.outputs["Geometry"], delete.inputs["Geometry"])
@@ -304,7 +359,9 @@ def node_group():
 _SKIN = {"skin_1": (0.87, 0.69, 0.58), "skin_2": (0.76, 0.57, 0.44), "skin_3": (0.55, 0.38, 0.27),
          "skin_4": (0.36, 0.24, 0.17)}
 _HAIR = {"hair_fair": (.62, .45, .26), "hair_dark": (0.05, 0.035, 0.025), "hair_brown": (0.22, 0.13, 0.07), "hair_grey": (0.55, 0.54, 0.52)}
-_CLOTH = {"cloth_navy": (0.13, 0.17, 0.27), "cloth_navy_dark": (0.1, 0.13, 0.21), "cloth_orange": (0.95, 0.4, 0.07),
+_CLOTH = {"cloth_sage": (.25, .35, .29), "cloth_wine": (.5, .15, .16), "cloth_teal": (.1, .32, .36),
+          "cloth_denim": (.18, .28, .42), "cloth_sand": (.59, .46, .32),
+          "cloth_navy": (0.13, 0.17, 0.27), "cloth_navy_dark": (0.1, 0.13, 0.21), "cloth_orange": (0.95, 0.4, 0.07),
           "cloth_orange_dark": (0.8, 0.33, 0.06), "cloth_shirt": (0.68, 0.78, 0.9), "cloth_trousers": (0.2, 0.2, 0.22),
           "glove_grey": (0.42, 0.43, 0.44), "glove_orange": (0.95, 0.55, 0.1), "belt": (0.06, 0.05, 0.045)}
 _PLASTIC = {"eye_white": ((.82, .78, .73), .22), "zip": ((.57, .58, .6), .38),
@@ -488,6 +545,6 @@ def check_line_up(scene) -> str:
     near = min(obs, key=lambda o: (o.matrix_world.translation - cam.matrix_world.translation).length) if cam else None
     if near is not None and scene.fresing.props_detail != "LIGHT" and \
             (near.matrix_world.translation - cam.matrix_world.translation).length < scene.fresing.props_far and \
-            visible_level(near) != P.DETAILED:
+            visible_level(near) == P.LIGHT:
         raise RuntimeError(f"{near.name} is close to the camera but shows its light version")
     return f"{len(obs)} props ({len(people)} people: {', '.join(sorted(poses)).lower()}), all on the floor"

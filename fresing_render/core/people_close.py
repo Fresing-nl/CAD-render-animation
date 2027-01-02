@@ -30,20 +30,21 @@ def head(b, skin, hair, helmet, shell, look):
     fine = b.detailed
     woman = look % 2
     older = look % 5 == 3
-    width = 1 - .055 * woman + .02 * (look // 4 - 2)
-    n = 64 if fine else 16
+    origin = origin + R @ np.array((0, -.014, -.019))
+    width = 1 - .04 * woman + .02 * (look // 4 - 2)
+    n = 48 if fine else 16
     start = len(b.shapes)
 
     def at(x, y, z):
-        return origin + R @ (np.array((x * width, y, z)) * .001)
+        return origin + R @ (np.array((x * width, y, z * 1.085)) * .001)
 
     def oval(mat, x, y, z, a, d, h, count=10):
-        b.shapes.append(P.ellipsoid(mat, at(x, y, z), a * width * .001, d * .001, h * .001, count, R))
+        b.shapes.append(P.ellipsoid(mat, at(x, y, z), a * width * .001, d * .001, h * .001 * 1.085, count, R))
 
     # Height from jaw, half width, front and back. The underside runs back under the ear.
     stations = np.array([
-        (-6, 14, -83, -51), (0, 29, -93, -20), (12, 46, -95, 14),
-        (23, 55, -91, 33), (37, 61, -96, 50), (55, 64, -94, 70),
+        (-6, 14, -83, -53), (0, 31, -93, -24), (12, 47, -94, 19),
+        (23, 55, -93, 36), (37, 61, -94, 53), (55, 64, -94, 70),
         (72, 69, -92, 83), (88, 75, -93, 93), (101, 75, -90, 99),
         (112, 74, -93, 102), (124, 76, -97, 103), (146, 77, -96, 102),
         (170, 72, -91, 96), (193, 63, -73, 82), (211, 47, -49, 61),
@@ -58,7 +59,7 @@ def head(b, skin, hair, helmet, shell, look):
         a = np.abs(x)
         def bump(cx, cz, w, h):
             return np.exp(-((a - cx) / w)**2 - ((z - cz) / h)**2)
-        return (7 * bump(32, 102, 20, 10) - 5 * bump(37, 86, 21, 14)
+        return (6 * bump(32, 102, 20, 10) - 3 * bump(37, 86, 21, 16)
                 - 4 * bump(28, 118, 22, 7) - 13 * bump(0, 88, 9, 22)
                 - (21 - 3 * woman) * bump(0, 69, 11, 9) - 9 * bump(11, 64, 7, 6)
                 - 3 * bump(0, 37, 21, 12) + (2 + 2 * older) * bump(33, 54, 14, 22))
@@ -72,13 +73,13 @@ def head(b, skin, hair, helmet, shell, look):
     # More columns across the front than the back.
     t -= .52 * np.sin(t)
     rows = []
-    heights = np.unique(np.r_[stations[0], np.arange(30, 130, 3)]) if fine else stations[0, ::2]
+    heights = np.unique(np.r_[stations[0], np.arange(24, 132, 4)]) if fine else stations[0, ::2]
     for z in heights:
         w, f, r = profile(z)
         x = w * np.sin(t)
         y = (r+f)/2 - (r-f)/2 * np.cos(t)
         y += relief(x, z) * np.maximum(0, np.cos(t))
-        rows.append([at(u, v, z) for u, v in zip(x, y)])
+        rows.append(origin + .001*np.column_stack((width*x, y, np.full(n, z*1.085))) @ R.T)
     b.shapes.append(P._loft(skin, rows))
     for sign in (-1, 1):
         oval(skin, sign*74, 0, 93, 10, 17, 29, 12 if fine else 6)
@@ -104,15 +105,15 @@ def head(b, skin, hair, helmet, shell, look):
         b.shapes.append(P.sweep(hair, [face(sign*x, z, 1.8) for x, z in
                                       [(14, 116), (23, 118), (35, 120 + 2*woman), (44, 120), (54, 114)]],
                                 0, radii=(.001, .0032, .003, .0023, .0005)))
-        b.shapes.append(P.sweep("lips", [face(sign*x, 62, 1.1) for x in (6, 9, 12)], .0014))
+        b.shapes.append(P.sweep("belt", [face(sign*x, 62, .5) for x in (6, 9, 12)], .00085))
     if fine:
         u = np.linspace(-1, 1, 21)
         def lip(v, offset):
-            return [face(24*a, 37 + 2.3*a*a + v*(1-a*a) - 1.3*math.exp(-(a/.19)**2), offset*(1-a*a)+.5)
+            return [face((27 - 3*woman + look%3)*a, 37 + (4*woman-older)*a*a + v*(1-a*a) - 1.3*math.exp(-(a/.19)**2), offset*(1-a*a)+.5)
                     for a in u]
-        b.shapes.append(P._loft("lips", [lip(v, d) for v, d in [(-6, 0), (-3, 3), (0, 2), (3, 3), (5, 0)]],
+        b.shapes.append(P._loft("lips", [lip(v, d) for v, d in [(-6, 0), (-3, 2), (0, 1.6), (3, 1.9), (5, 0)]],
                                 False, False))
-        b.shapes.append(P.sweep("belt", lip(0, 3), .0006))
+        b.shapes.append(P.sweep("belt", lip(0, 2.2), .00045))
     # Hairline recedes at temples and drops behind the ears. Low bun clears the brim.
     t = np.arange(32 if fine else 12)*2*math.pi/(32 if fine else 12)
     z0 = 103 + 55*np.cos(t) + 10*np.sin(3*t) + 12*older
@@ -123,7 +124,7 @@ def head(b, skin, hair, helmet, shell, look):
             z = h + (226-h)*f
             w, front, back = profile(z)
             extra = (2 if not f else 7 + 1.3*math.sin(21*a+f))
-            row.append(at((w+extra)*math.sin(a), (front+back)/2-((back-front)/2+extra)*math.cos(a), z+5*f))
+            row.append(at((w+extra)*math.sin(a), (front+back)/2-((back-front)/2+extra)*math.cos(a), z+(5 if helmet else 20)*f))
         rows.append(row)
     b.shapes.append(P._loft(hair, rows, caps=False))
     if woman:
@@ -131,9 +132,9 @@ def head(b, skin, hair, helmet, shell, look):
     if helmet:
         # Drawn shell with a pressed rim and a swept peak over the eyes.
         X, Y, Z = R.T
-        c = origin + .003*Y
+        c = origin + .003*Y + .017*Z
         def dome(z, x, y, shift=0):
-            return P._ellipse(c + z*.001*Z + shift*.001*Y, X, Y, x*.001, y*.001, 32 if fine else 12)
+            return P._ellipse(c + (z + max(0, z-151)*.16)*.001*Z + shift*.001*Y, X, Y, x*.001, y*.001, 32 if fine else 12)
         b.shapes.append(P._loft(shell, [dome(*s) for s in [(142, 104, 124), (146, 106, 126), (151, 103, 123),
                                                           (177, 101, 120), (211, 91, 109), (238, 70, 88),
                                                           (251, 45, 62), (255, 18, 30)]]))
@@ -141,7 +142,7 @@ def head(b, skin, hair, helmet, shell, look):
                                                           (141, 113, 151, -19), (146, 104, 123)]]))
         if fine:
             for x in (-30, 30):
-                path = [c + X*x*.001 + Y*y*.001 + Z*z*.001 for y, z in
+                path = [c + X*x*.001 + Y*y*.001 + Z*(z + (z-151)*.16)*.001 for y, z in
                         [(-104, 201), (-83, 231), (-54, 249), (0, 254), (54, 249), (83, 231), (104, 201)]]
                 b.shapes.append(P.sweep(shell, path, .005))
     mark(b, start, "head")
@@ -155,7 +156,7 @@ def jacket(b, top, legs, vest, size, woman, work):
     a = np.arange(n)*2*math.pi/n
     # Extra fullness at the hip and chest, with ease at the hem.
     stations = [
-        ("pelvis", -.92, .112, .084, .009), ("pelvis", -.58, .159, .118, .008),
+        ("pelvis", -.65, .096, .075, .008), ("pelvis", -.39, .16, .114, .008),
         ("pelvis", .1, .178, .128, .006), ("pelvis", .68, .169, .124, .003),
         ("pelvis", .75, .181, .133, .003), ("pelvis", .88, .18, .132, .003),
         ("spine", .08, .177, .129, .001), ("spine", .33, .174, .128, -.003),
@@ -194,10 +195,20 @@ def jacket(b, top, legs, vest, size, woman, work):
         for s in (-1, 1):
             panel(vest, 14, 16, s*5-3, s*5+3, .018)
             panel(vest, 14, 16, 18+s*5-3, 18+s*5+3, .018)
+        # Continuous shoulder tapes, following the slope to the shoulder crest.
+        for s in (-1, 1):
+            tip = b.bone_point("chest", 1.012, s*.104, .003)
+            across = b.sk["chest"][1][:, 0] * s*.027
+            def half(col):
+                patch = rings[14:16, [(col+i*s)%n for i in (-1, 0, 1)]]
+                return patch + .037*(patch-rings[14:16].mean(axis=1, keepdims=True))
+            if fine:
+                b.shapes.append(P._loft("reflective", [*half(s*3), [tip-across, tip, tip+across],
+                                                      *half(18-s*3)[::-1, ::-1]], False, False))
         for low in (6, 8):
             panel("reflective", low, low+1, gap=.018)
         for col in (3, -3, 15, 21):
-            panel("reflective", 9, 15, col-1, col+1, .037)
+            panel("reflective", 9, 14 if fine else 15, col-1, col+1, .037)
     if fine:
         # Follow the front seam from the hem through every change of slope.
         seam = panel("belt", 4, 16, -1, 1, .022)
@@ -212,10 +223,10 @@ def jacket(b, top, legs, vest, size, woman, work):
             pocket = panel(top if vest else "belt", 11, 13, col-2, col+2, .061)
             panel("belt" if vest else top, 12, 13, col-2, col+2, .083)
             b.shapes.append(P.sweep("zip", pocket[1], .0012))
-            b.shapes.append(P.sweep("belt", rings[4:15, s*9]*1.0, .002))
+            b.shapes.append(P.sweep("belt", rings[4:15, s*9], .002))
     mark(b, start, "spine")
-    b.limb("belt" if work else top, "neck", [(-.23, .087, .083), (.35, .08, .081), (.55, .077, .078)])
-    b.limb("belt", "neck", [(.5, .079, .08), (.6, .078, .08)], caps=False)
+    b.limb("belt" if work else top, "neck", [(-.24, .093, .093), (.25, .085, .087), (.85, .075, .078)])
+    b.limb("belt", "neck", [(.78, .076, .080), (.88, .076, .080)], caps=False)
 
 
 def sleeve(b, bone, material, section, scale, tape=False, cuff=False):
@@ -228,13 +239,14 @@ def sleeve(b, bone, material, section, scale, tape=False, cuff=False):
     rings = []
     for t, w, d, fold in section:
         # Broad ridges where the sleeve or trouser leg meets a joint.
-        radius = scale + .024*np.sin(5*a+3*t) + fold*.065*np.cos(2*a+9*t)
-        skew = fold*.009*np.cos(a+4*t)
+        radius = scale + .024*np.sin(5*a+3*t) + fold*.038*np.cos(2*a+9*t) + .018*np.sin(3*a+17*t)
+        skew = fold*.006*np.cos(a+4*t) + .006*np.cos(2*a+7*t)
         rings.append(h + t*(end-h) + np.outer(radius*w*np.cos(a), X) +
                      np.outer(radius*d*np.sin(a), Y) + np.outer(skew, Z))
     stop = len(rings)-2 if cuff else len(rings)-1
     if tape:
-        for i, j, mat in ((0, 2, material), (2, 3, "reflective"), (3, stop, material)):
+        first = 3 if bone.endswith("_shin") else 2
+        for i, j, mat in ((0, first, material), (first, first+1, "reflective"), (first+1, stop, material)):
             b.shapes.append(P._loft(mat, rings[i:j+1], caps=False))
     else:
         b.shapes.append(P._loft(material, rings[:stop+1]))
@@ -257,22 +269,25 @@ def clothes(b, outfit, helmet, gloves, look, pose):
             "cloth_orange" if outfit in ("OFFSHORE", "QUAY") else None)
     if outfit in ("STREET", "PASSENGER"):
         top = ("cloth_teal", "cloth_wine", "cloth_sage", "cloth_sand", "cloth_navy")[look % 5]
+    if b.far:
+        distant(b, legs, top, vest, size, skin, hair, shell if helmet else None, glove if gloves else skin, shoe)
+        return
     jacket(b, top, legs, vest, size, woman, work)
-    b.limb(skin, "neck", ((.28, .054, .055), (1.0, .052, .056, 0, .008), (1.65, .05, .054, 0, .01)))
+    b.limb(skin, "neck", ((.28, .068, .067), (.9, .055, .061, 0, .002), (1.55, .051, .056, 0, .003)))
     head(b, skin, hair, helmet, shell, look)
     for sign, side in ((1, "l"), (-1, "r")):
         def limb(part, mat, sections, tape=False, cuff=False):
             sleeve(b, side+"_"+part, mat, sections, size, tape, cuff)
-        limb("arm", top, [(-.14,.033,.044,0), (-.09,.056,.064,0), (.04,.072,.077,0),
+        limb("arm", top, [(-.17,.017,.024,0), (-.125,.046,.054,0), (-.06,.062,.067,0), (.04,.072,.077,0),
                           (.24,.071,.074,0), (.54,.066,.067,0), (.76,.062,.063,1),
-                          (.81,.056,.056,-1), (.88,.063,.064,1), (1,.058,.06,0), (1.12,.04,.04,0)])
+                          (.81,.056,.056,-1), (.88,.063,.064,1), (1,.058,.06,0), (1.05,.053,.054,0), (1.13,.027,.03,0)])
         limb("forearm", top, [(-.16,.037,.04,0), (-.04,.057,.058,0), (.15,.062,.061,0), (.35,.06,.062,0),
                                (.46,.055,.057,-1), (.52,.058,.057,1), (.69,.051,.05,1),
                                (.74,.046,.048,-1), (.83,.051,.053,1), (.91,.042,.044,0), (1,.036,.038,0)], work, True)
         limb("thigh", legs, [(-.13,.052,.064,0), (0,.091,.102,0), (.18,.091,.104,0),
                              (.44,.085,.092,0), (.67,.079,.085,0), (.83,.072,.073,-1), (.89,.075,.078,1),
-                             (.94,.071,.071,-1), (1,.072,.073,0), (1.12,.04,.045,0)])
-        limb("shin", legs, [(-.12,.041,.045,0), (-.015,.071,.072,0), (.18,.072,.079,0),
+                             (.94,.071,.071,-1), (1,.072,.073,0), (1.06,.064,.067,0), (1.135,.028,.03,0)])
+        limb("shin", legs, [(-.135,.027,.033,0), (-.07,.062,.066,0), (-.015,.071,.072,0), (.18,.072,.079,0),
                             (.31,.072,.079,0), (.54,.065,.069,-1), (.64,.068,.071,1),
                             (.72,.059,.063,-1), (.79,.064,.073,1), (.86,.061,.064,-1),
                             (.92,.066,.07,1), (.96,.058,.06,0)], work)
@@ -283,13 +298,32 @@ def clothes(b, outfit, helmet, gloves, look, pose):
         P._shoe(b, side, shoe)
         foot, R, _ = b.sk[side+"_foot"]
         if b.detailed:
-            for j in range(5):
+            for j in range(4):
                 def lace(x):
-                    return foot + R @ np.array((x, -.018-.014*j+x*.18, .056-.011*j))
+                    return foot + R @ np.array((x, -.04-.016*j+x*.23, .035-.009*j-10*x*x))
                 b.shapes.append(P.sweep("glove_grey" if gloves else "cloth_trousers",
                                         [lace(-.034), lace(0), lace(.034)], .0028, 6))
             b.shapes.append(P._loft("sole_rubber", [P._ellipse(foot+R @ np.array((0, -s, -.044)),
                                                               R[:, 0], R[:, 2], w, h, 16, 3)
-                                                     for s,w,h in [(.138,.053,.028), (.17,.051,.026),
-                                                                   (.202,.042,.023), (.226,.014,.013)]]))
+                                                     for s,w,h in [(.135,.053,.034), (.165,.053,.034),
+                                                                   (.192,.049,.03), (.215,.036,.021), (.226,.012,.009)]]))
         mark(b, start, side+"_foot")
+
+def distant(b, legs, top, vest, size, skin, hair, shell, hands, shoes):
+    """Silhouette and colour blocks beyond the far cut. No hidden or nested layers."""
+    b.multi(legs, P._TORSO[:4], n=8, scale=size)
+    b.multi(vest or top, P._TORSO[3::2], n=8, scale=size*1.04)
+    if vest:
+        b.limb("reflective", "spine", [(.08,.182,.134), (.34,.18,.134)], n=8, scale=size, caps=False)
+    b.limb(skin, "neck", [(0,.058,.06),(1.6,.05,.06)], n=6)
+    b.limb(skin, "head", [(-.08,.04,.058,0,-.045), (.26,.072,.088,0,-.025),
+                          (.68,.076,.098,0,-.01), (.96,.055,.07)], n=8)
+    b.limb(shell or hair, "head", [(.65,.112,.14,0,-.017), (.79,.102,.127), (1.17,.071,.089), (1.29,.03,.04)]
+           if shell else [(.53,.079,.095), (.79,.081,.099), (1.155,.041,.054)], n=8)
+    for s in ("l_", "r_"):
+        b.limb(top, s+"arm", [(-.12,.045,.055), (.08,.071,.075), (1.12,.053,.058)], n=6, scale=size)
+        b.limb(top, s+"forearm", [(-.09,.057,.06), (.28,.06,.062), (1,.038,.042)], n=6, scale=size)
+        b.limb(hands, s+"hand", [(-.06,.023,.038), (.51,.025,.048), (.88,.019,.035,-.03 if s=="l_" else .03,0)], n=6)
+        b.limb(legs, s+"thigh", [(-.06,.091,.105), (.4,.084,.093), (1.07,.061,.061)], n=8, scale=size)
+        b.limb(legs, s+"shin", [(-.06,.061,.061), (.29,.072,.079), (.96,.062,.066)], n=8, scale=size)
+        P._shoe(b, s[0], shoes)

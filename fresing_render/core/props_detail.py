@@ -17,7 +17,7 @@ product: no logos, no brand colours.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -48,10 +48,15 @@ OUTFIT_ITEMS = (
     ("WORKSHOP", "Workshop", "Navy work overalls, black safety shoes"),
     ("OFFSHORE", "Offshore", "Orange coverall with reflective bands, white helmet"),
     ("OFFICE", "Office / visitor", "Shirt and trousers with a yellow high-visibility vest"),
+    ("QUAY", "Quay", "Orange vest over a dark work jacket and trousers"),
+    ("SITE", "Building site", "Yellow vest over a work jacket and reinforced trousers"),
+    ("DRIVER", "Driver", "Blue uniform shirt and dark trousers"),
+    ("PASSENGER", "Passenger", "A coloured jacket with jeans"),
+    ("STREET", "Street", "An everyday jacket and trousers"),
 )
 OUTFITS = tuple(o[0] for o in OUTFIT_ITEMS)
 
-# skin and hair by the person's "look" (0 … 3): subtle variation between copies
+# skin and hair by the person's "look" (0 … 19): four skin tones and five hair colours
 LOOKS = (("skin_1", "hair_dark"), ("skin_2", "hair_brown"), ("skin_3", "hair_dark"), ("skin_4", "hair_grey"))
 
 # ---------------------------------------------------------------------------
@@ -240,7 +245,7 @@ POSES = {
     },
     "KNEELING": {
         "spine": (10, 0, 0), "chest": (6, 0, 0), "head": (6, 0, 0),
-        "r_thigh": (-2, 3, 0), "r_shin": 92, "r_foot": -50,
+        "r_thigh": (-2, 3, 0), "r_shin": 92, "r_foot": -53,
         "l_thigh": (88, 6, 0), "l_shin": 88, "l_foot": 0,
         "l_arm": (32, 6, 0), "l_forearm": 46, "r_arm": (18, 8, 0), "r_forearm": 30,
         "l_fingers": 0.4, "r_fingers": 0.5,
@@ -300,6 +305,7 @@ class _Body:
     def __init__(self, sk: dict, lod: str):
         self.sk = sk
         self.detailed = lod == DETAILED
+        self.far = lod == LIGHT
         self.n = 20 if self.detailed else 8
         self.shapes: list = []
 
@@ -344,52 +350,6 @@ _TORSO = (
     ("chest", 1.04, 0.09, 0.068, 0.0, 0.008),
     ("chest", 1.1, 0.058, 0.056, 0.0, 0.01),
 )
-_SPLIT = 4          # rings 0 … 4 = hips and belly (trousers), 4 … = chest (shirt)
-
-
-def _skin_head(b: _Body, skin: str, hair: str, helmet: bool, helmet_mat: str):
-    head, R, tail = b.sk["head"]
-    X, Y, Z = R[:, 0], R[:, 1], R[:, 2]
-    n = 24 if b.detailed else 10
-    # (t along the head bone, half-width, half-depth, forward shift, power): jaw, face, skull
-    st = ((0.0, 0.044, 0.05, -0.004, 2.0), (0.1, 0.057, 0.069, -0.012, 2.2), (0.26, 0.064, 0.082, -0.014, 2.3),
-          (0.42, 0.072, 0.093, -0.008, 2.3), (0.58, 0.076, 0.098, -0.002, 2.2), (0.74, 0.073, 0.096, 0.004, 2.1),
-          (0.87, 0.062, 0.083, 0.008, 2.0), (0.96, 0.04, 0.055, 0.01, 2.0), (1.0, 0.012, 0.016, 0.01, 2.0))
-    rings = []
-    for t, rx, ry, dy, pw in st:
-        c = head + (tail - head) * t + Y * dy
-        rings.append(_ellipse(c, X, Y, rx, ry, n, pw))
-    b.shapes.append(_loft(skin, rings))
-    b.limb(skin, "neck", ((-0.3, 0.054, 0.056), (0.5, 0.052, 0.055, 0.0, 0.006), (1.25, 0.048, 0.054, 0.0, 0.012)))
-
-    def at(t, x, y):
-        return head + (tail - head) * t + X * x + Y * y
-
-    if b.detailed:
-        nose = [_ellipse(at(t, 0.0, -0.1 - d), X, Z, w, h, 8) for t, d, w, h in
-                ((0.52, -0.006, 0.008, 0.012), (0.44, 0.006, 0.009, 0.012), (0.35, 0.017, 0.011, 0.01),
-                 (0.31, 0.013, 0.013, 0.006), (0.29, 0.0, 0.01, 0.003))]
-        nose = [[p for p in r] for r in nose]
-        b.shapes.append(_loft(skin, nose))
-        for sd in (1, -1):
-            b.shapes.append(ellipsoid("eye_dark", at(0.47, 0.031 * sd, -0.088), 0.012, 0.006, 0.0085, 10, R))
-            b.shapes.append(ellipsoid(hair, at(0.535, 0.031 * sd, -0.088), 0.017, 0.005, 0.004, 8, R))
-            b.shapes.append(ellipsoid(skin, at(0.44, 0.075 * sd, 0.008), 0.009, 0.019, 0.03, 10, R))
-        b.shapes.append(ellipsoid("lips", at(0.2, 0.0, -0.092), 0.02, 0.006, 0.005, 10, R))
-    if helmet:
-        c = at(0.7, 0.0, 0.004)
-        b.shapes.append(ellipsoid(helmet_mat, c, 0.106, 0.127, 0.124, n, R, lat_from=0.0))
-        brim = [_ellipse(c + Z * dz, X, Y, rx, ry, n) for dz, rx, ry in
-                ((0.004, 0.104, 0.125), (-0.002, 0.112, 0.133), (-0.006, 0.113, 0.134), (-0.003, 0.104, 0.124))]
-        b.shapes.append(_loft(helmet_mat, brim, caps=False))
-        peak = [_ellipse(c + Z * dz - Y * 0.12, X, Y, 0.075, ry, max(8, n // 2)) for dz, ry in
-                ((0.0, 0.025), (-0.005, 0.03), (-0.008, 0.02))]
-        b.shapes.append(_loft(helmet_mat, peak))
-        if b.detailed:
-            b.shapes.append(Tube(helmet_mat, _t(c + Z * 0.12 - Y * 0.08), _t(c + Z * 0.12 + Y * 0.08), 0.012, 8))
-    else:
-        tilt = R @ _rx(math.radians(-24))
-        b.shapes.append(ellipsoid(hair, at(0.66, 0.0, 0.012), 0.079, 0.1, 0.108, n, tilt, lat_from=-10.0))
 
 
 def _hand(b: _Body, sd: int, side: str, mat: str, curl: float, point: float):
@@ -401,47 +361,37 @@ def _hand(b: _Body, sd: int, side: str, mat: str, curl: float, point: float):
         b.limb(mat, f"{side}_hand", ((0.0, 0.016, 0.034), (0.5, 0.017, 0.045), (0.85, 0.014, 0.04),
                                      (1.0, 0.008, 0.022)), n=8)
         return
-    b.limb(mat, f"{side}_hand", ((-0.05, 0.017, 0.028), (0.12, 0.018, 0.04), (0.35, 0.016, 0.047),
-                                 (0.52, 0.0135, 0.046, 0.0, 0.0), (0.56, 0.008, 0.03)), n=12)
-    base = head + Z * palm_len * 1.0
-    lengths = (0.074, 0.082, 0.077, 0.061)
-    for k, (dy, ln) in enumerate(zip((-0.03, -0.01, 0.01, 0.029), lengths)):
-        c = point if k == 0 else 0.0
-        bend = curl * (1.0 - c)
-        pts = [base + Y * dy]
-        d = Z.copy()
-        for seg, share in enumerate((0.45, 0.32, 0.23)):
-            ang = math.radians((60, 85, 60)[seg] * bend)
-            # curl towards the palm (the palm faces -sd·X, i.e. towards the body when the arm hangs)
-            d = d * math.cos(ang) - X * sd * math.sin(ang) if seg == 0 else _bend(d, X * sd, Y, ang)
-            pts.append(pts[-1] + d * ln * share)
-        rr = [0.0092, 0.0088, 0.008, 0.007]
-        if k == 3:
-            rr = [r * 0.88 for r in rr]
-        b.shapes.append(sweep(mat, pts, 0.0, 6, True, rr))
-    # thumb: from the palm's front edge, forward and down; it folds over the palm with the fingers
-    tb = head + Z * 0.025 + Y * (-0.034) - X * sd * 0.008
-    d = _unit(Z * 0.55 - Y * 0.75 - X * sd * 0.35)
-    pts = [tb]
-    for seg, share in enumerate((0.45, 0.33, 0.22)):
-        ang = math.radians(40 * curl) if seg else math.radians(15 * curl)
-        d = _bend(d, X * sd, Y, ang) if seg else d
-        pts.append(pts[-1] + d * 0.075 * share * (1.35 if seg == 0 else 1.0))
-    b.shapes.append(sweep(mat, pts, 0.0, 6, True, [0.011, 0.0105, 0.0095, 0.0085]))
+    thick = 1.14 if mat.startswith("glove") else 1
+    b.limb(mat, f"{side}_hand", ((-.09, .024, .031), (.05, .025, .036), (.20, .026, .041),
+                                 (.36, .021, .046), (.48, .020, .045), (.55, .013, .04)), n=14, scale=thick)
+
+    def digit(tip, direction, length, radius, angles):
+        # Bend in a fixed plane. Turning each segment towards the palm anew used
+        # to reverse the last joint after the middle segment passed 90 degrees.
+        inward = -sd*X
+        pts = [tip]
+        turn = 0
+        for frac, delta in zip((.44, .33, .23), angles):
+            turn += math.radians(delta)
+            d = direction * math.cos(turn) + inward * math.sin(turn)
+            pts.extend([pts[-1] + f*d*length*frac for f in (.30, 1.)])
+        pts.append(pts[-1]+d*radius*.56)
+        rr = [radius*thick*s for s in (1, 1.02, .91, .95, .82, .84, .71, .29)]
+        b.shapes.append(sweep(mat, pts, 0, 8, True, rr))
+
+    for i, (dy, length) in enumerate(zip((-.031, -.01, .011, .031), (.074, .082, .077, .061))):
+        bend = curl * (1.-point if i == 0 else 1.)
+        digit(head + Z*(palm_len-.009) + Y*dy, _unit(Z + Y*dy*(1-curl)*2),
+              length, .0105 if i != 3 else .009, (57*bend, 81*bend, 46*bend))
+    # Thenar pad and opposed thumb. Its relaxed direction is down and in.
+    pad = head + Z*.042 - Y*.029 - X*sd*.014
+    b.shapes.append(ellipsoid(mat, pad, .017*thick, .021*thick, .032, 10, R))
+    digit(pad + Z*.005 - Y*.01, _unit(Z - Y*(.55 - .8*curl)), .065, .013,
+          (24 + 22*curl, -11, -16 - 16*curl))
 
 
 def _unit(v):
     return v / (np.linalg.norm(v) or 1.0)
-
-
-def _bend(d, towards, _axis, ang):
-    """Turn direction ``d`` by ``ang`` towards ``-towards`` (the palm side)."""
-    perp = -towards - d * float(np.dot(-towards, d))
-    nrm = np.linalg.norm(perp)
-    if nrm < 1e-9:
-        return d
-    perp = perp / nrm
-    return _unit(d * math.cos(ang) + perp * math.sin(ang))
 
 
 def _shoe(b: _Body, side: str, upper: str):
@@ -450,8 +400,8 @@ def _shoe(b: _Body, side: str, upper: str):
     n = 14 if b.detailed else 8
     # (s along the foot, half-width, sole level, top): heel to toe; the sole at -ANKLE_H
     st = ((-0.07, 0.03, -0.075, -0.035), (-0.06, 0.04, -0.082, 0.03), (-0.02, 0.045, -0.082, 0.07),
-          (0.03, 0.048, -0.082, 0.035), (0.09, 0.05, -0.082, -0.005), (0.15, 0.05, -0.082, -0.03),
-          (0.19, 0.044, -0.082, -0.04), (0.215, 0.03, -0.08, -0.05), (0.225, 0.012, -0.075, -0.06))
+          (0.03, 0.048, -0.082, 0.035), (0.09, 0.052, -0.082, .004), (0.15, 0.052, -0.082, -0.012),
+          (0.19, 0.048, -0.082, -0.017), (0.215, 0.034, -0.08, -0.026), (0.225, 0.012, -0.075, -0.06))
     rings = []
     for s, w, z0, z1 in st:
         c = head + F * s + U * ((z0 + z1) / 2)
@@ -468,6 +418,11 @@ def _outfit_mats(outfit: str):
     """(trousers/legs, chest and arms, gloves, helmet, shoes)."""
     return {"WORKSHOP": ("cloth_navy", "cloth_navy", "glove_grey", "helmet_yellow", "boots_black"),
             "OFFSHORE": ("cloth_orange", "cloth_orange", "glove_orange", "helmet_white", "boots_black"),
+            "SITE": ("cloth_trousers", "cloth_sage", "glove_grey", "helmet_white", "boots_brown"),
+            "QUAY": ("cloth_navy", "cloth_navy", "glove_grey", "helmet_yellow", "boots_black"),
+            "DRIVER": ("cloth_navy", "cloth_shirt", "glove_grey", "helmet_white", "boots_black"),
+            "STREET": ("cloth_trousers", "cloth_wine", "glove_grey", "helmet_white", "boots_brown"),
+            "PASSENGER": ("cloth_denim", "cloth_teal", "glove_grey", "helmet_white", "boots_black"),
             "OFFICE": ("cloth_trousers", "cloth_shirt", "glove_grey", "helmet_white", "boots_brown")}[outfit]
 
 
@@ -485,75 +440,12 @@ def _raw_person(pose, outfit, helmet, gloves, look, lod):
     pose_d = pose if isinstance(pose, dict) else POSES.get(pose, POSES["STANDING"])   # task 0157: any angles
     if outfit not in OUTFITS:
         outfit = "WORKSHOP"
-    if lod != LIGHT:
-        from .people_close import clothes
-        sk = skeleton(pose_d)
-        b = _Body(sk, lod)
-        clothes(b, outfit, helmet, gloves, int(look), pose_d)
-        low = min(p[2] for sh in b.shapes for p in _points(sh))
-        return b.shapes, sk, -float(low)
-    skin, hair = LOOKS[int(look) % len(LOOKS)]
-    legs, top, glove, helmet_mat, shoes = _outfit_mats(outfit)
+    from .people_close import clothes
     sk = skeleton(pose_d)
     b = _Body(sk, lod)
-    # torso (two parts: trousers and shirt), the arms, the legs
-    if outfit == "OFFICE":
-        b.multi(legs, _TORSO[:_SPLIT + 1])
-        b.multi(top, _TORSO[_SPLIT:])
-        belt = [st for st in _TORSO[_SPLIT - 1:_SPLIT + 1]]
-        b.multi("belt", [(bn, t, rx * 1.02, ry * 1.03, dx, dy) for bn, t, rx, ry, dx, dy in belt]
-                if not b.detailed else [(belt[1][0], belt[1][1] - 0.08, belt[1][2] * 1.02, belt[1][3] * 1.04, 0, 0),
-                                        (belt[1][0], belt[1][1] + 0.08, belt[1][2] * 1.02, belt[1][3] * 1.04, 0, 0)])
-        # the high-visibility vest over the shirt: slightly bigger rings, open at the arms (it is over the chest)
-        vest = [(bn, t, rx * 1.045, ry * 1.07, dx, dy) for bn, t, rx, ry, dx, dy in _TORSO[_SPLIT:-2]]
-        b.multi("hivis_yellow", vest, caps=False)
-        for t in (0.3, 0.62):
-            bn = "chest"
-            rx, ry = np.interp(t, (0.35, 0.68), (0.172, 0.19)), np.interp(t, (0.35, 0.68), (0.118, 0.112))
-            b.multi("reflective", [(bn, t - 0.05, rx * 1.06, ry * 1.09, 0, -0.012), (bn, t + 0.05, rx * 1.06,
-                                                                                    ry * 1.09, 0, -0.01)])
-    else:
-        b.multi(top, _TORSO)
-        if b.detailed:      # a chest pocket and the collar
-            b.shapes.append(rbox(top, 0, 0, 0, 0.09, 0.008, 0.1, 0.003, 2))
-            chest_h, Rc, chest_t = sk["chest"]
-            pocket = b.shapes.pop()
-            pk = []
-            c = chest_h + (chest_t - chest_h) * 0.42 + Rc @ np.array((0.07, -0.124, 0.0))
-            for r in pocket.rings:
-                pk.append([c + Rc @ np.array(p) for p in r])
-            b.shapes.append(_loft(top + "_dark", pk))
-        b.limb(top, "neck", ((-0.2, 0.074, 0.07, 0.0, 0.006), (0.3, 0.062, 0.062, 0.0, 0.008)), caps=False)
-    if outfit == "OFFSHORE":
-        for bn, t, rx, ry, dx, dy in (_TORSO[5], _TORSO[6]):
-            b.multi("reflective", [(bn, t - 0.04, rx * 1.03, ry * 1.04, dx, dy), (bn, t + 0.04, rx * 1.03, ry * 1.04,
-                                                                                dx, dy)])
-    for sd, side in ((1, "l"), (-1, "r")):
-        # shoulder and arm
-        b.limb(top, f"{side}_arm", ((-0.1, 0.045, 0.05, -0.022 * sd, 0.0), (0.02, 0.06, 0.063),
-                                    (0.25, 0.056, 0.058), (0.6, 0.048, 0.05), (1.0, 0.043, 0.045),
-                                    (1.12, 0.03, 0.03)))
-        cuff = 0.96 if not gloves else 1.0
-        b.limb(top, f"{side}_forearm", ((-0.08, 0.041, 0.043), (0.25, 0.046, 0.044), (0.7, 0.036, 0.033),
-                                        (cuff, 0.033, 0.03), (cuff + 0.02, 0.025, 0.022)))
-        if not gloves:
-            b.limb(skin, f"{side}_forearm", ((0.9, 0.028, 0.022), (1.03, 0.025, 0.02)), n=10)
-        if outfit == "OFFSHORE":
-            b.limb("reflective", f"{side}_arm", ((0.55, 0.0505, 0.0525), (0.68, 0.048, 0.05)), caps=False)
-            b.limb("reflective", f"{side}_shin", ((0.3, 0.063, 0.066, 0.0, 0.008), (0.42, 0.06, 0.064, 0.0, 0.008)),
-                   caps=False)
-        _hand(b, sd, side, glove if gloves else skin, pose_d.get(f"{side}_fingers", 0.35),
-              pose_d.get(f"{side}_point", 0.0))
-        # leg: thigh, knee, shin
-        b.limb(legs, f"{side}_thigh", ((-0.08, 0.085, 0.09, -0.01 * sd, 0.0), (0.05, 0.088, 0.092),
-                                       (0.45, 0.075, 0.078), (0.85, 0.06, 0.062), (1.0, 0.057, 0.06),
-                                       (1.1, 0.04, 0.04)))
-        b.limb(legs, f"{side}_shin", ((-0.08, 0.056, 0.058), (0.05, 0.058, 0.06), (0.3, 0.06, 0.064, 0.0, 0.008),
-                                      (0.7, 0.05, 0.052, 0.0, 0.004), (0.92, 0.047, 0.05), (0.97, 0.03, 0.03)))
-        _shoe(b, side, shoes)
-    _skin_head(b, skin, hair, helmet, helmet_mat)
-    pts = np.array([p for sh in b.shapes for p in _points(sh)])
-    return b.shapes, sk, -float(pts[:, 2].min())
+    clothes(b, outfit, helmet, gloves, int(look), pose_d)
+    low = min(p[2] for sh in b.shapes for p in _points(sh))
+    return b.shapes, sk, -float(low)
 
 
 def _points(sh):
@@ -572,7 +464,6 @@ def _points(sh):
 
 def _scaled(sh, k, lift):
     if isinstance(sh, Loft):
-        from dataclasses import replace
         return replace(sh, rings=tuple(tuple((p[0] * k, p[1] * k, (p[2] + lift) * k) for p in r) for r in sh.rings))
     if isinstance(sh, Tube):
         f = (lambda p: (p[0] * k, p[1] * k, (p[2] + lift) * k))

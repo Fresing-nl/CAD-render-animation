@@ -3694,8 +3694,13 @@
    "default": "WORKSHOP",
    "file": "blender/props.py",
    "items": {
+    "DRIVER": 5,
     "OFFICE": 2,
     "OFFSHORE": 1,
+    "PASSENGER": 6,
+    "QUAY": 3,
+    "SITE": 4,
+    "STREET": 7,
     "WORKSHOP": 0
    },
    "kind": "choice",
@@ -12657,8 +12662,13 @@
    "default": "WORKSHOP",
    "file": "blender/props.py",
    "items": {
+    "DRIVER": 5,
     "OFFICE": 2,
     "OFFSHORE": 1,
+    "PASSENGER": 6,
+    "QUAY": 3,
+    "SITE": 4,
+    "STREET": 7,
     "WORKSHOP": 0
    },
    "kind": "choice",

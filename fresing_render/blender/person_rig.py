@@ -81,32 +81,47 @@ def _figure(height: float) -> core.Figure:
 
 
 # =============================================================================
-# the mesh: both levels of detail in the rest pose, weights, hand shape keys
+# the mesh: all levels of detail in the rest pose, weights, hand shape keys
 # =============================================================================
 
 _ARRAYS: dict = {}                  # settings -> (verts, faces data, anchors, groups, keys) (shapes are pure maths)
 
 
-def _variant(angles: dict, side: str, fingers: float, point: float) -> dict:
-    d = dict(angles)
-    d[f"{side}_fingers"] = fingers
-    d[f"{side}_point"] = point
-    return d
+def _anchors(sh, pts, fig):
+    """Keep rigid details on their intended bone. Bind seams and outer panels
+    along the same axis as the underlying garment, even beside a moving arm."""
+    if not isinstance(sh, S.Loft):
+        return pts
+    rings = np.asarray(sh.rings, float)
+    cen = rings.mean(axis=1)
+    a = np.repeat(cen, rings.shape[1], axis=0)
+    if len(pts) > len(a):
+        a = np.concatenate([a, cen[:1], cen[-1:]])
+    bone = getattr(sh, "bone", "")
+    if bone:
+        h, R, end = fig.rest_fk[bone]
+        if bone == "head" or bone.endswith(("_foot", "_hand")):
+            a[:] = (h + end) / 2
+        elif bone == "spine":
+            a[:, :2] = 0
+        else:
+            axis = R[:, 2]
+            a = h + np.outer((a-h) @ axis, axis)
+    return a
 
 
-def _shape_lists(settings: dict, angles: dict) -> list:
-    s = {k: v for k, v in settings.items() if k != "pose"}
-    return [(1, S.prop_shapes("PERSON", P.DETAILED, pose=angles, **s)),
-            (2, S.prop_shapes("PERSON", P.LIGHT, pose=angles, **s))]
-
-
-def _verts_of(levels) -> np.ndarray:
+def _fingers(verts, spans, fig, side, fingers, point):
+    """Only the close hand changes. Keep the rest of the mesh bit-identical."""
     from . import surroundings as sur
+    hand = P._Body(P.skeleton(core.REST_POSE), P.DETAILED)
+    P._hand(hand, 1 if side == "l" else -1, side, spans[0][2], fingers, point)
     m = sur._Mesh()
-    for _lv, shapes in levels:
-        for sh in shapes:
-            m.shape(sh, 0)
-    return np.concatenate(m.verts) if m.verts else np.zeros((0, 3))
+    for sh in hand.shapes:
+        m.shape(P._scaled(sh, fig.k, fig.lift), 0)
+    out = verts.copy()
+    for (start, stop, _), v in zip(spans, m.verts, strict=True):
+        out[start:stop] = v
+    return out
 
 
 def _arrays(settings: dict):
@@ -115,8 +130,10 @@ def _arrays(settings: dict):
     if hit is not None:
         return hit
     from . import surroundings as sur
-    rest = dict(P.POSES[core.REST_POSE])
-    levels = _shape_lists(settings, rest)
+    from . import props_scale
+    fig = _figure(settings["height"])
+    levels = props_scale.shape_lists("PERSON", dict(settings, pose=core.REST_POSE))
+    hands = {"l": [], "r": []}
     mats = sorted({sh.mat for _lv, shapes in levels for sh in shapes})
     index = {k: i for i, k in enumerate(mats)}
     m = sur._Mesh()
@@ -130,28 +147,19 @@ def _arrays(settings: dict):
             lods += [lv] * (len(m.faces) - f0)
             if not nv:
                 continue
-            pts = m.verts[-1]
-            if isinstance(sh, S.Loft):
-                rings = np.asarray(sh.rings, float)
-                cen = rings.mean(axis=1)
-                a = np.repeat(cen, rings.shape[1], axis=0)
-                if nv > len(a):                       # the cap centres
-                    a = np.concatenate([a, cen[:1], cen[-1:]])
-                anchors.append(a[:nv])
-            else:
-                anchors.append(np.asarray(pts, float))
+            anchors.append(_anchors(sh, m.verts[-1], fig))
+            bone = getattr(sh, "bone", "")
+            if lv == 1 and bone.endswith("_hand"):
+                hands[bone[0]].append((v0, m.n, sh.mat))
             groups += [g] * nv
             g += 1
     verts = np.concatenate(m.verts)
-    fig = _figure(settings["height"])
     W = core.bind(fig, np.concatenate(anchors), np.asarray(groups))
     keys = {}
     for name in FINGER_KEYS:
         kind, side = name.split("_")
         fingers, point = {"open": (0.0, 0.0), "grip": (1.0, 0.0), "point": (0.95, 1.0)}[kind]
-        keys[name] = _verts_of(_shape_lists(settings, _variant(rest, side, fingers, point)))
-        if len(keys[name]) != len(verts):
-            raise RuntimeError("the hand shapes do not match the rest mesh")
+        keys[name] = _fingers(verts, hands[side], fig, side, fingers, point)
     out = (m, lods, mats, W, verts, keys)
     if len(_ARRAYS) > 8:
         _ARRAYS.clear()
@@ -160,7 +168,7 @@ def _arrays(settings: dict):
 
 
 def make_mesh(name: str, settings: dict) -> bpy.types.Mesh:
-    """The person in its rest pose: both levels (``fr_lod``), a vertex group per bone, the hand shape keys."""
+    """The person in its rest pose: all levels (``fr_lod``), a vertex group per bone, the hand shape keys."""
     from . import props_scale
     m, lods, mats, W, verts, keys = _arrays(settings)
     me = m.to_mesh(name)
@@ -287,7 +295,7 @@ def ensure(ob, rebuild: bool = False):
     pack = assets_scene.person_figure(None, settings["outfit"])
     old = ob.data
     name = old.name if old is not None else ob.name
-    if old is not None:
+    if old is not None and old.users == 1:
         old.name = name + " (old)"
     if pack is not None:                        # task 0362: the pack's figure on the rig contract
         ob.data = assets_scene.person_mesh(pack, name, settings["height"])

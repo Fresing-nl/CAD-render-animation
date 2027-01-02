@@ -575,17 +575,15 @@ class FRPersonSettings(bpy.types.PropertyGroup):
                                 description="How tall the person is (top of the head, without a helmet). A known "
                                             "height is what makes the machine's size readable")
     outfit: EnumProperty(name="Clothes", default="WORKSHOP", update=_person_changed,
-                         description="What the person wears: workshop overalls, an offshore coverall or office "
-                                     "clothes with a high-visibility vest",
+                         description="Pick work clothes for the job or everyday clothes for the street",
                          items=[(i, n, d, k) for k, (i, n, d) in enumerate(
                              _pd.OUTFIT_ITEMS)])
     helmet: BoolProperty(name="Helmet", default=True, update=_person_changed,
                          description="A safety helmet on the person's head. Off: you see the hair")
     gloves: BoolProperty(name="Gloves", default=False, update=_person_changed,
                          description="Work gloves on both hands. Off: bare hands")
-    look: IntProperty(name="Look", default=0, min=0, max=3, update=_person_changed,
-                      description="A different skin tone and hair (0 to 3), so two people side by side do not look "
-                                  "the same")
+    look: IntProperty(name="Look", default=0, min=0, max=19, update=_person_changed,
+                      description="Pick a face, build, age, skin and hair combination (0 to 19)")
     # task 0157: people walk and act
     path: PointerProperty(name="Path", type=bpy.types.Object, update=_people_changed,
                           description="The curve the person walks along (its points are numbered in the view)")
