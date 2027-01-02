@@ -507,11 +507,11 @@ def _put(scene, j: Job):
         from . import maker_world_parts
         with MT.SlotCopies() as copies:
             for _ in maker_world_parts.draw(tmp, coll, rd.details, copies):
-                yield "The details of the place", clock.now
+                yield "The details of the place", clock.up("details")
     # ---- lamps, signs, cars, single trees (task 1031b)
     from . import maker_things
-    for _ in maker_things.put_steps(tmp, rd.things):
-        yield "Lamps, signs, cars and trees", clock.now
+    for placed in maker_things.put_steps(tmp, rd.things):
+        yield "Lamps, signs, cars and trees", clock.up("things") if placed else clock.now
     if t.outline is not None:
         place_outline.install(tmp, t, rd.details)
     # ---- the switch
@@ -567,10 +567,15 @@ class _Clock:
 
     def __init__(self, t, rd):
         n = len(t.tile_ids())
-        self.all = {"tiles": 4.0 * n, "roads": 8.0 * max(len(rd.ribbons), 1), "holes": 1.0 * n,
-                    "parts": 0.6 * max(len(rd.parts), 1), "pieces": 0.8 * len(rd.pieces)}
-        self.each = {"tiles": 4.0, "roads": 8.0, "holes": 1.0, "parts": 0.6, "pieces": 0.8}
-        self.whole = sum(self.all.values()) + 0.15 * sum(self.all.values())
+        d = rd.details
+        hidden = d.hidden_parts() if d else set()
+        counts = {"tiles": n, "roads": len(rd.ribbons), "holes": n, "pieces": len(rd.pieces),
+                  "parts": sum(name.split()[-1] not in hidden for name in rd.parts),
+                  "details": len(d.meshes) + len(d.houses) + len(d.bridges) if d else 0,
+                  "things": len(rd.things)}
+        self.each = {"tiles": 4.0, "roads": 8.0, "holes": 1.0, "parts": 0.6, "pieces": 0.8,
+                     "details": 0.6, "things": 0.2}
+        self.whole = max(1.0, 1.15 * sum(self.each[k] * count for k, count in counts.items()))
         self.done = 0.0
 
     @property

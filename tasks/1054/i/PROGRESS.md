@@ -1,5 +1,8 @@
 # 1054i · A quicker Make
 
+**21:35 UTC** · 4,400 shells took 967 s before and 548 s with shared slot layouts. The bar now counts details and individual street things, with seven checks passing. Next I am timing the first click and backup again.
+![Time for house shells](shells.jpg)
+
 **21:32 UTC** · For a blank 4 km² ground the final paint check dropped from 1,129 to 15 MiB extra and 9.84 to 0.48 s. The mark still matches old projects. Next I am fixing the bar during details.
 ![Temporary memory for the paint check](paint.jpg)
 

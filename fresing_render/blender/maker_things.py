@@ -127,7 +127,7 @@ def matrix(th, high: float = 0.0) -> Matrix:
 # ------------------------------------------------------------------------------------------------------------ putting
 
 def put_steps(scene, things: list):
-    """The things made in ``scene`` (the one a place is built in): a mesh or up to 50 objects a step."""
+    """Yield True per object and None after making a shape. Make limits each turn by time."""
     tc = MT.collection(scene)
     if not things or tc is None:
         return
@@ -135,7 +135,7 @@ def put_steps(scene, things: list):
     coll[COLL_TAG] = 1
     tc.children.link(coll)
     meshes: dict = {}
-    for i, th in enumerate(things):
+    for th in things:
         if th.shape not in meshes:
             meshes[th.shape] = _mesh(th.shape), _high(th.shape) if th.shape[0] == "plant" else 0.0
             if th.shape[0] != "paint":
@@ -151,5 +151,4 @@ def put_steps(scene, things: list):
         if th.colour is not None:
             ob[PAINT] = [*CP._lin(th.colour)][:4]
         coll.objects.link(ob)
-        if i % 50 == 49:
-            yield
+        yield True

@@ -141,3 +141,14 @@ def test_paint_stamp_matches_old_projects_across_chunk_boundaries():
     for data in ([], [0., 1., 0.], [single, 0., -0., 1.], numbers, numbers[::2]):
         raw = np.round(np.asarray(data, np.float32), 2).tobytes()
         assert pf._paint_crc(data, slots, block=3) == pf._crc((raw, slots))
+
+
+def test_bar_counts_details_and_street_things_even_when_they_replace_shells():
+    from types import SimpleNamespace
+    from fresing_render.blender.make_place import _Clock, BEFORE_SWITCH
+
+    details = SimpleNamespace(hidden_parts=lambda: {"one"}, meshes=[0] * 100, houses={}, bridges=[])
+    rd = SimpleNamespace(details=details, parts={"roof one": None}, pieces={}, ribbons=[], things=[0] * 200)
+    clock = _Clock(SimpleNamespace(tile_ids=lambda: [0]), rd)
+    for key in ["tiles", "holes"] + ["details"] * 100 + ["things"] * 200:
+        assert clock.now < clock.up(key) < BEFORE_SWITCH
