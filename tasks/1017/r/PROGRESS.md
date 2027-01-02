@@ -6,7 +6,11 @@
 
 **Not part of it:** Repairs to the frame, suspension and crane belong to 1041d. The cab pictures use inspection lighting.
 
-**Next:** Finish the loaded movement check and hand the page to the lead.
+**Next:** The lead reviews the [picture page](../../1017_page/r/README.md) with you before a full run.
+
+### 2 Jan · 13:55 UTC
+The loaded cabs passed the movement and mounting checks on both steering sides. The [report](REPORT.md) names the checks and limits. Next is the lead’s review of these views.
+![Close-up](../../1017_page/r/close.jpg) ![Full](../../1017_page/r/step5.jpg) ![Shape](../../1017_page/r/grey.jpg)
 
 ### 2 Jan · 13:52 UTC
 I took in the second 1041d changes. The driver’s seat now has its own colours for the centre, sides, piping and thread. The colours stayed when I went back to step two. Next comes the final fit report.
