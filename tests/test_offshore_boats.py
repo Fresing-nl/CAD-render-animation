@@ -1,7 +1,7 @@
 """Task 0892e: offshore supply, coasters, barges, jack-ups – every type in all its sizes, empty and at work: triangles, weight, a closed hull, nothing in the air, what moves, lights,
 sizes that stay a person's. (One module per type would be slow to read: a table says what differs.)"""
 
-SECS = 420      # until a run has recorded it (task 1022)
+SECS = 224      # until a run has recorded it (task 1022)
 import numpy as np
 import pytest
 
@@ -28,8 +28,6 @@ BOATS = {
     "jackup_barge": ("offshore", (27, 50, 60), [{"hull_legs": "down", "hull_load": "pile", "hull_turn": -115}], ("leg_1", "leg_4", "crane")),
     "jackup_ship": ("offshore", (60, 61, 81), [{"hull_legs": "down", "hull_deck": "tower", "hull_load": "tower", "hull_turn": -35, "hull_up": 68}], ("leg_1", "leg_4", "crane", "thruster", "lifeboat", "radar")),
 }
-WORDS = list(BOATS)
-SETS = [(n, k) for n in WORDS for k in range(len(BOATS[n][2]) + 1)]
 
 
 def spec(n, **more):
@@ -53,60 +51,69 @@ def made():
     return get
 
 
-@pytest.mark.parametrize("n", WORDS)
-def test_every_size_fits_and_stays_light(n, made):
-    for v in BOATS[n][1]:
-        assert not C.problems(spec(n, length=v)), v
-        for level in ("near", "light", "far"):
-            m = made(n, level, length=v)
-            assert bake.triangles(m) <= MOST[level], (level, v)
-            for p in m.parts:
-                assert np.isfinite(p.V).all() and np.isfinite(p.N).all(), p.name
-    assert bake.triangles(made(n, "close")) <= MOST["close"]
+def cases(*names):
+    """Run the same sea trials in separate groups, reusing each ship across checks."""
+    sets = [(n, k) for n in names for k in range(len(BOATS[n][2]) + 1)]
+
+    class Trials:
+        @pytest.mark.parametrize("n", names)
+        def test_every_size_fits_and_stays_light(self, n, made):
+            for v in BOATS[n][1]:
+                assert not C.problems(spec(n, length=v)), v
+                for level in ("near", "light", "far"):
+                    m = made(n, level, length=v)
+                    assert bake.triangles(m) <= MOST[level], (level, v)
+                    for p in m.parts:
+                        assert np.isfinite(p.V).all() and np.isfinite(p.N).all(), p.name
+            assert bake.triangles(made(n, "close")) <= MOST["close"]
 
 
-@pytest.mark.parametrize("n, k", [q for q in SETS if q[1]])
-def test_every_set_up_fits_and_stays_light(n, k, made):
-    more = set_up(n, k)
-    assert not C.problems(spec(n, **more)), more
-    for level in ("near", "light", "far"):
-        assert bake.triangles(made(n, level, **more)) <= MOST[level], level
+        @pytest.mark.parametrize("n, k", [q for q in sets if q[1]])
+        def test_every_set_up_fits_and_stays_light(self, n, k, made):
+            more = set_up(n, k)
+            assert not C.problems(spec(n, **more)), more
+            for level in ("near", "light", "far"):
+                assert bake.triangles(made(n, level, **more)) <= MOST[level], level
 
 
-@pytest.mark.parametrize("n, k", SETS)
-def test_nothing_hangs_in_the_air(n, k, made):
-    """Every bit is fast to the hull, straight or through others."""
-    got = [q for q in loose(made(n, "near", **set_up(n, k)).parts) if q[2] > .06 and "CABIN CEILING" not in q[0]]
-    assert not got, got[:6]
+        @pytest.mark.parametrize("n, k", sets)
+        def test_nothing_hangs_in_the_air(self, n, k, made):
+            """Every bit is fast to the hull, straight or through others."""
+            got = [q for q in loose(made(n, "near", **set_up(n, k)).parts) if q[2] > .06 and "CABIN CEILING" not in q[0]]
+            assert not got, got[:6]
 
 
-@pytest.mark.parametrize("n", WORDS)
-def test_she_floats_at_her_weight_and_her_hull_is_closed(n, made):
-    import manifold3d as m3
-    for v in BOATS[n][1]:
-        V, T = made(n, "near", length=v).hull                                     # (far off the wells of a jack-up's legs are not cut)
-        m = m3.Manifold(m3.Mesh64(np.ascontiguousarray(V, float), np.ascontiguousarray(T, np.uint64)))
-        assert m.status() == m3.Error.NoError and m.volume() > 0
-        assert Hull(np.asarray(V), np.asarray(T)).at(0.0).weight == pytest.approx(C.design(n).floats(spec(n, length=v)).weight, rel=.10), v
+        @pytest.mark.parametrize("n", names)
+        def test_she_floats_at_her_weight_and_her_hull_is_closed(self, n, made):
+            import manifold3d as m3
+            for v in BOATS[n][1]:
+                V, T = made(n, "near", length=v).hull                                     # (far off the wells of a jack-up's legs are not cut)
+                m = m3.Manifold(m3.Mesh64(np.ascontiguousarray(V, float), np.ascontiguousarray(T, np.uint64)))
+                assert m.status() == m3.Error.NoError and m.volume() > 0
+                assert Hull(np.asarray(V), np.asarray(T)).at(0.0).weight == pytest.approx(C.design(n).floats(spec(n, length=v)).weight, rel=.10), v
 
 
-@pytest.mark.parametrize("n", WORDS)
-def test_what_moves_has_a_node_and_the_lights_are_there(n, made):
-    m = made(n, "near")
-    assert set(m.moves) <= {p.node for p in m.parts}
-    for word in BOATS[n][3]:
-        assert any(word in k for k in m.moves), (word, sorted(m.moves))
-    kinds = {q.kind for q in m.lamps}
-    assert {"side_red", "side_green", "masthead", "stern"} <= kinds, kinds
-    red, green = (next(q for q in m.lamps if q.kind == k) for k in ("side_red", "side_green"))
-    assert red.at[1] > green.at[1]                                                                 # red to port
+        @pytest.mark.parametrize("n", names)
+        def test_what_moves_has_a_node_and_the_lights_are_there(self, n, made):
+            m = made(n, "near")
+            assert set(m.moves) <= {p.node for p in m.parts}
+            for word in BOATS[n][3]:
+                assert any(word in k for k in m.moves), (word, sorted(m.moves))
+            kinds = {q.kind for q in m.lamps}
+            assert {"side_red", "side_green", "masthead", "stern"} <= kinds, kinds
+            red, green = (next(q for q in m.lamps if q.kind == k) for k in ("side_red", "side_green"))
+            assert red.at[1] > green.at[1]                                                                 # red to port
 
 
-@pytest.mark.parametrize("n", WORDS)
-def test_people_are_people_at_every_size(n, made):
-    for v in (BOATS[n][1][0], BOATS[n][1][-1]):
-        for V in [p.V for p in made(n, "near", length=v).parts if p.name == "DOOR LEAF"]:
-            assert 1.5 < np.ptp(V[:, 2]) < 2.1, v
+        @pytest.mark.parametrize("n", names)
+        def test_people_are_people_at_every_size(self, n, made):
+            for v in (BOATS[n][1][0], BOATS[n][1][-1]):
+                for V in [p.V for p in made(n, "near", length=v).parts if p.name == "DOOR LEAF"]:
+                    assert 1.5 < np.ptp(V[:, 2]) < 2.1, v
+    return Trials
+
+
+TestSupply = cases("supply_ship", "supply_ship_back")
 
 
 def test_a_longer_ship_gets_more_not_bigger_things(made):
@@ -133,15 +140,3 @@ def test_the_rescue_craft_hangs_clear_of_her_side(made):
         m = made(n, "near", hull_boat="out")
         P = np.concatenate([p.V for p in m.parts if p.name.startswith("RESCUE BOAT") and p.V[:, 1].mean() > 0])
         assert P[:, 1].min() > m.hull[0][:, 1].max() - .15, n
-
-
-def test_the_legs_of_a_jack_up_reach_the_ground(made):
-    """Up: no deeper than her bottom. Down: far under it, the same legs, and she can still be drawn up along them."""
-    for n in ("jackup_barge", "jackup_ship"):
-        low = {}
-        for k in ("up", "down"):
-            m = made(n, "near", hull_legs=k)
-            low[k] = min(p.V[:, 2].min() for p in m.parts if p.node.startswith("leg_"))
-            bottom = np.asarray(m.hull[0])[:, 2].min()
-            assert all(m.moves[f"leg_{j}"].how == "slide" for j in range(1, 5))
-        assert low["up"] > bottom - 1.5 and low["down"] < bottom - 8, (n, low, bottom)

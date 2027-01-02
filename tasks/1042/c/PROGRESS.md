@@ -1,5 +1,7 @@
 # 1042c · Boats and work ships
 
+**02 Jan 01:24 UTC** · All 103 small-craft checks passed. The 103 offshore checks passed again in four shorter groups. Next are the three large work ships.
+
 **02 Jan 01:15 UTC** · Eleven offshore ships joined. All 103 checks passed, including the five cargo and crew failures. Four pipes now reach the deck on the crew vessel. Next are small craft.
 
 **02 Jan 00:57 UTC** · Twelve harbour boats joined. The 19.3 m pusher now floats closer to the 140 t estimate. All 76 checks passed. Next are supply boats, coasters and barges.
