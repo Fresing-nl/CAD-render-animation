@@ -67,3 +67,29 @@ def test_new_wing_cannot_take_the_hand_terrace():
     got = s.call("world_change_building", dict(pieces=[HOME], volume="extension", **SEEN))
     assert "refused" in got and "terrace" in str(got)
     assert WE.lay(b, s.layer).changed[HOME] == {"terrace": "concrete"}
+
+
+def test_hand_path_keeps_grass_and_street_trees_clear(monkeypatch):
+    from fresing_render.core import place_details, place_fit, place_street, real_shapes
+
+    pl, _, book = make(plot())
+    layer = WE.Layer()
+    layer.hand(book, HOME, "path", "concrete")
+    laid = WE.lay(book, layer)
+    path = laid.plots[HOME]["path"][0]
+    x, y = path.mean(0)
+
+    def plan(*args, **kwargs):
+        return {"pieces": [dict(id=key, kind="tree", place=(u, y, 0), turn=0, variant=1, size=(2, 2, 6))
+                           for key, u in (("path", x), ("verge", x+12))]}
+
+    monkeypatch.setattr(place_street, "build", plan)
+    rd = place_fit.work_out(lambda: pl, country="NL", street="MANY", details=place_details.Options(),
+                            edits=lambda place: WE.write(laid, place))
+    assert [p.id for p in rd.things] == ["verge"]
+    t = rd.place.terrain
+    grass = t.channels["s_grass"]
+    grid = real_shapes.Grid.of(t)
+    # The 1.3 m walk also reads the adjacent metre grid points.
+    assert grass[grid.cell(x-1, y)] == grass[grid.cell(x+1, y)] == 0
+    assert grass[grid.cell(x+8, y)] > 0

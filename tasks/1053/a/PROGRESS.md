@@ -1,5 +1,8 @@
 # 1053a – The map tasks in one branch
 
+2 Jan 20:16 UTC · The new test put a tree on the walk. The fix keeps the verge tree and clears the walk. All 28 plot and path checks and the 83 street and edit checks passed. Next I’ll join the town.
+![Same house and camera after Make, with the path clear](clear.jpg)
+
 2 Jan 20:14 UTC · Joined 1046e. Its five tests passed. One house kept its setback, six openings and parked car after Make. I see grass on the new walk and will check the planting rules.
 ![Combined house after Make](combined.jpg)
 

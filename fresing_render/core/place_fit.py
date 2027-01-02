@@ -273,14 +273,17 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
     for ly in out.scatter.layers:
         if ly.channel not in t.channels:
             t.channel(ly.channel)
-    if out.details:
-        W.sync(t, out.water)
-        out.details.plants()
-    if getattr(t, "detail_wear", True):
-        ground_wear.from_map(pl)
     edits_written = getattr(pl.raw, "world_write", None)
     if edits_written:
         from . import world_plots
+    if out.details:
+        W.sync(t, out.water)
+        if edits_written:
+            world_plots.reserve_access(edits_written, out.details)
+        out.details.plants()
+    if getattr(t, "detail_wear", True):
+        ground_wear.from_map(pl)
+    if edits_written:
         world_plots.paint(edits_written, t)
     _mow_walks(t, out.scatter.layers)
     out.scatter.region = region if region in PR.REGIONS else ""

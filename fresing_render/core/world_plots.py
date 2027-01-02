@@ -221,6 +221,21 @@ def _entrances(out):
                         (q[2] >= 2.15 or abs(q[0]-.5)*span > .56+q[1]/2)]
 
 
+def reserve_access(out, drawing):
+    """Keep planted ground and late street trees off explicit approaches, even with automatic drives off."""
+    for parts in out._laid.plots.values():
+        for field in ("path", "drive", "terrace", "parked"):
+            for ring in parts.get(field, ()):
+                if drawing.access is None:
+                    drawing.access = np.zeros_like(drawing.off)
+                y, x, mask = P.fill(drawing.g, [ring])
+                drawing.access[y, x] |= mask
+                # Dense grass interpolates from the neighbouring grid points too.
+                drawing.reserve(np.vstack((ring, ring[0])), 0, drawing.access)
+    if drawing.access is not None:
+        drawing.off |= drawing.access
+
+
 def paint(out, t):
     """Detailed land can replace the initial paint. Apply the user's choice last."""
     from .world_names import SLOT_KINDS

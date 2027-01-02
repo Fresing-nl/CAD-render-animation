@@ -302,13 +302,15 @@ replace work such as paint on a single face. A change that no longer fits the ma
    in metres east and north from the centre of the map.
 2. Choose a value and confirm. **Move house** measures metres from the original map position.
    Positive moves back from the street, negative moves forwards. Use zero to return to the map position.
+   Moving a house uses the month and details of the last Make. Any new settings wait for the next Make.
 3. Check the result in the view. **Ctrl+Z** undoes a hand change. Your choices take priority when
    you accept later proposals. Keep the map folder to use them again at **Make the place**.
 
 A rectangular building with a clear street front can have a drive on the right, a path to the
 front door, a terrace, lawn and shed behind it, and one rear extension or garage.
 Left and right are as you face the house from the street. Choose **Fence or hedge** for one side.
-These choices replace the guessed garden. The app estimates space from the house and nearby features.
+These choices replace the guessed garden. When you make the place again, the app keeps new street
+trees and grass off your paths and drives. It estimates space from the house and nearby features.
 It cannot tell you where a legal property line runs.
 
 **Parked cars** counts cars in front of this building. Zero removes the ones you added.
