@@ -33,6 +33,7 @@ black and white mark. The front is on the left. Under it stands about how many t
 | More lines, another kind of support | Change the settings above and press **Carry my model** again. The supports you changed stay. |
 | All of it away | **Take it off**: your model goes back to where it stood. |
 
+<a id="leave-on-stands"></a>
 **Leave it on stands**
 
 Press **Stands to leave it on** when it has reached its place in the film. Steel stands come under the ends of the beams. Then press **Set down and

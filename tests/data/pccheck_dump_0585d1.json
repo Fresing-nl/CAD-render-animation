@@ -7598,6 +7598,22 @@
    "code": "3a4e759b49fe3060"
   },
   {
+   "id": "scene.keep_open",
+   "title": "Keep open: ten props one after another",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Ten pallets are put down one after another, each at the place given for it, none beside it; every tool that Keep open starts again is there; the time of one. The mouse and the window that stays are tried by hand (Test tour > Keep open)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_keep_open",
+   "code": "8e1efdbcf41f649e"
+  },
+  {
    "id": "scene.vehicles",
    "title": "Vehicles: a queue in one go, one changed in place, Shuffle, saved and opened",
    "since": "0.2.705",
@@ -7692,22 +7708,6 @@
    "limit": 0.0,
    "fn": "scene_vehicles_bus",
    "code": "6f7f761e0bfddd77"
-  },
-  {
-   "id": "scene.keep_open",
-   "title": "Keep open: ten props one after another",
-   "since": "next",
-   "modes": [
-    "full"
-   ],
-   "requires": [],
-   "what": "Ten pallets are put down one after another, each at the place given for it, none beside it; every tool that Keep open starts again is there; the time of one. The mouse and the window that stays are tried by hand (Test tour > Keep open)",
-   "expected": 0,
-   "shows": "",
-   "not_shown": "",
-   "limit": 0.0,
-   "fn": "scene_keep_open",
-   "code": "8e1efdbcf41f649e"
   },
   {
    "id": "heavy.scene",
@@ -10250,8 +10250,8 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.moving_water_hulls",
-   "scene.vehicles",
    "scene.keep_open",
+   "scene.vehicles",
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_full",
@@ -10961,8 +10961,8 @@
     "structure.parts_own",
     "scene.moving_water",
     "scene.moving_water_hulls",
-    "scene.vehicles",
     "scene.keep_open",
+    "scene.vehicles",
     "scene.vehicles_own",
     "scene.vehicles_row",
     "scene.vehicles_full",
@@ -11888,8 +11888,8 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.moving_water_hulls",
-   "scene.vehicles",
    "scene.keep_open",
+   "scene.vehicles",
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_full",

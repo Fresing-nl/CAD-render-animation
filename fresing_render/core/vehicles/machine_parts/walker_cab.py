@@ -87,7 +87,7 @@ def cab(v):
         p.node = "door_fl"
     door = every(door)
     if v.doors == "open":
-        a = math.radians(-105.0)
+        a = math.radians(105.0)
         c, q = math.cos(a), math.sin(a)
         Q = np.array([[c, -q, 0], [q, c, 0], [0, 0, 1.0]])
         door = [p.moved(Q, np.array(hinge) - Q @ np.array(hinge)) for p in door]

@@ -99,7 +99,7 @@ def cab(v):
         interior(m, v, f)
         lamps(m, f)
     hinge = (x(-1.560), yo - .012, z(1.4))
-    turn = math.radians(-105.0 if v.doors == "open" else 0.0)
+    turn = math.radians(105.0 if v.doors == "open" else 0.0)
     for p in door:
         p.node = "door_fl"
     if turn:

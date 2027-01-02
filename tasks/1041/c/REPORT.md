@@ -43,4 +43,24 @@ The brief named GPT-6.3 Astra · Medium. The session identifies itself as GPT-6 
 
 Local ci_precheck.py passed in full mode. Left version and tour stamps for landing. GitHub run status follows in the chat.
 
+
+## First full run, 53220404565
+
+- Suite 8 found that the PC check reader orders integer slots before fractional ones. Put Keep open at 2649, beside the vehicles. Rebuilt the PC check list.
+- Suites 16 and 80 skipped a cab comparison after the cache version changed. Rebuilt all 76 reference prints with cab_prints.py. Eight differed beyond the comparison tolerance (site side markers and long round sleeper wipers). The three close-up comparisons passed.
+- Suite 29 found the stowed stiff boom crossing the winch hood at seed 478. The truck drive option also touched the lamp frame. Refused this stowed position behind the cab.
+- Suite 31 needed the new fr_w_ machine wear attribute prefix marked as derived.
+- Suite 49 caught solid low-detail parts around moving pieces. Built the stick as an open channel, split the frame ears and left the sleeve open for the foot rod. The sweep of the front wheel was taking it through a pose already refused at the foot. The joint now observes the same steering stops.
+- Suites 48, 51 and 99 found the Props search entry cut short and too few indexed sections. Moved Keep open after the complete prop instructions and indexed the paragraphs on stands and support weights.
+- Suite 52 found a skip for manually added stairs. Draw the same stairs a click adds, at both levels. All 43 support geometry checks passed. The full local group had 656 passes and seven skips for missing standalone Blender, Xvfb or browser facilities.
+- Suite 61 found that the two excavator cabs opened inwards in the fixed open pose. Used the same outward 105° as their moving hinge. Both tests passed.
+- Suite 66 found changed boom lift smoothing. Kept the original close-up limits in the lift drawing code and the larger allowances for the excavators. All six boom lift surface tests passed.
+- Suite 69 missed the rotating telehandler hood in the solid contact test on GitHub. Both the baseline and this branch measured a 16 mm contact locally. Run this comparison with the same numerical settings as the truck prints on every machine. Kept the original measurements and thresholds. Both heavy fittings tests passed locally. The difference on GitHub still needs confirmation.
+- Suite 70 missed a design in 70 seeded draws. Added one pose per design before the 70 draws. This exposed a scissor lift warning pointing to a control for legs even when no legs were fitted. Pointed it to the choice of legs in that case. The pose test and all 12 normal and traffic cab comparisons passed.
+- All 500 original truck combinations passed, as did 101 walking excavator, swept clearance and service truck checks. Suite 16 passed 667 locally with one skip for no standalone Blender. The 42 shared-list, compatibility and search checks passed. The guide now passes with 20 extra sections and the MiniSearch comparison.
+- Real app r3 reported backups.after_a_crash missing the newer autosave. No backup code changed. All five local autosave checks passed. The precise cause is unconfirmed. GitHub job annotations were readable but the log download was unavailable.
+- All 20 app-search tests passed. Registered the two extra guide paragraphs in READING. Four function-list checks and the full local precheck passed again.
+
+The first run finished red. The replacement full run includes these fixes. Its status follows in the chat.
+
 READY FOR THE LEAD: 1041c

@@ -28542,6 +28542,13 @@
    ],
    "kind": "derived"
   },
+  "fr_w_": {
+   "files": [
+    "blender/machine_wear.py",
+    "core/vehicles/wear.py"
+   ],
+   "kind": "derived"
+  },
   "fr_wade_deck": {
    "files": [
     "blender/wading_machine.py"

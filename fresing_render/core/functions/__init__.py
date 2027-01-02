@@ -116,6 +116,7 @@ MENUS = {
 
 # Guide sections that are only reading (no function of their own): no entry needs to name them.
 READING = {
+    "leave-on-stands", "support-weights",  # 0889d: setting down a carried model and reading the estimates beside its supports
     "layout", "start", "install", "navigate", "first-render", "scene", "tips", "inventor-export", "faster-renders",
     "troubleshooting", "self-test", "updates-not-arriving", "renders-folder", "panel-gone", "import-problems",
     "render-problems", "lifting-equipment", "lifting", "usage", "remove",

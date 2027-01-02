@@ -50,6 +50,10 @@ class Sheet:
         self.boxes.append(((x1 - x0, 2 * half, z1 - z0), ((x0 + x1) / 2, y, (z0 + z1) / 2)))
 
 
+# Keep the thinning used for the lift surfaces when excavators get a larger allowance (0908b).
+_LIFT_CLOSE = {"body": 60000, "drive": 12000, "cab": 40000, "wheel": 8000, "axle": 6000, "arm": 10000, "line": 2600, "leg": 7000}
+
+
 def drawn(kind, most=48, limits=(), *, keep=()):
     """``make(v)`` from a function ``fn(m, v)`` that draws on a ``Sheet``; ``kind`` = whose limit of triangles it has (``machine_frame.BUDGET``),
     or ``limits`` = its own (close, near, light): the module says the same as its ``budget``."""
@@ -70,7 +74,10 @@ def drawn(kind, most=48, limits=(), *, keep=()):
                         fn(m, v)
                         if m.light:                                 # nothing hides the driver's place: ``kit.light_only`` goes by the name
                             m.parts = [replace(p, name=p.name.replace("SEAT", "CHAIR").replace("STEERING WHEEL", "HAND WHEEL")) for p in m.parts if p is not None]
-                        m.parts = K.fewer(m.parts, (limits or BUDGET[kind])[("close", "near", "light").index(v.level)], keep=keep if not m.light else ())
+                        cap = (limits or BUDGET[kind])[("close", "near", "light").index(v.level)]
+                        if not limits and v.level == "close":
+                            cap = min(cap, _LIFT_CLOSE.get(kind, cap))
+                        m.parts = K.fewer(m.parts, cap, keep=keep if not m.light else ())
                 finally:
                     K.DETAIL[0], LEVEL[0] = was, old
                 while len(kept) >= most:

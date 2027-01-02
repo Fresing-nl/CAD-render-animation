@@ -26,6 +26,7 @@ place only the others anew.
 
 A beam takes the stools that stand on it along when you move it.
 
+<a id="support-weights"></a>
 **What each one carries**
 
 Beside every support stands how many tonnes are on it, in the view and in the list ("14 of 54 t"). The numbers change while you move one. Red: more

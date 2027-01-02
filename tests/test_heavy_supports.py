@@ -1,6 +1,6 @@
 """Supports and lashing under a load on a heavy transporter (task 0889d): core/vehicles/heavy_supports.py, support_shapes.py, heavy_lashing.py, heavy_loads/. No Blender."""
 
-SECS = 59      # until a run has recorded it (task 1022)
+SECS = 24      # until a run has recorded it (task 1022)
 import numpy as np
 import pytest
 
@@ -80,8 +80,9 @@ def test_each_kind_of_piece_is_drawn_in_the_plans_or_by_itself(kind):
         pieces += got.pieces
         pieces += S.stands_under(got.pieces, got.lay, 1.0)[0] if more.get("style") != "along" else []
     found = [p for p in pieces if p.kind == kind]
-    if kind in ("stairs", "tower") and not found:
-        pytest.skip("only added by a click")
+    if kind == "stairs":  # Added with a click beside the bed, never by the automatic plan.
+        found = [S.Piece(kind, (0.0, got.lay.wide / 2 + .42, 0.0), {"high": round(got.lay.height, 3)})]
+    assert found, kind
     for p in found[:3]:
         for level in ("near", "light"):
             parts = SS.draw(p, level)

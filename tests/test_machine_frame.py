@@ -69,8 +69,9 @@ def test_every_choice_fits_or_says_why(design):
 
 def test_random_machines_in_random_poses():
     rng, seen = random.Random(891), set()
-    for _k in range(70):
-        sp = H.anyone(rng)
+    # Cover each design before the random draws. Adding a machine changes the seeded sequence.
+    for design in [*F.designs(), *([None] * 70)]:
+        sp = H.anyone(rng, designs=[design] if design else None)
         q = lay(sp)
         assert all(H.sentence(c.text) for c in q.clashes), q.clashes
         assert all(set(c.fields) - {f.id for f in F.fields(sp)} <= {"arm", "size", "run", "steer", "tool", "stand", "weight", "coupler", "legs"} for c in q.clashes)

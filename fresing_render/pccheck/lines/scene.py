@@ -5315,7 +5315,7 @@ def scene_vehicles_bus(ctx):
 
 @line("scene.keep_open", "Keep open: ten props one after another", "next",
       what="Ten pallets are put down one after another, each at the place given for it, none beside it; every tool that Keep open starts again is "
-           "there; the time of one. The mouse and the window that stays are tried by hand (Test tour > Keep open)", order=2655)
+           "there; the time of one. The mouse and the window that stays are tried by hand (Test tour > Keep open)", order=2649)
 def scene_keep_open(ctx):
     from ...blender import keep_open
     scene = ctx.fresh(CRANE_A)

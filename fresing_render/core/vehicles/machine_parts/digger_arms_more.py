@@ -409,7 +409,11 @@ def slide_box(v):
     L, w, s = v.long, v.wide, v.scale
     h, x0, t = w / 2, .33 * s, .022 * s
     if not X.near():
-        m = Model([X.slab("STICK", "body", [(x0, -.20 * s), (L, -.20 * s), (L, .17 * s), (x0, .20 * s)], SIDE, -h, h, 0)])
+        # Keep the channel open even at traffic detail. The inner beam and its cylinder ear slide through it.
+        side = [(x0, -.198 * s), (L, -.198 * s), (L, .17 * s), (x0, .19 * s)]
+        out = [X.slab("STICK", "body", side, SIDE, *sorted((q * (h - t), q * h)), 0) for q in BOTH]
+        out.append(rbox("STICK", "body", (L - x0, w, t), ((L + x0) / 2, 0, -.209 * s), 0))
+        m = Model(out)
         m.boxes.append(((L, w, .4 * s), (L / 2, 0, 0)))
         return m
     out, e = [], .0035 if K.close() else 0

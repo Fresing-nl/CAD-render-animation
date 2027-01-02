@@ -598,6 +598,10 @@ def bend(g):
 
 def check(v, lay):
     """Much thick rope makes a large drum: then the guide stands too near the capstans on a short bed."""
+    if (lay is not None and lay.crane and "low_boom" in lay.crane.gives and lay.one("crane_at") == "behind_cab"
+            and lay.one("crane_pose") == "bed"):
+        return (("The boom cylinder would hit the front of the winch body. Move the crane or raise its boom",
+                 ("crane_pose", "crane_at", "crane", "body")),)
     most = 42 if v.stores == "one" else 55
     if bend(shape(v)) > most:
         for L in np.arange(v.length, 6.41, .05):

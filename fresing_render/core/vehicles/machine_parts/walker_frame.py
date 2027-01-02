@@ -117,7 +117,8 @@ def frame(v):
     if not X.near():
         o = [(-end, -.40 * k), (end, -.40 * k), (end, .40 * k), (-end, .40 * k)]
         out = [X.slab("FRAME", PAINT, o, TOP, low, top, 0), X.revolve("SLEW RING", "steel", [(0, top), (R, top), (R, z1 - .005), (0, z1 - .005)], 10, "z")]
-        out += [X.slab("FRAME EAR", PAINT, [(sx * (px + .06 * k), sy * (py + .05 * k)), (sx * (px - .4 * k), sy * .40 * k), (sx * (px - .4 * k), sy * .2 * k), (sx * (px + .06 * k), sy * (py - .06 * k))][::sx * sy], TOP, pz - .14 * k, pz + .14 * k, 0) for sx in BOTH for sy in BOTH]
+        out += [X.slab("FRAME EAR", PAINT, [(sx * (px + .06 * k), sy * (py + .05 * k)), (sx * (px - .4 * k), sy * .40 * k), (sx * (px - .4 * k), sy * .2 * k), (sx * (px + .06 * k), sy * (py - .06 * k))][::sx * sy], TOP, pz + z * k, pz + (z + .028) * k, 0)
+                for sx in BOTH for sy in BOTH for z in (-.15, .122)]
         out += [X.slab("STEP", PAINT, [(-.5 * k, q * .40 * k), (.5 * k, q * .40 * k), (.42 * k, q * .76 * k), (-.42 * k, q * .76 * k)][::q], TOP, pz + .13 * k, pz + .17 * k, 0) for q in BOTH]
         m = Model([p.moved(t=(x0, 0, 0)) for p in out])
         m.boxes = [((2 * end, .80 * k, top - low), (x0, 0, (top + low) / 2))]

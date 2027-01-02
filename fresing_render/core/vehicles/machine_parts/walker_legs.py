@@ -57,9 +57,14 @@ def rig(v, base) -> Rig:
         s = sx * sy                                                   # the front left and the rear right one turn the same way
         ways = ("side_" + i, "lift_" + i, "turn_" + i)
         side, lift = (lambda p, _a, m=ways[0], s=s: s * p[m]), (lambda p, _a, m=ways[1], s=sx: -s * p[m])
+        # A sweep tries the ends of both independent controls together, including poses refused below.
+        def steer(p, _a, leg=g, sign=s, keys=ways):
+            angle = leg.inwards(p[keys[0]], p[keys[2]])
+            return sign * min(MOST_IN, max(-MOST_OUT, angle) if leg.foot else angle)
+
         name = f"Leg {g.name}"
         nodes += [Node(f"side_{i}", f"{name}, its block", base, P(0), "z", side), Node(f"leg_{i}", name, f"side_{i}", P(HANG), "y", lift), Node(f"bar_{i}", f"{name}, its bar", f"side_{i}", P(HANG, 0, BAR), "y", lift),
-                  Node(f"head_{i}", f"{name}, its head", f"leg_{i}", P(HANG + LONG), "y", lambda p, a, f=lift: -f(p, a)), Node(f"wheel_{i}", f"Wheel, {g.name}", f"head_{i}", P(HANG + LONG + PAST, ASIDE), "z", lambda p, a, m=ways[2], f=side: p[m] - f(p, a))]
+                  Node(f"head_{i}", f"{name}, its head", f"leg_{i}", P(HANG + LONG), "y", lambda p, a, f=lift: -f(p, a)), Node(f"wheel_{i}", f"Wheel, {g.name}", f"head_{i}", P(HANG + LONG + PAST, ASIDE), "z", steer)]
         look = {"scale": k}
         puts += [Put("walk_block", look, f"side_{i}", P(0), "leg", t), Put("walk_leg", {**look, "foot": bool(g.foot)}, f"leg_{i}", P(HANG), "leg", t), Put("walk_bar", look, f"bar_{i}", P(HANG, 0, BAR), "leg", t), Put("walk_head", {**look, "foot": bool(g.foot)}, f"head_{i}", P(HANG + LONG), "leg", t)]
         at = (P(HANG + LONG + PAST)[0], sy * (v.width - v.tyre_w) / 2, z)
@@ -278,7 +283,12 @@ def walk_head(v):
     k, out = v.scale, []
     q_ = lambda *p: np.array(p, float) * k                            # noqa: E731
     if not X.near():
-        foot = [rbox("FOOT SLEEVE", "body", (.15 * k, .15 * k, .81 * k), (FOOT[0] * k, FOOT[1] * k, .435 * k), 0, 0)] if v.foot else []
+        # Leave clearance for the sliding rod at light detail too.
+        foot = []
+        if v.foot:
+            for q in BOTH:
+                foot.append(rbox("FOOT SLEEVE", "body", (.156 * k, .014 * k, .81 * k), (FOOT[0] * k, (FOOT[1] + q * .071) * k, .435 * k), 0, 0))
+                foot.append(rbox("FOOT SLEEVE", "body", (.014 * k, .128 * k, .81 * k), ((FOOT[0] + q * .071) * k, FOOT[1] * k, .435 * k), 0, 0))
         return Model([rbox("LEG HEAD", PAINT, (.13 * k, .28 * k, .36 * k), (.03 * k, 0, .03 * k), 0, 0), tube("KINGPIN SLEEVE", PAINT, [(PAST * k, ASIDE * k, -.16 * k), (PAST * k, ASIDE * k, .16 * k)], .058 * k, 5), *foot])
     e = .004
     o = rounded(q_((-.055, -.06), (.10, -.17), (.10, .23), (-.045, .215), (-.055, .02)), [.05 * k, .02 * k, .01 * k, .035 * k, .1 * k], rounds(6))
