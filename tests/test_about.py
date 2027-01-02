@@ -30,6 +30,15 @@ def test_copies_are_the_repository_files():
             f"fresing_render/licenses/{name} differs from {src}: copy it again"
 
 
+def test_development_versions_in_notices_match_the_pins():
+    with open(os.path.join(LIC, "THIRD-PARTY-NOTICES.md"), encoding="utf-8") as f:
+        row = next(line for line in f if "Development and test tools" in line)
+    with open(os.path.join(ROOT, "tools", "requirements-dev.txt"), encoding="utf-8") as f:
+        for name, version in re.findall(r"^([\w-]+)==([\d.]+)", f.read(), re.M):
+            if name not in {"manifold3d", "pypdfium2"}:
+                assert f"`{name}` {version} " in row
+
+
 def test_licence_is_the_gpl_3():
     text = open(os.path.join(LIC, "LICENSE"), encoding="utf-8").read()
     assert "GNU GENERAL PUBLIC LICENSE" in text and "Version 3, 29 June 2007" in text
@@ -54,7 +63,7 @@ def test_the_libraries_of_the_opencascade_wheel_have_their_text():
     names = " ".join(os.listdir(os.path.join(LIC, "third-party"))).lower()
     for lib in ("opencascade", "openexr", "imath", "freetype", "freeimage", "libpng", "libjpeg", "libtiff", "libwebp",
                 "lerc", "openjpeg", "openjph", "lcms2", "xz", "libdeflate", "zlib", "zstd", "libraw", "meshoptimizer",
-                "manifold3d", "cadquery-ocp"):
+                "manifold3d", "cadquery-ocp", "pybind11", "rapidjson", "cadquery-ocp-notice"):
         assert lib in names, f"no licence text for {lib}"
 
 
@@ -88,7 +97,10 @@ def test_the_release_builds_carry_the_files(tmp_path):
     rel.mkdir()
     build_release.add_licence_files(os.path.join(stage, "licenses"), str(rel))
     for name in ("LICENSE", "THIRD-PARTY-NOTICES.md", "COMPANY-USE.md", os.path.join("licenses", "third-party", "SOURCES.txt"),
-                 os.path.join("licenses", "third-party", "libraw-LGPL-2.1.txt")):
+                 os.path.join("licenses", "third-party", "libraw-LGPL-2.1.txt"),
+                 os.path.join("licenses", "third-party", "cadquery-ocp-NOTICE.txt"),
+                 os.path.join("licenses", "third-party", "rapidjson-MIT.txt"),
+                 os.path.join("licenses", "third-party", "pybind11-BSD-3-Clause.txt")):
         assert (rel / name).is_file(), name
 
 

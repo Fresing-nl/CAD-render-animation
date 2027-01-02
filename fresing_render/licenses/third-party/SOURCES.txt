@@ -2,14 +2,17 @@ Licence texts of the libraries that ship with Fresing Render (task 0206)
 
 Fresing Render's own licence is the file LICENSE (GPL-3.0-or-later) one folder up. The files here are the licence texts of
 the libraries inside the OpenCascade package (cadquery-ocp-novtk, the "OCP" wheel) and of the other third-party parts.
-Each text is copied unchanged from the project's own repository on 18 Nov 2026 (address below). What each part is and
-which licence option the app uses: THIRD-PARTY-NOTICES.md, one folder up.
+The original collection dates from 18 Nov 2026. The table lists sources for those texts and later additions.
+See THIRD-PARTY-NOTICES.md one folder up for each part and the licence option the app uses.
 
 File                                      Library (as named in the wheel)               Where the text comes from
 ----------------------------------------  --------------------------------------------  -----------------------------------------------
 opencascade-LGPL-2.1.txt                  OpenCascade (TK*.dll)                         github.com/Open-Cascade-SAS/OCCT, tag V8_0_1, LICENSE_LGPL_21.txt
 opencascade-LGPL-exception-1.0.txt        OpenCascade (the "Open CASCADE exception")    same, OCCT_LGPL_EXCEPTION.txt
 cadquery-ocp-Apache-2.0.txt               OCP bindings (cadquery-ocp-novtk / -proxy)    github.com/CadQuery/OCP, LICENSE
+cadquery-ocp-NOTICE.txt                   OCP attribution                               cadquery-ocp-novtk 8.0.1.2.0 (PyPI, cp313 win_amd64), cadquery_ocp_novtk/NOTICE
+rapidjson-MIT.txt                         RapidJSON (OCCT glTF support)                 cadquery-ocp-novtk 8.0.1.2.0 (PyPI, cp313 win_amd64), cadquery_ocp_novtk/licenses/RapidJSON/license.txt
+pybind11-BSD-3-Clause.txt                 pybind11 (OCP bindings)                       cadquery-ocp-novtk 8.0.1.2.0 (PyPI, cp313 win_amd64), cadquery_ocp_novtk/licenses/pybind11/LICENSE
 manifold3d-Apache-2.0.txt                 manifold3d                                    github.com/elalish/manifold, LICENSE
 openexr-BSD-3-Clause.txt                  OpenEXR, OpenEXRCore, IlmThread, Iex          github.com/AcademySoftwareFoundation/openexr, LICENSE.md
 imath-BSD-3-Clause.txt                    Imath                                         github.com/AcademySoftwareFoundation/Imath, LICENSE.md

@@ -1,16 +1,15 @@
 # 1053b · Film, trucks and boats
 
-Pictures come from the public examples on each incoming branch. Counts below are from this join.
+Pictures show public examples from the incoming tasks or the joined PC check. Counts below are from this join.
+
+02 Jan 21:37 UTC · **1050z** All 94 checks passed. The installed licence files match byte for byte. Two self-test steps need a writable home. Next I’ll bring in the released 1041f and repeat the install.
+![STEP reader notices in the installed app](../../1050/z/licences.jpg)
 
 02 Jan 20:31 UTC · **1042c** 93 boat checks passed. Six extra film checks kept keys, attachments and poses when switching to Distant and back. The two boats awaiting review stay separate. Next come the libraries.
 ![Canoe paddles, lifeboat hatch and rescue equipment](../../1042/c/joined.jpg)
 
 02 Jan 20:25 UTC · **1048b** Four loads placed, at least 35 cm above the wall. 180 of 181 tests passed after recording the UI names. The remaining crane curves match the base exactly. Next I’ll check the boats.
-![Joined PC check of a pallet over the wall](../../1053/b/truck-crane.jpg)
-
-# 1053b · Film, trucks and boats
-
-Pictures show public examples from the incoming tasks or the joined PC check. Counts below are from this join.
+![Joined PC check of a pallet over the wall](truck-crane.jpg)
 
 02 Jan 20:11 UTC · **1048a** All 14 distance and vehicle checks passed, including a close pass, lamps, old libraries and a boat attachment. Next I’ll test the truck crane with the animation fixes.
 ![Near and Distant from 25 to 400 metres](../../1048/a/strip.jpg)
