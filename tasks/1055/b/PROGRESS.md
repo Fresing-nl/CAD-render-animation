@@ -1,5 +1,7 @@
 # 1055b – A whole working day without a fault
 
+**2 Jan, 22:28 Amsterdam** · Requesting one ten-minute window trial on GitHub, seed 1055, before the twenty long runs. The [text results](https://github.com/Fresing-nl/CAD-render-animation/tree/task/1055b-long-day-results) appear after the last job.
+
 **2 Jan, 22:28 Amsterdam** · The crane revision took 43 s beside Stress. Back at the small project the process still used 969 MiB extra. The window test and its GitHub job are ready for a ten-minute trial.  
 ![Selected actions beside the full public Stress model](stress.jpg)
 
