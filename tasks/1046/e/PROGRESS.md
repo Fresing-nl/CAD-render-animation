@@ -1,5 +1,8 @@
 # 1046e · Check this front
 
+**16:43 UTC** · The PC check passed. The tour found the first house and the guide now includes the controls. Compare all ten houses on the [street page](README.md). Next, check the last edge cases and run the tests.<br>
+![Card with a door and dormers](card.jpg)
+
 **16:37 UTC** · The live card now shows a local picture and asks before changing a map value. The reader spotted the missing pointed gable, now available as Peak. Next, check undo and the guide.<br>
 ![Map confirmation and local reference](reference.jpg)
 
