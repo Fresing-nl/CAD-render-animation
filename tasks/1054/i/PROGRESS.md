@@ -1,5 +1,8 @@
 # 1054i · A quicker Make
 
+**21:15 UTC** · Step 1 estimates the time and free memory for the chosen map and details, and warns before Make. The last Make adjusts both estimates. Next I am checking time until the first view.
+![Example memory estimate before Make](estimate.jpg)
+
 **21:09 UTC** · Houses and gardens now start with their material slots in place. All 657 meshes in two streets matched bit for bit on the fields checked. Next I am testing a PC check that runs in its own window.
 ![The mesh comparison](shapes.jpg)
 

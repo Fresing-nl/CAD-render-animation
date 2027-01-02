@@ -87,8 +87,12 @@ def _where(col, context, ui, mk, st, sq, why, still) -> None:
     if sq is None:
         ui.hint(col, context, why if ll else "Then: how large the square round it is.")
         return
+    from . import place_estimate
     e = place_store.expect(sq, OP.wants(context.scene, sq))
     ui.wrap(col, context, e.words, icon="ERROR" if e.level == "warning" else "NONE")
+    if still:
+        text, warning = place_estimate.hint(mk, sq, st["pic"])
+        ui.wrap(col, context, text, icon="ERROR" if warning else "TIME", alert=warning)
 
 
 def _progress(col, words: str, share: float) -> None:
@@ -243,8 +247,6 @@ def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
         ui.hint(col, context, "Every piece can be changed: Back, then steps 2 to 8.")
     elif not same:
         ui.hint(col, context, "First get the map of this square.")
-    elif st.get("pic") is not None:
-        ui.hint(col, context, st["pic"].making(OP.square(scene).km2))
 
 
 def _and(rows) -> str:

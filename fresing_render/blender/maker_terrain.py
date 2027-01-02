@@ -371,8 +371,38 @@ class SlotCopies:
             blank.done()
 
 
-def _new_tile(coll, t: T.Terrain, tx: int, ty: int, mats, blank: _Blank | None = None, view=None):
-    arr = _arrays(t, tx, ty)
+def tile_batch(t):
+    """Prepare a bounded window of tiles. Only the main thread touches Blender, in tile order."""
+    from collections import deque
+    from concurrent.futures import ThreadPoolExecutor
+    import os
+
+    tiles = t.tile_ids()
+    workers = min(12, max(1, (getattr(os, "process_cpu_count", os.cpu_count)() or 2) - 1))
+    if workers == 1 or len(tiles) < 64:
+        for tid in tiles:
+            yield tid, _arrays(t, *tid)
+        return
+    # Initialise the shared read-only wear index before independent NumPy jobs.
+    if getattr(t, "detail_wear", True):
+        GW._index(t)
+    pending = deque()
+    pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="FR ground")
+    try:
+        for tid in tiles:
+            pending.append((tid, pool.submit(_arrays, t, *tid)))
+            if len(pending) >= 2 * workers:
+                key, future = pending.popleft()
+                yield key, future.result()
+        for key, future in pending:
+            yield key, future.result()
+    finally:
+        pool.shutdown(cancel_futures=True)
+
+
+def _new_tile(coll, t: T.Terrain, tx: int, ty: int, mats, blank: _Blank | None = None, view=None, *, arr=None):
+    if arr is None:
+        arr = _arrays(t, tx, ty)
     name = tile_name(tx, ty)
     own = blank is None
     blank = blank or _Blank(mats)

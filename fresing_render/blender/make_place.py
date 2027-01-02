@@ -164,6 +164,8 @@ class Job:
         # Cancellation may still be unwinding in the worker.
         if self._end or not self._thread.is_alive():
             self._release()
+        if state != "done":
+            self.on_done = None
         if state == "done":
             self.words, self.share = "Done", 1.0
             _HAD[0] = None
@@ -282,7 +284,8 @@ def step(j: Job, budget: float = 0.0) -> None:
         j._finish("done")
         if j.on_done:
             try:
-                j.on_done(j)
+                done, j.on_done = j.on_done, None
+                done(j)
             except Exception:  # noqa: BLE001 – the place stands whatever the page does with it
                 traceback.print_exc()
     except Exception as ex:  # noqa: BLE001
@@ -418,8 +421,8 @@ def _put(scene, j: Job):
     yield W1, clock.now
     blank = MT._Blank(mats)
     try:
-        for tid in t.tile_ids():
-            MT._new_tile(coll, t, *tid, mats, blank, view)
+        for tid, arrays in MT.tile_batch(t):
+            MT._new_tile(coll, t, *tid, mats, blank, view, arr=arrays)
             yield W1, clock.up("tiles")
     finally:
         blank.done()

@@ -180,10 +180,14 @@ waits for your answer before the old one goes. **Esc** cancels while it waits.
 The map and heights stay in the folder `<project>_place` beside your project. Give that folder to a colleague who wants to
 make the place again.
 
-**How long it takes** stands under **Make this place** once the map is there. On a 4-core machine without a graphics card a
-village of 700 x 700 m took about 20 seconds, 1 km² of dense town a minute and a half and 4 km² of countryside about one minute; 4
-km² of dense town takes nearly a quarter of an hour and over 10 GB of memory. Most of that is worked out while you go on
-working. At the very end the window stands still for some seconds while Blender takes in all the new pieces.
+**How long it takes.** Look in **1 Where** for the estimated Make time and the free memory you may need.
+The first estimate uses the size of the rectangle. After **Get the map**, the number of streets, houses and waters
+also counts. The app keeps two numbers on this PC to adjust estimates after each successful Make. They contain no
+map or location. Another town, other programs and the graphics card can all change the wait.
+
+If the memory warning appears, try a smaller area. To see the saving shown in the second estimate, set **Street things**
+to **Off** and untick **Gardens behind the houses** in **4 Make**. The map stays visible while you wait.
+At the end Blender can still pause while it takes in the pieces and records the undo step.
 
 **Where the place ends.** The app gets a rectangle of map data around your drawing. With a circle or a line you drew,
 the ground you can work on ends at that line. A house stays whole if its centre is inside. Its garden stops at the edge.

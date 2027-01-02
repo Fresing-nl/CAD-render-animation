@@ -248,7 +248,7 @@ def _fetched(j, then=None) -> None:
         return
     st = state(scene)
     was = st.get("kept")
-    st.update(kept=j.kept, looked=True)
+    st.update(kept=j.kept, looked=True, pic=None, tex=None)
     if MP.stands(scene) and j.kept is not None and j.kept.roofs is not None and (was is None or was.roofs is None) \
             and MP.made(scene).get("square") == j.kept.square.to_data() and not MP.made(scene).get("roofs"):
         j.note = (j.note + " " if j.note else "") + "The true roofs are here: Make it again puts them on the houses."
@@ -263,7 +263,7 @@ def _fetched(j, then=None) -> None:
 
 # ------------------------------------------------------------------------------------------------- the check picture
 
-def show_picture(scene, wait: bool | None = None) -> None:
+def show_picture(scene, wait: bool | None = None, *, during=None) -> None:
     """Draw the check picture of what was fetched and show it in the maker's view (from above)."""
     st, k = state(scene), kept(scene)
     if k is None:
@@ -294,7 +294,8 @@ def show_picture(scene, wait: bool | None = None) -> None:
             st["error"] = f"The check picture could not be drawn ({out[0]})"
         else:
             st["pic"] = out[0]
-            _look(s)
+            if during is None or during.running:
+                _look(s)
         maker_window.redraw()
         return None
 
@@ -420,9 +421,36 @@ def make(scene, sure: bool = False, on_done=None):
         return None
     st.pop("marks", None)
     try:
+        from . import place_estimate, queue
         level = water(scene)
-        return MP.start(scene, (lambda: k.make(level)) if k.coast is not None else k.make, k.square, country(scene), None, lambda j: _made(j, on_done),
-                        k.credits(), far=_far(scene, k), photo=_photo(scene, k), approved=now)
+        base = place_estimate.cost(scene.fresing.maker, k.square, st["pic"])
+        initial, high = queue._app_memory_mb()
+
+        def completed(job):
+            _made(job)
+            if not bpy.app.background:
+                current, peak = queue._app_memory_mb()
+                extra = max(current, peak if peak > high else current) - initial
+                place_estimate.learn(base, job.seconds, extra)
+            if on_done:
+                on_done(job)
+
+        job = MP.start(scene, (lambda: k.make(level)) if k.coast is not None else k.make, k.square, country(scene), None,
+                       completed, k.credits(), far=_far(scene, k), photo=_photo(scene, k), approved=now)
+        if not bpy.app.background and not st["drawing"] and not shown(scene) and maker_window.window() is not None:
+            show_picture(scene, wait=False, during=job)
+
+            def restore():
+                if job.running or job.waiting:
+                    return .2
+                if job.state != "done" and MP.job() is job and S.get(job.scene_uid) is st and st["view"]:
+                    sc = next((s for s in bpy.data.scenes if s.session_uid == job.scene_uid), None)
+                    if sc is not None:
+                        hide_picture(sc)
+                return None
+
+            bpy.app.timers.register(restore, first_interval=.2)
+        return job
     except MP.PlaceRefused as ex:
         st["error"] = str(ex)
         return None
