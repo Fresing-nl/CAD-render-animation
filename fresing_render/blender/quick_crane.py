@@ -92,6 +92,21 @@ def _data(scene, rows, root, block, rope):
                        source="From model joints. No load chart supplied.")
 
 
+def _straight_rope(root, block, top):
+    """Replace only a uniquely named, straight line on the picked hook's axis."""
+    found = []
+    for part in SC.parts_of([block]):
+        name = SC.name_of(part)
+        if not {"rope", "cable", "kabel"}.intersection(name.lower().replace("_", " ").split()):
+            continue
+        lo, hi = build.world_bounds([part])
+        width = max(hi[0] - lo[0], hi[1] - lo[1])
+        if (hi[2] - lo[2] > 4 * width and abs(hi[2] - top[2]) < width and
+                all(lo[i] <= top[i] <= hi[i] for i in (0, 1)) and len(SC.lookup(root).get(name, [])) == 1):
+            found.append(part)
+    return found[0] if len(found) == 1 else None
+
+
 def register_hook(scene, hook, library="", rope=None):
     """Add missing counter-rotations for a plumb hook and validate the equipment before adopting it."""
     from . import animation
@@ -104,6 +119,8 @@ def register_hook(scene, hook, library="", rope=None):
         lifting._update()
         rows = chain(scene, hook)
         block = _block(scene, rows, hook)
+        if rope is None:
+            rope = _straight_rope(root, block, joints.axis_world(joints.find(scene, rows[-1][0]))[0])
         if rope and build.model_root_of(rope) != root:
             raise ValueError("Pick the rope of this crane in the same model.")
         for ob in (block, rope):
@@ -383,7 +400,20 @@ def carry(scene, hook, part, point, place):
         if not pr.steps or pr.steps[0].kind != "take" or pr.steps[-1].kind != "put":
             end = "pickup" if not pr.steps or pr.steps[0].kind != "take" else "release"
             raise ValueError(f"'{ld.name}' cannot stand at {end}. Check the hoist travel and the surface below the load.")
+        winch = c.in_ship and not HC.in_use(c)
+        if winch:
+            hoist = lifting.rig_of(c).role["hoist"]
+            limit = lifting_rope.travel_limit(scene, c, hoist)
+            travel = [v[hoist] / 1000 for step in pr.steps for v in (step.before, step.values) if hoist in v]
+            if any(x > limit + 1.e-6 or x < -1.e-6 for x in travel):
+                raise ValueError(f"Outside the rope travel of 0 to {limit:g} m. Check the hoist limits or choose another landing.")
         _poses(scene, c, ld, pr)
+        if winch and not lifting_rope.is_reeved(c):
+            try:
+                lifting_rope.reeve(scene, c)
+            except Exception:
+                lifting_rope.unreeve(scene, c)
+                raise
         return plan.message
     except Exception:
         na, pose_count, ai, pi = counts

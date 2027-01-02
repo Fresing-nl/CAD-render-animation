@@ -1,5 +1,8 @@
 # 1048b – The hook by its rope
 
+**16:51 UTC** · The public STEP crane carried its skid with a turning winch and one plumb line. All eight model tests passed. Next I’ll check the truck film frame by frame.
+![The model’s own block with its line and winch beneath the arm](model.jpg)
+
 **16:50 UTC** · The 37 checks now include the gap from the inside line to each boom section and a full stroke across four layers. Next I’ll check Stop and the short-rope warning in Blender.
 ![Block and hook above the loose straps](block.jpg)
 
