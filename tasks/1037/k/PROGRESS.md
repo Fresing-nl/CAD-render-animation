@@ -1,5 +1,8 @@
 # 1037k · Seasons for the whole place
 
+**2 Jan · 17:01 UTC** · The [pictures for your OK](LOOK.md) and [report](REPORT.md) are ready. The known missing-house check stays with 1041f. The lead has the next step after your OK.
+![October in the lane](look-0-near-10.jpg) ![Winter on the slope](look-1-far-1.jpg) ![Spring on the farm](look-2-near-10.jpg)
+
 **2 Jan · 16:56 UTC** · Both fresh builds gave the same pictures again. The slowest of twelve month changes took 1.15 seconds for a square kilometre. Next, record the remaining checks.
 ![Seconds including the view update](times.jpg)
 
