@@ -1,5 +1,8 @@
 # 1021f · The tools the AI missed
 
+**19:07 UTC** · Both new plot test jobs passed. The full run is red. Four jobs match the known map issues and three follow-up jobs gave no test name. [Report and links](REPORT.md#full-run-for-the-lead).
+![Test plot and the named tree before and after the proposed changes](review.jpg)
+
 **18:16 UTC** · Corrected the PC-check order and car preview palette, and regenerated the function, tour and PC-check lists. All 13 related tests pass here. Sending these fixes for a full run.
 ![Cars and tree in the Review previews](review.jpg)
 

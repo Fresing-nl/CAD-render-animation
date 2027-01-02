@@ -70,3 +70,15 @@ The brief names GPT-6.3 Astra · High. This session identifies itself as Codex i
 Five more invented layouts checked a garage, both shed finishes, a forward move, fences on three sides, right and rear hedges and zero, one and six cars. All 24 requested fields held and the Workshop read the saved rooms back.
 
 [Run 53327992524](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53327992524) stopped before the test jobs. The full-push check needed timings for the two new files. I ran both through the repository timing tool, recorded 6 and 66 s, and ran the same push-specific check successfully. The replacement [full run on 23ea47831](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53328491953) uses the same application code.
+
+## Full run for the lead
+
+**[Final full run 53337890114](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53337890114) on `7c8987678` finished red.** GitHub reported 176 jobs passed, eight failed including the verdict, eight skipped. It took 47.9 minutes.
+
+The earlier run on `23ea47831` found missing snapshots and a mismatch between the PC check and its readers. I used the three test scripts' `--write` commands to refresh functions_dump.json, tour_dump_0585d3.json and pccheck_dump_0585d1.json. The PC check now uses the same integer order as its neighbours. The car preview reuses the panel colour for its fallback. All 13 tests in the four affected files and the plot app file passed locally. These corrections leave the scored map inputs and the fitting code unchanged.
+
+- [Plot app tests](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53337890114/job/165184008064) and [plot layer tests](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53337890114/job/165184008153) passed without handing work over. The four previously failing jobs 1, 15, 41 and 47 passed. The Windows PC check p10 passed. Linux real-app groups r10 and r34 passed but passed some work on to other runners, so their group status alone cannot confirm every individual line.
+- **1041f round 3** owns the named failures in suites 52, 56, 80 and 81 under the week brief. These concern the missing brown-brick example, the accepted wall finish after Make, the bridge remake asking about two changed parts, and the missing room r9. I left those fixes to 1041f.
+- **Unresolved** — [test suite rest 1](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53337890114/job/165193512098), [rest 2](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53337890114/job/165193512137) and [real app rest3](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53337890114/job/165193512155) returned exit 1 without a named failing test. The status tool could not download their logs. GitHub denied the real-app artifact download with HTTP 403. Their cause remains unverified. Please check these jobs alongside the 1041f integration.
+
+The branch is `task/1021f-tools-it-missed`. The last code push requested the full run. Only the report and progress changed afterwards.
