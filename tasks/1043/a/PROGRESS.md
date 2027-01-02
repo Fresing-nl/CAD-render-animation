@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**2 Jan, 16:55 UTC** · The fan, split jet and amber fall now show the revised edges and spray. The foam below the amber fall is paler. I’ll check the last two views and the clip at both cuts.
+![Amber curtain and cream foam](upper.jpg) ![Fan](shaki.jpg) ![Split jet](ulaan.jpg)
+
 **2 Jan, 16:52 UTC** · At 40 cm wide the flat drain now draws 10 cm deep. I checked 33 widths from 20 cm to 1.8 m. All 142 river, colour and two regression checks passed. Next I’ll finish checking the Blender shots.
 ![Guessed centre depth with and without the old minimum](drains.jpg)
 
