@@ -19,3 +19,5 @@ Work in progress on the large chassis-cab tipper and the split-screen classic. A
 ## The two review vehicles
 
 - **Full** The classic has two cargo leaves, a separate luggage hatch, engine lid and fuel flap. Both cabs use the pressed outer leaves and truck pedals. The chassis cab also uses truck seats. The shared truck bridge has a rear pivot and a five-stage lift in Full. Passed five dimensional, reaction, pin and stay tests and 38 selected frame tests. The generic length test had tried to put the dedicated classic platform on a large van. It now checks that refusal and both classic cabs instead.
+
+- **Current main** Refreshed main to 1a0f69da1 on this branch. No vehicle files changed in that update. Both selected CI scheduling tests passed. The local precheck passed on the joined work. No remote run requested.

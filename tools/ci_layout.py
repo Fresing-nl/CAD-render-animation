@@ -21,8 +21,8 @@ the lightest job, ties by name, so the plan is the same on every machine):
   (Full), its Heavy part and the test tour are cut by LINE into pieces (``PCC``): each piece installs the app once, runs
   only its lines plus the lines they need (``requires=``; the tour's ``tour.build``) and builds only the tour sets of its
   stops (``FRESING_TOUR_SETS``). A tour set's stops stay together where they fit (they share its project).
-- **Windows** (``Windows - install <part>``): ``u`` the in-app update, ``i`` install + repair + icons + toolbox +
-  self-test + uninstall, ``p1 …`` install + a piece of the PC check Full (every Full line but ``WINDOWS_SKIPS``),
+- **Windows** (``Windows - install <part>``): ``u`` the in-app update, ``i`` install + repairs + uninstall,
+  ``j`` install + icons + toolbox + render server + self-test, ``p1 …`` install + a piece of the PC check Full (every Full line but ``WINDOWS_SKIPS``),
   ``b1 …`` install + a piece of Heavy. They prepare while the build runs and test the one zip that is released.
 
 ``cover_problems(plan)`` – run by the precheck on the full plan – says when the pieces together do not name every test
@@ -141,8 +141,9 @@ REAL_DEFAULT = 90.0                # s: a real-app test not recorded yet
 PRECHECK = 0.8                     # every job waits for the precheck
 BUILD = 1.3                        # the Windows jobs wait for the zip's build (they prepare meanwhile)
 WIN_UPDATE = 1.6                   # Windows u: old build installed, Update now, helper, restart
-WIN_INSTALL = 5.7                  # Windows i: kit window 0.6, install + repair 0.6, W2/W3 0.9, icons 0.2,
-                                   # self-test 2.1, render server 1.1 (task 0878a), uninstall 0.2
+# Task 1040e: estimates until the first split run. The old combined step took 12–15 min.
+WIN_INSTALL = 7.3                  # i: install, repair, six stops, recovery, kept files and uninstall
+WIN_APP = 6.9                      # j: one install, kit window, icons, W2/W3, render server and self-test
 DEMO_MAKE = 1.5                    # the demo project made before its files (tests/demo_made.py)
 TIMEOUT_MIN = 15                   # a job's timeout (40 before 0583a, 20 before 0583d): a stuck job fails within this; a
                                    # piece planned longer gets
@@ -154,7 +155,7 @@ WIN_BUILD_WAIT = 26                # a machine (28 – 29 Dec 2026: up to 32 min
                                    # than the build job's own timeout, so the build's end is what it hears. Both on top of
                                    # its timeout (tools/ci_wait_build.py --queue-min 60 --timeout-min 26 in tests.yml); the
                                    # piece's own work has a limit of its own ("work", its step's timeout-minutes)
-WIN_PARTS = ("u", "i", "p", "b")   # the Windows parts: update, install, PC check Full pieces, Heavy pieces
+WIN_PARTS = ("u", "i", "j", "p", "b")   # the Windows parts: update, install, app, PC check Full pieces, Heavy pieces
 ST_ITEM = "(packaged self-test)"   # its item while packing
 SELFTEST_SECS = 150.0              # the packaged self-test when not recorded
 
@@ -566,10 +567,14 @@ def plan(target: float | None = None, times: dict | None = None, lt: dict | None
         heavy = lines("H")
         skips = windows_skips()
         wfull = [i for i in full if i not in skips]
+        # tests.yml couples the strict self-test verdict and uninstall to -Part i. Use the
+        # repair entry point so each split job can run its own verdict in ci_windows_install.ps1.
         windows = [w for w in ({"name": "u", "part": "u", "what": "the in-app update", "only": "", "lines": 0,
                                 "minutes": WIN_UPDATE},
-                               {"name": "i", "part": "i", "what": "install, repair, icons, toolbox, self-test, uninstall",
-                                "only": "", "lines": 0, "minutes": WIN_INSTALL}) if w["part"] in win_parts]
+                               {"name": "i", "part": "repair", "what": "install, repairs, kept files, uninstall",
+                                "only": "", "lines": 0, "minutes": WIN_INSTALL},
+                               {"name": "j", "part": "j", "what": "install, kit window, icons, toolbox, server, self-test",
+                                "only": "", "lines": 0, "minutes": WIN_APP}) if w["name"] in win_parts]
         wcap = max(0.5, win_target - SETUP["win"] - SETUP["win_install"] - PCC_START)
 
         def wcut(part: str, own: list[str], order: list[str], what: str, fixed: float = 0.0):
@@ -694,9 +699,9 @@ def cover_problems(p: dict, root: str = ROOT) -> list[str]:
         if extra:
             out.append(f"the plan names {title}s that do not exist: {', '.join(extra[:5])}")
     win = p["windows"]
-    for part in ("u", "i"):
-        if sum(1 for w in win if w["part"] == part) != 1:
-            out.append(f"Windows part {part} is not in the plan exactly once")
+    for name, part in (("u", "u"), ("i", "repair"), ("j", "j")):
+        if [w["name"] for w in win if w["part"] == part] != [name]:
+            out.append(f"Windows part {name} is not in the plan exactly once with -Part {part}")
     for part, want, title in (("p", [i for i in lines("F") if i not in windows_skips()], "Full line (Windows)"),
                               ("b", lines("H"), "Heavy line (Windows)")):
         own: dict[str, int] = {}

@@ -1,7 +1,7 @@
 """Which tests a run needs, and the lists the planner reads (task 0036; task 0583a).
 
 Since task 0583a the jobs themselves are planned by `tools/ci_layout.py` (pytest files, real-app tests, pieces of the
-PC check / Heavy / test tour and the Windows parts u / i / p / b packed into jobs of ~12 minutes by their recorded
+PC check / Heavy / test tour and the Windows parts u / i / j / p / b packed into jobs of ~12 minutes by their recorded
 times). This file keeps the test-file lists (`test_files`, `demo_files`, `load_times`) and decides
 WHICH tests a lane or catch-up run needs; the planner then packs them the same way as the full run.
 
@@ -117,7 +117,7 @@ FULL_PREFIXES = ("fresing_render/pccheck/", "fresing_render/importer/", "install
 DOC_TESTS = {"docs/": "tests/test_user_guide.py", "site/": "tests/test_site.py", "tools/build_site.py": "tests/test_site.py",
              "CHANGELOG.md": "tests/test_updates.py"}
 NO_TESTS = ("TASKS.md", "tasks/", "CLAUDE.md", "README.md")
-# Windows-only code: the lane run also builds the installer and runs the Windows parts u, i and p (task 0583a)
+# Windows-only code: the lane run also builds the installer and runs the Windows parts u, i, j and p (task 0583a)
 WINDOWS_FILES = {"fresing_render/update_helper.py", "fresing_render/selftest.py", "fresing_render/core/updates.py",
                  "fresing_render/appicon.py", "fresing_render/winexe.py", "fresing_render/queue_runner.py",
                  "fresing_render/blender/files.py", "fresing_render/blender/updates.py",
@@ -132,7 +132,7 @@ LANE_SKIP_REALAPP = {"pccheck", "pccheckheavy", "tour"}   # cover everything: fu
 # Task 0386: every catch-up (= every merge to main) runs the PC check (Full) and the test tour on the merged code – the
 # owner often installs only every 4-10 updates. Task 0583a: in pieces of lines, like the full run.
 CATCHUP_ALWAYS = ("pccheck", "tour")
-LANE_WINDOWS = ("u", "i", "p")                     # task 0583a: the Windows parts of a lane / catch-up run with Windows code
+LANE_WINDOWS = ("u", "i", "j", "p")                     # task 0583a: the Windows parts of a lane / catch-up run with Windows code
 # Task 0383: shared files that every feature task appends its own entries to (the function list, the test tour, the PC
 # check, the CI counts). When MAIN brings one in a catch-up, it ran every test on main already; what is new is only its
 # meeting with the branch, so it gets its own checks instead of a full run: (test files, real-app tests).

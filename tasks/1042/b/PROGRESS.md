@@ -1,5 +1,7 @@
 # 1042b – Vans
 
+**02 Jan 00:00 UTC** The latest main is in the task branch. Both review vans passed the line checker closed and open. I am checking the pictures for anything left across an opening.
+
 **01 Jan 23:59 UTC** Both vans now open. The rear engine, cab fittings, five-stage lift and service prop are in place. Next come the clearance checks and the comparison page.
 [Rear engine](../../1042_page/b/img/classic-open-bay.jpg) · [Raised bed](../../1042_page/b/img/large-open-action.jpg)
 
