@@ -1,5 +1,8 @@
 # 1037k · Seasons for the whole place
 
+**2 Jan · 16:43 UTC** · Wheel tracks now show through the road slush. The winter pond is darker and the bands in fields are softer. Next, check the same place from two fresh starts.
+![The lane](look-0-road-1.jpg) ![Winter pond](look-0-far-1.jpg)
+
 **2 Jan · 16:38 UTC** · The October trees now thin out, more branches remain in winter and snow breaks up at the roadside. Next, bring out the wheel tracks and cool the pond.
 ![Winter branches](0-near-1.jpg) ![Thinner October crowns](0-near-10.jpg)
 

@@ -651,7 +651,7 @@ def _after(scene, j: Job):
     from . import maker_rails
     do("The railway tracks", maker_rails.into_ground, scene)
     from . import place_seasons
-    do("Seasons", place_seasons.install, scene, pl)
+    do("Seasons", place_seasons.install, scene, pl, j.saved_details.get('edits', {}))
     j.result = {"notes": list(rd.notes) + list(pl.notes), "warnings": faults + list(pl.warnings), "counts": dict(pl.counts),
                 "words": result_words(pl, rd)}
     j.world.data.update(water=j.world.water, gardens=j.gardens, street=j.street, land=j.land_too)

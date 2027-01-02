@@ -36,7 +36,7 @@ def changed(scene):
     scene.update_tag()
 
 
-def install(scene, pl):
+def install(scene, pl, edits):
     from . import maker_terrain, maker_roads, maker_workshop, maker_extras, maker_world_parts
     coll = maker_terrain.collection(scene)
     store_array(coll, SITE, (pl.lat, pl.zero))
@@ -52,17 +52,21 @@ def install(scene, pl):
     details = maker_world_parts.collection(scene)
     if details:
         for ob in details.objects:
-            if ob.type == "MESH" and not ob.get(maker_world_parts.KEY, "").endswith("water"):
+            key = ob.get(maker_world_parts.KEY, "")
+            if ob.type == "MESH" and key not in edits and not key.endswith("water"):
                 dress(ob, "roof")
     _plants(scene)
     changed(scene)
 
 
 def dress(ob, role):
+    from . import maker_water
     ob[OWN] = 1.
     for slot in ob.material_slots:
         mat = slot.material
         if not mat or not mat.node_tree or mat.library:
+            continue
+        if role != "water" and maker_water.MAT_TAG in mat:
             continue
         kind = role
         if role == "road" and "asphalt" not in mat.name:
@@ -126,7 +130,7 @@ class Coat(Nodes):
         super().__init__(tree)
         geo = self.new("ShaderNodeNewGeometry")
         self.position = geo.outputs["Position"]
-        self.east, self.south, _ = self.xyz(self.position)
+        self.east, self.y, _ = self.xyz(self.position)
         _, self.north, self.up = self.xyz(geo.outputs["True Normal"])
         self.leaves, self.spring, self.autumn = self.channel(CROWN)
         self.snow, self.aspect, self.dry = self.channel(CLIMATE)
@@ -192,11 +196,15 @@ class Coat(Nodes):
         litter = self.mul(litter, self.ramp(spots.outputs["Distance"], .39, .29))
         grass = self.tint(litter, self.grass(), (.228,.073,.014,1))
         grain = self.attribute(GRAIN, "VIEW_LAYER").outputs["Color"]
-        sine = self.math("SINE", self.add(self.mul(self.east, 34.), self.mul(self.south, 7.)))
+        sine = self.math("SINE", self.add(self.mul(self.east, 34.), self.mul(self.y, 7.)))
         # Tractor passes remain readable beyond the individual drills.
-        runs = self.math("SINE", self.add(self.mul(self.east,1.21), self.mul(self.south,.249)))
+        ripe = self.ramp(self.xyz(grain)[0], .12, .44)
+        pitch = self.add(.87, self.mul(ripe, .26))
+        along = self.add(self.east, self.mul(self.y, .206))
+        runs = self.math("SINE", self.mul(along, pitch))
+        runs = self.mul(runs, self.add(.027, self.mul(ripe,.022)))
         rows = self.mul(self.ramp(self.new("ShaderNodeCameraData").outputs["View Distance"], 80., 16.), sine)
-        crop = self.vec("SCALE", grain, scale=self.add(self.add(1., self.mul(runs,.09)), self.mul(rows,.43)))
+        crop = self.vec("SCALE", grain, scale=self.add(self.add(1., runs), self.mul(rows,.43)))
         colour = self.tint(field, grass, crop)
         tone = self.add(.49, self.add(self.mul(self.patch,.58), self.mul(self.noise(.026),.42)))
         colour = self.vec("SCALE", colour, scale=tone)
@@ -227,10 +235,10 @@ class Coat(Nodes):
             tracks = self.math("ABSOLUTE", self.math("SUBTRACT", lane,.76))
             between = self.ramp(self.add(tracks,self.mul(.19,self.grit)), .2,.38)
             bank = self.add(inward, self.mul(self.math("SUBTRACT", drift,.5),1.25))
-            slush = self.mul(between, self.mul(.48, self.ramp(drift,.32,.71)))
-            cover = self.math("MAXIMUM", slush, self.ramp(bank,.98,.14))
-            snow = self.mul(snow, self.mul(cover,self.ramp(self.snow,.5,.92)))
-            colour = self.tint(self.ramp(bank,-.12,.67), colour, (.19,.16,.13,1))
+            slush = self.mul(between, self.mul(.76, self.ramp(drift,.23,.62)))
+            cover = self.math("MAXIMUM", slush, self.ramp(bank,1.14,.28))
+            snow = self.mul(snow, self.mul(cover,self.ramp(self.snow,.32,.78)))
+            colour = self.tint(self.ramp(bank,.14,.84), (.295,.26,.23,1), colour)
         elif role == "kerb":
             colour = self.tint(self.grit, (.17,.14,.11,1), colour)
         elif role in ("wood", "branch"):
@@ -260,8 +268,10 @@ def _group(role):
             gate = b.mul(gate, b.ramp(gi[1], .045, .008))
     elif role == "water":
         depth = b.attribute("fr_depth").outputs["Fac"]
-        shore = b.mul(b.ramp(depth,.34,.02), b.ramp(b.snow,.1,.79))
-        shader = b.shade(shader, (.20,.23,.245,1), b.mul(shore,b.patch))
+        cold = b.ramp(b.snow, .15, .81)
+        shore = b.mul(b.ramp(depth, 1.1, .14), b.patch)
+        winter = b.tint(shore, (.044,.072,.089,1), (.31,.35,.37,1))
+        shader = b.shade(shader, winter, b.mul(cold, b.add(.55, b.mul(.43,shore))))
     elif role in ("grass", "reed"):
         grass = b.grass()
         if role == "reed":

@@ -97,14 +97,14 @@ def _year_round(rows):
         yield row
 
 
-def _plants(col, rows):
+def _plants(col, rows, *, live=False):
     """Reuse the rock instancer. One copy of a plant mesh per variant and season."""
     from . import maker_scatter as MS, mountain_pieces as MP
     from ..core import green_plan
     shapes = bpy.data.collections.new("FR place plant shapes")
     shapes[TAG] = True
     cache, sizes, indices = {}, [], []
-    for row in rows:
+    for row in _year_round(rows) if live else rows:
         key = green_plan.shape_key(row)
         if key not in cache:
             i = len(cache)
@@ -196,7 +196,7 @@ def draw(tmp, parent, d):
             ob[KEY] = label
             yield
     if d.green:
-        yield from _plants(col, list(_year_round(d.green)))
+        yield from _plants(col, d.green, live=True)
 
 
 def collection(scene):
