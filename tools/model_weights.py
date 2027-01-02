@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import csv
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -54,11 +55,7 @@ def vehicle(name, level, folder):
     d = v.design(name)
     sp = v.new(d.kind, design=name)
     if d.frame is None:
-        if level == "far":
-            yield name, *measured(bake.cached(sp, folder)["far"])
-        else:
-            m = bake.model(sp, level)
-            yield name, *measured(bake._arrays(m.parts, m, {})[0])
+        yield name, *measured(bake.cached(sp, folder)[level])
         return
     if level == "full":
         sp = v.change(sp, quality="full")
@@ -79,26 +76,37 @@ def vehicle(name, level, folder):
 
 def lifting(name, level, folder):
     import contextlib
-    import tempfile
+    from fresing_render.core import model_view
     from fresing_render.importer import step_reader
     from fresing_render.lifting_model.make import BUILTIN_DIR
     with tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(sys.stderr):
         path = Path(BUILTIN_DIR) / name / (name + ".step")
-        info = step_reader.read_step(str(path), out, level, workers=0)
-        memory = [0] * len(info["meshes"])
+        info = step_reader.read_step(str(path), out, "fine" if level == "view" else level, workers=0)
+        costs = {}
         with np.load(Path(out) / "meshes.npz") as arrays:
-            for k in arrays:
-                memory[int(k[1:])] += arrays[k].nbytes
+            if level == "view":
+                for i, mesh in enumerate(info["meshes"]):
+                    if mesh["tris"]:
+                        v, t = model_view.part(arrays[f"p{i}"], arrays[f"t{i}"])
+                        costs[i] = len(t), size((v, t))
+            else:
+                memory = [0] * len(info["meshes"])
+                for k in arrays:
+                    memory[int(k[1:])] += arrays[k].nbytes
+                costs = {i: (m["tris"], memory[i]) for i, m in enumerate(info["meshes"])}
         for node in info["nodes"]:
-            if node["kind"] == "part":
-                i = node["mesh"]
-                yield i, info["meshes"][i]["tris"], memory[i]
+            if node["kind"] == "part" and node["mesh"] in costs:
+                yield node["mesh"], *costs[node["mesh"]]
 
 
 def workshop(name, level, folder):
-    from fresing_render.core import workshop_crane as w
+    from fresing_render.core import model_view, workshop_crane as w
     for group in w.parts(w.fitted(w.Crane(kind=name))).values():
         for p in group:
+            if level == "view":
+                v, t = model_view.workshop(p)
+                yield p, len(t), size((v, t, p.moves))
+                continue
             m = p.mesh
             yield p, p.triangles, size((m.v, m.t, m.s, m.uv, p.slots, p.moves))
 
@@ -117,6 +125,12 @@ def plant(name, level, folder):
     yield name, b.tris, size(b.arrays()) + extra
 
 
+def parked(name, level, folder):
+    from fresing_render.core import car_park_cars
+    m = car_park_cars.shape(name.removeprefix("parked_"), level == "near")
+    yield name, m.n - 2 * len(m.sizes), size(m.arrays().values())
+
+
 def prop(name, level, folder):
     from fresing_render.blender.surroundings import _Mesh
     from fresing_render.core import props_detail as p
@@ -125,7 +139,11 @@ def prop(name, level, folder):
         yield name, m.triangles, size((m.verts, m.tris, m.look, *m.attrs.values()))
         return
     m = _Mesh()
-    for s in p.model(name, level.upper()):
+    settings = {}
+    if name.startswith("PERSON/"):
+        name, pose, outfit = name.split("/")
+        settings = dict(pose=pose, outfit=outfit)
+    for s in p.model(name, level.upper(), **settings):
         m.shape(s, 0)
     mesh = m.to_mesh("Weights")
     try:
@@ -173,15 +191,23 @@ def catalogue():
     from fresing_render.lifting_model.classes import CLASSES
     from fresing_render.importer.step_reader import QUALITY
 
+    from fresing_render.core import car_park_cars
+    for name in car_park_cars.SIZES:
+        yield "parked", "parked_" + name, ("near", "far"), parked
     for name in CLASSES:
-        yield "crane", name, QUALITY, lifting
+        yield "crane", name, (*QUALITY, "view"), lifting
     for name in workshop_crane.KINDS:
-        yield "workshop", name, ("normal",), workshop
+        yield "workshop", name, ("normal", "view"), workshop
     for name in surroundings.PROPS:
         levels = [k.lower() for k in props_detail.LODS]
         if name in props_detail.CLOSE:
             levels.append("close")
-        yield "person" if name == "PERSON" else "prop", name, levels, prop
+        if name == "PERSON":
+            for pose in props_detail.POSES_IDS:
+                for outfit in props_detail.OUTFITS:
+                    yield "person", f"PERSON/{pose}/{outfit}", levels, prop
+        else:
+            yield "prop", name, levels, prop
     for name in (*scatter.KINDS, *plant_sets.plants()):
         levels = [k.lower() for k in plant_shapes.LODS]
         if name in plant_close.READY:
@@ -202,15 +228,22 @@ def catalogue():
         yield v.get(d.kind).group, d.id, levels, vehicle
 
 
-COLUMNS = ("kind", "model", "level", "triangles", "stored", "bytes", "shapes", "parts", "seconds")
+COLUMNS = ("kind", "model", "level", "triangles", "stored", "bytes", "MB", "shapes", "parts", "seconds")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", nargs="+", help="kind or design ids")
-    parser.add_argument("--cache", default="")
+    parser.add_argument("--level", help="limit to one detail level")
+    parser.add_argument("--cache", help="reuse a scratch cache, otherwise start empty")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as tmp:
+        args.cache = args.cache or tmp
+        measure(parser, args)
+
+
+def measure(parser, args):
     if args.cache:
         Path(args.cache).mkdir(exist_ok=True, parents=True)
     rows = []
@@ -218,9 +251,12 @@ def main():
         if args.only and not {kind, name}.intersection(args.only):
             continue
         for level in levels:
+            if args.level and args.level != level:
+                continue
             print(kind, name, level, file=sys.stderr, flush=True)
             start = time.perf_counter()
-            result = count(make(name, level, args.cache))
+            drawn, stored, memory, shapes, parts = count(make(name, level, args.cache))
+            result = drawn, stored, memory, memory / 1e6, shapes, parts
             rows.append((kind, name, level, *result, round(time.perf_counter() - start, 4)))
             if args.output:
                 with args.output.open("w", newline="") as out:

@@ -1,5 +1,8 @@
 # 1054h · Lighter models
 
+**2 Jan, 22:40 Amsterdam** · The distant gantry keeps its 17 parts and uses 2,720 triangles instead of 34,704. All eight workshop cranes passed the bounds and moving rope checks. Next I’ll compare more models at 4K.
+![Gantry in the original and distant view](gantry.jpg)
+
 **2 Jan, 22:39 Amsterdam** · Joining the three houses used 30–31% less peak memory. I kept the old detail allowance so lower counts never swap one window for another. Next are distant cranes.
 ![Peak memory for joining three houses](join.jpg)
 
