@@ -22,7 +22,8 @@ def test_menu_and_its_lines():
     assert hasattr(bpy.types, apptools.MENU)
     for idname in apptools.entries():
         assert ui_topbar._has(idname) and idname in ui_topbar.help_entries(), idname
-        assert lock.allowed(idname) == (idname in {"fresing.self_test", "fresing.pc_check", "fresing.open_app_folder"}), idname                    # they only start a check or open a folder
+        allowed = {"fresing.self_test", "fresing.pc_check", "fresing.open_app_folder"}
+        assert lock.allowed(idname) == (idname in allowed), idname
     from fresing_render.blender import quiet
     from fresing_render.pccheck import ops
     assert apptools.MENU in quiet.lines(ops._draw_pc_check_help)

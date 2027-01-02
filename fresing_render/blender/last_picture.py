@@ -208,6 +208,7 @@ def support_excerpt() -> str:
 def _picture_help(self, context):
     row = self.layout.row()
     row.operator_context = "INVOKE_DEFAULT"
+    row.enabled = bool(support_excerpt())
     row.operator("fresing.picture_support", text="Last picture for support…", icon="COPYDOWN")
 
 

@@ -340,7 +340,17 @@ def open_menu(context, fid: str) -> str:
         return app_search.place_of(f)
     if f.button == "fresing.maker":
         return app_search.place_of(f)
-    line = f.text
+    # Some labels in the menus are shorter than the operators' own names.
+    line = {
+        "fresing.pc_check": "PC check",
+        "fresing.update_check": "Check for updates",
+        "fresing.update_install": "Check for updates",
+        "fresing.demo_project": "Make demo project",
+        "fresing.demo_kit_add": "Make demo project",
+        "fresing.tour_make": "Open the Learning hub",
+        "fresing.learn_start": "Learn",
+        "fresing.learn_project": "Learn",
+    }.get(f.button, f.text)
     if not line and "." in f.button:                       # the line's own words (an explanation row's short
         try:                                               # name is not what its menu line says)
             area, _, name = f.button.partition(".")

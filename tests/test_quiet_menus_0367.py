@@ -83,7 +83,7 @@ def test_the_quiet_help_draws_none_of_blenders_lines_and_the_submenu_holds_them(
     assert "wm.sysinfo" in seen and "wm.url_open_preset" in seen and "wm.url_open" in seen
 
 
-def test_the_blender_submenu_line_stays_last_and_goes_in_full_access():
+def test_the_blender_submenu_line_stays_last_until_unregistered():
     help_cls = bpy.types.TOPBAR_MT_help
 
     def late_addon(self, context):                           # an add-on appending after the app

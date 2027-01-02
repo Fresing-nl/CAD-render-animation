@@ -3463,7 +3463,7 @@
    "group": "Look",
    "set": "maker",
    "title": "A saw-tooth roof",
-   "see": "Inside the hall, looking up: the roof is a row of teeth, each with a long sloped side of metal and a steep side of clear glass that faces the front, so daylight comes down into the hall; steel rafters carry it. Open Fresing > Surroundings maker…, tab Workshop, More, step 3 Rooms: Roof Saw-tooth, with Teeth, Glass angle and Glass faces the other way.",
+   "see": "Inside the hall, looking up: the roof is a row of teeth, each with a long sloped side of metal and a steep side of clear glass that faces the front, so daylight comes down into the hall; steel rafters carry it. Open Top bar > Surroundings, tab Workshop, More, step 3 Rooms: Roof Saw-tooth, with Teeth, Glass angle and Glass faces the other way.",
    "where": "Top bar > Surroundings (Workshop, More, 3 Rooms)",
    "since": "0.2.633",
    "changed": "",
@@ -13056,7 +13056,7 @@
    }
   },
   "maker": {
-   "fp": "9a9477232f798005",
+   "fp": "1c701e4fbaaa9367",
    "added": "0.2.458",
    "changed": "0.2.682",
    "models": [
@@ -13099,7 +13099,7 @@
      "changed": ""
     },
     "maker_sawtooth": {
-     "fp": "5d49fddf06895657",
+     "fp": "c21bb98b000cbd8a",
      "since": "0.2.633",
      "changed": ""
     },

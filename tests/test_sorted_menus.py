@@ -79,3 +79,22 @@ def test_hub_keeps_its_place(monkeypatch):
     rows = quiet.lines(updates._draw_help)
     monkeypatch.setattr(ops_tour, "progress_text", lambda: "Making: 2 of 8")
     assert quiet.lines(updates._draw_help) == rows[:1] + ["fresing.tour_cancel"] + rows[1:]
+
+
+def test_go_there_names_the_visible_command():
+    from fresing_render.blender import usage
+    for fid, path in (("help.pc_check", "Help > Something is wrong › PC check"),
+                      ("help.demo", "Fresing menu (top bar) › Make demo project"),
+                      ("help.tour", "Help menu › Open the Learning hub")):
+        assert usage.open_menu(bpy.context, fid).endswith(path)
+
+
+def test_support_stays_in_place_without_a_picture(monkeypatch):
+    from types import SimpleNamespace
+    from fresing_render.blender import last_picture
+    for excerpt in ("", "Picture saved"):
+        layout = quiet._Rec()
+        monkeypatch.setattr(last_picture, "support_excerpt", lambda: excerpt)
+        last_picture._picture_help(SimpleNamespace(layout=layout), bpy.context)
+        assert layout.seen == ["fresing.picture_support"]
+        assert layout.enabled == bool(excerpt)

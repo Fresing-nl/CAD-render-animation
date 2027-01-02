@@ -51,7 +51,7 @@ def test_mode() -> bool:
 
 
 def progress_text() -> str:
-    """The one line of progress – the card, the status bar, the Fresing menu and the set-up all show it."""
+    """The one line of progress – the card, the status bar, the Help menu and the set-up all show it."""
     data = building()
     if not data or not data.get("running"):
         return ""
@@ -576,8 +576,9 @@ def _redraw(context) -> None:
 
 def draw_help(layout) -> None:
     """First entry under Something is wrong: the tester's way in (task 0521, P7)."""
-    row = layout.row() if progress_text() else layout
-    if row is not layout:
+    row = layout
+    if progress_text():
+        row = layout.row()
         row.enabled = False
     row.operator(FRESING_OT_tour_test.bl_idname, text=TEST_ENTRY, icon="CHECKMARK")
 

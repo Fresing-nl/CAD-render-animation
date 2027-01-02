@@ -1,5 +1,9 @@
 # 1052d · The Fresing and Help menus
 
+21:27 UTC · Main is in the task branch. All 49 focused checks passed, and the guide passed its Chromium check over localhost. Full run requested. The lead has the report and the human trial.
+![Menu order](after.jpg)
+
+
 21:26 UTC · Added the two-person trial. A scripted pass reached every target in both orders. Human clicks and wrong turns are still open. Next comes the full run.
 ![The first job in the trial](jobs.jpg)
 
