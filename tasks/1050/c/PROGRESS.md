@@ -1,9 +1,12 @@
 # 1050c · People close by
 
 **Meant to reach** — Workers who look convincing from two metres and still move with the machine.
-**Reached** — The two workers now keep their expressions, thumb, pointing finger and pockets across the street. Four poses are shown on the actual seats.
+**Reached** — The [picture page](REVIEW.md) puts both distances beside the photos. Both films and the group now use the revised jackets.
 **Not part of it** — These are invented people. The references show real workwear.
-**Next** — Finish the repeat checks and compare the street of 500 with the old figures.
+**Next** — Compare the street costs and finish the local checks. The films await your OK.
+
+**16:58 UTC** · Checked 86 walking and panel frames and 61 steering frames by decoding both clips and sampling the results.
+![Twenty people](group.jpg) ![At the controls](controls.jpg) ![Turning the wheel](driving.jpg)
 
 **16:57 UTC** · After the second independent look, lowered the jacket hem, softened the shirt seam and kept faces and grip at ten metres.
 ![Two metres](two.jpg) ![Ten metres](ten.jpg) ![Side and back](back.jpg) ![Seat and foot positions](seatfloor.jpg)
