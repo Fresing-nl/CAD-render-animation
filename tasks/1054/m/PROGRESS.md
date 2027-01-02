@@ -1,5 +1,9 @@
 # 1054m · Blender 5.3 trial
 
+**2 Jan, 21:36 UTC** · The packaged 5.3.1 app passed its self-test. Picking, panel order, colours and floors need a closer look.
+The first Windows check stopped. Please wait while I test the start script again and compare with 5.2.3.
+![Village detail and ground, 5.3.1 CPU, packaged app](final.jpg)
+
 **2 Jan, 21:12 UTC** · All eight kit checks passed in both versions. The Windows app job now checks both private copies.
 Full run requested. Windows result and the RTX measurements are still open.
 ![Trial village detail target, CPU preview](village.jpg)

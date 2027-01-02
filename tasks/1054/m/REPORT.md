@@ -68,6 +68,16 @@ The brief's May and November 2027 dates are planning estimates. No future versio
   project with both background apps and checks extension registration, object count, settings locations and
   the 5.3 enum. Its artifact is windows-install-j. This does not test the Windows graphics card.
 
+## First 5.3.1 run
+
+[GitHub run on de081f994](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53358884758).
+This commit records the four temporary harness changes needed to rerun the Python suite on 5.3.1.
+The packaged self-test passed. The Windows trial check failed without a detailed annotation. The cloud network
+policy blocked its log host. The new screenshot reader needed a colour inventory entry, now tested locally.
+No app assertion changed. The control will restore the standard Python pins while keeping both Windows versions.
+
+![5.3.1 CPU sample from the packaged app, not a DLSS result](final.jpg)
+
 ## Evidence
 
 - Linux cloud machine, AMD EPYC 9V74, four CPU quota, 16 GiB limit, no GPU. The two Python runtimes are
