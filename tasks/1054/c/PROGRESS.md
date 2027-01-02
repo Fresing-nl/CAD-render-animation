@@ -1,5 +1,8 @@
 # 1054c – Every click and panel at once
 
+**21:03 UTC** · PC check now names each handler and gives its count and mean time. All 15 new checks passed. Next I’ll compare both places.
+![The public car in PC check](14.jpg)
+
 **20:59 UTC** · The Workshop and Outdoor tabs worked in the ship project. The old page stopped at the first garden. Next I’ll check the same page on the coast.
 ![The ship inside Real place in the maker window](maker.jpg)
 

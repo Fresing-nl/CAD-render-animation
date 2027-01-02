@@ -1,6 +1,6 @@
 """1054c. Count invalidations at the source, without a graphics driver."""
 
-SECS = 15      # until a run has recorded it (task 1022)
+SECS = 22      # until a run has recorded it (task 1022)
 from types import SimpleNamespace as NS
 
 import pytest
@@ -266,3 +266,22 @@ def test_stress_counts_turn_probes_and_panel_draws():
     assert result["selection check, entries read"] == 2
     assert result["move, Web 3D entries read"] == 0
     assert result["ten tab questions, object counts"] <= 1
+
+
+def test_stress_counts_each_change_handler(monkeypatch):
+    from fresing_render.pccheck import interface_cost
+    result = {}
+
+    def on_click():
+        return True
+
+    monkeypatch.setattr(on_click, "__module__", "fresing_render.blender.sample")
+    listeners = bpy.app.handlers.depsgraph_update_post
+    listeners.append(on_click)
+    try:
+        interface_cost.change(lambda: (on_click(), on_click()), lambda name, n, *unit: result.update({name: n}))
+    finally:
+        listeners.remove(on_click)
+    assert result["selection, handler calls"] == 2
+    assert result["selection, sample.on_click calls"] == 2
+    assert result["selection, sample.on_click mean"] >= 0

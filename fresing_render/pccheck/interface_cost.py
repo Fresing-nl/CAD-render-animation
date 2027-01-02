@@ -66,7 +66,11 @@ def change(update, metric):
     profile.runcall(update)
     rows = [r for r in profile.getstats() if r.code in names]
     metric("selection, handler calls", sum(r.callcount for r in rows))
-    metric("selection, handlers over 0.2 ms in total each", sum(r.totaltime > .0002 for r in rows))
+    metric("selection, handlers over 0.2 ms per call", sum(r.totaltime > .0002 * r.callcount for r in rows))
+    for row in sorted(rows, key=lambda r: -r.totaltime):
+        name = "selection, " + names[row.code]
+        metric(name + " calls", row.callcount)
+        metric(name + " mean", 1000 * row.totaltime / row.callcount, "ms")
     if rows:
         slow = max(rows, key=lambda r: r.totaltime)
         metric("selection, slowest handler", names[slow.code])
