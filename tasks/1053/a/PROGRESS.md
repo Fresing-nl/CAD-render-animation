@@ -1,5 +1,8 @@
 # 1053a – The map tasks in one branch
 
+2 Jan 20:26 UTC · All nine final app checks passed, including the five old failures. The precheck passed. The van shape file gets eleven pieces in this plan. Next I’ll check the full run.
+![Joined plot after the second Make](clear.jpg)
+
 2 Jan 20:20 UTC · Joined 1050b. All 11 town checks and 18 saved-field checks passed. 1050e still has measurements in progress. Next I’ll verify the task list and test plan.
 ![The street in 1050b’s film](../../1050/b/town.jpg)
 

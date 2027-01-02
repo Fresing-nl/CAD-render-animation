@@ -1104,7 +1104,7 @@
   "tests/test_train_frame.py": 716.5,
   "tests/test_train_looks.py": 43.0,
   "tests/test_train_texts.py": 57.5,
-  "tests/test_slots_shapes.py": 2600.0,
+  "tests/test_slots_shapes.py": 5200.0,
   "tests/test_van_frame_fits.py": 1300.0,
   "tests/test_vehicle_found.py": 4.2,
   "tests/test_vehicle_paint.py": 30.4,
@@ -8467,11 +8467,6 @@
    3.0,
    4.2
   ],
-  "tests/test_slots_shapes.py": [
-   1192.2,
-   1357.9,
-   748.1
-  ],
   "tests/test_server_panel.py": [
    17.0,
    18.2,
@@ -11198,7 +11193,7 @@
   "tests/test_slot_film.py": 224.7,
   "tests/test_slots.py": 416.3,
   "tests/test_slots_random.py": 489.4,
-  "tests/test_slots_shapes.py": 2600.0,
+  "tests/test_slots_shapes.py": 5200.0,
   "tests/test_slow_github_0956.py": 8.6,
   "tests/test_small_fixes_0711.py": 8.6,
   "tests/test_small_stops_0852f.py": 7.4,
