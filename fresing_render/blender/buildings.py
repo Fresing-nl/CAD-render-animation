@@ -89,6 +89,9 @@ def _cloth(t, mat, field, choice) -> None:
 
 def _plant(t, mat, field, choice) -> None:
     dark, light = ((.045, .085, .025), (.12, .19, .05)) if choice != "hedge" else ((.035, .07, .025), (.09, .15, .045))
+    if choice.startswith("#"):
+        base = lin(_rgb(choice))
+        dark, light = tuple(x*.48 for x in base), tuple(x*1.35 for x in base)
     c = t.mix(t.rng(t.noise(t.obj(), 9.0, 3.0, .7), .3, .7), dark, light)
     t.out(t.mix_shader(.3, t.bsdf(c, .6), t.n("ShaderNodeBsdfTranslucent", Color=c).outputs[0]))
     mat.diffuse_color = (*light, 1.0)
