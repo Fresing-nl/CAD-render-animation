@@ -1,5 +1,8 @@
 # 1052g · The map always comes
 
+**21:20 UTC** · The two branches now fit together in a trial merge. Next I’ll compare the objects at the edges of each square.  
+![Guide and server list in the trial merge](joined.jpg)
+
 **21:13 UTC** · The PC check and the new tour stop passed. The guide now includes the three steps and picture. Next I’ll check the two map branches together.  
 ![Blender offline checks](checks.jpg)
 

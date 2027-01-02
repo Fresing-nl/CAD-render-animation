@@ -14,7 +14,7 @@ the ground afterwards, one by one.
 3. **2 Get the map.** The first time the page lists which servers it asks and what each one is sent: the corners of the
    square, never your project or your name. **Nothing is sent before you press Yes, fetch it.** **Cancel** stops it at any
    moment. Without a network, or when your organisation switched this off (the page says so), **From files…** takes a
-   downloaded map (`.osm` or `.pbf`) and height files (GeoTIFF).
+   downloaded map (`.osm`) and height files (GeoTIFF).
 4. **3 Is this the spot?** The map is drawn in the window's view with a green square on it. **Drag** the square to move it, a side
    or a corner to size it (**Esc** while you drag: as it was). Then press **Get what is missing**: only what is new is
    fetched.

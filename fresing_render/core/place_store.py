@@ -147,13 +147,6 @@ SOURCES = (
            "Land cover and satellite photo: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by "
            "ESA WorldCover consortium", "esa-worldcover.org", "Creative Commons Attribution 4.0 (CC BY 4.0)", "", "2021",
            "Land cover, satellite photo: © ESA WorldCover 2021, modified Copernicus Sentinel data"),
-    Source("map_tiles", "Simpler map if the first server is busy", "the numbers of the tiles covering the square",
-           "streets, buildings, land and water", "OpenFreeMap (tiles.openfreemap.org)",
-           "https://tiles.openfreemap.org/", "OpenFreeMap © OpenMapTiles · © OpenStreetMap contributors",
-           "openstreetmap.org/copyright", "ODbL 1.0, OpenMapTiles schema CC BY"),
-    Source("region", "Keep a region", "the region name", "a detailed offline map",
-           "Geofabrik (download.geofabrik.de)", "https://download.geofabrik.de/",
-           "© OpenStreetMap contributors", "openstreetmap.org/copyright", "ODbL 1.0"),
     Source("weather", "Weather of that day",
            "latitude and longitude to four decimal places", "the forecast and, if requested, waves",
            "MET Norway (api.met.no)", "https://api.met.no/weatherapi/",
@@ -166,11 +159,22 @@ RAIL_NL = "rail_nl"                     # task 0906c: only when railways are wan
 NL = ("nl_land", ROOFS, PHOTO)
 ROW = {"far_heights": "heights", "far_cover": "cover"}     # task 0863d: more parts of the same servers' files, the same yes
 FAR = (*ROW, "photo")                                     # what the far land is made from (``place_far``)
-ALL_KEYS = tuple(s.key for s in SOURCES if s.key not in FAR and s.key not in ("weather", "map_tiles", "region"))
+ALL_KEYS = tuple(s.key for s in SOURCES if s.key not in FAR and s.key != "weather")
 EVERY = ALL_KEYS + FAR
 KEYS = tuple(k for k in ALL_KEYS if k not in COAST + NL + (RAIL_NL,))    # what every place needs
 MAYBE = COAST + NL + (RAIL_NL,)         # a place can be made without these: one that fails is said, never in the way
 SHORE_KM = 40.0                         # km from the nearest tide gauge: further inland no Dutch shore is asked for
+# Optional transports of the map share its project entry. They are never extra files to fetch for a square.
+MAP_SERVICES = (
+    Source("map_tiles", "Simpler map if the first server is busy", "the numbers of the tiles covering the square",
+           "streets, buildings, land and water", "OpenFreeMap (tiles.openfreemap.org)",
+           "https://tiles.openfreemap.org/", "OpenFreeMap © OpenMapTiles · © OpenStreetMap contributors",
+           "openstreetmap.org/copyright", "ODbL 1.0, OpenMapTiles schema CC BY"),
+    Source("region", "Keep a region", "the region name", "a detailed offline map",
+           "Geofabrik (download.geofabrik.de)", "https://download.geofabrik.de/",
+           "© OpenStreetMap contributors", "openstreetmap.org/copyright", "ODbL 1.0"),
+)
+SOURCES += MAP_SERVICES
 BY_KEY = {s.key: s for s in SOURCES}
 NEVER_SENT = "Never sent: your project, your model, file or part names, your name, an account."
 OWN_SERVER = "your organisation's own server"
@@ -270,8 +274,13 @@ def allowed(url: str, key: str, pol: Policy | None = None) -> bool:
 
 
 def in_table(url: str, pol: Policy | None = None) -> str:
+    """Match project sources before optional public services so a company address takes priority."""
+    return _project_source(url, pol) or next((s.key for s in MAP_SERVICES if allowed(url, s.key, pol)), "")
+
+
+def _project_source(url: str, pol: Policy | None = None) -> str:
     """The key of the (first) row an address belongs to, "" when it is in none."""
-    return next((k for k in (*ALL_KEYS, "photo", "weather", "map_tiles", "region") if allowed(url, k, pol)), "")
+    return next((k for k in (*ALL_KEYS, "photo", "weather") if allowed(url, k, pol)), "")
 
 
 # ----------------------------------------------------------------------------------------------------------- the square
