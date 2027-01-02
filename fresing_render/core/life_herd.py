@@ -50,7 +50,12 @@ class Skin(Buf):
         if wool:
             ripple = 1+.029*np.sin(56*x + 19*c + 14*s)
             u, v = u*ripple, v*ripple
-        if upright:
+        if upright and len(rows) > 3:
+            # Follow the centre line around bent knees instead of flattening a horizontal shin.
+            dx, dz = np.gradient(x, axis=0), np.gradient(z, axis=0)
+            norm = np.maximum(1e-6, np.hypot(dx, dz))
+            x, y, z = x-v*dz/norm, y+u, z+v*dx/norm
+        elif upright:
             x, y, z = x+v, y+u, z+0*u
         else:
             x, y, z = x+0*u, y+u, z+v
@@ -84,14 +89,14 @@ def head(b, species, anchor, graze, beat, lift):
     colour = BAY if horse else WOOL if sheep else INK
     root = np.array(anchor)
     # The poll extends forward, then drops. Leave the padded muzzle just over the turf.
-    length = .67 if horse else .49 if sheep else .41 if dog else .56
-    muzzle = .081 if sheep or dog else .098
+    length = .67 if horse else .408 if sheep else .34 if dog else .462
+    muzzle = .081 if sheep or dog else .114
     tilt = -(.96 if horse else .44 if dog else .76) - (.54 if dog else .53)*graze + .05*beat
     high = root[2]+(.67 if horse else .39)+.036*beat-.19*lift
     low = muzzle+.025-length*sin(tilt)+.018*beat
     end = np.array([root[0]+(.50 if horse else .40)+.18*graze, .04*beat, high*(1-graze)+low*graze])
     delta = end-root
-    neck = [(0., .20, .29), (.23, .189, .27), (.55, .141, .218), (.85, .115, .163), (1., .09, .11)]
+    neck = [(0., .20, .29), (.23, .208, .285), (.55, .166, .228), (.85, .138, .175), (1., .09, .11)]
     b.section([(*(root+delta*t), w*(1.38 if sheep else 1), d) for t,w,d in neck],
               IVORY if dog else colour, wool=sheep, sides=14)
     if horse:
@@ -104,53 +109,60 @@ def head(b, species, anchor, graze, beat, lift):
         blaze = (z > 0) & (abs(y) < .043+.018*np.cos(x*13))
         return np.where(blaze[:, None], IVORY, HORN if sheep else colour)
 
-    width = .108 if sheep or dog else .132
+    width = .108 if sheep or dog else .154
     b.section([(u*length, 0, z, width*w, h) for u, z, w, h in (
         (-.21, 0, .45, .076), (-.09, 0, .91, .139), (.14, -.013, 1., .156),
-        (.35, -.019, .95, .144), (.63, -.016, .69, .106), (.87, -.018, .75, muzzle),
+        (.35, -.019, .95, .144), (.63, -.016, .78, .121), (.87, -.018, .75, muzzle),
         (1., -.01, .69, muzzle*.8))], face, angle=tilt, origin=end, sides=18)
     b.oval(local(length, 0, -.004), (muzzle, width*.86, muzzle*.91), ROSE if species=="cow" else HORN, tilt)
     for side in (-1, 1):
         up = horse or dog
         ear = local(.002, side*width, .065)
-        b.section([(0, 0, .012, .012, .012), (.10, side*.05, .006, .047, .042),
-                   (.19, side*.069, 0, .008, .005)], HORN if sheep else INK,
+        b.section([(0, 0, .012, .012, .012), (.10, side*(.05 if up else .105), .006, .047, .042),
+                   (.19, side*(.069 if up else .165), 0, .008, .005)], HORN if sheep else INK,
                   angle=1.65 if up else 2.92+.19*beat, origin=ear, sides=8)
         if not b.far:
             b.oval(local(length*.21, side*width*.963, .021), (.031, .016, .023), (.004, .003, .002), tilt)
             b.oval(local(length+.052, side*width*.52, .046), (.021, .02, .014), INK, tilt)
 
 
-def leg(b, species, front, side, top, bend, step, graze):
+def leg(b, species, front, side, top, bend, step, graze, variant):
     """Elbow/stifle, carpus/hock and pastern. Bend back onto the front knees to lie down."""
     horse, dog = species == "horse", species == "dog"
-    y = side*(.19 if front else .205)
+    y = side*(.159 if front else .183)
     x, z = top
     dx, up = step
-    ankle = x+dx+(.014 if front else -.052)+side*(.14 if front else -.05)*graze
-    knee = x+dx*.53 + (.024+up*.96 if front else -.174-up*.31)
-    elbow = x+dx*.25 + (-.084+up*.42 if front else .125+up*.54)
+    ankle = x+dx+(.014 if front else -.052)+side*(.14 if front else -.05)*bool(graze)
+    knee = x+dx*.53 + (.024+up*.96 if front else -.133-up*.31)
+    elbow = x+dx*.25 + (-.057+up*.42 if front else .086+up*.54)
     # A resting forefoot lies behind the carpus. A hind foot folds forwards.
     toe = ankle+.024
     dark = horse or species == "sheep"
     coat = BAY if horse else WOOL if species == "sheep" else INK
     rows = [
-        (x, z+.205, x, z+.205, .098, .17),
-        (x, z-.04, x, z-.04, .131, .172 if front else .237),
+        (x, z+.205, x, z+.205, .059, .082),
+        (x, z-.04, x, z-.04, .116, .172 if front else .237),
         (elbow, .715+up*.44, x+(-.066 if front else .19), .173, .095, .108 if front else .145),
         (knee, .425+up*.69, x+(.18 if front else -.107), .075, .055, .074),
         (knee+.005, .373+up*.63, x+(.115 if front else -.061), .064, .052, .059),
         (ankle-.018, .162+up, x+(-.13 if front else .21), .062, .037, .042),
         (ankle, .116+up, x+(-.17 if front else .25), .065, .048, .052),
         (toe, .07+up, x+(-.208 if front else .28), .065, .039, .048)]
-    pts = [(a+(c-a)*bend, y+side*bend*.046, h+(d-h)*bend, w, r) for a,h,c,d,w,r in rows]
+    swing = .13*sin(np.pi*bend)
+    pts = [(a+(c-a)*bend, y+side*bend*.046, h+(d-h)*bend+swing*(i>=5), w, r)
+           for i,(a,h,c,d,w,r) in enumerate(rows)]
     if dog:
         pts = [(a,l,h,w*1.22,r) for a,l,h,w,r in pts]
     colours = np.repeat([coat]*3 + [HORN if dark else IVORY]*5, 5 if b.far else 10, axis=0)
-    b.section(pts, lambda p: colours, upright=True)
+    def colouring(p):
+        if species in ("cow", "dog"):
+            n = len(p)//8*2
+            colours[:n] = hide(species, variant)(p[:n])
+        return colours
+    b.section(pts, colouring, upright=True)
     a, l, h = pts[-1][:3]
     b.section([(a, l, h+.017, .045, .052), (a+.015, l, h-.027, .055, .071),
-               (a+.028, l, up*(1-bend), .056, .078)], HORN if not dog else IVORY, upright=True, sides=8)
+               (a+.028, l, up*(1-bend)+swing, .056, .078)], HORN if not dog else IVORY, upright=True, sides=8)
 
 
 def shape(code, far, species):
@@ -206,7 +218,7 @@ def shape(code, far, species):
     for i, (front, side) in enumerate(((False, 1), (True, 1), (False, -1), (True, -1))):
         x = shoulder if front else hip
         leg(b, species, front, side, (x, 1.018+back(x)), fore if front else hind,
-            (0., 0.) if phase is None else foot(phase-i*.25), graze)
+            (0., 0.) if phase is None else foot(phase-i*.25), graze, variant)
 
     reach = (.24 if sheep else 1.145 if horse else .94)*(1-.59*hind)
     width = .098 if horse or dog else .023
@@ -215,5 +227,8 @@ def shape(code, far, species):
                     (0., .057), (.17, width), (.54, width), (.81, width+.026), (1., .016))],
               WOOL if sheep else INK, upright=True, sides=8)
     p, f, c = b.out()
+    if dog:
+        p[:, 0] *= .83
+        p[:, 1] *= 1.15
     p[:, 2] = np.maximum(0., p[:, 2])
     return p*SIZE[species], f, c
