@@ -63,4 +63,11 @@ Local ci_precheck.py passed in full mode. Left version and tour stamps for landi
 
 The first run finished red. The replacement full run includes these fixes. Its status follows in the chat.
 
+## Second full run, 53227661709
+
+- The autosave check and rotating telehandler comparison passed on GitHub along with the other fixes from the first run.
+- Suite 94 exposed a regression in the walker wheel calculation. Reproduced locally. Clipping the requested wheel turn in the solver disagreed with the independent position calculation. The front wheel joints now declare their mechanical stops for the range calculation only. The solver keeps the exact requested pose. The position comparison, refused turn and movement sweep passed together.
+- Suite 1 hit test_place_far_break.py::test_the_edge_follows_undo_and_a_second_scene_has_its_own. Per rule 0, this belongs to 1041f. Left that code unchanged.
+- Suite 94 passed all 665 tests locally after the correction. Full precheck passed. The second run finished red on the two jobs above. The next run is for the solver fix.
+
 READY FOR THE LEAD: 1041c

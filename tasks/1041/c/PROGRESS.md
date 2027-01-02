@@ -1,5 +1,7 @@
 # 1041c – Older ones with your OK
 
+01:42 UTC · The front-wheel travel limits now leave the solver angles intact. All 665 tests in suite 94 passed locally. Next is GitHub verification.
+
 01:10 UTC · Fixed the first run’s clearance, cab, guide, list and test failures. Local precheck passed. Next is the replacement full run. [Report](REPORT.md).
 
 00:04 UTC · 2 Jan · Precheck passed. Six tasks included, 0885a and 0897b left for separate work. Next is GitHub’s full run. See [the report](REPORT.md).
