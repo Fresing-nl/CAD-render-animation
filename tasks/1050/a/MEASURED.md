@@ -32,12 +32,14 @@ These are fit checks. They cannot clear individual roof triangles, every blade o
 
 | Place | km² | Details | Make s | Peak MiB | File MiB | Drone s | Steps/s | Two slowest timed stages in seconds |
 |---|---:|---|---:|---:|---:|---:|---:|---|
+| Town | 1 | defaults | 90.6 | 2,053 | 9.9 | 25.2 | 12.66 | Sky, sea and cameras 22.9 · ground 14.1 |
 | Harbour | 1 | defaults | 150.2 | 1,803 | 8.5 | 19.1 | 70.87 | ground 34.5 · Sky, sea and cameras 18.7 |
 | Bridge | 1 | defaults | 88.9 | 2,054 | 7.5 | 27.8 | 44.45 | ground 28.1 · plants 9.4 |
 | Bridge | 1 | all | 69.5 | 1,937 | 8.2 | 51.2 | 24.88 | Sky, sea and cameras 15.4 · plants 9.7 |
 | Rail yard | 1 | defaults | 69.0 | 1,596 | 8.9 | 20.7 | 1.54 | ground 16.2 · Sky, sea and cameras 11.5 |
 | Rail yard | 1 | all | 78.8 | 1,648 | 9.2 | 30.3 | 3.49 | ground 14.2 · Sky, sea and cameras 11.1 |
 | Beach | 1 | defaults | 148.1 | 2,902 | 9.5 | 33.1 | 34.68 | Sky, sea and cameras 48.8 · ground 17.0 |
+| Beach | 1 | all | 143.1 | 3,237 | 10.2 | 38.0 | 14.56 | Sky, sea and cameras 43.6 · plants 13.2 |
 | Estate | 1 | defaults | 176.6 | 4,306 | 11.4 | 40.7 | 13.05 | Sky, sea and cameras 48.0 · plants 38.6 |
 | Estate | 1 | all | 172.8 | 4,190 | 12.3 | 41.1 | 10.57 | Sky, sea and cameras 31.8 · plants 31.6 |
 | Polder | 1 | defaults | 131.3 | 5,148 | 12.5 | 35.2 | 0.91 | Sky, sea and cameras 37.0 · ground 16.4 |
@@ -51,12 +53,14 @@ All warning kinds are in the last column, including the three totals.
 
 | Series | Place | km² | Details | Solids | Overlap | In air | Buried | Path and drive range m | All flags by kind |
 |---|---|---:|---|---:|---:|---:|---:|---|---|
+| survey | Town | 1 | defaults | 81 | 0 | 0 | 0 | +0.14 to +0.22 | — |
 | survey | Harbour | 1 | defaults | 18 | 0 | 0 | 0 | +0.03 to +0.22 | — |
 | survey | Bridge | 1 | defaults | 9,124 | 0 | 0 | 0 | -0.12 to +0.18 | — |
 | survey | Bridge | 1 | all | 9,124 | 0 | 0 | 0 | -0.12 to +0.18 | — |
 | survey | Rail yard | 1 | defaults | 29 | 0 | 0 | 0 | — | street/building+road × 1 |
 | survey | Rail yard | 1 | all | 139 | 0 | 0 | 0 | — | street/building+road × 1 |
 | survey | Beach | 1 | defaults | 29,536 | 0 | 0 | 0 | +0.03 to +0.38 | — |
+| survey | Beach | 1 | all | 29,652 | 0 | 0 | 0 | -0.15 to +0.38 | street/car+road × 25 |
 | survey | Estate | 1 | defaults | 78,332 | 0 | 0 | 0 | +0.03 to +0.47 | — |
 | survey | Estate | 1 | all | 79,347 | 2 | 0 | 0 | +0.03 to +0.47 | overlap/bush+plant × 2 · street/car+road × 268 · street/road+street × 4 |
 | survey | Polder | 1 | defaults | 161,886 | 0 | 0 | 0 | +0.03 to +0.17 | — |
