@@ -17,7 +17,7 @@ def movie(scene, work, shot):
     scene.frame_set(1)
     camera = scene.camera
     lens = camera.data.lens*w/36.
-    cam = np.array(camera.matrix_world.inverted(), np.float32)
+    cam = np.ascontiguousarray(camera.matrix_world.inverted(), np.float32)
     y, x = np.indices((h, w))
     rays = np.stack(((x-w*.5)/lens, (h*.5-y)/lens, -np.ones_like(x)), -1) @ np.array(camera.matrix_world)[:3, :3].T
     depth = -camera.location.z/np.minimum(rays[:, :, 2], -.001)
@@ -36,6 +36,7 @@ def movie(scene, work, shot):
     cache = {}
 
     def ptr(a):
+        assert a.flags.c_contiguous
         return C.c_void_p(a.ctypes.data)
 
     def geometry(ob):
@@ -63,7 +64,7 @@ def movie(scene, work, shot):
                     continue
                 ob = ins.object
                 data, tri = geometry(ob)
-                transform = np.array(ins.matrix_world, np.float32)
+                transform = np.ascontiguousarray(ins.matrix_world, np.float32)
                 mode = 3 if "sand" in ob.name else 1 if "Plaice" in ob.name else 0
                 for flag in ([2, 1] if mode == 1 else [mode]):
                     raster.draw(len(data), ptr(data), len(tri), ptr(tri), ptr(transform), ptr(cam), C.c_float(lens), flag)

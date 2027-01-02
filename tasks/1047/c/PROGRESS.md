@@ -1,5 +1,8 @@
 # 1047c · Under water
 
+**16:42 UTC** · Two ten-second drafts ready for the first independent check against real film. Next come changes from the review.
+![Shoal at the pile](pile.jpg) ![Plaice above the sand](cable.jpg)
+
 **16:41 UTC** · Two plaice in a Cycles check. The left one has just left the sand. Add life repeats after saving and reopening. Next come the films and the other animals.
 ![A plaice rises behind the cable, low sample count](bed.jpg)
 
