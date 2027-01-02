@@ -1,5 +1,7 @@
 # 1041c – Older ones with your OK
 
+00:04 UTC · 2 Jan · Precheck passed. Six tasks included, 0885a and 0897b left for separate work. Next is GitHub’s full run. See [the report](REPORT.md).
+
 00:02 UTC · The shared lists settled and four Windows and CI planning checks passed. Next is precheck and the full run.
 
 00:01 UTC · 89 support checks passed and one click-only case skipped. Next is the final check against main.

@@ -748,7 +748,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0884l | **The trailer randomizer, alone and behind a truck that fits** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: same level as the trucks → 1042a joins them and lifts them** | tasks/0884-trailers-you-put-together.md |
 | 0884n | **Wind turbines on the road: three blade carriers, tower adapters, nacelle, hub, the whole convoy** (owner 25 Dec) | worker | Opus · High | **his answer 1 Jan: same level as the trucks → 1042a joins them and lifts them** | tasks/0884-trailers-you-put-together.md |
 | 0885 | **Simple and detailed: every vehicle for close-ups, for traffic and for the distance** (owner 25 Dec) – the table of four levels **and the depth rule** hold for all vehicle tasks now | worker | Opus · High | split 25 Dec → 0885a, b | tasks/0885-simple-and-detailed-vehicles.md |
-| 0885a | **Traffic made better, and one more level for further away** (owner 25 Dec) – pictures from 25 to 400 m for his OK | worker | Opus · High | **his OK (1 Jan): goes in with 1041c** | tasks/0885-simple-and-detailed-vehicles.md |
+| 0885a | **Traffic made better, and one more level for further away** (owner 25 Dec) – pictures from 25 to 400 m for his OK | worker | Opus · High | **his OK (1 Jan): left out of 1041c for the updated distance levels** | tasks/0885-simple-and-detailed-vehicles.md |
 | 0885b | **The level chosen by itself, by the camera, or by hand** (owner 25 Dec) | worker | Opus · High | open – after 0885a, and 0883b, 0887b on `main` | tasks/0885-simple-and-detailed-vehicles.md |
 | 0887d | **Vans: large ten years older, old working van** (owner 25 Dec) | worker | Opus · High | **his answer 1 Jan: more detail, more real → 1042b** | tasks/0887-vans-you-put-together.md |
 | 0887e | **Chassis vans and what is built on them** – flat bed, tipper, box, cooling, walk-in parcel van, service body … (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: more detail, more real → 1042b** | tasks/0887-vans-you-put-together.md |
@@ -803,7 +803,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1017e | **The other five cabs, 16 sizes** – pictures for his OK | worker | Opus · High | open – after his OK on 1017b, c; brief later (lead) | tasks/1017-trucks-in-full-detail.md |
 | 1017f | **Accessories fixed for real, sets, Random** – line-up for his OK | worker | Opus · Medium | open – after 1017b, c, 0883f and 0903b; brief later (lead) | tasks/1017-trucks-in-full-detail.md |
 | 1017g | **A truck for a game: files another program can take** (his BeamNG test) | worker | Opus · High | open – after 1017a's note and the list from his BeamNG chat; brief later (lead) | tasks/1017-trucks-in-full-detail.md |
-| 0897b | **A truck crane lifts something: click the thing, click the place** – clip for his OK (owner 25 Dec) | worker | Opus · High | **his OK (1 Jan): goes in with 1041c** | tasks/0897-truck-cranes-small-to-large.md |
+| 0897b | **A truck crane lifts something: click the thing, click the place** – clip for his OK (owner 25 Dec) | worker | Opus · High | **his OK (1 Jan): left out of 1041c for reeling the hook** | tasks/0897-truck-cranes-small-to-large.md |
 | 0898b | **Fill, carry, empty in the app, also in the user's own machine** – clip for his OK (owner 25 Dec) | worker | Opus · High | round 2 = 1037l (1 Jan) – `claude/sleepy-carson-atg0kp` | tasks/0898-vehicles-that-work-with-material.md |
 | 0898c | **Jets and sprays of water: fire monitor, hose, spray bar, mist** – clip for his OK (owner 25 Dec) | worker | Opus · High | round 2 = 1037m (1 Jan) – `claude/happy-bardeen-5xfn4a` | tasks/0898-vehicles-that-work-with-material.md |
 | 0898d | **Vehicles at work: tip, pour, dig and load, spread, put out a fire** (owner 25 Dec) | worker | Opus · Medium | later – after 0898b, c, 0884j and the vehicles | tasks/0898-vehicles-that-work-with-material.md |
@@ -955,7 +955,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1044c | **The cable run and the cut: picks, warnings and depths that are right** (dry run) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1044-what-a-dry-run-found.md |
 | 1041a | **His yes, joined: water, sea, lifting tools** (1037a, 1037b, 1037m, 0862d, 0858h) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1041-his-yes-of-1-january.md |
 | 1041b | **His yes, joined: rescue trucks, insides of bodies, railways** (1037d, 1037e, 0905f, 0904i, 0904f2, 0905h) | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
-| 1041c | **His yes, joined: older ones** (0885a, 0887b2, 0908b, 0639d, 0927, 0894g, 0897b with the hook’s rope reeled, 0889d) | second AI | GPT-6.3 Astra · Medium | running (second AI) | tasks/1041-his-yes-of-1-january.md |
 | 1041d | **One truck: 1017q, o, n1, n2 joined, and the suspension that clashes** (1019a; his word 1 Jan) – film and pictures | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
 | 1041e | **Speed, review and AI on the place, joined** (1040a, b, c, 1006f, 1021b, c) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1041-his-yes-of-1-january.md |
 | 1041f | **The world goes in** (1035z with 1020e, h, i, 1035a – l; rivers, ways and the moor brook off as standard) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1041-his-yes-of-1-january.md |
@@ -1064,6 +1063,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1041c | **His yes, joined: older ones** (0887b2, 0908b, 0639d, 0927, 0894g, 0889d); tasks/1041-his-yes-of-1-january.md | train |
 | 0889d | **Between bed and load: beams, stools, saddles, lashing; "carry my model"** (owner 25 Dec); tasks/0889-heavy-transporters-you-put-together.md | train |
 | 0894g | **Special trucks: workshop, cable drums, winch, the other new kinds** (owner 25 Dec); tasks/0894-special-trucks-made-again.md | train |
 | 0927 | **Keep open: place many things without opening the window again** (owner 28 Dec) – one tick for every window things are placed from; clip for his OK; tasks/0927-keep-the-placing-window-open.md | train |

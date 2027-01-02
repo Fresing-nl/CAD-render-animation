@@ -31,3 +31,16 @@
 - The column film failed because contact rays missed its saddle. Recognise the explicit pairing when both are held by the same bed. The transformer film estimated a hollow load as solid steel. The line calculation and weight snapshot now use the support plan’s tonnes plus the supports, with typed transporter totals still taking precedence. Both failing films and two existing overload checks passed.
 - Precheck caught duplicate function positions for Big ships and Carry my model, and for Save as mine and Keep open. Gave the incoming entries unused positions between their neighbours.
 - Passed 89 support checks, three existing transporter checks and the function list check. One automatic-plan shape check skipped a click-only piece. Verified the transformer line total against the planned load plus support weight.
+- Brought main at 1a0f69da1 into this branch, including 1040e. No conflicts. Four Windows and CI plan tests passed. The final shared lists settled, with no lost entries reported. The six task numbers passed the local check for --also.
+
+## For the lead
+
+Use `--also 0887b2,0908b,0639d,0927,0894g,0889d` with 1041c. Each has a separate change note and Done row. 0885a and 0897b need separate work. No queue or merge to main.
+
+All new pytest files were timed with ci_status.py. The app tests used Blender’s Python module here. The standalone Blender and Xvfb tools were unavailable and the pinned download returned HTTP 403. The two interactive scripts still need GitHub’s real app run. Their initial planning times are estimates from earlier jobs, 243 s for Keep open (52402744710, r29) and 320 s for Carry my model (52299940206, r52). They are not local measurements.
+
+The brief named GPT-6.3 Astra · Medium. The session identifies itself as GPT-6 Codex and does not expose a more precise model or effort setting. The six integrations fit the brief. I recommend High for the separate geometry and reeling work.
+
+Local ci_precheck.py passed in full mode. Left version and tour stamps for landing. GitHub run status follows in the chat.
+
+READY FOR THE LEAD: 1041c
