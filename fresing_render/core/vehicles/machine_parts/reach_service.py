@@ -33,9 +33,9 @@ def fit(r, v, base, q):
     for i, yy in enumerate((-.0225, .0225)):
         def feed(at, p, y=yy):
             return [(b-.117, y, .292), at("reach", (r.nodes["mast"].at[0]-.069, y, .292), base)]
-        r.lines.append(Line(f"drum_{i}", "Reach pressure" if i else "Reach return", base, feed, "hose", {"r": .007}, False))
-    r.rams += [Ram("shift", "Side shift", ("nod", (u, -.16, z+.135)), ("side", (u, .074, z+.135)), .016, (1, 0, 0)),
-               Ram("fork_tilt", "Carriage tilt", ("carriage", (u - .079, .145, z + .045)), ("nod", (u, .145, z + .201)), .014)]
+        r.lines.append(Line(f"drum_{i}", "Reach pressure" if i else "Reach return", base, feed, "hose", {"r": .007}, False, full_only=True))
+    r.rams += [Ram("shift", "Side shift", ("nod", (u, -.16, z+.135)), ("side", (u, .074, z+.135)), .016, (1, 0, 0), full_only=True),
+               Ram("fork_tilt", "Carriage tilt", ("carriage", (u - .079, .145, z + .045)), ("nod", (u, .145, z + .201)), .014, full_only=True)]
 
 
 def leaf(v):

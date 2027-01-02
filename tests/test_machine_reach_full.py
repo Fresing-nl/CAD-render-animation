@@ -1,6 +1,6 @@
 """1042d · The two trial machines. Dimensions in tasks/1042/d/REF.md."""
 
-SECS = 112      # until a run has recorded it (task 1022)
+SECS = 36      # until a run has recorded it (task 1022)
 import bpy  # noqa: F401
 import numpy as np
 import pytest
@@ -15,9 +15,13 @@ def test_service_parts_only_in_full(kind, node):
     assert spec.is_full({**sp, "quality": "full"})
     for split in (False, True):
         lay = F.FRAME.drawn(sp, split)
-        assert any(p.node == node for p in modular.pieces_at(lay, "full"))
+        required = {node}
+        if kind == "reach_truck":
+            # The rams mount to the tilting crosshead and the hoses run from the drum.
+            required.update(("ram_shift", "ram_fork_tilt", "drum_0", "drum_1"))
+        assert required <= {p.node for p in modular.pieces_at(lay, "full")}
         for level in modular.LEVELS:
-            assert all(p.node != node for p in modular.pieces_at(lay, level))
+            assert all(p.node not in required for p in modular.pieces_at(lay, level))
 
 
 def test_drawer_clears_the_post_before_the_cells_leave():

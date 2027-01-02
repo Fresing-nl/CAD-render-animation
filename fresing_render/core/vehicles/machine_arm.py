@@ -96,6 +96,7 @@ class Line:
     v: dict = field(default_factory=dict)
     keeps: bool = True
     full_shape: str = ""                # optional linked assembly at Full, within the part budget
+    full_only: bool = False
 
 
 # --------------------------------------------------------------------------------------------- small geometry
@@ -391,6 +392,8 @@ class Rig:
             put("ram_rod", {"long": round(long, 3), "r": round(rad, 4), "eye": round(r.r, 4), "bore": round(max(rad + .001, tubes[-2][1] * .86 - .0005), 4)}, "ram", r.part(-1), Bb, along(Bb - Ab, tuple(np.linalg.inv(state.M[r.b[0]][:3, :3]) @ state.M[r.a[0]][:3, :3] @ np.asarray(r.axis, float))), tuple(Bb), r.b[0])
         self.sizes()
         for q in self.lines:
+            if q.full_only and not full:
+                continue
             P = np.asarray(q.path(state.at, state.p), float)
             fine = full and q.full_shape
             put(fine or q.shape, {**q.v, "points": tuple(tuple(round(float(c), 4) for c in a) for a in P - P[0])}, "part" if fine else "line", q.id, P[0], np.eye(3), tuple(P[0]), q.on)

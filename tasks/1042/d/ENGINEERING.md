@@ -91,10 +91,10 @@ Blender 5.2.3 Python, same starting designs before and after the two changes. Tr
 | Machine | Level | Before | After | Seconds before / after |
 | --- | --- | ---: | ---: | ---: |
 | Truck | Far | 228 | 228 | no separate timing |
-| | Light | 2,614 | 2,734 | 0.69 / 0.48 |
-| | Near | 44,824 | 46,490 | 43.91 / 36.78 |
-| | Close | 123,806 | 133,954 | 77.75 / 55.79 |
-| | Full | 123,806 | 203,758 | 0.74 / 34.27 |
+| | Light | 2,614 | 2,610 | 0.69 / 0.21 |
+| | Near | 44,824 | 45,602 | 43.91 / 25.90 |
+| | Close | 123,806 | 130,458 | 77.75 / 47.30 |
+| | Full | 123,806 | 203,758 | 0.74 / 26.42 |
 | Stacker | Far | 280 | 280 | no separate timing |
 | | Light | 3,874 | 3,910 | 0.34 / 0.33 |
 | | Near | 37,258 | 39,446 | 1.81 / 1.20 |
