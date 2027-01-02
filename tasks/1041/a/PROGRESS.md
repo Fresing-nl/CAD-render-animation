@@ -1,5 +1,7 @@
 # 1041a – Water, wake, jets and lifting tools
 
+**2 Jan 13:39 UTC** · Round 2 fixed nozzle selection, the part menu list, splash handling, step numbers and guide search. All requested local checks passed including reruns. [Report and browser caveat](REPORT.md#round-2--2-january-2027).
+
 **1 Jan 23:44 UTC** · All five branches are together. [Read the report](REPORT.md) for timings, checks and the desktop test still to verify. The lead handles the queue.
 
 **1 Jan 23:44 UTC** · Main now includes the Windows fix. The shared lists and five repeat checks passed. Next are the final checks and the full run.

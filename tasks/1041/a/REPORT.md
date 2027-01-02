@@ -82,3 +82,25 @@ Main `1a0f69da1` includes 1040e. The Windows timeout fix and other tasks' curren
 The final push requests one full run. I cannot see the GitHub Actions run list from this environment. It allows Git over HTTPS for selected repositories and blocks the GitHub API. The precheck could not read releases either. I did not queue the branch or merge it into main.
 
 Codex (GPT-6). The brief specifies GPT-6.3 Astra · High. I cannot verify the picker label or effort setting here. High was an appropriate choice for checking the overlapping sea effects, timing and crane path.
+
+## Round 2 · 2 January 2027
+
+Merged main `5313e272e` first. Kept the pile, folding crane and carry checks and rebuilt the shared lists. Run 53218644726 led to these fixes.
+
+- Train stays at 24, Spray water at 26. The screen check now verifies both and the highest number. Step 25 stays free for 1041b.
+- Clicking a nozzle now highlights its part. The row uses the part helper and names `jets.py` as its source. The table check asks Blender for each registered class, so it finds FRJets without guessing the module. Both row display and Find in now exercise the water truck tour.
+- A splash can be drawn without a runoff source. The ground opening check still uses its two original drops.
+- **Sprays water…** on a part is intentional. It puts the nozzle where the user clicked. The menu list now includes it and excludes it in Client view.
+- Added “wet band” and “quay wall” to the existing search row. The quay wall or pile question moved from fourth to first, **Wet edges and foam** (`#sea-edge`).
+
+### Additional check for the lead
+
+The separate 0585g animation dump comparison still differs here. The crane cylinder's X position has 50 keys against 48 recorded. I rebuilt `crane` and `workshop_crane` with `tools/steps_dump_0585g.py --sets crane,workshop_crane` on untouched main `5313e272e`. Every animation's Build output for those two sets matched this branch exactly. I left the reference and tolerance alone.
+
+### Local results
+
+Linux, Python 3.13, Blender 5.2.3. Reproduced five failures before editing. All 112 focused checks passed. The added nozzle click assertion and the jet add/remove check passed separately. All 124 checks across the nine shared files passed including reruns. Three needed the pinned MiniSearch download. The browser command timed out here, so Playwright opened the same generated guide in headless Chromium at 1920 × 1080 and returned its DOM after eight real seconds. The original browser assertions passed. The normal CI browser command still needs confirmation on GitHub.
+
+`python3 tools/ci_precheck.py` passed with the release lookup. The train handles the three new tour stamps. This is the second full run request. No queue or merge into main.
+
+Codex (GPT-6). The lead specified GPT-6.3 Astra · Medium. The picker and actual effort are not visible here. Medium suited the integration fixes.

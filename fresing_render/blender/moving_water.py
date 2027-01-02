@@ -1662,8 +1662,9 @@ def _write_spray(scene, rt) -> None:
     if ob is None:
         return
     sp = [a.pic["spray"] for a in rt.areas if a.pic is not None and len(a.pic["spray"][2])]
-    if rt.runoff is not None and rt.mode == "film" and len(rt.runoff.air) and settings(scene).foam > 0:
-        sp.append(rt.runoff.drops(scene.frame_current - rt.first))
+    runoff = getattr(rt, "runoff", None)
+    if runoff is not None and rt.mode == "film" and len(runoff.air) and settings(scene).foam > 0:
+        sp.append(runoff.drops(scene.frame_current - rt.first))
     n = sum(len(s[2]) for s in sp)
     me = ob.data
     room = len(me.vertices) // 3

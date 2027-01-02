@@ -207,7 +207,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | wake, trail, water behind the ship, turquoise water, churned water, calm lane, length of the wake | #vessel-work-trail |
 | speedboat, planing, planes, bow up | #vessel-work-fast |
 | heavy lift ship, semi-submersible ship, float-on, float on float off, ship sinks, load floats in, tugs, car carrier ramp, roll on roll off, ro-ro, jack-up legs, gangway to a platform, hatch covers open | #big-ships |
-| wet hull, waterline, splash, foam round a pile | #sea-edge |
+| wet hull, waterline, splash, foam round a pile, wet band, quay wall | #sea-edge |
 | second end, other end, last end, end of the lay, cable end over the stern, quadrant, quadrant lowering, second end lay | #second-end |
 | kabel, kabels, slang, slangen, sleepketting, kabelrups, schlauch, schläuche, kette, schleppkette | #cables, #hoses, #draw-chain |
 | render is black, black render, black picture, picture is black, video is black, black screen | #render-problems |

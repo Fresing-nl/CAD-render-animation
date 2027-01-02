@@ -27,6 +27,7 @@ from mathutils import Matrix, Vector
 from ..core import jets as J
 from ..core import jets_wet as W
 from . import live_made
+from .props import _row_shows
 
 COLLECTION = "FR jets"
 NOZZLE = "fr_jet_nozzle"              # on a nozzle's empty: its row's key
@@ -112,7 +113,8 @@ class FRJet(bpy.types.PropertyGroup):
 class FRJets(bpy.types.PropertyGroup):
     """5 Scene & Render > Sprays water."""
     items: CollectionProperty(type=FRJet)
-    index: IntProperty(name="Nozzle", default=0, description="The nozzles of this project. A click shows a nozzle's settings below")
+    index: IntProperty(name="Nozzle", default=0, **_row_shows("jets", "index"),
+                       description="A click shows the part that sprays water and the nozzle's settings below")
     wet: BoolProperty(
         name="Wet ground and pools", default=True, update=_wet_changed,
         description="What the water lands on gets dark and wet, it runs down walls and stands on the ground; foam stays lying")

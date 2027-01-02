@@ -494,7 +494,7 @@ ROWS = (
     Row("visibility", "FRSceneSettings", "visibility_sets", "visibility_index", "visibility", _visibility),
     Row("still", "FRVessel", "still", "still_index", "visibility", _still),
     Row("floating", "FRFloating", "items", "index", "visibility", lambda scene, it, i: [it.obj] if it.obj else []),
-    Row("jets", "FRJets", "items", "index", "visibility", lambda scene, it, i: [it.part] if it.part else []),
+    Row("jets", "FRJets", "items", "index", "visibility", _part, file="jets.py"),
     Row("thrusters", "FRVesselWork", "thrusters", "thrusters_index", "visibility", _thruster),
     Row("callouts", "FRSceneSettings", "callouts", "callouts_index", "single", _part),
     Row("trails", "FRSceneSettings", "trails", "trails_index", "single", _part),

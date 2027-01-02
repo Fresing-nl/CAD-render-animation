@@ -13,7 +13,7 @@ parts and vehicles stop it, and where it lands the ground gets dark and wet.
 3. A line in the view shows its way, with a dot where it lands. **Drag the dot**: the nozzle turns so the water lands under the
    mouse. The mouse wheel over the dot tips the nozzle up or down.
 
-Click a nozzle in the list to see its settings below it:
+Click a nozzle in the list to highlight the part it sprays from. Its settings appear below the list.
 
 - **Water**, **Pressure**, **Angle**: litres a minute, bar and how wide it opens. Each kind comes with numbers that fit it; more
   pressure throws farther.
