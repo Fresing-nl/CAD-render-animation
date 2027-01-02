@@ -289,6 +289,16 @@ def _check_proposals(scene):
     return f"3 cards wait; the trolley's furthest position is {P.words('slide_max', trolley['before'])} now"
 
 
+def _check_film_remarks(scene):
+    from .. import animation, review_remarks
+    from ...core.review_remarks import Report
+    film = scene.fresing.animations["Boom up"]
+    report = Report()
+    review_remarks._steps(scene, film, report, animation.length_seconds(film), "")
+    _check(any(r.rule == "end" for r in report.rows), "the short hold was missed")
+    return "The boom reaches its last pose with no hold"
+
+
 def _check_film_notes(scene):
     from .. import animation, review_notes
     from ...core import review_notes as notes
@@ -1736,6 +1746,12 @@ stop("film_notes", MOTION, HUB_SET, "Notes on the film",
      "under the note. The time line returns to this moment and the step opens on the right.",
      where="Left panel > Review > Film", since="next", animation="Boom up", at=0.5, play=True, select=("BOOM",),
      check=_check_film_notes, order=464)
+
+stop("film_remarks", MOTION, HUB_SET, "Look through my film",
+     "Save a practice copy. In Review > Film, click Look through my film. Open End cut short to see where "
+     "the boom stops. Increase Hold at end if you want time to see the last pose.",
+     where="Left panel > Review > Film", since="next", animation="Boom up", at=0.5, play=True, select=("BOOM",),
+     check=_check_film_remarks, order=464.5)
 
 stop("proposals", MOTION, HUB_SET, "Proposed changes on cards",
      "In the left panel open Review > Changes and look at Proposed: three changes wait, and nothing is changed yet. "

@@ -68,9 +68,9 @@ or a project that is already in that workspace.
 
 These sample projects have lessons. The other samples have **View** only.
 
-- **Crane** (18 steps) – a light look, **Find joints…**, a rotate joint and a joint on it, the review of the motions,
+- **Crane** (19 steps) – a light look, **Find joints…**, a rotate joint and a joint on it, the review of the motions,
   a camera, a saved scene, an animation with a step, **Build & play**, a camera on the time line, an exploded view,
-  a picture in the render queue, a lead motion, the boom’s real speed and a film note.
+  a picture in the render queue, a lead motion, the boom’s real speed, a film note and a check before sending.
 - **Milling a slot** (14 steps) – three slide axes, the bit and the workpiece, raw steel, chips, a close-up, the cut
   in two steps and **Build & play**. After **A picture of the cut** comes **Take it apart**.
 - **Weather and time of day**, **Parts you can resize**, **Lay vessel**, **Winch, sheaves and a moving end** and

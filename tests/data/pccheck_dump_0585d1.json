@@ -2554,6 +2554,22 @@
    "code": "e4ffa0524311b57a"
   },
   {
+   "id": "motion.film_remarks",
+   "title": "Look through my film",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Check a crane film twice and make sure its long pause gets just one note",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "film_remarks",
+   "code": "17333c47718a12f0"
+  },
+  {
    "id": "motion.drive",
    "title": "Drive along a path: a trolley over the terrain, its stop, its lean, the Drive step",
    "since": "0.2.652",
@@ -5711,13 +5727,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself once the project shows each done (18 steps: Find joints, joints, the review, camera, scene, animation, Build, exploded view, the queue, a lead motion, speed and film notes); Show me points, does steps 2 to 5 itself and waits for Next; a boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
+   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself through all 19 steps, including film notes and Look through my film. Show me points, does steps 2 to 5 itself and waits for Next. A boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_lessons",
-   "code": "86bd42301bb97ffc"
+   "code": "90dcc534fc10c170"
   },
   {
    "id": "app.lesson_lay",
@@ -8658,6 +8674,24 @@
    "code": "700174fe167d7df2"
   },
   {
+   "id": "heavy.film_remarks",
+   "title": "Big machine: look through the film",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "Read the camera and moving parts twice a second on the big machine",
+   "expected": 60,
+   "shows": "Time to check the film and return to the original frame",
+   "not_shown": "Exposure on rendered pictures, writing notes and running the separate clash check",
+   "limit": 0.0,
+   "fn": "heavy_film_remarks",
+   "code": "da0383d17ed20f51"
+  },
+  {
    "id": "stress.model",
    "title": "Stress model is made",
    "since": "0.2.234",
@@ -9484,6 +9518,7 @@
   "files_model_name",
   "files_name",
   "film_notes",
+  "film_remarks",
   "find_in",
   "folding_crane",
   "gcode_acceleration",
@@ -10044,6 +10079,7 @@
    "motion.film_notes",
    "motion.proposals",
    "motion.changes",
+   "motion.film_remarks",
    "motion.drive",
    "animation.user_keys",
    "motion.drive_live",
@@ -10413,7 +10449,8 @@
    "heavy.soil",
    "heavy.winch_sea",
    "heavy.slot",
-   "heavy.train"
+   "heavy.train",
+   "heavy.film_remarks"
   ],
   "ci_layout.requires": {
    "import.mesh_fbx": [
@@ -10598,6 +10635,9 @@
    ],
    "heavy.train": [
     "heavy.import"
+   ],
+   "heavy.film_remarks": [
+    "heavy.import"
    ]
   },
   "ci_pccheck_lines.declared": {
@@ -10761,6 +10801,7 @@
     "motion.film_notes",
     "motion.proposals",
     "motion.changes",
+    "motion.film_remarks",
     "motion.drive",
     "animation.user_keys",
     "motion.drive_live",
@@ -11130,7 +11171,8 @@
     "heavy.soil",
     "heavy.winch_sea",
     "heavy.slot",
-    "heavy.train"
+    "heavy.train",
+    "heavy.film_remarks"
    ],
    "tour": [
     "tour.build",
@@ -11253,6 +11295,7 @@
     "tour.review",
     "tour.proposals",
     "tour.film_notes",
+    "tour.film_remarks",
     "tour.review_changes",
     "tour.lead_bars",
     "tour.explode",
@@ -11694,6 +11737,7 @@
    "motion.film_notes",
    "motion.proposals",
    "motion.changes",
+   "motion.film_remarks",
    "motion.drive",
    "animation.user_keys",
    "motion.drive_live",

@@ -943,7 +943,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1037k | **Seasons for the whole place, the far land with it** (owner 31 Dec) – pictures for his OK | second AI | – | waits: 1020h, 1035j on `main`; brief later (lead) (31 Dec) | tasks/1037-his-remarks-of-31-december.md |
 | 1037l | **Fill, carry, empty, round 2** (0898b; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | his answer 1 Jan “not yet” may have been a slip (2 Jan): on the Reviews page again | tasks/1037-his-remarks-of-31-december.md |
 | 1037m | **Jets and sprays, round 2** (0898c; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
-| 1040d | **The app's own remarks on a film** (0749 RV6) | second AI | GPT-6.3 Astra · High | built, read: good; red only for a slow test `main` has mended: the lead merges `main` in after 1041e | tasks/1040-his-priorities-of-1-january.md |
 | 1044c | **The cable run and the cut: picks, warnings and depths that are right** (dry run) | second AI | GPT-6.3 Astra · High | built, read: good; third run going (2 Jan 02:15) | tasks/1044-what-a-dry-run-found.md |
 | 1041a | **His yes, joined: water, sea, lifting tools** (1037a, 1037b, 1037m, 0862d, 0858h) | second AI | GPT-6.3 Astra · High | built, read: good; its run is red in the joints: **round 2 can start** (tasks/answers/2027-01-02.md) | tasks/1041-his-yes-of-1-january.md |
 | 1041b | **His yes, joined: rescue trucks, insides of bodies, railways** (1037d, 1037e, 0905f, 0904i, 0904f2, 0905h) | second AI | GPT-6.3 Astra · High | built, read: good; second run going (2 Jan) | tasks/1041-his-yes-of-1-january.md |
@@ -1067,6 +1066,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1021b | **Improve a made place in Blender** – linked tools, private views, Review cards on the map and undo by run · tasks/1039-new-year-next.md | train |
 | 1040b | **The change list** – Review by run or thing, try a previous value, take changes back and put them back. tasks/1040-his-priorities-of-1-january.md | train |
 | 1040a | **Notes on the film** – mark a moment or stretch, find linked rows and check a fix. See tasks/1040-his-priorities-of-1-january.md | train |
+| 1040d | **Look through my film** – offline checks leave notes at the moments worth reviewing. See tasks/1040/d/REPORT.md | train |
 | 1006f | **Panels, search and clicks on a large model** (0997b, d) – tasks/1006-what-the-night-of-29-dec-found.md | train |
 | 0955 | **Build measures a machine's height once** (0950b) · tasks/0951-what-the-film-from-nothing-found.md | train |
 | 1006g | **Build on a large model** (0997c, 0955) · tasks/1006-what-the-night-of-29-dec-found.md | train |

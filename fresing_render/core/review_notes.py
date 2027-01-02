@@ -198,5 +198,6 @@ def meeting(notes):
         links = [name for name, d in zip(n["names"], n["decisions"]) if d != "dropped"]
         title = (n["at"].get("anim") or {}).get("name", "")
         details = " · ".join(filter(None, (title, n["state"], who, n["reason"], n["request"], *links)))
-        rows.append(f'{n["start"]:.2f}–{n["end"]:.2f} s · {n["by"]} · {n["text"]}\n    {details} {n["warning"]}')
+        author = "By the app" if n.get("source", "").startswith("app:") else n["by"]
+        rows.append(f'{n["start"]:.2f}–{n["end"]:.2f} s · {author} · {n["text"]}\n    {details} {n["warning"]}')
     return "\n".join(rows)

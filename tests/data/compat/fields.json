@@ -22133,6 +22133,12 @@
    ],
    "kind": "derived"
   },
+  "fr_film_rules": {
+   "files": [
+    "blender/ui_review_remarks.py"
+   ],
+   "kind": "name"
+  },
   "fr_fine": {
    "files": [
     "blender/ground_pieces.py",
@@ -23683,6 +23689,7 @@
     "blender/lock.py",
     "blender/models_listing.py",
     "blender/place.py",
+    "blender/review_remarks.py",
     "blender/sea_detail.py",
     "blender/ship_moves.py",
     "blender/shore_maps.py",
@@ -25740,6 +25747,18 @@
    ],
    "kind": "derived",
    "why": "the id of the review folder beside the project (task 0776); without it the folder beside is still read, only a moved project's notes are not told apart"
+  },
+  "fr_review_clients": {
+   "files": [
+    "blender/ui_review_remarks.py"
+   ],
+   "kind": "name"
+  },
+  "fr_review_frames": {
+   "files": [
+    "blender/ui_review_remarks.py"
+   ],
+   "kind": "name"
   },
   "fr_review_proposed": {
    "files": [

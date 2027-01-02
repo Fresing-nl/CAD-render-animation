@@ -347,7 +347,8 @@ _click_step(14, "Queue this")
 _do_step(15)                       # task 0309: a lead motion (its editor is a window of its own: Do it for me)
 _do_step(16)                       # task 0572d: the stop chip (the slider put on the stop)
 _do_step(17)                       # task 0856e: the boom's real speed
-_do_step(18)                       # task 1040a: Got it on the Film notes step
+_do_step(18)                       # task 1040a: leave a note on the film
+_do_step(19)                       # task 1040d: look through the film
 
 
 @step

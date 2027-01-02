@@ -582,6 +582,7 @@
 "motion.drive_takes",
 "motion.drive_wheels",
 "motion.film_notes",
+"motion.film_remarks",
 "motion.ground_cut",
 "motion.ground_layers",
 "motion.ground_marks",
@@ -719,6 +720,7 @@
 "make.parts_list",
 "motion.changes",
 "motion.film_notes",
+"motion.film_remarks",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -1154,6 +1156,7 @@
 "motion.drive_takes",
 "motion.drive_wheels",
 "motion.film_notes",
+"motion.film_remarks",
 "motion.ground_cut",
 "motion.ground_layers",
 "motion.ground_marks",
@@ -13114,6 +13117,40 @@
 ],
 "headline": false,
 "short": "Film notes"
+},
+{
+"id": "motion.film_remarks",
+"title": "Look through my film and leave notes at the moments worth checking",
+"family": "motion",
+"panel": "FRESING_PT_review",
+"fold": "",
+"button": "fresing.film_remarks",
+"text": "",
+"prop": "",
+"guide": "film-remarks",
+"tour": [
+"film_remarks"
+],
+"pccheck": [
+"motion.film_remarks"
+],
+"lesson": "crane:19",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+60,
+"watch the film, check the timing and write down moments to revisit"
+],
+"headline": false,
+"short": "Check a film"
 },
 {
 "id": "motion.proposals",

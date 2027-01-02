@@ -170,6 +170,8 @@ PLACES = {
     B + "place_popups.py": row("Unlock / Lock-again popups: own dark box BG (0.12) / EDGE / TEXT 0.93 / GREY / BTN / BTN_MAIN (l.42-49)",
         "draws its own dark box", "yes", ASKS,
         "Task 0549a P1: palette().box(...). Was: Same family as hub_progress.py; BTN_MAIN follows the app colour (main_colours), BG/EDGE/TEXT/BTN/GREY fixed dark."),
+    B + "review_remarks.py": row("Film review reads rendered frame pixels for exposure", "n/a", "no", OUT_,
+        "Measures the film's light and dark areas independently of the app theme."),
     B + "ui_review_film.py": row("Film notes and the time line marks", "time line", "no", ASKS,
         "Marks use the palette. The arrow and ring use both black and white against any film picture."),
     B + "ui_world_ai.py": row("Place proposals and comparison labels (task 1021b)",

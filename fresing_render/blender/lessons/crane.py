@@ -625,4 +625,8 @@ CRANE = lesson(Lesson(
              "and click Keep note. Click the step under the note to see its duration.",
              more="In Review > Film, choose I fix it. After changing the duration, build again and compare the lift.",
              ready=_film_tab, **read_step("crane.film_notes")),
+        Step("motion.film_remarks", "Check the film before sending",
+             "In Review > Film, click Look through my film. Open a note by the app and check where it takes you.",
+             more="Under Film checks, set the shortest pause worth reporting. Ignore a pause you meant to keep.",
+             ready=_film_tab, **read_step("crane.film_remarks")),
     ]))
