@@ -35,8 +35,9 @@ def place(sc):
     from fresing_render.core import real_place, terrain, place_store
     workspaces.use_all(sc)
     sc.fresing.out_folder = str(folder)
+    old = set(build.model_roots(sc))
     assert bpy.ops.fresing.import_step(filepath=str(Path("tests/data/test_car.step").absolute()), quality="draft") == {"FINISHED"}
-    root = build.model_roots(sc)[0]
+    root = next(o for o in build.model_roots(sc) if o not in old)
     print("car", len(list(build.iter_parts(sc))))
     root.location = (-400, 140, 5)
     bpy.context.view_layer.update()
@@ -56,7 +57,8 @@ def place(sc):
     truck(sc, True)
     bpy.context.view_layer.update()
     print("total", len(sc.objects))
-    bpy.ops.wm.save_as_mainfile(filepath=str(folder / "place.blend"))
+    if case == "place":
+        bpy.ops.wm.save_as_mainfile(filepath=str(folder / "place.blend"))
 
 
 if case == "place":
@@ -68,16 +70,13 @@ if case == "place":
 def setup(kind, world):
     if kind == "demo":
         info = json.loads((folder / "demo/made.json").read_text())
-        bpy.ops.wm.open_mainfile(filepath=info["out"]["path"])
+        # For the second case start from the same unbuilt demo.
+        bpy.ops.wm.open_mainfile(filepath=str(folder / "demo.blend") if world else info["out"]["path"])
         sc = bpy.context.scene
-        animation.clear_keys(sc)
+        if not world:
+            animation.clear_keys(sc)
         if world:
-            with bpy.data.libraries.load(str(folder / "place.blend")) as (src, dst):
-                dst.scenes = src.scenes
-            for col in dst.scenes[0].collection.children:
-                sc.collection.children.link(col)
-            for ob in dst.scenes[0].collection.objects:
-                sc.collection.objects.link(ob)
+            place(sc)
         a = animation.active(sc)
     else:
         if world:
@@ -97,6 +96,31 @@ def setup(kind, world):
     bpy.context.view_layer.update()
     print(kind, world, len(sc.objects), a.name, len(a.blocks))
     bpy.ops.wm.save_as_mainfile(filepath=str(folder / (case + ".blend")))
+
+
+def plain(sc):
+    """Offscreen solid drawing on machines without a window. Includes render setup and readback."""
+    from mathutils import Vector
+    if case.startswith("truck"):
+        cam = bpy.data.objects.new("Test camera", bpy.data.cameras.new("Test camera"))
+        sc.collection.objects.link(cam)
+        target = Vector((-40, 170, 5 if case.endswith("_place") else 0))
+        cam.location = target + Vector((14, -18, 8))
+        cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+        sc.camera = cam
+    sc.render.engine = "BLENDER_WORKBENCH"
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 3050, 1820, 100
+    sc.display.shading.color_type = "MATERIAL"
+    sc.display.render_aa = "FXAA"
+    sc.frame_set(1)
+    sc.render.filepath = str(folder / (case + "-" + sys.argv[3] + "-plain.jpg"))
+    sc.render.image_settings.file_format = "JPEG"
+    bpy.ops.render.render(write_still=True)
+    t = clock()
+    for f in range(2, 5):
+        sc.frame_set(f)
+        bpy.ops.render.render()
+    return 3 / (clock() - t)
 
 
 def run(label):
@@ -123,6 +147,11 @@ def run(label):
             b.duration += .2
     edit()
     measure("changed", lambda: animation.bake(sc, a))
+    if "draw" in sys.argv[4:]:
+        result["solid"] = plain(sc)
+        print(result)
+        base.with_suffix(".solid").write_text(json.dumps(result))
+        return
     n = sc.frame_end
     result["frames"] = n
     sc.frame_set(1)
@@ -153,6 +182,8 @@ def run(label):
     rows = []
     for i in range(1, n+1):
         sc.frame_set(i)
+        if i % 250 == 0:
+            print("compared through", i)
         sc.objects.foreach_get("matrix_world", co)
         rows.append(hashlib.sha256(co).hexdigest())
     result["poses"] = rows
@@ -165,6 +196,10 @@ def run(label):
     measure("add", lambda: bpy.ops.fresing.block_add(kind="JOINT"))
     measure("move", lambda: bpy.ops.fresing.block_move(direction="UP"))
     base.with_suffix(".json").write_text(json.dumps(result))
+    if "solid" in sys.argv[4:]:
+        result["solid"] = plain(sc)
+        print("solid", result["solid"])
+        base.with_suffix(".json").write_text(json.dumps(result))
 
 
 for case in sys.argv[2].split(","):

@@ -148,3 +148,24 @@ def test_sea_reads_the_wave_table_once_and_sees_an_edit(monkeypatch):
             assert not underwater._in_waves(0., 0., 5., f, "[[0.125]]", 0.)
         assert underwater._in_waves(0., 0., -5., 10, "[[0.25]]", 0.)
     assert calls == ["[[0.125]]", "[[0.25]]"]
+
+
+def test_still_labels_keep_their_geometry_and_follow_a_part(scene):
+    from fresing_render.blender import measure, tour
+    part = tour._ob(scene, "BOOM")
+    st = measure.settings(scene)
+    measure.add(scene, "DISTANCE", [(part, measure.core.point((x, 0, 0))) for x in (0., 1.)])
+    st.in_renders = True
+    try:
+        box = bpy.data.meshes["FR measure box 001"]
+        lines = bpy.data.curves["FR measure lines"]
+        box.attributes.new("unchanged", "FLOAT", "POINT")
+        start = lines.splines[0].points[0].co[:]
+        scene.frame_set(2)
+        assert "unchanged" in box.attributes
+        assert lines.splines[0].points[0].co[:] == start
+        part.location.x += 1
+        scene.frame_set(3)
+        assert lines.splines[0].points[0].co[:] != start
+    finally:
+        st.in_renders = False

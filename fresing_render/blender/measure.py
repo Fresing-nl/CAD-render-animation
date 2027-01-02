@@ -916,8 +916,11 @@ def _material(name, colour):
         em.inputs["Strength"].default_value = 1.0
     em = next((n for n in mat.node_tree.nodes if n.type == "EMISSION"), None)
     if em is not None:
-        em.inputs["Color"].default_value = (*colour, 1.0)
-    mat[KIND] = 1
+        rgba = tuple(map(float, np.asarray((*colour, 1.0), dtype=np.float32)))
+        if em.inputs["Color"].default_value[:] != rgba:
+            em.inputs["Color"].default_value = rgba
+    if mat.get(KIND) != 1:
+        mat[KIND] = 1
     return mat
 
 
@@ -937,6 +940,15 @@ def _remove_render_objects() -> None:
         bpy.data.collections.remove(col)
 
 
+def _render_data(ob, data):
+    if ob.data != data:
+        ob.data = data
+    if ob.get(build.PROP_KIND) != KIND:
+        ob[build.PROP_KIND] = KIND
+    if not ob.hide_select:
+        ob.hide_select = True
+
+
 def _plate(name, tob, mat):
     """A dark box behind a label (a child of the text, so it faces the camera with it)."""
     lo = [min(v[i] for v in tob.bound_box) for i in range(3)]
@@ -945,19 +957,25 @@ def _plate(name, tob, mat):
     x0, x1, y0, y1 = lo[0] - m, hi[0] + m, lo[1] - m, hi[1] + m
     z = -0.02 * tob.data.size
     me = bpy.data.meshes.get(name) or bpy.data.meshes.new(name)
-    me.clear_geometry()
-    me.from_pydata([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], [], [(0, 1, 2, 3)])
+    corners = [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)]
+    # Compare the actual single-precision coordinates, including after undo or a file change.
+    if (len(me.vertices) != 4 or len(me.edges) != 4 or len(me.polygons) != 1
+            or me.polygons[0].vertices[:] != (0, 1, 2, 3)
+            or any(v.co[:] != Vector(c)[:] for v, c in zip(me.vertices, corners))):
+        me.clear_geometry()
+        me.from_pydata(corners, [], [(0, 1, 2, 3)])
     if not me.materials:
         me.materials.append(mat)
     ob = bpy.data.objects.get(name)
     if ob is None:
         ob = bpy.data.objects.new(name, me)
-    ob.data = me
-    ob.parent = tob
-    ob.matrix_parent_inverse = Matrix.Identity(4)
-    ob.location = (0.0, 0.0, 0.0)
-    ob[build.PROP_KIND] = KIND
-    ob.hide_select = True
+    _render_data(ob, me)
+    if ob.parent != tob:
+        ob.parent = tob
+    if ob.matrix_parent_inverse != Matrix.Identity(4):
+        ob.matrix_parent_inverse = Matrix.Identity(4)
+    if ob.location[:] != (0.0, 0.0, 0.0):
+        ob.location = (0.0, 0.0, 0.0)
     return ob
 
 
@@ -1015,50 +1033,56 @@ def render_objects(scene) -> int:
     # the lines: one curve object of straight pieces, as thick as ~1.5 px of a 1000 px picture
     name = "FR measure lines"
     cu = bpy.data.curves.get(name) or bpy.data.curves.new(name, "CURVE")
-    cu.dimensions = "3D"
-    cu.splines.clear()
+    if cu.dimensions != "3D":
+        cu.dimensions = "3D"
     segs = [(tuple(pull(a)), tuple(pull(b))) for a, b in segs]
     texts = [(i, txt, tuple(pull(at))) for i, txt, at in texts]
-    cu.bevel_depth = max(0.0001, 0.0008 * min((far(a) for a, _b in segs), default=5.0))
-    cu.bevel_resolution = 2
-    for a, b in segs:
-        sp = cu.splines.new("POLY")
-        sp.points.add(1)
-        sp.points[0].co = (*a, 1.0)
-        sp.points[1].co = (*b, 1.0)
+    depth = float(np.float32(max(0.0001, 0.0008 * min((far(a) for a, _b in segs), default=5.0))))
+    if cu.bevel_depth != depth:
+        cu.bevel_depth = depth
+    if cu.bevel_resolution != 2:
+        cu.bevel_resolution = 2
+    if len(cu.splines) != len(segs) or any(sp.type != "POLY" or len(sp.points) != 2 for sp in cu.splines):
+        cu.splines.clear()
+        for _ in segs:
+            cu.splines.new("POLY").points.add(1)
+    for sp, pair in zip(cu.splines, segs):
+        for pt, xyz in zip(sp.points, pair):
+            if pt.co[:] != (*xyz, 1.0):
+                pt.co = (*xyz, 1.0)
     if not cu.materials:
         cu.materials.append(lines_mat)
     tube = bpy.data.objects.get(name) or bpy.data.objects.new(name, cu)
     if tube.name not in col.objects:
         col.objects.link(tube)
-    tube.data = cu
-    tube[build.PROP_KIND] = KIND
-    tube.hide_select = True
+    _render_data(tube, cu)
     keep.add(tube.name)
     made = []
     for i, txt, at in texts:
         tname = f"FR measure {i + 1:03d}"
         tc = bpy.data.curves.get(tname) or bpy.data.curves.new(tname, "FONT")
-        tc.body = txt
-        tc.align_x, tc.align_y = "CENTER", "BOTTOM"
-        tc.size = max(0.001, far(at) * 0.016)
-        tc.extrude = 0.0
+        size = float(np.float32(max(0.001, far(at) * 0.016)))
+        if (tc.body, tc.align_x, tc.align_y, tc.size, tc.extrude) != (txt, "CENTER", "BOTTOM", size, 0.0):
+            tc.body = txt
+            tc.align_x, tc.align_y = "CENTER", "BOTTOM"
+            tc.size = size
+            tc.extrude = 0.0
         if not tc.materials:
             tc.materials.append(text_mat)
         tob = bpy.data.objects.get(tname) or bpy.data.objects.new(tname, tc)
         if tob.name not in col.objects:
             col.objects.link(tob)
-        tob.data = tc
-        tob[build.PROP_KIND] = KIND
-        tob.hide_select = True
-        tob.location = Vector(at)
+        _render_data(tob, tc)
+        if tob.location[:] != at:
+            tob.location = Vector(at)
         con = tob.constraints.get("FR face camera")
         if cam is not None:
             if con is None:
                 con = tob.constraints.new("TRACK_TO")
                 con.name = "FR face camera"
                 con.track_axis, con.up_axis = "TRACK_Z", "UP_Y"
-            con.target = cam
+            if con.target != cam:
+                con.target = cam
         elif con is not None:
             tob.constraints.remove(con)
         keep.add(tob.name)
@@ -1084,7 +1108,9 @@ def render_objects(scene) -> int:
         placed = place_labels([(i, (v[0], v[1])) for i, v in info.items()], lambda i: (info[i][3], info[i][4]))
         for i, (_x0, y0, _x1, _y1) in placed:
             x, y, ppm, _w, _h, tob, at = info[i]
-            tob.location = Vector(at) + up * ((y0 - y) / ppm)
+            target = Vector(at) + up * ((y0 - y) / ppm)
+            if tob.location[:] != target[:]:
+                tob.location = target
     for ob in list(col.objects):
         if ob.name not in keep:
             data = ob.data

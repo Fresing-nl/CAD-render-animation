@@ -1,5 +1,8 @@
 # 1054g – Playing, scrubbing and Build
 
+**20:37 UTC** · Still labels keep their lines and boxes. All 18 measurement and playback checks passed. Both crane and both truck films matched on every frame. Next I’ll compare the two demo films.
+![First picture of the crane film in Blender’s plain view at 3,050 × 1,820](solid.jpg)
+
 **20:31 UTC** · Build reads 92 frames for water on the truck route. All 455 frames matched the old film. Six checks passed for dragging, camera, wheels and water. Next I’ll check labels during playback.
 ![Frames read for water along the drive](build.jpg)
 
