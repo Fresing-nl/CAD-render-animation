@@ -2,6 +2,9 @@
 
 Pictures show public examples from the incoming tasks or the joined PC check. Counts below are from this join.
 
+02 Jan 21:39 UTC · **1053b** Main now includes 1041f in 0.2.760. All 13 Done rows and release notes passed the train checks. This push requests the full run. See the [report](REPORT.md) for the handoff.
+![Pallet lift in the joined PC check](truck-crane.jpg)
+
 02 Jan 21:37 UTC · **1050z** All 94 checks passed. The installed licence files match byte for byte. Two self-test steps need a writable home. Next I’ll bring in the released 1041f and repeat the install.
 ![STEP reader notices in the installed app](../../1050/z/licences.jpg)
 

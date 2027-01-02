@@ -5,6 +5,84 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.760 – 2 Jan 2027 – The ground shows where people walk and vehicles turn (1020e) · The land beyond a real place (1020h) · Where the bridge meets the road (1020i) · Mountain ridges and cliffs (1035a) · Roads across steep slopes (1035b) · Walks, steps and cycle paths (1035c) · Inside a tunnel (1035d) · Long bridges in Real place (1035e) · From the pavement to the door (1035f) · Canal banks and locks (1035g) · Rivers and waterfalls (1035h) · Local water colours (1035i) · Seasonal planting in Real place (1035j) · Buildings from mapped outlines (1035k) · Places of worship (1035l) · More detail in Real place (1035z) · A saved place keeps its appearance (1041f)
+
+### The ground shows where people walk and vehicles turn (task 1020e)
+
+- **Outdoor** shows soil along paving, gravel in grass, sand on hard ground and a damp strip along the water. Look for worn paths by gates, wheel tracks on farm roads and darker braking marks at junctions.
+- In **Weather & time**, raise **Wet** to see reflections in hollows. Rain fills them too. As the ground dries, cracks show in mud.
+
+### The land beyond a real place (task 1020h)
+
+- **Land to the horizon** follows roads, railways, ditches, tree rows and field edges on the saved map. Houses stand in groups along streets. A working harbour can have sheds, storage tanks, cranes and a ship. Where the map runs out, the skyline is a guess.
+- Woods have more individual crowns along their edges. High ridges keep more contrast through the haze, especially when looking away from the sun.
+
+### Where the bridge meets the road (task 1020i)
+
+- **Real place** carries the road, pavements and markings across the bridge joint and into tunnel mouths. Bridge ends have wing walls and drainage. Where there is room, the railings run on into the verge.
+- Quay ends turn into the bank and the kerb opens at a jetty. Retaining walls follow the bank. A gravel edge joins paving to grass.
+- The ground beyond the square picks up the last slope and colour inside it, including after a brush stroke.
+
+### Mountain ridges and cliffs (task 1035a)
+
+- In **4 Make**, **Mountain rock and snow** follows the heights on the map. The month helps decide where snow lies.
+
+### Roads across steep slopes (task 1035b)
+
+- **Mountain roads** fits the paving and roadside barriers to bends and slopes. Where the fit fails, the ordinary road stays.
+
+### Walks, steps and cycle paths (task 1035c)
+
+- Tick **Footpaths and cycleways** for paved paths and steps on the next Make. Leave it off for the simpler paths.
+
+### Inside a tunnel (task 1035d)
+
+- **Inside tunnels** adds walls, lighting and the road through the hill. Railway tunnels keep their own lining.
+
+### Long bridges in Real place (task 1035e)
+
+- **Long bridges** uses the span and map tags to choose the deck and supports. The simpler crossing stays where there is too little room.
+
+### From the pavement to the door (task 1035f)
+
+- **Drives and front paths** joins entrances to the road. It uses mapped drives where it can and estimates a route around obstacles.
+
+### Canal banks and locks (task 1035g)
+
+- **Canals and locks** adds banks and fittings to a mapped canal. The map can also give the position of a lock.
+
+### Rivers and waterfalls (task 1035h)
+
+- Tick **Rivers and falls** to draw the channel and mapped falls where they fit. This choice starts off.
+
+### Local water colours (task 1035i)
+
+- **Local water colours** estimates colour and clarity for each water body. **Moor brook** lets you try peat water on a boggy stream. It starts off.
+
+### Seasonal planting in Real place (task 1035j)
+
+- **Trees and undergrowth** uses mapped land, height and the selected month. The new plants move together as a group.
+
+### Buildings from mapped outlines (task 1035k)
+
+- **Mapped building parts** uses the footprints and heights of the different parts of a building. Small homes can also have doors and windows on a single outline.
+
+### Places of worship (task 1035l)
+
+- **Places of worship** adds features such as church windows, spires and domes. Where the map lacks details, the app estimates them.
+
+### More detail in Real place (task 1035z)
+
+- **Make this place** can draw mountain roads, long bridges, lit tunnels, paths, waterways, drives and trees together. Where the map gives building parts it can draw their outlines and dress a place of worship.
+- Switch off individual details in **4 Make** and choose a month for the next build. The page shows choices that fit the fetched map.
+
+### A saved place keeps its appearance (task 1041f)
+
+- In **Real place**, the new details take effect when you press **Make this place** or **Make it again**. Opening an older project keeps the ground as it was.
+- Edge lines follow the road into tunnels. Removing distant land from one terrain leaves it in place on other terrains that use it.
+- Small mapped homes get varied fronts on their original walls. Gardens keep their paths when you add drives.
+- Making the same place again keeps accepted wall colours and leaves removed homes out. Taking back a request restores the previous fronts.
+
 ## 0.2.759 – 2 Jan 2027 – The small workshop (0639d) · Upend a pile and set a transition piece (0858h) · Through a ford (0862d) · Water dripping from lifted parts (0862f) · The small city van, drawn again (0887b2) · Carry my model on a heavy transporter (0889d) · Winch, cable-drum truck and workshop made again (0894g) · Sprays water (0898c) · A closer look at the railway (0904f2) · Railway bridges and tunnels of many kinds (0904i) · Trains at work (0905f) · Metro cars and trams with an inside for your camera (0905h) · The 22 t excavator drawn after real ones (0908b) · Keep open: place one thing after another (0927) · Quicker panels on large models (1006f) · Improve a real place with your AI app (1021b) · Five places seen through the AI’s eyes (1021c) · Improve with AI in Real place (1021d) · When a boat slows down (1037a) · Wet paint follows the water along the hull (1037b) · Fire and rescue trucks up close (1037d) · Inside the truck bodies (1037e) · Jets and sprays (1037m) · Notes on the film (1040a) · The change list in Review (1040b) · Quicker repeat Builds and lighter Preview rain (1040c) · Look through my film (1040d) · A 30 m pile on the big crane (1041a) · Watch the train doors open from inside (1041b) · Turning props and seeing the workshop door (1041c) · Review and Build on large projects (0955, 1006g, 1006h) (1041e) · Check the cable run before Build (1044c)
 
 ### The small workshop (task 0639d)
