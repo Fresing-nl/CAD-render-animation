@@ -1,9 +1,12 @@
 # 1050c · People close by
 
 **Meant to reach** — Workers who look convincing from two metres and still move with the machine.
-**Reached** — The [picture page and two films](REVIEW.md) are ready. Distant figures now use 848 triangles each, down from 2,040.
+**Reached** — The sample mill operator holds the handle and clears the door with the sleeve. The glove lifts clear of the tool supports.
 **Not part of it** — These are invented people. The references show real workwear.
-**Next** — Finish the repeat run for the moving people and hand over the report.
+**Next** — Finish the tool-change checks and leave the [pictures and films](REVIEW.md) with the lead for your OK.
+
+**17:05 UTC** · Kept the original hold on the tool, turned the wrist at the door and raised the path out of the cradle. The two close views show frames 233 and 335.
+![Door handle and tool lift in the sample mill](mill.jpg)
 
 **17:00 UTC** · Built 500 at the far level in 2.26 seconds, down from 33.34. Camera updates, the picture and peak memory also cost less in this test.
 ![Old 500](benchBefore.jpg) ![New 500](benchAfter.jpg)

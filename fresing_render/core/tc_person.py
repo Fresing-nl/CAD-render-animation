@@ -758,7 +758,8 @@ class Operator:
         towards = np.array((*(-PL.facing(root[3])), 0.0))      # from the machine to the person
         e_in = at[:3, 3] + towards * ENTRY
         e_out = pulled[:3, 3] + towards * ENTRY
-        e_out_n = pulled_n[:3, 3] + towards * ENTRY
+        # Lift the glove clear of the cradle before rolling the new tool upright.
+        e_out_n = pulled_n[:3, 3] + towards * ENTRY + np.array((0., 0., .025))
         btn = btn_in = btn_n = btn_n_in = None
         e_btn = e_btn_n = None
         if s.button is not None:
@@ -812,7 +813,8 @@ class Operator:
         out = unit(d.move(v)[:3, :3] @ d.out)
         H = m4(frame_of((0.0, 0.0, 1.0), -out), p)
         right = -np.array((*PL.left_of(root[3]), 0.0))
-        return grip_hand(H, self.k, 0.012, out * 0.7 + right * 0.3)
+        # Take the handle more squarely so the wide cuff clears the sliding panel.
+        return grip_hand(H, self.k, 0.012, out * 0.78 + right * 0.22)
 
     def _reachable(self, root, pose, M) -> bool:
         """Whether the right hand reaches ``M`` (world), leaning as far as its head and chest stay clear."""
