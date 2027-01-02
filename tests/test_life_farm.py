@@ -113,3 +113,33 @@ def test_real_meadow():
     ring, = life_farm.fields(pl.terrain)
     assert life_farm.suitable(pl.terrain, ring, np.array([[0.,0.]]), 2.)
     assert not life_farm.suitable(pl.terrain, ring, np.array([[56.,0.]]), 2.)
+
+
+def test_markings_stay_on_the_rising_back_and_hooves_stay_down_while_browsing():
+    for far in [False, True]:
+        n = 120 if far else 744
+        ref = herd.shape(herd.REST, far, "cow")[2][:n]
+        for code in (herd.RISE, herd.RISE+35, herd.RISE+50, herd.LOOK):
+            assert np.array_equal(ref, herd.shape(code, far, "cow")[2][:n])
+        for species in ("cow", "sheep"):
+            soles = []
+            for code in (0, 12, 24, herd.BROWSE, herd.BROWSE+20, herd.BROWSE+40):
+                p = herd.shape(code, far, species)[0]
+                soles.append(p[p[:, 2]==0])
+            assert len(soles[0]) >= 20
+            assert all(np.array_equal(sole, soles[0]) for sole in soles)
+
+
+def test_one_frame_and_long_walk():
+    from fresing_render.core import life, life_farm as farm
+    t, ring = pasture()
+    for frames in (1, 240):
+        w = life.World(frames, 24, extra={"pasture": (t, [ring])})
+        first = life.plan(w, 60, 38)
+        again = life.plan(w, 60, 38)
+        assert [b.kind.id for b in first] == ["cow", "horse", "sheep"]
+        for a,b in zip(first,again):
+            assert len(a.tracks) == len(b.tracks)
+            for x,y in zip(a.tracks,b.tracks):
+                assert np.array_equal(x.xyz, y.xyz) and np.array_equal(x.pose, y.pose)
+                assert len(x.pose) == frames and np.isfinite(x.rot).all()

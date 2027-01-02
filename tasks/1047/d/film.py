@@ -17,12 +17,12 @@ stage.draw.argtypes = [C.c_void_p, C.c_int, C.c_void_p, C.c_int, C.c_int]
 stage.start.argtypes = [C.c_float]*5
 stage.finish.argtypes = [C.c_void_p]
 slope = .225 if dike else 0
-eye = (0., -13., 2.45) if dike else (0., -17., 5.4)
-stage.start(eye[2], 1750 if dike else 1840, eye[1], slope, 265 if dike else 145)
+eye = (0., -13., 2.45) if dike else (0., -17., 6.05)
+stage.start(eye[2], 1750 if dike else 1840, eye[1], slope, 265 if dike else 94)
 w = life.World(240,24,eye=np.array(eye))
 t = terrain.Terrain.new(80, 80, 1.)
 t.base[:] = slope*t.grid(t.whole())[1]
-ring = np.array([[-22.,-7 if dike else 4.2],[22.,-7 if dike else 4.2],[22.,7.8 if dike else 22],[-22.,7.8 if dike else 22]])
+ring = np.array([[-22.,-7 if dike else 4.2],[22.,-7 if dike else 4.2],[22.,7.8 if dike else 29],[-22.,7.8 if dike else 29]])
 t.add_stamp(farm.Fence(points=tuple(map(tuple,ring)),closed=True))
 t.refresh_all()
 sun = np.array([-.64,-.47,1.])
@@ -67,7 +67,11 @@ def scenery():
         for y in (105,75,46):
             for x in np.arange(-54,54,.22):
                 z = 1.16+.48*np.sin(x*.63)+.25*np.sin(x*2.2)+rng.uniform(-.28,.28)
-                block((x,y,z*.5),(.32,.54,z),rng.uniform(.77,1.13)*np.array([.095,.148,.053])+.0008*y)
+                a = np.arange(14)*np.pi/7
+                r = rng.uniform(.72,1.18,14)
+                p = np.column_stack((x+.48*r*np.sin(a),np.full(14,y),z*(.41+.66*r*np.cos(a))))
+                draw(p,rng.uniform(.65,1.22,(14,1))*np.array([.095,.148,.053])+.0008*y,
+                     [[0,i,i+1] for i in range(1,13)],False)
     y = 7.8 if dike else 4.2
     for x in np.arange(-12,13,2.4):
         block((x,y,slope*y+.52),(.095,.089,1.04),(.188,.139,.085))
@@ -134,11 +138,11 @@ def pose(points, normals, faces, colours, loc, rot, scale):
 
 
 def tracks():
-    rows = [(-7.65,1,.08,"walk"),(-4.6,4,.43,"graze"),(-2.,4.8,2.6,"look"),
+    rows = [(-7.65,.83,.08,"walk"),(-4.9,5.75,.43,"graze"),(-2.,4.8,2.6,"look"),
             (7.,4.65,3.18,"walk"),(5.9,1.8,-1.7,"graze"),(-3,-1.6,-.65,"graze"),
-            (1,-1.1,-.41,"look"),(4,-2,2.88,"graze")] if dike else [
+            (1,-1.1,-.41,"browse"),(4,-2,2.88,"graze")] if dike else [
             (-7.35,7,.13,"graze"),(-2.8,7.65,-.28,"rise"),(2.35,7.8,2.83,"rest"),
-            (7.2,7.6,3.36,"graze"),(-5.4,16.9,-.03,"walk")]
+            (7.2,7.6,3.36,"graze"),(-5.4,23.4,-.03,"walk")]
     key = "sheep" if dike else "cow"
     kind = life.kinds()[key]
     if not dike:
@@ -147,6 +151,10 @@ def tracks():
     herd = []
     for i,(x,y,yaw,action) in enumerate(rows):
         travel, codes = farm.motion(w,key,action,rng)
+        if not dike and i == 3:
+            u = w.t-7.25
+            lift = np.clip(np.minimum(u/1.12,(3.4-u)/1.35),0.,1.)
+            codes = np.where(u>0, 176+np.rint(lift*40).astype(int), (w.t*12+9).astype(int)%48)
         if action == "rise":
             codes = np.rint(np.clip((w.t-.38)/3.,0,1)*71).astype(int)+72
             codes[w.t>3.38] = 144+((w.t[w.t>3.38]-3.38)*8).astype(int)%32

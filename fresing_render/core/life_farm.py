@@ -84,11 +84,22 @@ def motion(world, species, action, rng):
         step = np.arange(world.frames)
         poses = period*herd.WALK+(step+rng.integers(period)) % period
         travel = step*(herd.STRIDE*herd.SIZE[species]/period)
-    elif action == "rise":
+    elif action in {"rise", "lie"}:
         start = rng.uniform(.7, 3.)
         poses = np.rint(np.clip((t-start)/3.2, 0, 1)*71).astype(int)+herd.RISE
         after = t >= start+3.2
         poses[after] = herd.LOOK+((t[after]-start-3.2)*7).astype(int)%32
+        if action == "lie":
+            poses = poses[::-1].copy()
+    elif action == "browse":
+        # Pause between bites, raise the poll, look across the field, then lower the head.
+        start = rng.uniform(.55, 4.)
+        rest = rng.uniform(.4, 1.65)
+        u = (t-start) % 12.
+        height = np.clip(np.minimum(u/1.26, (2.9+rest-u)/1.64), 0., 1.)
+        poses = herd.BROWSE+np.rint(height*40).astype(int)
+        eating = u > 2.9+rest
+        poses[eating] = np.floor(96*(u[eating]-2.9-rest)/(12-2.9-rest)).astype(int)%48
     else:
         first, count = {"rest": (herd.REST, 24), "graze": (0, 48), "look": (herd.LOOK, 32)}[action]
         poses = first+(rng.integers(count)+(t*count/rng.uniform(3.2, 5.3)).astype(int))%count
@@ -110,7 +121,7 @@ def paths(world, amount, rng, species):
     count = 1+int(amount*dict(cow=.12, sheep=.23, horse=.04)[species])
     for i in range(count):
         ring = plots[rng.integers(len(plots))]
-        actions = ("graze", "walk", "rise", "rest", "graze") if species == "cow" else ("graze", "walk", "look", "graze")
+        actions = ("browse", "walk", "rise", "rest", "graze", "lie") if species == "cow" else ("graze", "walk", "browse", "look")
         travel, poses = motion(world, species, actions[i % len(actions)], rng)
         scale = rng.uniform(.89, 1.05)
         # Try another start if there is a gate, road or steep bank here.

@@ -11,7 +11,7 @@ SIZE = dict(cow=1., sheep=.58, horse=1.11, dog=.40)
 INK, IVORY = (.013, .011, .012), (.75, .72, .62)
 BAY, WOOL = (.20, .061, .022), (.61, .545, .395)
 HORN, ROSE = (.065, .049, .038), (.52, .23, .17)
-GRAZE, REST, RISE, LOOK = 0, 48, 72, 144
+GRAZE, REST, RISE, LOOK, BROWSE = 0, 48, 72, 144, 176
 # Walk codes contain both the phase and the period in film frames.
 WALK = 1000
 STRIDE, STANCE = 1.6, .65
@@ -110,6 +110,7 @@ def head(b, species, anchor, graze, beat, lift):
         return np.where(blaze[:, None], IVORY, HORN if sheep else colour)
 
     width = .108 if sheep or dog else .154
+    first = len(b.p)
     b.section([(u*length, 0, z, width*w, h) for u, z, w, h in (
         (-.21, 0, .45, .076), (-.09, 0, .91, .139), (.14, -.013, 1., .156),
         (.35, -.019, .95, .144), (.63, -.016, .78, .121), (.87, -.018, .75, muzzle),
@@ -125,14 +126,19 @@ def head(b, species, anchor, graze, beat, lift):
             b.oval(local(length*.21, side*width*.963, .021), (.031, .016, .023), (.004, .003, .002), tilt)
             b.oval(local(length+.052, side*width*.52, .046), (.021, .02, .014), INK, tilt)
 
+    yaw = (.39-.22*graze)*beat
+    turn = np.array([[cos(yaw),sin(yaw),0],[-sin(yaw),cos(yaw),0],[0,0,1]])
+    for p in b.p[first:]:
+        p[:] = (p-end)@turn+end
 
-def leg(b, species, front, side, top, bend, step, graze, variant):
+
+def leg(b, species, front, side, top, bend, step, stagger, variant):
     """Elbow/stifle, carpus/hock and pastern. Bend back onto the front knees to lie down."""
     horse, dog = species == "horse", species == "dog"
     y = side*(.159 if front else .183)
     x, z = top
     dx, up = step
-    ankle = x+dx+(.014 if front else -.052)+side*(.14 if front else -.05)*bool(graze)
+    ankle = x+dx+(.014 if front else -.052)+side*(.14 if front else -.05)*stagger
     knee = x+dx*.53 + (.024+up*.96 if front else -.133-up*.31)
     elbow = x+dx*.25 + (-.057+up*.42 if front else .086+up*.54)
     # A resting forefoot lies behind the carpus. A hind foot folds forwards.
@@ -154,12 +160,13 @@ def leg(b, species, front, side, top, bend, step, graze, variant):
     if dog:
         pts = [(a,l,h,w*1.22,r) for a,l,h,w,r in pts]
     colours = np.repeat([coat]*3 + [HORN if dark else IVORY]*5, 5 if b.far else 10, axis=0)
-    def colouring(p):
-        if species in ("cow", "dog"):
-            n = len(p)//8*2
-            colours[:n] = hide(species, variant)(p[:n])
-        return colours
-    b.section(pts, colouring, upright=True)
+    if species in ("cow", "dog"):
+        n = len(colours)//8
+        c, s, _ = rings(8, n)
+        rest = np.concatenate([np.column_stack((x+r*s, y+w*c, h+0*c))
+                               for h, (_, _, _, _, w, r) in zip((1.223, .978), rows)])
+        colours[:n*2] = hide(species, variant)(rest)
+    b.section(pts, lambda _: colours, upright=True)
     a, l, h = pts[-1][:3]
     b.section([(a, l, h+.017, .045, .052), (a+.015, l, h-.027, .055, .071),
                (a+.028, l, up*(1-bend)+swing, .056, .078)], HORN if not dog else IVORY, upright=True, sides=8)
@@ -169,6 +176,7 @@ def shape(code, far, species):
     b = Skin(far)
     variant = 0
     phase = None
+    stagger = False
     fore = hind = graze = thrust = 0.
     if code >= WALK:
         period, frame = divmod(code, WALK)
@@ -178,6 +186,7 @@ def shape(code, far, species):
         variant, code = divmod(code, 500)
         if code < REST:
             beat = sin(code*tau/48)
+            stagger = True
             graze = .975+.025*cos(code*tau/24)
         elif code < RISE:
             fore = hind = 1.
@@ -188,8 +197,15 @@ def shape(code, far, species):
             fore = 1-ease((t-.45)/.48)
             thrust = sin(t*np.pi)**2
             beat = -sin(t*tau)
-        else:
+        elif code < BROWSE:
             beat = sin((code-LOOK)*tau/32)
+        else:
+            # One quiet look up. Keep the same stance through the whole reach.
+            stagger = True
+            u = (code-BROWSE)/40
+            graze = 1-ease(u)
+            beat = sin(u*2.7)*.81
+
     horse, sheep, dog = species == "horse", species == "sheep", species == "dog"
     hip = -.554
     shoulder = .506
@@ -206,9 +222,11 @@ def shape(code, far, species):
     if not far:
         body = [tuple((1-u)*a+u*c for a,c in zip(p,q)) for p,q in zip(body, body[1:])
                 for u in (0, .33, .67)]+body[-1:]
-    b.section([(x, 0, z+back(x), w*(1.24 if sheep else .85 if dog else 1),
+    b.section([(x, 0, z, w*(1.24 if sheep else .85 if dog else 1),
                 d*(1.15 if sheep else .80 if dog else 1)) for x,z,w,d in body],
               hide(species, variant), sides=24, wool=sheep)
+    # Attach the markings to rest vertices before lifting the rump.
+    b.p[0][:, 2] += back(b.p[0][:, 0])
     if species == "cow":
         b.oval((-.402, 0, .689+back(-.402)*.78), (.207, .171, .143), ROSE)
         if not far:
@@ -217,8 +235,11 @@ def shape(code, far, species):
     head(b, species, (.536, 0, 1.109+back(.536)), graze, beat, thrust)
     for i, (front, side) in enumerate(((False, 1), (True, 1), (False, -1), (True, -1))):
         x = shoulder if front else hip
-        leg(b, species, front, side, (x, 1.018+back(x)), fore if front else hind,
-            (0., 0.) if phase is None else foot(phase-i*.25), graze, variant)
+        bend = fore if front else hind
+        if front and RISE <= code < LOOK:
+            bend = 1-ease((t-.45+side*.055)/.48)
+        leg(b, species, front, side, (x, 1.018+back(x)), bend,
+            (0., 0.) if phase is None else foot(phase-i*.25), stagger, variant)
 
     reach = (.24 if sheep else 1.145 if horse else .94)*(1-.59*hind)
     width = .098 if horse or dog else .023

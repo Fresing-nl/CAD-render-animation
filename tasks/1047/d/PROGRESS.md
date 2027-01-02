@@ -1,5 +1,8 @@
 # 1047d · The farm, far off
 
+**16:49 UTC** · Round two. The coat stays put, the cow rises one foreleg at a time and the walker clears the cab. The sheep now look up between bites. Next is the guide and cost check.
+![The revised meadow](meadow.jpg) ![The revised dike](dike.jpg)
+
 **16:45 UTC** · [The lorry passes the meadow](../../1047_page/d/meadow.mp4). The first dike review found quiet sheep and a brief overlap. Next I’ll add a pause to look up and separate the walkers.
 ![Lorry passing the herd](meadow.jpg)
 
