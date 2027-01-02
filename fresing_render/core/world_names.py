@@ -490,6 +490,8 @@ def _houses(place, things: dict) -> list:
     openings = {frozenset((w.a, w.b)): (ws.nodes[w.a], openings[w.id]) for w in ws.walls if w.id in openings}
     out = []
     for rooms in groups.values():
+        if rooms[0].id.startswith("plot:"):
+            continue  # a shed or annex is addressed through its parent
         name = rooms[0].name
         if len(rooms) > 1:
             name = name[:-7] if name.endswith(" – yard") else name.rpartition(" ")[0] or name
@@ -834,6 +836,18 @@ def catalogue(place, the_map=None, known: Book | None = None) -> Book:
         known = None                                       # another place: its names say nothing here
     _name(b, each, known)
     _fronts(b)
+    for p in b:
+        if p.kind == "tree" and p.thing in place.raw.tree_cells:
+            p.refs["cell"] = list(place.raw.tree_cells[p.thing])
+    written = getattr(place.raw, "world_write", None)
+    if written:
+        from .world_plots import FIELDS
+        for name, v in written._laid.changed.items():
+            p = b.pieces.get(name)
+            if p is not None:
+                p.values.update({k: q for k, q in v.items() if k in FIELDS or k == "ground"})
+                if name in written._trees:
+                    p.values.update(plants=written._trees[name][2], height=written._trees[name][3])
     if the_map is None:
         b.notes.append("Without the map only the buildings, streets and waters have names.")
     return b

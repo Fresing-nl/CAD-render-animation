@@ -1,7 +1,10 @@
 # 1021f · The tools the AI missed
 
-**16:31 UTC** · The helper accepts plot changes and counts each car. This plan uses the checked corners of a test house. Next I will build these pieces in the app.  
+**16:40 UTC** · Make now keeps the hand move and the two parked cars. I fixed duplicate names that prevented a shed or extension from reopening. Next I’ll compare all five places.
+![Village before and after the accepted changes](village.jpg)
+
+**16:31 UTC** · The helper accepts plot changes and counts each car. This plan uses the checked corners of a test house. Next I will build these pieces in the app.
 ![Plan of a 14 metre plot](plot.jpg)
 
-**16:28 UTC** · Made the British village with the original ten cameras. The trees have no names in the pictures. Next come the plot checks and the link from a visible tree to its name.  
+**16:28 UTC** · Made the British village with the original ten cameras. The trees have no names in the pictures. Next come the plot checks and the link from a visible tree to its name.
 ![The village from above and from the west](start.jpg)

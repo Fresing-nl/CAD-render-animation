@@ -54,11 +54,12 @@ class Geometry:
             self.tags.extend([(name, "")]*2)
             self.colours.extend([(62,101,46) if style == "hedge" else (130,117,95)]*2)
 
-    def plants(self, sc, x, y):
+    def plants(self, sc, x, y, book):
         """Silhouettes of the actual scatter, near the eye first. Never sample a custom model."""
         if sc is None:
             return
         from ..core import scatter
+        named = {tuple(p.refs["cell"]): p.name for p in book if "cell" in p.refs}
         for ly in sc.layers:
             if ly.kind not in ("broadleaf", "conifer", "bush"):
                 continue
@@ -79,7 +80,12 @@ class Geometry:
             offsets = len(self.vertices) + np.arange(len(near))*6
             self.faces.extend((offsets[:, None, None] + faces).reshape(-1, 3).tolist())
             self.vertices.extend((origin[:, None, :] + h[:, None, None]*shape).reshape(-1, 3).tolist())
-            self.tags.extend([("", "")] * (len(near)*8))
+            cell = scatter.KINDS[ly.kind].cell
+            for a, b, _ in origin:
+                key = named.get((a, b)) if ly.id == "trees" else None
+                if not key:
+                    key = f"tree/{ly.id}:{math.floor(a/cell)},{math.floor(b/cell)}"
+                self.tags.extend([(key, "")]*8)
             self.colours.extend([(51, 90, 62) if ly.kind == "conifer" else (80, 121, 55)] * (len(near)*8))
 
     def ground(self, t):
@@ -104,6 +110,11 @@ def _houses(ws, book):
     if ws is None:
         return {}
     rooms = {rid: p for p in book if p.kind == "building" for rid in p.refs["rooms"]}
+    for r in ws.rooms:
+        if r.id.startswith("plot:"):
+            parent = book.piece(r.id.split(":", 1)[1].rsplit(":", 1)[0])
+            if parent:
+                rooms[r.id] = parent
     tags = {f"roof {rid}": (p.name, "") for rid, p in rooms.items()}
     at = {node: rooms[r.id] for r in ws.rooms if r.id in rooms for node in r.nodes}
     for wall in ws.walls:
@@ -123,7 +134,7 @@ def _houses(ws, book):
 def _geometry(scene, book, model, preview, t, sc, x, y):
     g = Geometry()
     g.ground(t)
-    g.plants(sc, x, y)
+    g.plants(sc, x, y, book)
     tags = _houses(maker_workshop.get(scene), book)
     for key, ob in maker_workshop.objects(scene).items():
         if key in tags:
@@ -155,7 +166,9 @@ def _geometry(scene, book, model, preview, t, sc, x, y):
         elif key in have:
             g.mesh(have[key])
     for ob in maker_things.objects(scene):
-        g.mesh(ob)
+        key = ob[maker_things.TAG]
+        tag = key[5:] if key.startswith("plot:tree/") else ""
+        g.mesh(ob, (tag, ""))
     if model:
         from . import build
         for ob in scene.objects:
@@ -210,11 +223,12 @@ def picture(scene, book, x, y, height, direction, angle, width, view="street", *
                 if face:
                     walls.setdefault(name, set()).add(face)
     seen = [{"name": name, "walls_seen": sorted(walls.get(name, ())), "pixels": pixels,
-             "values": book.pieces[name].values} for name, pixels in counts.most_common(world_tools.SHOWN)]
+             "values": p.values} for name, pixels in counts.most_common(world_tools.SHOWN)
+            if (p := book.piece(name)) is not None]
     return {"picture": base64.b64encode(quick_look.png_bytes(image)).decode("ascii"), "type": "image/png",
             "width": width, "height": width, "view": view, "seen": seen, "found": len(counts),
             "model_hidden": not model, "note": "Solid colours, simplified ground. Only visible mapped walls and roofs "
-            "and street surfaces are identified. Do not infer openings from a blank wall."}
+            "street surfaces and named plants are identified. Do not infer openings from a blank wall."}
 
 
 def compare(scene, before, after, ws, ids, ready, rows, marks):
@@ -226,7 +240,7 @@ def compare(scene, before, after, ws, ids, ready, rows, marks):
     name, x, y = marks[0]
     p = before.piece(name) or after.piece(name)
     view = (x, y, 42, 0, 60, 256, "above")
-    if p and p.walls and rows[0].field not in ("roof", "pitch", "roof_look", "gone"):
+    if p and p.walls and rows[0].field not in (*world_tools.WE.world_plots.FIELDS, "roof", "pitch", "roof_look", "gone"):
         side = rows[0].wall or (p.front[0] if p.front else "")
         _, compass, a, b = next((w for w in p.walls if w[0] == side), p.walls[0])
         distance = max(8., math.dist(a, b), p.values.get("eaves", 0))

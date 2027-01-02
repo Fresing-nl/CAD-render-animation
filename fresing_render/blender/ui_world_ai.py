@@ -1,6 +1,6 @@
 """Changes to a real place. Review owns the cards. The map only holds screen positions and a local comparison."""
 import bpy
-from bpy.props import BoolProperty, EnumProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, StringProperty
 
 from ..core import helper_tools as H, world_edits as WE
 from ..core.words import plural
@@ -70,6 +70,7 @@ def draw_page(layout, context, still):
     row.operator("fresing.world_paste", icon="PASTEDOWN")
     row.operator("fresing.world_file", icon="FILE_FOLDER")
     box.operator("fresing.world_example", icon="LIGHT")
+    box.operator("fresing.world_plot", icon="HOME")
     if st["message"]:
         ui.wrap(box, context, st["message"], inset=16)
     groups = {}
@@ -333,6 +334,66 @@ class FRESING_OT_world_example(_Read, bpy.types.Operator):
         return WA.example(scene)
 
 
+_FIELDS = (*WE.world_plots.FIELDS, "ground", "plants", "height", "gone")
+_LABELS = {"setback": "Move house", "parked": "Parked cars", "plants": "Tree kind", "height": "Tree height",
+           "gone": "Remove tree", "volume": "Extension or garage", "boundary": "Fence or hedge", "ground": "Area material"}
+_OPTIONS = {f: [(v, label.capitalize(), "") for v, label in WE.choices(f)] for f in _FIELDS}
+
+
+def _pieces(op, context, text):
+    book = WE.Book.from_text(MP.made(context.scene)["world"]["book"])
+    kinds = WE.FIELDS[op.field].kinds if op.field == "ground" else (
+        ("building",) if op.field in WE.world_plots.FIELDS else ("tree",))
+    for p in book:
+        if p.kind in kinds:
+            label = f"{p.words}  ({p.at[0]:g}, {p.at[1]:g}) m"
+            if text.lower() in (p.name+" "+label).lower():
+                yield p.name, label
+
+
+class FRESING_OT_world_plot(bpy.types.Operator):
+    """Changes one building plot, named tree or area here on this PC. Make keeps your choice above AI proposals"""
+    bl_idname = "fresing.world_plot"
+    bl_label = "Change by hand…"
+    bl_options = {"INTERNAL", "UNDO"}
+    fr_form = "popup"  # one local choice for one named piece
+
+    field: EnumProperty(name="Change", items=[(f, _LABELS.get(f, f.capitalize()), "") for f in _FIELDS],
+                        description="Choose one part to change. Its other settings stay")
+    piece: StringProperty(name="Piece", search=_pieces, maxlen=96, options={"SKIP_SAVE"},
+                          description="Search the map names by name or position in metres east and north of the centre")
+    value: EnumProperty(name="Use", items=lambda self, context: _OPTIONS[self.field],
+                        description="What to put on the chosen piece. Left and right face the house from the street")
+    metres: FloatProperty(name="Metres", min=-5, max=5, default=1,
+                          description="Distance from the original position. Positive is back from the street, negative is forward")
+    height: FloatProperty(name="Height in metres", min=.3, max=40, default=6,
+                          description="Height of this tree alone. Nearby trees keep their heights")
+    parked: IntProperty(name="Cars", min=0, max=6, default=1,
+                        description="Number to park on this plot. Zero clears these spaces")
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_props_dialog(self, width=410)
+
+    def draw(self, context):
+        col = self.layout.column()
+        col.prop(self, "field")
+        col.prop(self, "piece")
+        if self.field != "gone":
+            col.prop(self, {"setback": "metres", "height": "height", "parked": "parked"}.get(self.field, "value"))
+        col.label(text=plural(max(1, self.parked) if self.field == "parked" else 1, "change") + " · Undo with Ctrl+Z")
+
+    def execute(self, context):
+        try:
+            if self.field in ("height", "plants", "gone") and not self.piece.startswith("tree/"):
+                raise P.No("Choose one named tree.")
+            value = {"setback": self.metres, "height": self.height, "parked": self.parked, "gone": True}
+            WA.by_hand(context.scene, self.piece, self.field, value[self.field] if self.field in value else self.value)
+        except (P.No, ValueError, H.Refused) as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        return {"FINISHED"}
+
+
 class FRESING_OT_world_back(bpy.types.Operator):
     """Takes back all accepted changes of this request together. Other runs and changes made by hand stay"""
     bl_idname = "fresing.world_back"
@@ -392,7 +453,7 @@ class FRESING_OT_world_compare(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_world_page, FRESING_OT_world_wish, FRESING_OT_world_copy, FRESING_OT_world_link,
+CLASSES = (FRESING_OT_world_plot, FRESING_OT_world_page, FRESING_OT_world_wish, FRESING_OT_world_copy, FRESING_OT_world_link,
            FRESING_OT_world_paste, FRESING_OT_world_feedback, FRESING_OT_world_select, FRESING_OT_world_batch,
            FRESING_OT_world_file, FRESING_OT_world_example, FRESING_OT_world_back,
            FRESING_OT_world_skip, FRESING_OT_world_compare)

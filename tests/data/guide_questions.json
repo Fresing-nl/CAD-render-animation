@@ -591,6 +591,7 @@
  ["shunt a wagon", ["train-work"]],
  ["open train doors", ["train-work"]],
  ["steer a ship with the arrow keys", ["drive-ship"]],
+ ["change a house plot driveway parked cars or one tree by hand", ["world-plot"]],
  ["copy for your AI and paste answer", ["world-ai"]],
  ["improve the place with an AI app or open a frworld list", ["world-ai"]],
  ["let a ship moor at a quay", ["ready-manoeuvres"]],

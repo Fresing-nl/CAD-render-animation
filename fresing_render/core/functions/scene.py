@@ -326,6 +326,11 @@ fn(id="scene.world_ai", order=1519.2, title="Improve with AI by folder, link or 
    tour=("world_ai", "world_handoff"), pccheck=("maker.world_ai", "maker.world_handoff"), since="next", short="Place changes",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 900, "find the houses on the map and change their finishes one by one"))
+fn(id="scene.world_plot", order=1519.3, title="Change a house plot, tree or ground by hand",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.world_plot", guide="world-plot",
+   tour=("world_plot",), pccheck=("maker.world_plot",), since="next", short="Change a plot",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 300, "lay out a garden, move a building or find one tree on the map"))
 fn(id="scene.place_pieces", order=1519.5, title="A real place's bridges, tunnels, quays, fences, hedges and gardens, changed one by one",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.extra_change", guide="real-place-pieces",
    tour=("real_place_pieces",), pccheck=("maker.place_pieces",), since="0.2.750", short="Place pieces",

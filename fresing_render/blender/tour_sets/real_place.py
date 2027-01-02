@@ -15,6 +15,7 @@ def build_real_place(b: Build):
     b.scene.camera = ops_real_place.test_camera(b.scene, "Tour real place")
     _shot(b, "@real_place")
     _shot(b, "@world_ai")
+    _shot(b, "@world_plot")
     _shot(b, "@world_handoff")
     b.scene.camera = ops_real_place.far_camera(b.scene, "Tour far land")
     _shot(b, "@real_place_far")
@@ -79,6 +80,14 @@ stop("world_ai", LOOK, "real_place", "Improve a house on the map",
      "This example works without an AI app or a network connection.",
      where="Fresing > Surroundings maker… (Outdoor > 1 > Real place… > Improve with AI…)", since="next",
      check=_check_world, models=ALL, order=296.98)
+
+
+stop("world_plot", LOOK, "real_place", "Change a plot by hand",
+     "In Improve with AI… press Change by hand… under Proposals. Pick Move house and search Piece for a house. "
+     "Read the metres from the original position. A positive number moves it away from the street. "
+     "Try the choices for a driveway and a hedge, then cancel to leave this village as it is.",
+     where="Fresing > Surroundings maker… (Outdoor > Real place… > Improve with AI…)", since="next",
+     check=_check_world, models=ALL, order=296.985)
 
 
 def _check_handoff(scene):

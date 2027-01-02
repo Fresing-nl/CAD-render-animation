@@ -1,0 +1,141 @@
+{
+  "fresing": "changes to a place",
+  "format": 1,
+  "place": {
+    "lat": 43.6,
+    "lon": 11.4
+  },
+  "run": {
+    "ask": "Give the street individual plots"
+  },
+  "rows": [
+    {
+      "piece": "building/w9",
+      "field": "setback",
+      "to": 1.6,
+      "why": "Break the straight building line.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w9",
+      "field": "drive",
+      "to": "asphalt",
+      "why": "Give the entrance a firm approach.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w9",
+      "field": "path",
+      "to": "concrete",
+      "why": "Connect the door to the street.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w9",
+      "field": "parked",
+      "to": 1,
+      "why": "Leave a car space clear of the door.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w10",
+      "field": "volume",
+      "to": "extension",
+      "why": "Add a low wing behind the main roof.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w10",
+      "field": "path",
+      "to": "concrete",
+      "why": "Connect the door to the street.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w13",
+      "field": "setback",
+      "to": 1.6,
+      "why": "Break the straight building line.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w13",
+      "field": "path",
+      "to": "concrete",
+      "why": "Connect the door to the street.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w13",
+      "field": "terrace",
+      "to": "concrete",
+      "why": "Make a hard landing behind the house.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w15",
+      "field": "setback",
+      "to": 1.6,
+      "why": "Break the straight building line.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w15",
+      "field": "drive",
+      "to": "asphalt",
+      "why": "Give the entrance a firm approach.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w15",
+      "field": "path",
+      "to": "concrete",
+      "why": "Connect the door to the street.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w17",
+      "field": "drive",
+      "to": "asphalt",
+      "why": "Give the entrance a firm approach.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w17",
+      "field": "parked",
+      "to": 1,
+      "why": "Leave a car space clear of the door.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w19",
+      "field": "path",
+      "to": "concrete",
+      "why": "Connect the door to the street.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w19",
+      "field": "terrace",
+      "to": "concrete",
+      "why": "Make a hard landing behind the house.",
+      "source": "usual",
+      "sure": "guess"
+    }
+  ]
+}

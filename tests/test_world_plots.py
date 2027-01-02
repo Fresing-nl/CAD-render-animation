@@ -31,3 +31,30 @@ def test_offer_cost_clearance_and_hand_priority():
     tight = session(make(plot(9))[2])
     for change in (dict(setback=-3), dict(parked=2), dict(parked=1.5), dict(volume="tower")):
         assert "refused" in tight.call("world_change_building", {**args, **change})
+
+
+def test_finished_plot_replay_and_one_undo():
+    m = plot()
+    _, _, b = make(m)
+    changes = dict(setback=2, parked=2, boundary="left hedge", drive="gravel", terrace="concrete",
+                   lawn="grass", shed="timber", volume="extension", path="concrete")
+    s = session(b)
+    accept(s, "world_change_building", pieces=[HOME], **changes)
+    accept(s, "world_set_ground", pieces=["ground/w3"], ground="mud")
+    for _ in range(2):
+        pl, data, _ = make(m)
+        b = WE.catalogue(pl, data, b)
+        ready, written = finish(pl, b, s.layer)
+        assert not written.finish(ready).waits, written.reasons
+        assert set(written.done) == {*changes, "ground"}
+        assert len(ready.things) == 2
+        b = WE.Book.from_text(WE.catalogue(pl, data, b).to_text())
+        assert b.piece(HOME).at == (0., 19.)
+        assert not WE.lay(b, s.layer).aside
+        assert len(pl.workshop.rooms) == 3
+        from fresing_render.core import workshop as W
+        assert len(W.from_data(W.to_data(pl.workshop)).rooms) == 3
+    assert len(s.layer.take_back(run="run")) == 10
+    pl, data, b = make(m)
+    rd, _ = finish(pl, b, s.layer)
+    assert len(pl.workshop.rooms) == 1 and not rd.things

@@ -275,6 +275,10 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
         out.details.plants()
     if getattr(t, "detail_wear", True):
         ground_wear.from_map(pl)
+    edits_written = getattr(pl.raw, "world_write", None)
+    if edits_written:
+        from . import world_plots
+        world_plots.paint(edits_written, t)
     _mow_walks(t, out.scatter.layers)
     out.scatter.region = region if region in PR.REGIONS else ""
     with t.still():
@@ -305,6 +309,8 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
         got = TH.street(pl, out.scatter, pl.raw.map, street, pl.raw.country, out.water.get("water"))
         out.things += got.things
         out.notes += got.notes()
+    if edits_written:
+        world_plots.loose(edits_written, out)
     pl.counts["trees"] = place_land.tree_count(out.scatter, out.things)
     if out.details and out.details.green:
         from .green_plan import TREES

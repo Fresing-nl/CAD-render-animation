@@ -240,6 +240,8 @@ def call(session, name, args):
 
 def _wait(row):
     f = row.field
+    if row.piece.startswith("tree/") and f == "height":
+        return False
     if f == "put" and "points" in row.to:
         return row.to["style"] not in ("mesh", "palisade") or row.to["height"] < .5
     if f in ("style", "kind", "year", "care", "wear", "along", "put", "at", "turn", "height", "fence"):
@@ -430,9 +432,12 @@ def _fit(scene, made, book, layer):
         if k is None or k.square.to_data() != made["square"]:
             raise P.No("These changes need the saved map of this square. Get that map first.")
         make = (lambda: k.make(d["water"])) if k.coast is not None and "water" in d else k.make
+    from . import maker_world_parts
     trial = Make.trial(book, layer)
     rd = PF.work_out(make, made["country"], made["region"], gardens=d["gardens"], street=d["street"],
-                     land=d["land"], edits=trial.write)
+                     land=d["land"], edits=trial.write,
+                     details=maker_world_parts.options(scene.fresing.maker) if any(
+                         r.field in WE.world_plots.FIELDS for r in layer.rows) else None)
     if rd.place.terrain.rect != book.rect or (rd.place.lat, rd.place.lon) != (book.lat, book.lon):
         raise P.No("The map is for another place. Make the place again first.")
     trial.finish(rd)
@@ -490,7 +495,7 @@ def _terrain(scene, t, sc):
             MS.write(scene, ly.id)
 
 
-def _plan(scene, card, back):
+def _plan(scene, card, back, manual=None):
     """Read and validate again at the moment of acceptance. No writes to Blender."""
     if not available(scene) or MP.busy():
         raise P.No("Wait for a finished place.")
@@ -500,7 +505,9 @@ def _plan(scene, card, back):
     book, layer, notes = _read(scene, made)
     if notes:
         raise P.No(notes[0][1] + ". Review your changes at Make the place first.")
-    if back:
+    if manual:
+        rows = [layer.hand(book, *manual)]
+    elif back:
         rows = layer.take_back(run=back, by="ai")
     else:
         run = P.S["runs"][card["run"]]
@@ -532,7 +539,8 @@ def _plan(scene, card, back):
     before = MW.get(scene)
     rd = None
     ids = set()
-    if local and all(r.field not in ("gone", "shop", "windows") for r in rows):
+    plot = any(r.piece in names and r.field in WE.world_plots.FIELDS for r in layer.rows)
+    if local and not plot and all(r.field not in ("gone", "shop", "windows") for r in rows):
         ws, ids = _houses(scene, d, book, layer, names)
     elif all(_wait(r) and r.field != "number" and not (r.field == "put" and "points" in r.to) for r in rows):
         for r in rows:
@@ -543,7 +551,15 @@ def _plan(scene, card, back):
         ws = before
     else:
         trial, rd = _fit(scene, made, book, layer)
+        for r in rows:
+            if not r.off and (r.field in WE.world_plots.FIELDS or r.piece.startswith("tree/") or r.field == "ground"):
+                state = trial.laid.states[r.no]
+                if state.state != "laid" or r.no in trial.written.reasons:
+                    raise P.No(state.words or f"The {WE.FIELDS[r.field].words} of {r.piece} does not fit on this ground.")
         ws = rd.place.workshop
+        for model in (before, ws):
+            if model:
+                ids.update(r.id for r in model.rooms if r.id.startswith("plot:"))
         for source in (book, trial.book):
             for n in names | set(trial.laid.changed):
                 if (p := source.piece(n)) is not None:
@@ -560,14 +576,22 @@ def compare(scene, card):
                                  WE.Book.from_text(made["world"]["book"]), ws, ids, rd, rows, card["marks"])
 
 
-def _change(scene, card=None, back=None):
-    made, ws, ids, rd, rows = _plan(scene, card, back)
+def _change(scene, card=None, back=None, manual=None):
+    from . import maker_things
+    made, ws, ids, rd, rows = _plan(scene, card, back, manual)
+    old = [ob for ob in maker_things.objects(scene) if ob[maker_things.TAG].startswith("plot:")] if rd else []
     previous = (MT.current(scene).to_data(), MS.live(scene)) if rd else None
     before = MW.get(scene)
     try:
         if previous:
             _terrain(scene, rd.place.terrain, rd.scatter)
         parts = _rebuild(scene, ws, ids)
+        if rd:
+            loose = [q for q in rd.things if q.id.startswith("plot:")]
+            for _ in maker_things.put_steps(scene, loose, maker_things.collection(scene)):
+                pass
+            if old:
+                MT._remove_objects(old)
         if parts and not previous and all(k in made["stamp"]["pieces"] for k in parts):
             _restamp(scene, made["stamp"], ws, parts)
         elif ids or previous:
@@ -581,6 +605,14 @@ def _change(scene, card=None, back=None):
             _rebuild(scene, before, ids)
         raise
     return made["world"]["waits"], rows
+
+
+def by_hand(scene, piece, field, value):
+    """Only a local operation may add a hand row. Files and Review remain untrusted."""
+    P._gates(scene, {"state": P.WAITING, "scene": scene.session_uid})
+    if field not in (*WE.world_plots.FIELDS, "ground", "plants", "height", "gone"):
+        raise P.No("Choose a plot, a tree or a ground material.")
+    _change(scene, manual=(piece, field, value))
 
 
 def accept(scene, card, by_itself):
