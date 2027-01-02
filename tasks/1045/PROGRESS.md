@@ -1,5 +1,9 @@
 # 1045 – Rail by country
 
+**16:56 UTC** · The [picture page](REVIEW.md) is complete. Kiln and Ripple have continuous glazing now. The independent check confirmed the clear windows, the Japanese board and the two US signal heads. Next I’ll close the checks and report to the lead.
+
+![Kiln](kiln.jpg) ![Ripple](ripple.jpg) ![Skein](skein.jpg) ![Petal without paint](petal_grey.jpg)
+
 **16:55 UTC** · All ten approaches are ready. The Japanese speed board is in clear view and the full US signal fits in the frame. The short lattice spans now clear the high American wire over one and two tracks. Next I’ll put the last cars on the picture page.
 
 ![Japan](JP.jpg) ![Britain](GB.jpg) ![Sweden](SE.jpg) ![United States](US.jpg)
