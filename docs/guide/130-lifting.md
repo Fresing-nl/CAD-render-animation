@@ -123,7 +123,9 @@ If a pin is unclear, use **Set up a crane…** to pick it yourself.
 **Carry a part…** takes three clicks. Click the hook, then a lift point on the part and finally the place
 on the ground or deck where it must stand. For a hook new to the plan, review the joints after the first
 click and press Enter to add the crane. A prepared load keeps its own lift points. Otherwise click as
-close as possible above the centre of gravity. Check the load weight, sling and clearances in the plan.
+close as possible above the centre of gravity. For a load made with **Box…**, click the top of the box.
+The box keeps its mass. To set several points first, use **Add lift point** in **Rigging** and click each
+spot on the box. Press Esc when done. Check the load weight, sling and clearances in the plan.
 The app saves **Pickup** and **Release** as crane poses. Play the new lift in **6 Animation** to see
 the load stand at both ends. If the hoist cannot reach, move the crane or pick a closer place.
 

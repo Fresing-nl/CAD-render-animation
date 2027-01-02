@@ -1,5 +1,8 @@
 # 1050d – An animator’s day
 
+**16:38 UTC · Picking up the box** — The existing 1.5 t box now lifts and lands on the flatbed. I added a constraint in the editor for the drive away. Next I’ll verify both MP4s and list the missing controls.  
+![Pickup, lift, set-down and departure in the container yard](box.jpg)
+
 **16:36 UTC · Returning the spindle** — The new step now starts at the last percentage. I checked the open and closed positions against the model. Duplicate still makes a copy. Next I’ll check the truck handover.  
 ![The intended return, from the first film’s Draft frames](return.jpg)
 

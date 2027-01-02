@@ -57,6 +57,9 @@ class FRESING_OT_lifting_point_add(bpy.types.Operator):
         _redraw()
         return {"FINISHED"}
 
+    def _also_point(self, ob):
+        return ob.name in self._mine and bool(ob.get("fr_load_box"))
+
     def invoke(self, context, event):
         if context.area is None or context.area.type != "VIEW_3D":
             self.report({"WARNING"}, "Use this from the 3D view")
@@ -70,7 +73,7 @@ class FRESING_OT_lifting_point_add(bpy.types.Operator):
         self._added = 0
         context.window.cursor_modal_set("EYEDROPPER")
         hover.start(context, self, f"{ld.name}: click a lift point (a padeye's hole, a lug, a casting). Esc: done",
-                    point=True, refuse=refuse,
+                    point=True, refuse=refuse, also=self._also_point,
                     note=lambda ob, name, *_a: f"Lift point on {name}")
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
@@ -91,7 +94,7 @@ class FRESING_OT_lifting_point_add(bpy.types.Operator):
             return {"FINISHED"}
         if event.type != "LEFTMOUSE" or event.value != "PRESS" or over_panel(context, event):
             return {"PASS_THROUGH"}
-        res = hover.pick(context, event)
+        res = hover.pick(context, event, also=self._also_point)
         if res is None or res[0].name not in self._mine:
             hover.prompt(context, "Not the load: click on one of its parts. Esc: done")
             return {"RUNNING_MODAL"}

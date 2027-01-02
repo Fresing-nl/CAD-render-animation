@@ -198,6 +198,8 @@ def _banner_redraw(context) -> None:
 class _Picker:
     """The modal part the three pickers share: hover, keys, the clicks kept as object names + numbers."""
 
+    _also_point = None                      # Carry a part can pick a box load as well as a CAD part
+
     bl_options = {"REGISTER", "UNDO"}
 
     @classmethod
@@ -217,7 +219,8 @@ class _Picker:
         logic.set_visible_flags_many(hide, True)
         self._hidden += [p.name for p in hide]
         context.window.cursor_modal_set("EYEDROPPER")
-        hover.start(context, self, "", refuse=_refuse(context.scene))
+        hover.start(context, self, "", refuse=_refuse(context.scene),
+                    point=self._also_point is not None, also=self._also_point)
         _banner_on(context)
         self._status(context, prompt)
         context.window_manager.modal_handler_add(self)
@@ -270,7 +273,7 @@ class _Picker:
             return self._enter(context)
         if event.type != "LEFTMOUSE" or event.value != "PRESS" or not in_view(context, event):
             return {"PASS_THROUGH"}            # task 0715: the gizmo, a panel, a menu, another area do their own work
-        res = hover.pick(context, event)
+        res = hover.pick(context, event, also=self._also_point)
         if res is None:
             self._status(context, "Missed the model: " + self._next_prompt(context)[0].lower()
                          + self._next_prompt(context)[1:])

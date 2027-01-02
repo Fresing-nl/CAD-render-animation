@@ -145,3 +145,48 @@ def test_a_hook_offer_waits_for_enter(tmp_path, monkeypatch, button):
         else:
             assert cls._enter(pick, bpy.context) == {"RUNNING_MODAL"}
     assert len(pick._clicks) == count + 1 and len(lifting.plan(sc).cranes) == 1
+
+
+def test_carry_box_reuses_the_chosen_load_and_its_mass():
+    import test_lifting_rigging as T
+    from fresing_render.blender import lifting_path as LP
+    sc = T._new(None)
+    crane = T._crane(sc)
+    ld = T._box_load(sc, 1.5, (2.6, 1.8, 1.7))
+    pick = dict(hook=LP._hook_part(sc, crane).name, part=ld.box.name, point=(6., 0., 1.7))
+    assert bpy.ops.fresing.crane_carry(**pick, place=(500, 300, 0)) == {"CANCELLED"}
+    assert len(lifting.plan(sc).loads) == 1 and not ld.points and ld.rig_state == "NONE"
+    assert bpy.ops.fresing.crane_carry(**pick, place=(8., -4., 0.)) == {"FINISHED"}
+    assert len(lifting.plan(sc).loads) == 1 and lifting.active_load(sc) == ld
+    assert ld.mass_t == 1.5 and len(ld.points) == 1 and ld.rig_state == "HUNG"
+
+
+def test_box_picks_only_the_load_it_belongs_to():
+    import test_lifting_rigging as T
+    sc = T._new(None)
+    for x in (4., 9.):
+        lifting.new_box(sc, (1., 1., 1.), 1., location=(x, 0., 0.))
+    one, two = lifting.plan(sc).loads
+    assert lifting.load_of_object(sc, two.box) == two
+    assert lifting.load_of_object(sc, one.box) == one
+
+
+def test_box_counts_for_the_load_pick_only():
+    from types import SimpleNamespace
+    import test_lifting_rigging as T
+    from fresing_render.blender import hover, ops_lifting_rig, quick_crane
+    sc = T._new(None)
+    ld = T._box_load(sc, 1., (2., 1., 1.))
+    dg = bpy.context.evaluated_depsgraph_get()
+    ray = (sc, dg, (6.3, 0., 3.), (0., 0., -1.))
+    picker = SimpleNamespace(_clicks=[])
+    carry = quick_crane.FRESING_OT_crane_carry._also_point
+    rig = ops_lifting_rig.FRESING_OT_lifting_point_add._also_point
+    assert hover.cast(*ray)[1] < 0 and not carry(picker, ld.box)
+    picker._clicks.append(None)
+    assert hover.look_point(*ray, also=lambda ob: carry(picker, ob)).part == ld.box.name
+    assert hover.cast(*ray, also=lambda ob: carry(picker, ob))[1] >= 0
+    picker._mine = {ld.box.name}
+    assert rig(picker, ld.box)
+    picker._mine.clear()
+    assert not rig(picker, ld.box)
