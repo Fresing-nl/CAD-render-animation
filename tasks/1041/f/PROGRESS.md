@@ -1,5 +1,8 @@
 # 1041f – The world goes in
 
+2 Jan 16:25 UTC · The bridge test now checks the confirmation before Make and the moved path and deleted water afterwards. Removing distant land adds no edit. Both Undo and the second scene passed. Next I’ll check the remaining streets and a hand-drawn front.
+![Three accepted finishes on the bridge approach after the second Make](cards-bridge.jpg)
+
 2 Jan 16:25 UTC · Three accepted colours stayed on the canal houses through Make. All 214 objects were accounted for. Taking a card back after reopening now restores the original wall finish. Next I’ll compare the bridge, park and chapel.
 ![Two red brick homes and one yellow after the second Make](cards-canal.jpg)
 

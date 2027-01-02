@@ -39,7 +39,9 @@ def test_bridge_is_not_a_machine_and_remake_cleans_up():
     import bpy
     import fresing_render
     from fresing_render.core import place_store
-    from fresing_render.blender import bridge_pieces, make_place, maker_world_parts, surroundings_first
+    import pytest
+    from fresing_render.blender import bridge_pieces, make_place, maker_world_parts, place_changes, place_far, surroundings_first
+    from fresing_render.core import place_far as far
     bpy.ops.wm.read_factory_settings(use_empty=True)
     fresing_render.register()
     try:
@@ -51,7 +53,13 @@ def test_bridge_is_not_a_machine_and_remake_cleans_up():
         mk.place_detail_green = False
         mk.place_detail_wear = False
         mk.place_gardens = False
-        make_place.make_now(scene,lambda:views.square("bridge",160), square)
+        make_place.make_now(scene, lambda: views.square("bridge", 160), square, far=(far.Invented(), False))
+        distant = place_far.collection(scene)
+        assert distant and distant not in list(place_changes.collections(scene))
+        assert place_far.remove(scene) and place_far.EMPTY in distant
+        assert distant not in list(place_changes.collections(scene)) and not make_place.changes(scene)
+        original = make_place.made(scene)["detail_objects"]["original"]
+        assert set(original) == set(maker_world_parts._objects(scene))
         root, = bridge_pieces.roots(scene)
         assert abs(root.location.x) < .1 and abs(root.location.y) < .1
         assert root not in surroundings_first.machines(scene)
@@ -65,11 +73,15 @@ def test_bridge_is_not_a_machine_and_remake_cleans_up():
         water = next(k for k in objects if k.startswith("river "))
         bpy.data.objects.remove(objects[water],do_unlink=True)
         mk.place_detail_bridges = False
-        make_place.make_now(scene,lambda:views.square("bridge",160), square)
+        with pytest.raises(make_place.PlaceRefused, match="Make the place"):
+            make_place.make_now(scene, lambda: views.square("bridge", 160), square)
+        make_place.make_now(scene, lambda: views.square("bridge", 160), square, approved=make_place._stamp(scene))
+        assert set(make_place.made(scene)["detail_objects"]["edits"]) == {key, water}
         redrawn = maker_world_parts._objects(scene)
         assert redrawn[key].location.z == old and water not in redrawn
         assert not bridge_pieces.roots(scene)
-        assert len([c for c in bpy.data.collections if c.get(maker_world_parts.TAG)]) == 1
+        assert [c for c in bpy.data.collections if place_far.EMPTY not in c and c.get(maker_world_parts.TAG)] == [
+            maker_world_parts.collection(scene)]
         assert not make_place.changes(scene)
     finally:
         fresing_render.unregister()

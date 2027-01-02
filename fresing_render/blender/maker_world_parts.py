@@ -187,9 +187,10 @@ def draw(tmp, parent, d):
 
 
 def collection(scene):
-    from . import maker_terrain
+    from . import maker_terrain, place_far
     tc = maker_terrain.collection(scene)
-    return next((c for c in tc.children if c.get(TAG)),None) if tc else None
+    return next((c for c in tc.children if c.get(TAG) and place_far.EMPTY not in c and place_far.TAG not in c),
+                None) if tc else None
 
 
 def remove_unused(drop):
