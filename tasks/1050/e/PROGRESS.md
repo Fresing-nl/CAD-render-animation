@@ -1,5 +1,8 @@
 # 1050e – The joined app measured
 
+2 Jan, 17:27 UTC · At 25,000 parts alone, exact search took 27.1 ms before, 31.2 ms joined and 1.1 ms after the repair. Next, the same comparison on the farm.
+![25,000 parts with no place](machine25.jpg)
+
 2 Jan, 17:20 UTC · The guide checks passed. The tool now catches mixed-up commands, and tests check the faces on the gate, path and shed. Next, finish the larger timings.
 ![Gate, hedge, garden path and shed compared with 0.2.750](gate.jpg)
 
