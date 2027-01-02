@@ -1,5 +1,8 @@
 # 1054i · A quicker Make
 
+**21:52 UTC** · The intermediate town finished in 2,309 s and peaked at 14.25 GB. GitHub needed a time for the new tests. The timing tool recorded 5 s and the local full precheck passed. Next I am checking the new run.
+![Peak memory around the scene update](peak.jpg)
+
 **21:46 UTC** · All 26 final focused checks passed. Backups keep the compact format when free space is unknown. The last code push requests the full run. Next I am checking its status and completing the report.
 ![Local test results](checks.jpg)
 

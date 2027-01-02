@@ -1,4 +1,6 @@
 """1054i. Same neighbours in input order without visiting every pair."""
+
+SECS = 5      # until a run has recorded it (task 1022)
 import random
 from collections import Counter
 
