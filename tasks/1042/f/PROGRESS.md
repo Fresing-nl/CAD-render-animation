@@ -1,5 +1,8 @@
 # 1042f – Heavy carriers and straddling machines
 
+**02 Jan 00:19 UTC** · Stopped at two for your look. All 212 local checks passed, and the checker returned no rows on either loaded model. [Review both carriers](../../1042_page/f/README.md) · [Read the revised report](REPORT.md). No full run, queue or merge.<br>
+![Portal dimensions](../../1042_page/f/drawings/port.jpg)
+
 **02 Jan 00:17 UTC** · The revised [review page](../../1042_page/f/README.md) has 70 pictures, including both measurement sheets. I checked the picture paths, the 300 kB limit and local links. All 194 core geometry tests passed, and the local precheck passed.<br>
 ![Paired ropes around the moving sheaves](../../1042_page/f/full/port-return.jpg)
 
