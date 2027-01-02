@@ -1,5 +1,8 @@
 # 1054b – A smoother view
 
+**21:31 UTC** · The repeat with no render running put plants, ground and cars first. The 200 local tests passed. I refreshed two stale test records and verified them locally. One Linux job is still running.
+![The public 4K timing scene](coast.jpg)
+
 **20:48 UTC** · The 4K Live test now drops to one sample during Fly and brings back all 13 afterwards. A very slow single wheel step can still finish first. I’ll check the full run and finish the report.
 ![The control under Settings, General, Graphics](graphics.jpg) ![The two verified film frames](film.jpg)
 
