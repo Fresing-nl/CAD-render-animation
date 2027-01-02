@@ -17,7 +17,8 @@ Checked the original 1041f branch for Blender polls using model_count, machine_c
 | ops_xviews.xv_window | No | Shows help and entry buttons when empty. |
 | ops_xviews.xv_explode, xv_new, xv_from_pose, xv_from_saved_pose | Stand-in | Includes samples. Workshop doors alone do not enable these. |
 | ops_xviews.xv_import_settings | Yes | A source model with import settings. |
-| ops_sales.brochure and job_card, parts_list.parts_list | Stand-in | Subject of the shot, job or parts list. |
+| ops_sales.brochure | No | The scene camera fit when there are no parts. |
+| ops_sales.job_card, parts_list.parts_list | Stand-in | Subject of the shot, job or parts list. |
 | ops_setup_crane.crane_pick, axes, make, make_click, cylinder, sheave, hook, winch, corner, track, groups, check and save, ops_lifting_deck.crane_adopt | A crane root | For setting up a user's crane. Built-in cranes and test loads work without an import. |
 | ops_instructions.instructions, ops_product_video.product_video, ops_scene.turntable and output_time_test, machine outputs in Make | Yes | Output of an imported machine, excluding workshop internals and test pieces. |
 | ui_maker_mezz._scene_ok | No | Checks the workshop and room, never the imported machine. |

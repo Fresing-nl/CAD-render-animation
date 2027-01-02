@@ -1,5 +1,8 @@
 # 1052f · Everything open before a model is there
 
+20:42 UTC · Clicked through all eight tabs. All four brochure presets work and sample cutters now leave no empty row. Next is the full GitHub run.
+![All eight tabs in a blank project](all-tabs.jpg)
+
 20:39 UTC · Live preview and ten camera presets worked before import. Added a tour stop and checked the function list. The local precheck passed. Next are the four brochure presets.
 ![Live preview](live.jpg)
 
