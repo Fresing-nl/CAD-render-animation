@@ -1,5 +1,8 @@
 # 1050e – The joined app measured
 
+2 Jan, 18:17 UTC · At 25,000 parts on the farm, exact search fell from 32.3 ms to 1.3 ms. Other timings moved with machine load. Next, 100,000 parts and a repeat in turn.
+![25,000 parts with a place, first repeat](farm25.jpg)
+
 2 Jan, 18:07 UTC · Import now reads each placement once. The project still keeps two independent positions for CAD and rest. All 52 import and update checks passed. Next, measure at 100,000 parts.
 ![Calls measured in the import of 25,000 parts](import.jpg)
 
