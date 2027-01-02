@@ -229,7 +229,25 @@ def _frame(m, lo, up, there, t, out, big, plan):
     A, C = [], []
     first, last = (0, n) if there[0] else (1, n - 1)
     for i in range(first, last):
-        if plan.pattern == "warren":
+        if plan.pattern == "k_frame":
+            j, k = (i, i + 1) if i < n // 2 else (i + 1, i)
+            joint = (lo[j] + up[j]) / 2
+            A.extend((joint, joint))
+            C.extend((lo[k], up[k]))
+            continue
+        if plan.pattern == "lattice":
+            # Diagonals meet at the centre of each bay.
+            joint = (lo[i] + lo[i + 1] + up[i] + up[i + 1]) / 4
+            A.extend((lo[i], lo[i + 1], up[i], up[i + 1]))
+            C.extend([joint] * 4)
+            continue
+        if plan.pattern == "whipple":
+            if i + 2 > last:
+                continue
+            a, c = (up[i], lo[i + 2]) if i < n // 2 else (lo[i], up[i + 2])
+        elif plan.pattern == "howe":
+            a, c = (lo[i], up[i + 1]) if i < n // 2 else (up[i], lo[i + 1])
+        elif plan.pattern == "warren":
             a, c = (up[i], lo[i + 1]) if i % 2 else (lo[i], up[i + 1])
         else:
             a, c = (up[i], lo[i + 1]) if i < n / 2 else (lo[i], up[i + 1])

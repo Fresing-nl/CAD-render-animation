@@ -14,7 +14,7 @@ from __future__ import annotations
 import importlib
 
 ORDER = ("concrete", "beams", "girder", "half_through", "truss", "warren", "bow", "steel_arch", "concrete_arch", "stone_arch", "brick_arch", "viaduct", "stayed", "lift",
-         "swing", "trestle", "culvert")
+         "swing", "trestle", "culvert", "whipple", "howe", "lattice", "camel", "k_frame")
 
 
 def load() -> dict:

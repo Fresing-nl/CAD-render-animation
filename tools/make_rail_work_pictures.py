@@ -55,6 +55,11 @@ VIEWS = {
     "half_through": (_low(5.0), (10.5, -24.0, -2.8), (-0.5, 0.0, 0.0), 27, {"stretch": (-14.0, 14.0), "span": 28.0, "look": "blue"}),
     "truss": (valley, (52.0, -30.0, 2.5), (16.0, 0.0, 1.8), 28, {"span": 80.0}),
     "warren": (dip(6.0, 46.0, 6), (56.0, -34.0, 0.5), (8.0, 0.0, 2.2), 27, {"stretch": (-40.0, 40.0), "span": 80.0, "look": "grey"}),
+    "whipple": (dip(6.0, 46.0, 6), (40., -58., 5.), (2., 0., 4.), 31, {"stretch": (-40., 40.), "span": 80., "look": "green"}),
+    "howe": (dip(6.0, 46.0, 6), (40., -58., 5.), (2., 0., 4.), 31, {"stretch": (-40., 40.), "span": 80., "look": "rust"}),
+    "lattice": (dip(6.0, 46.0, 6), (40., -58., 5.), (2., 0., 4.), 31, {"stretch": (-40., 40.), "span": 80., "look": "blue"}),
+    "camel": (dip(6.0, 46.0, 6), (40., -58., 5.), (2., 0., 4.), 31, {"stretch": (-40., 40.), "span": 80., "look": "red"}),
+    "k_frame": (dip(6.0, 46.0, 6), (40., -58., 5.), (2., 0., 4.), 31, {"stretch": (-40., 40.), "span": 80., "look": "grey"}),
     "bow": (dip(6.0, 46.0, 6), (56.0, -36.0, 0.5), (6.0, 0.0, 4.2), 26, {"stretch": (-40.0, 40.0), "span": 80.0, "look": "red"}),
     "steel_arch": (dip(8.0, 64.0, 6), (76.0, -48.0, 0.0), (6.0, 0.0, 7.0), 24, {"stretch": (-58.0, 58.0), "span": 116.0}),
     "concrete_arch": (dip(26.0, 46.0, 4), (58.0, -54.0, -2.0), (2.0, 0.0, -9.0), 26, {"stretch": (-50.0, 50.0)}),
@@ -75,7 +80,7 @@ VIEWS = {
     **{"mouth_" + m: (hill, MOUTH_EYE.get(m, (-60.0, -6.0, 3.4)), (-44.0, 0.0, 4.4), 26,
                       {"mouth": m, "look": m if m in ("stone", "brick") else "concrete"}) for m in ("wings", "stone", "brick", "rock", "hood", "cover", "gallery", "ramp")},
 }
-ALONE = ("steel_arch", "stayed", "viaduct", "warren", "bow", "concrete_arch")          # longer than the others: a wider piece of land
+ALONE = ("k_frame", "camel", "lattice", "howe", "whipple", "steel_arch", "stayed", "viaduct", "warren", "bow", "concrete_arch")          # longer than the others: a wider piece of land
 
 
 def scene_of(kind, more=None):

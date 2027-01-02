@@ -76,7 +76,9 @@ def bridge(w: N.Worked, tid: str, a: float, b: float, things_of, ground=None, st
     things = list(things_of(s))
     rows = RW.crossed(s, things)
     seed = _seed(w, tid, 0.5 * (a + b))
-    overseas = w.net.country in OVERSEAS
+    from .rail_country import ROWS
+    country = w.tracks[tid].track.style or w.net.country
+    overseas = country in OVERSEAS
     P = s.at(s.u)[0]
     deep = float((P[:, 2] - np.asarray(ground(P[:, 0], P[:, 1]), float)).max()) if ground is not None else 0.0
     dry = [r for r in rows if r[3] in ("road", "track")]
@@ -97,7 +99,10 @@ def bridge(w: N.Worked, tid: str, a: float, b: float, things_of, ground=None, st
         group = ("old overseas" if overseas else "old") if old else "new"
         what = f"a {dry[0][3]} below" if dry else "water below" if wet else "a dip below" if deep > 1.5 else "flat ground"
         why = "an old line" if old else what
-    for kind in (*pick(SHARE[group], seed), "beams", "concrete"):
+    choices = pick(SHARE[group], seed)
+    if country in ROWS and group in ("old", "old overseas", "new") and 45 <= b-a <= 110 and w.tracks[tid].use.id != "high_speed":
+        choices.insert(0, ROWS[country].bridge)
+    for kind in (*choices, "beams", "concrete"):
         if kind == "trestle" and not overseas:
             continue
         k = WK.KINDS[kind]

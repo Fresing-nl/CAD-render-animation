@@ -1,5 +1,9 @@
 # 1045 – Rail by country
 
+**16:48 UTC** · All five bridge designs now render over the same valley and have pictures in the bridge picker. Next I’ll check the train and wire clearances and the equipment from the map.
+
+![Howe](howe.jpg) ![Double intersection](whipple.jpg) ![Lattice](lattice.jpg) ![Camelback](camel.jpg) ![K truss](k_frame.jpg)
+
 **16:42 UTC** · Burrow’s glass now follows the curved shell, its sills are level and the motor is on. Petal runs on strips between live guide bars. This line and All lines both passed in the registered app. Next I’ll check the same choices coming from a map.
 
 ![Burrow](burrow.jpg) ![Petal](petal.jpg) ![Netherlands](NL.jpg) ![Germany](DE.jpg)
