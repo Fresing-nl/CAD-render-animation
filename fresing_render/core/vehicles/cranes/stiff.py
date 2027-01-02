@@ -184,7 +184,7 @@ FIELDS = (
     Field("size", "Size", tuple(Option(i, S.label, 1) for i, S in N.STIFF.items())),
     Number("extensions", "Sections pushed out", 2, 5, 1),
     Field("control", "Worked from", (Option("levers", "Levers beside it", 3), Option("remote", "Remote control", 3), Option("seat", "High seat", 2))),
-    K.SWING, K.PAIR, Field("pose", "Stands", (Option("bed", "Lying over the bed for the road", 9), Option("work", "At work", 0))), K.LEGS,
+    K.SWING, K.PAIR, Field("pose", "Stands", (Option("bed", "Lying over the bed for the road", 9), Option("work", "At work", 0), Option("moving", "Ready to lift something", 0))), K.LEGS,
     K.AT_WORK[0], Number("reach", "At work: reach", 3, 18, .5), Number("lift", "At work: hook above the road", 0, 14, .5),
 )
 MODULE = Crane("stiff", "Telescopic crane, stiff boom", _ALL.pop("make"), weight=.5, fields=FIELDS, needs=(("-closed", "A crane whose boom lies over the bed needs an open bed"), ("-tips", "The boom of this crane lies over the bed: a tipper could not tip"), ("rigid", "The boom of this crane lies where a trailer turns: a tractor cannot carry it")),

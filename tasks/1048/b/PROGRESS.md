@@ -1,5 +1,11 @@
 # 1048b – The hook by its rope
 
+**16:42 UTC** · The drum took up 8.127 m as the hook rose 2.032 m. I raised the drum clear of the boom and moved the return wheel after comparing the pictures.
+![Turns and yellow mark on the winch](drum.jpg)
+
+**16:42 UTC** · The four lines stay under the head through the turn. All 33 hook and 76 movement checks passed. Next I’ll check the model’s own hook.
+![The truck lifting a crate on four lines](working.jpg)
+
 **16:34 UTC** · The original lift now works on the joined truck. All 17 tests for cranes without a winch passed. Next I’ll check the rope on the moving model.
 ![The cylinders lifting a crate](cylinders.jpg)
 

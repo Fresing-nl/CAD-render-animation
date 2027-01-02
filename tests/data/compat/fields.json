@@ -116,6 +116,97 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRAnimBlock.crane_gear": {
+   "default": "AUTO",
+   "file": "blender/loader_crane.py",
+   "items": {
+    "AUTO": 0,
+    "CHAINS": 1,
+    "FORK": 3,
+    "STRAPS": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRAnimBlock.crane_height": {
+   "default": 0.0,
+   "file": "blender/loader_crane.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.crane_job": {
+   "default": "LIFT",
+   "file": "blender/loader_crane.py",
+   "items": {
+    "FOLD": 2,
+    "LIFT": 1,
+    "OPEN": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRAnimBlock.crane_side": {
+   "default": "AUTO",
+   "file": "blender/loader_crane.py",
+   "items": {
+    "AUTO": 0,
+    "LEFT": 1,
+    "RIGHT": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRAnimBlock.crane_speed": {
+   "default": 1.0,
+   "file": "blender/loader_crane.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.crane_swing": {
+   "default": "CALM",
+   "file": "blender/loader_crane.py",
+   "items": {
+    "CALM": 1,
+    "LIVELY": 2,
+    "NONE": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRAnimBlock.crane_thing": {
+   "default": "",
+   "file": "blender/loader_crane.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRAnimBlock.crane_to": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/loader_crane.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.crane_truck": {
+   "default": "",
+   "file": "blender/loader_crane.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRAnimBlock.crane_turn": {
+   "default": 0.0,
+   "file": "blender/loader_crane.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.crane_weight": {
+   "default": 0.0,
+   "file": "blender/loader_crane.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRAnimBlock.cylinder": {
    "default": "",
    "file": "blender/props.py",
@@ -450,6 +541,7 @@
     "SHIP": 23,
     "SHOW": 3,
     "TRAIN": 24,
+    "TRUCK_CRANE": 27,
     "VESSEL": 14,
     "WEATHER": 12,
     "XVIEW": 16
@@ -22049,6 +22141,12 @@
    ],
    "kind": "derived"
   },
+  "fr_crane_body": {
+   "files": [
+    "blender/loader_crane.py"
+   ],
+   "kind": "derived"
+  },
   "fr_crane_cog": {
    "files": [
     "blender/setup_crane.py"
@@ -22065,6 +22163,25 @@
   "fr_crane_end": {
    "files": [
     "blender/crane_chain.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_crane_gear": {
+   "files": [
+    "blender/loader_crane.py",
+    "blender/loader_crane_gear.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_crane_home": {
+   "files": [
+    "blender/loader_crane.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_crane_key": {
+   "files": [
+    "blender/loader_crane.py"
    ],
    "kind": "derived"
   },
@@ -22427,6 +22544,7 @@
     "blender/lay_window.py",
     "blender/lifting_around.py",
     "blender/lifting_deck.py",
+    "blender/loader_crane.py",
     "blender/maker_water.py",
     "blender/maker_workshop_things.py",
     "blender/ocean_floor.py",
@@ -24100,6 +24218,12 @@
   "fr_how_transporters": {
    "files": [
     "blender/ui_transporter.py"
+   ],
+   "kind": "name"
+  },
+  "fr_how_truck_crane": {
+   "files": [
+    "blender/ui_loader_crane.py"
    ],
    "kind": "name"
   },
@@ -25903,6 +26027,7 @@
     "blender/ops_maker_area.py",
     "blender/props.py",
     "blender/surroundings.py",
+    "blender/tour_sets/truck_crane.py",
     "blender/ui_floaters.py",
     "pccheck/lines/motion.py"
    ],

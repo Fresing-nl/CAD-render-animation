@@ -1,0 +1,59 @@
+"""Travel, reeving and drum reserve on the joined truck range (1048b)."""
+from dataclasses import replace
+import bpy  # noqa: F401 - provides mathutils
+
+import numpy as np
+import pytest
+
+from fresing_render.core import loader_crane_move as L
+from fresing_render.core.vehicles import modular
+from fresing_render.core.vehicles.cranes import _numbers as N, brick, demount, loader, moving as M, stiff, timber
+
+
+def crane(kind, size, winch=True):
+    module = kind.MODULE
+    own = {f.id: modular.first(f) for f in module.fields}
+    own["size"] = size
+    if "tool" in own:
+        own["tool"] = "winch" if winch else "hook"
+    mount = "rails" if kind is brick else "rear" if kind is demount else "behind_cab"
+    return modular.values(module, own, {"frame_z": 1.03, "crane_at": mount, "bed": 6., "to_rear": -5., "to_board": 0.})
+
+
+@pytest.mark.parametrize("kind,size", [(kind, size) for kind, sizes in (
+    (loader, N.ON_TRUCKS), (demount, N.DEMOUNT), (stiff, N.STIFF)) for size in sizes])
+def test_winch_lift(kind, size):
+    v = crane(kind, size)
+    c = M.crane_of(v)
+    parts, hoses, rest = M.bodies(v, "near")
+    assert {"drum", "block", "hook"} <= parts.keys() <= rest.keys()
+    r = 4.5
+    h = L.Heights.flat(-c.frame_z, 20)
+    t = L.Thing("Box", -r, 0, -.5, .25, .3, .6, 0, 100)
+    to = L.Place(-2, 5, -.8)
+    m = L.lift(c, h, L.ready_row(c), t, to)
+    st = m.st
+    P = M.poses(c, st)
+    assert np.allclose((m.load[-1] @ [t.x, t.y, t.z, 1])[:3], [to.x, to.y, to.z], atol=1e-5)
+    offset = c.winch.r if c.winch.falls == 1 else 0.
+    assert np.allclose(P["block"][:, :2, 3], P["head"][:, :2, 3] + offset * P["head"][:, :2, 0])
+    assert np.allclose(P["block"][:, :3, 2], [0, 0, 1])
+    i, j = m.marks["there"], m.marks["tight"]
+    assert st.drop[i] > st.drop[j] and np.ptp(st.ext[i:j]) < 1e-7
+    assert np.ptp(st.a[i:j]) < 1e-7 and np.ptp(st.b[i:j]) < 1e-7
+    assert not np.allclose(P["drum"][i], P["drum"][j])
+    assert L.is_folded(c, L.fold(c, h, m.last).last)
+    with pytest.raises(L.No, match="rope"):
+        L.lift(replace(c, stock=1.), h, L.ready_row(c), t, to)
+
+
+@pytest.mark.parametrize("kind,size", [(kind, size) for kind, sizes in (
+    (loader, N.ON_TRUCKS), (timber, N.TIMBER), (brick, N.BRICK), (demount, N.DEMOUNT)) for size in sizes])
+def test_plain_hook(kind, size):
+    v = crane(kind, size, False)
+    c = M.crane_of(v)
+    assert "drum" not in M.bodies(v, "near")[0]
+    h = L.Heights.flat(-c.frame_z, 20)
+    t = L.Thing("Box", -4, 0, -.5, .25, .3, .6, 0, 100)
+    m = L.lift(c, h, L.ready_row(c), t, L.Place(-2, 5, -.8))
+    assert np.ptp(m.st.b) > .3 and np.allclose(m.st.drop, 0.)
