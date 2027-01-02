@@ -2706,6 +2706,22 @@
    "code": "9456b92ad32df86b"
   },
   {
+   "id": "motion.cable_list",
+   "title": "Several cables in one list through one guide",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Five wheels picked in order, the guide's top and foot once, five sizes and kinds pasted together. Each cable has its own wheel, kind and thickness",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_cable_list",
+   "code": "625985004fc59837"
+  },
+  {
    "id": "animation.hand_keys",
    "title": "Your own key with I, kept by Build; Show its keys",
    "since": "0.2.385",
@@ -9494,6 +9510,7 @@
   "motion_apart_on_the_way",
   "motion_big_ships",
   "motion_cable_lift",
+  "motion_cable_list",
   "motion_cable_run",
   "motion_crane_arrival",
   "motion_doublearm",
@@ -9900,6 +9917,7 @@
    "motion.ground_cut",
    "motion.slot",
    "motion.cable_run",
+   "motion.cable_list",
    "animation.hand_keys",
    "animation.together",
    "animation.real_speed",
@@ -10608,6 +10626,7 @@
     "motion.ground_cut",
     "motion.slot",
     "motion.cable_run",
+    "motion.cable_list",
     "animation.hand_keys",
     "animation.together",
     "animation.real_speed",
@@ -11527,6 +11546,7 @@
    "motion.ground_cut",
    "motion.slot",
    "motion.cable_run",
+   "motion.cable_list",
    "animation.hand_keys",
    "animation.together",
    "animation.real_speed",
