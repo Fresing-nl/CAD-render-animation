@@ -38,12 +38,13 @@ def pasture():
 
 
 @pytest.mark.parametrize("fps", [24, 30, 60])
-def test_planted_soles(fps):
+@pytest.mark.parametrize("species", ["cow", "horse", "sheep"])
+def test_planted_soles(fps, species):
     from fresing_render.core import life, life_farm as farm
     w = life.World(fps*2, fps)
     t, ring = pasture()
-    travel, codes = farm.motion(w, "cow", "walk", np.random.default_rng(77))
-    tr = farm.track(t, ring, np.zeros(2), .82, travel, codes, .96, 2.1)
+    travel, codes = farm.motion(w, species, "walk", np.random.default_rng(77))
+    tr = farm.track(t, ring, np.zeros(2), .82, travel, codes, .96, farm.RADIUS[species])
     assert tr is not None
     a,b,c = tr.rot[0]
     ca,cb,cc = np.cos([a,b,c])
@@ -52,7 +53,7 @@ def test_planted_soles(fps):
     old = None
     contacts = 0
     for xyz, code in zip(tr.xyz, codes):
-        points = herd.shape(code, False, "cow")[0]
+        points = herd.shape(code, False, species)[0]
         soles = points[points[:, 2] == 0]
         ground = tr.scale*soles @ rot.T + xyz
         assert np.max(abs(t.height(*ground[:, :2].T)-ground[:, 2])) < 1e-5

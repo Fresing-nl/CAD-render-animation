@@ -1,5 +1,8 @@
 # 1047d · The farm, far off
 
+**17:01 UTC** · Undo cleared the meadow and Redo brought back all 11 animals in the same places. The [guide](../../../docs/guide/100-scene/116-farm.md), tour and PC check are in place. Next is the cost on the big model.
+![Sheep on an even slope](dike.jpg)
+
 **16:59 UTC** · The plough test passed with the imported STEP name. Here is the revised coat at about ten metres in Blender. Next are the guide search and timing results.
 ![The same cow standing, grazing and resting](cow-final.jpg)
 

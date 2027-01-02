@@ -3106,6 +3106,38 @@
    "code": "7ca736a410cc6d7c"
   },
   {
+   "id": "scene.life",
+   "title": "Gulls over the sea",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Add life beside a crane and take it away again",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_life",
+   "code": "db5c3500c7770ccc"
+  },
+  {
+   "id": "scene.pasture",
+   "title": "Farm animals in a meadow",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Add animals behind the crane and check that removing them leaves its parts alone",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_pasture",
+   "code": "c6623c1135fdd922"
+  },
+  {
    "id": "scene.sea_floats",
    "title": "Surroundings: a ship floats",
    "since": "0.2.654",
@@ -8594,6 +8626,24 @@
    "code": "700174fe167d7df2"
   },
   {
+   "id": "heavy.life",
+   "title": "Big machine: birds",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "Add life over the sea for ten seconds of film",
+   "expected": 60,
+   "shows": "Time to find clear paths beside a large model and make the birds",
+   "not_shown": "Graphics card playback and rendering",
+   "limit": 0.0,
+   "fn": "heavy_life",
+   "code": "ec08b34790375b42"
+  },
+  {
    "id": "stress.model",
    "title": "Stress model is made",
    "since": "0.2.234",
@@ -9701,12 +9751,14 @@
   "scene_format_fit",
   "scene_hall",
   "scene_hall_floor",
+  "scene_life",
   "scene_looks",
   "scene_moving_water",
   "scene_moving_water_hulls",
   "scene_ocean_floor",
   "scene_ocean_types",
   "scene_outdoor_look",
+  "scene_pasture",
   "scene_props",
   "scene_rail_tracks",
   "scene_rail_works",
@@ -10010,6 +10062,8 @@
    "motion.fade",
    "motion.hover",
    "scene.sea",
+   "scene.life",
+   "scene.pasture",
    "scene.sea_floats",
    "scene.sea_spec",
    "scene.ocean_types",
@@ -10341,7 +10395,8 @@
    "heavy.soil",
    "heavy.winch_sea",
    "heavy.slot",
-   "heavy.train"
+   "heavy.train",
+   "heavy.life"
   ],
   "ci_layout.requires": {
    "import.mesh_fbx": [
@@ -10525,6 +10580,9 @@
     "heavy.import"
    ],
    "heavy.train": [
+    "heavy.import"
+   ],
+   "heavy.life": [
     "heavy.import"
    ]
   },
@@ -10723,6 +10781,8 @@
     "motion.fade",
     "motion.hover",
     "scene.sea",
+    "scene.life",
+    "scene.pasture",
     "scene.sea_floats",
     "scene.sea_spec",
     "scene.ocean_types",
@@ -11054,7 +11114,8 @@
     "heavy.soil",
     "heavy.winch_sea",
     "heavy.slot",
-    "heavy.train"
+    "heavy.train",
+    "heavy.life"
    ],
    "tour": [
     "tour.build",
@@ -11083,6 +11144,8 @@
     "tour.float",
     "tour.fine_sea",
     "tour.weather",
+    "tour.life",
+    "tour.farm_animals",
     "tour.outdoor_look",
     "tour.ship_setup",
     "tour.weather_step",
@@ -11649,6 +11712,8 @@
    "motion.fade",
    "motion.hover",
    "scene.sea",
+   "scene.life",
+   "scene.pasture",
    "scene.sea_floats",
    "scene.sea_spec",
    "scene.ocean_types",

@@ -634,9 +634,11 @@
 "scene.camera",
 "scene.hail",
 "scene.heat",
+"scene.life",
 "scene.light",
 "scene.lightning",
 "scene.night",
+"scene.pasture",
 "scene.render_view",
 "scene.round_edges",
 "scene.save",
@@ -1196,9 +1198,11 @@
 "scene.camera",
 "scene.hail",
 "scene.heat",
+"scene.life",
 "scene.light",
 "scene.lightning",
 "scene.night",
+"scene.pasture",
 "scene.render_view",
 "scene.round_edges",
 "scene.save",
@@ -6793,6 +6797,62 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.life",
+"title": "Add life: birds around the machine",
+"family": "scene",
+"panel": "FRESING_PT_life",
+"fold": "",
+"button": "fresing.life",
+"text": "",
+"prop": "",
+"guide": "life",
+"tour": [
+"life"
+],
+"pccheck": [
+"scene.life"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education"
+],
+"manual_estimate": [],
+"headline": false,
+"short": ""
+},
+{
+"id": "scene.pasture",
+"title": "Farm animals in a fenced meadow",
+"family": "scene",
+"panel": "FRESING_PT_life",
+"fold": "",
+"button": "fresing.life",
+"text": "",
+"prop": "",
+"guide": "farm",
+"tour": [
+"farm_animals"
+],
+"pccheck": [
+"scene.pasture"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Farm animals"
 },
 {
 "id": "scene.vehicles",

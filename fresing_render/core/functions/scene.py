@@ -577,3 +577,7 @@ fn(id="scene.blendkit", order=3060, short="Blendkit", title="Blendkit in the Ass
 fn(id="scene.life", order=1471, task_ws=("animator", "video"), title="Add life: birds around the machine",
    family="scene", panel="FRESING_PT_life", button="fresing.life", guide="life", tour=("life",),
    pccheck=("scene.life",), since="next", workspaces=("offshore", "product", "education"))
+
+fn(id="scene.pasture", order=1471.5, task_ws=("animator", "video"), short="Farm animals", title="Farm animals in a fenced meadow",
+   family="scene", panel="FRESING_PT_life", button="fresing.life", guide="farm", tour=("farm_animals",),
+   pccheck=("scene.pasture",), since="next", workspaces=("offshore", "product", "education"))
