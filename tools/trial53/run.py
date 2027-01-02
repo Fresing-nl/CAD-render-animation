@@ -54,6 +54,23 @@ def memory():
         return None
 
 
+def restore_textures(package):
+    # The made place refers to the extension's public ground images on the build PC.
+    # Resolve them only in this copy of the app, before a viewport is timed.
+    data = (package/"data").resolve()
+    for image in bpy.data.images:
+        if image.source != 'FILE' or image.packed_file or not image.filepath:
+            continue
+        _, marker, rel = image.filepath.replace(chr(92), "/").rpartition("/fresing_render/data/")
+        if not marker:
+            continue
+        target = (data/rel).resolve()
+        if not target.is_relative_to(data) or not target.is_file():
+            raise RuntimeError("Missing trial texture " + image.name)
+        image.filepath = str(target)
+        image.reload()
+
+
 def verify(version, root):
     if tuple(map(int, version.split("."))) != bpy.app.version:
         raise RuntimeError("Unexpected Blender version")
@@ -250,6 +267,7 @@ if __name__ == "__main__":
     version, backend, output = sys.argv[sys.argv.index("--")+1:]
     bpy.ops.wm.open_mainfile(filepath=str(HERE/"Village.blend"), load_ui=False, use_scripts=False)
     verify(version, HERE / version)
+    restore_textures(Path(importlib.import_module(APP).__file__).parent)
     if backend == "CHECK":
         print("Verified", version, bpy.context.scene["trial_count"], flush=True)
         (Path(output)/(version+".ok")).write_text(version)

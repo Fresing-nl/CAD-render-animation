@@ -1,5 +1,9 @@
 # 1054m · Blender 5.3 trial
 
+**2 Jan, 21:10 UTC** · Built FR53.zip. Both Blender versions read the village and validated the extension. All 16 ground images resolve.
+107 checks passed on 5.3.1 after adjusting the two test version limits. Next is the Windows check.
+![The same detail checks in the kit](village.jpg)
+
 **2 Jan, 21:02 UTC** · The wires, letters and hose show up. The 300 m village still has 2,067 objects, so the trial keeps 1 km.
 Twenty checks passed with Blender 5.3.1 on Linux. Next I’ll package and check the two copies.
 ![Detail check, 5.2.3 CPU without the app's terrain rebuild](village.jpg)

@@ -23,20 +23,19 @@ def extend(source, dest):
                 dst.writestr(name, src.read(name))
 
 
-def build(extension, dest, village=None, cache=None):
+def build(extension, dest, cache=None):
     dest.mkdir()
     extend(extension, dest/"extension.zip")
     names = ("Start.bat", "trial.ps1", "driver.py", "run.py", "results.py")
     for name in names:
-        shutil.copyfile(HERE/name, dest/name)
+        if name.endswith((".bat", ".ps1")):
+            (dest/name).write_text((HERE/name).read_text(encoding="ascii"), encoding="ascii", newline="\r\n")
+        else:
+            shutil.copyfile(HERE/name, dest/name)
     shutil.copyfile(REPO/"tasks/1054/m/guide.md", dest/"Read me.txt")
     for name in ("LICENSE", "THIRD-PARTY-NOTICES.md", "docs/COMPANY-USE.md"):
         shutil.copyfile(REPO/name, dest/Path(name).name)
-    if village:
-        shutil.copyfile(village, dest/"Village.blend")
-    else:
-        shutil.copyfile(HERE/"scene.py", dest/"scene.py")
-        shutil.copyfile(REPO/"tests/data/place/village.json", dest/"village.json")
+    shutil.copyfile(HERE/"Village.blend", dest/"Village.blend")
     if cache:
         subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
                         dest/"trial.ps1", "-Check", "-Cache52", cache], check=True, timeout=1100)
@@ -50,8 +49,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("extension", type=Path)
     ap.add_argument("dest", type=Path)
-    source = ap.add_mutually_exclusive_group(required=True)
-    source.add_argument("--village", type=Path)
-    source.add_argument("--check-windows", type=Path)
+    ap.add_argument("--check-windows", type=Path)
     args = ap.parse_args()
-    build(args.extension, args.dest.resolve(), args.village, args.check_windows)
+    build(args.extension, args.dest.resolve(), args.check_windows)

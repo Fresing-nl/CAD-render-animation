@@ -52,9 +52,6 @@ def main(check):
     common = ["--app-template", "fresing_render", "--python-exit-code", "1"]
     for version in VERSIONS:
         prepare(version, folder)
-        if check and not shared.exists() and version == VERSIONS[0]:
-            run(version, ["-b", *common, "--python", ROOT/"scene.py", "--", ROOT/"village.json", shared],
-                folder, timeout=600)
     if not shared.is_file():
         raise FileNotFoundError(shared)
     start = time.monotonic()
