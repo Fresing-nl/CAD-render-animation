@@ -775,7 +775,7 @@ def _laid(place, cs, mat, off, name, cell, whole=False):
     return [Part(name, mat, P + N * off, T, N)]
 
 
-def letters(text, h, place, mat="mark", name="NAME", bold=.15, off=.004):
+def letters(text, h, place, mat="mark", name="NAME", bold=.15, off=.004, cell=.30):
     """A painted text of whole letters with round joints (``fit.letters`` lays loose strokes over one another: seen at 0.4 m high). A text that does
     not fit where it is meant (a long name on a short bow) is moved along a little, then made smaller; a letter that finds no place even then is
     left out and the log says so. Never an error."""
@@ -783,14 +783,14 @@ def letters(text, h, place, mat="mark", name="NAME", bold=.15, off=.004):
         return []
     for k in (1.0, .85, .7, .55, .4):
         for along in (0.0, .8, -.8, 1.6, -1.6, 2.4, -2.4):
-            got = _text(text, h * k, (lambda s, t, d=along * h: place(s + d, t)) if along else place, mat, name, bold, off, True)
+            got = _text(text, h * k, (lambda s, t, d=along * h: place(s + d, t)) if along else place, mat, name, bold, off, True, cell)
             if got is not None:
                 return got
     logging.getLogger("fresing.boats").warning("%s: not every letter of '%s' has a place here; the others are painted without them", name.capitalize(), text)
-    return _text(text, h * .4, place, mat, name, bold, off, False)
+    return _text(text, h * .4, place, mat, name, bold, off, False, cell)
 
 
-def _text(text, h, place, mat, name, bold, off, whole):
+def _text(text, h, place, mat, name, bold, off, whole, cell):
     from ..ship_hull import _STROKES
     out, x = [], 0.0
     n = by(12, 8, 6)
@@ -814,7 +814,7 @@ def _text(text, h, place, mat, name, bold, off, whole):
     half = (x - h * .13) / 2
     parts = []
     for cs, dx in out:
-        got = _laid(place, cs.translate((dx - half, 0)), mat, off, name, .30, True)
+        got = _laid(place, cs.translate((dx - half, 0)), mat, off, name, cell, True)
         if got is None:
             if whole:
                 return None
