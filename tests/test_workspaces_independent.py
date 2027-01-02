@@ -1585,7 +1585,11 @@ def test_whats_next_goes_per_project_after_a_render_and_in_the_client_view(tmp_p
     bpy.ops.wm.open_mainfile(filepath=path)
     assert not _polls("FRESING_PT_next")                     # remembered in the project
     sc = _new()
-    assert _polls("FRESING_PT_next") and not _polls("FRESING_PT_make")             # no model yet: nothing to make
+    from fresing_render.blender import ui_top
+    assert not _polls("FRESING_PT_next") and _polls("FRESING_PT_make")
+    assert ui_top._welcome_in_make(bpy.context)
+    assert bpy.ops.fresing.next_hide() == {"FINISHED"}
+    assert not ui_top._welcome_in_make(bpy.context) and _polls("FRESING_PT_make")
 
 
 @FINDING(reason="FINDING 12: 'What's next' is 'gone after the first render' – but a first "

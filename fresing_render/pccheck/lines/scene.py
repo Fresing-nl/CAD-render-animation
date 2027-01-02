@@ -3898,7 +3898,7 @@ def maker_place_things(ctx):
 
 @line("scene.before_import", "Set up the scene before importing a model", "next",
       what="Open all eight sections, add a camera and a test box, then remove the box and check the camera.",
-      order=2581.5)
+      order=2582)
 def scene_before_import(ctx):
     import bpy
     from ...blender import samples, surroundings_first, ui_top, workspaces

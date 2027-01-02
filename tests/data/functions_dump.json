@@ -10643,7 +10643,13 @@
 "lesson": "",
 "since": "next",
 "changed": "",
-"workspaces": [],
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
 "manual_estimate": [],
 "headline": false,
 "short": "Start scene"

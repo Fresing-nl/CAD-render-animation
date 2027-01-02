@@ -113,7 +113,7 @@ def polls() -> dict:
 def test_buttons_are_grey_when_they_cannot_work(folder):
     bpy.ops.wm.read_factory_settings(use_empty=True)                 # no model at all
     assert not any(polls().values()), polls()
-    assert not ui_flex.FRESING_PT_flex.poll(bpy.context)
+    assert ui_flex.FRESING_PT_flex.poll(bpy.context)  # the section explains which parts are needed
     sc = strip(T.load(folder, T.HOSES_A))
     assert ui_flex.FRESING_PT_flex.poll(bpy.context)
     pick(sc, [])                                                     # a model, nothing selected, nothing in the list

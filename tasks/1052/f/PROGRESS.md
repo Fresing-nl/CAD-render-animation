@@ -1,5 +1,8 @@
 # 1052f · Everything open before a model is there
 
+21:57 UTC · The tester tried all eight tabs before, during and after sample use. I restored Bake now before import and fixed the PC check order. Next I’ll retest with 1041f on main.
+![Tabs in the desktop checks](checked.jpg) ![Seven pieces](pieces.jpg) ![Looks after removal](looks.jpg)
+
 20:42 UTC · Clicked through all eight tabs. All four brochure presets work and sample cutters now leave no empty row. Next is the full GitHub run.
 ![All eight tabs in a blank project](all-tabs.jpg)
 

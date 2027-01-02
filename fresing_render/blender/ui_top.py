@@ -197,13 +197,13 @@ def _draw_learn(box, context) -> None:
 
 
 def _toolbox_here(context) -> bool:
-    """A job from the Toolbox waits or runs, and its own panel (5 Scene & Render > House from House Planner) is not
-    open where it can be seen – with no model open, section 5 does not show at all."""
+    """Keep Bake now on the card before import, even when House is open on another tab."""
     try:
         from . import toolbox_inbox
         if not (toolbox_inbox.waiting() or toolbox_inbox.running() is not None):
             return False
-        return not (shows_section(context, "FRESING_PT_scene") and panels.is_open("FRESING_PT_house"))
+        return context.scene.fresing.model_count == 0 or not (
+            shows_section(context, "FRESING_PT_scene") and panels.is_open("FRESING_PT_house"))
     except Exception:  # noqa: BLE001 - the card never breaks the panel
         return False
 
@@ -218,6 +218,14 @@ def draw_jobs(layout, context) -> None:
         col.operator("fresing.job_card", text=JOBS[job][0], icon=JOBS[job][1]).job = job
 
 
+def _welcome_in_make(context):
+    """In a blank project keep just one starting line, with the outputs it describes."""
+    from . import surroundings_first as SF
+    scene = context.scene
+    return (_show_step(scene.fresing) and not workspaces.locked(scene)
+            and not SF.has(scene, SF.ANYTHING) and not _toolbox_here(context) and not _learn_line(context))
+
+
 class FRESING_PT_next(LeftPanel, bpy.types.Panel):        # task 0260: on the left panel
     bl_label = "What's next"
     bl_order = 0
@@ -228,7 +236,7 @@ class FRESING_PT_next(LeftPanel, bpy.types.Panel):        # task 0260: on the le
         s = context.scene.fresing
         if workspaces.locked(context.scene):
             return False
-        return _show_step(s) or bool(_learn_line(context)) or _toolbox_here(context)
+        return (_show_step(s) and not _welcome_in_make(context)) or bool(_learn_line(context)) or _toolbox_here(context)
 
     def draw(self, context):
         if _toolbox_here(context):           # task 0217: a house from House Planner, also with no model open
@@ -389,6 +397,10 @@ class FRESING_PT_make(_Panel, bpy.types.Panel):
     def draw(self, context):
         layout = self.layout
         opened = make_open()
+        if _welcome_in_make(context):
+            welcome = layout.row(align=True)
+            wrap(welcome.column(), context, next_step(context.scene)[0], inset=36)
+            welcome.operator("fresing.next_hide", text="", icon="X", emboss=False)
         box = layout.box()
         row = box.row(align=True)
         left = row.row(align=True)

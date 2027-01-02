@@ -51,7 +51,7 @@ copy (**More > Clear import cache** throws those copies away if disk space is sh
 All eight tabs are available in **All functions**. For a first picture, open **5 Scene & Render**, choose
 the sea, set the time of day and add a camera. **Render image** uses that camera. You can also prepare looks
 in **3 Looks**, try a camera move in **6 Animation**, queue pictures or practise with a crane in **8 Lifting plan**.
-Close **What's next** with its × when you know your way around.
+Close the starting hint with its × when you know your way around.
 
 **1 Import > Put in something to test with** gives you a box, cylinder, plate with holes, test crane, test car,
 truck or person. Try a look on the plate or a joint on the crane. **Remove test pieces** takes them all out.

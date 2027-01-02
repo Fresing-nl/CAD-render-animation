@@ -127,7 +127,7 @@ def state(sc) -> tuple:
 def test_buttons_are_grey_when_they_cannot_work(folder):
     bpy.ops.wm.read_factory_settings(use_empty=True)                 # no model at all
     assert not any(polls().values()), polls()
-    assert not ui_paths.FRESING_PT_cables.poll(bpy.context)
+    assert ui_paths.FRESING_PT_cables.poll(bpy.context)  # the section explains which parts are needed
     sc = T.load(folder, T.MODEL_A)
     assert ui_paths.FRESING_PT_cables.poll(bpy.context)
     pick([])                                                         # a model, no cable yet: only the two Add buttons

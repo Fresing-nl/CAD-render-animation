@@ -114,13 +114,15 @@ def remove(scene, pieces=None):
         machining.set_finished(scene, None)
     if mill.workpiece in owned:
         machining.set_workpiece(scene, None)
-    gone = []
+    gone, mixed = [], {}
     for joint in scene.fresing.joints:
         members = set(joints.members(joint))
         if members and members <= owned:
             gone.append(joint.name)
         elif members & owned:
-            joints.remove_members(scene, joint, members & owned)
+            mixed[joint.name] = members & owned
+    for name, parts in mixed.items():
+        joints.remove_members(scene, scene.fresing.joints[name], parts)
     joints.remove_many(scene, gone, gone=owned)
     # Leave unrelated attachments where they were.
     for ob in scene.objects:

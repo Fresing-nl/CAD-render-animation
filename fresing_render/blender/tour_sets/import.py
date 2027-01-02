@@ -105,6 +105,7 @@ stop("model_name", LOOK, "import", "A model named after its file",
 def _check_samples(scene):
     from .. import samples
     _check(len(samples.KINDS) == 7, "1 Import should offer seven test pieces")
+    return ", ".join(samples.KINDS.values())
 
 
 stop("test_pieces", LOOK, "import", "Try the scene before importing",

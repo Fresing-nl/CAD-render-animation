@@ -3,7 +3,7 @@
 On a 1920 x 1080 screen, in an EMPTY project:
 
 * Fresing > Surroundings maker… > Make the workshop: a hall round the world's middle; 1 Import says "no model yet",
-  5 Scene & Render and 7 Render queue light up, 2 Structure stays grey; Make's Picture is allowed; What's next says
+  all eight sections remain open; Make's Picture is allowed; What's next says
   "bring in the machine, or render the place as it is"; a picture of the workshop alone (looked at by the author);
 * Import the test crane: it stands inside the hall, and the message says so;
 * File > New, then the Outdoor tab: Make terrain with a hill in the middle, no pad yet ("the first machine you import
@@ -121,10 +121,12 @@ def step(fn):
     return fn
 
 
+ALL = {"import", "structure", "looks", "motion", "scene", "animation", "queue", "lifting"}
+
+
 def lit(scene):
     """The side panel's sections that would show (their polls), by short name."""
-    names = {"import": "FRESING_PT_import", "structure": "FRESING_PT_structure", "looks": "FRESING_PT_looks",
-             "scene": "FRESING_PT_scene", "queue": "FRESING_PT_queue"}
+    names = {key: "FRESING_PT_" + key for key in ALL}
     out = set()
     for k, n in names.items():
         cls = getattr(bpy.types, n, None)
@@ -157,8 +159,8 @@ def s_start():
     start_clean()
     mod("blender.ops_make")._kept()["sizes"].pop("maker", None)
     sc = bpy.context.scene
-    check("an empty project: no model, the old words", sc.fresing.model_count == 0
-          and SF().import_status(sc) == "" and lit(sc) == {"import"}, str(lit(sc)))
+    check("an empty project: all eight sections open", sc.fresing.model_count == 0
+          and SF().import_status(sc) == "" and lit(sc) == ALL, str(lit(sc)))
     return 1.0
 
 
@@ -186,8 +188,8 @@ def s_make():
     mid = ((min(xs) + max(xs)) / 2.0, (min(ys) + max(ys)) / 2.0)
     check("Make the workshop without a model: a hall round the world's middle", r == {"FINISHED"}
           and abs(mid[0]) < 1e-6 and abs(mid[1]) < 1e-6, f"middle {mid}")
-    check("1 Import says 'no model yet'; 5 Scene & Render and 7 Render queue light up, 2 Structure stays grey",
-          SF().import_status(sc) == "no model yet" and lit(sc) == {"import", "scene", "queue"}, str(lit(sc)))
+    check("1 Import says 'no model yet'; all eight sections remain open",
+          SF().import_status(sc) == "no model yet" and lit(sc) == ALL, str(lit(sc)))
     check("Make's Picture and Video are allowed, the 3D page waits for a model",
           SF().output_ok(sc, "still") and SF().output_ok(sc, "anim") and not SF().output_ok(sc, "web")
           and not SF().output_ok(sc, "product"),
@@ -235,7 +237,7 @@ def s_imported():
     msg = sc.fresing.last_message
     check("the crane imported into the workshop stands inside it, and the message says so",
           "inside" in msg and "Place the machine" not in msg, msg)
-    check("with a machine: every section lights up as before", {"structure", "looks", "scene"} <= lit(sc),
+    check("with a machine: every section lights up as before", lit(sc) == ALL,
           str(lit(sc)))
     shot("workshop_with_crane")
     if mwin() is not None:
@@ -265,7 +267,7 @@ def s_new2():
         return "again"
     start_clean()
     sc = bpy.context.scene
-    check("File > New: an empty project again", sc.fresing.model_count == 0 and lit(sc) == {"import"}, str(lit(sc)))
+    check("File > New: an empty project again", sc.fresing.model_count == 0 and lit(sc) == ALL, str(lit(sc)))
     with ov():
         r = bpy.ops.fresing.maker("EXEC_DEFAULT", True, tab="OUTDOOR")
     log("maker", r)

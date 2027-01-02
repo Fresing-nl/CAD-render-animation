@@ -290,7 +290,7 @@ def s_start():
 
 @step
 def s_import():
-    check("no list before there is a machine", not mod("blender.ui_add_list").shown(bpy.context))
+    check("the list is ready for camera moves before import", mod("blender.ui_add_list").shown(bpy.context))
     with override():
         res = bpy.ops.fresing.import_step(filepath=CRANE, quality="draft")
     log("import", res, said())

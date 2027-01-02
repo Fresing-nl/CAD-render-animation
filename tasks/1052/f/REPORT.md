@@ -2,19 +2,19 @@
 
 Branch `task/1052f-open-before-a-model`, from `3272e3df3` on 1041f. [Pictures and steps](PROGRESS.md) · [Poll audit](POLLS.md)
 
-The eight tabs and the scene outputs open on a blank file. Workspace and Client view choices still apply. What's next can be closed. Where an action needs parts, the panel offers Import and test pieces.
+The eight tabs and the scene outputs open on a blank file. Workspace and Client view choices still apply. The starting hint beside Make can be closed. Where an action needs parts, the panel offers Import and test pieces.
 
 ## Trying parts
 
 1 Import adds editable parts. The three STEP examples are the app's own. Preparing the meshes with `tools/make_samples.py` took 7.78 s for the crane, 6.74 s for the car and 3.14 s for the truck. That work is done before shipping. The samples have their own IDs and a saved ownership mark. A real import still names the project. Removing samples drops their joints, preserves unrelated members of mixed joints and frees unused sample meshes. Collections stay.
 
-Linux cloud, AMD EPYC 9V74, four-core CPU quota, no GPU. Independent Blender 5.2.3 Python run in one empty project, first click to last, seconds per insertion.
+Linux cloud, AMD EPYC 9V74, four-core CPU quota, no GPU. Final Blender 5.2.3 Python run in one empty project, first click to last, seconds per insertion.
 
 | Box | Cylinder | Plate | Crane | Car | Truck | Person |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1.118 | 0.015 | 0.024 | 0.182 | 0.205 | 0.206 | 0.139 |
+| 1.234 | 0.007 | 0.010 | 0.106 | 0.152 | 0.144 | 0.099 |
 
-This run preceded the change to a single detailed mesh for the person. The seven examples reopened as 89 parts and zero machines. Importing the public crane and removing all test pieces left its 20 parts.
+The seven examples reopened as 89 parts and zero machines. Importing the public crane and removing all test pieces left its 20 parts.
 
 ## Scene first
 
@@ -32,3 +32,9 @@ Regenerated function, PC check and tour lists and recorded the sample mark as a 
 The tester opened all eight tabs, tried Live preview, ten camera presets, saving shots, six queue jobs and a built-in crane with a test load. In Blender 5.2.3 all 82 panels drew, including the panels needing an animation, sample house or milling setup. The tester caught disabled brochure buttons and a left-over milling bit row. The four brochure presets can now frame a scene. All eight brochure tests passed.
 
 The brief specifies GPT-6.3 Astra · Medium. The running environment identifies Codex as GPT-6 and does not expose a more precise model or effort. Medium was a reasonable scope for the implementation. Independent desktop testing proved especially useful for finding actions that were still grey.
+
+## Independent check and follow-up
+
+The tester worked from 20:19:40 to 20:55:22 UTC including compatibility restarts. On this software-only machine Blender 4.3 EEVEE stalled during material previews after removing test pieces. With Workbench the same actions passed. The final session had no Python errors. The tester checked the seven pieces, a sample cutter and workpiece, removal, Undo, Redo, save and reopen. All eight tabs worked before, during and after using the crane. The personal start restored 25 looks, evening at 18:15, 952 × 518 and the 63 mm camera. Starting without it also worked.
+
+[First full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53355482676) found nine failing jobs. The follow-up keeps the Toolbox notice available with no model, puts the blank-file hint in Make, hides saving the personal start in Client view, looks joints up by name after the scan, returns the seven names from the tour check, uses an integer PC check order and updates the old panel and app checks. The browser test for the guide timed out in local headless Chromium. The GitHub run did not flag this test.
