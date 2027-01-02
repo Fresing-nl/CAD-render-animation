@@ -59,8 +59,9 @@ def walls(r, d, fwd, normal, wind, seed, edits, reserved, dry):
         key = d.id + "/divider"
         edit = edits.get(key, {})
         scale = edit.get("scale", 1.)
-        radius = min(width*.195, height*.35)*scale
+        radius = min(width*.122, height*.35)*scale
         foot = r.xy[i]+fwd[i]*min(.56*radius, (d.toe-d.along)*.41)
+        foot += normal[i]*width*.082
         at = np.r_[foot, r.levels[j]-.25] + edit.get("offset", (0, 0, 0))
         if (not edit.get("deleted") and np.isfinite([*at, radius]).all()
                 and radius > 0 and not (reserved and reserved(*at[:2], radius))):
@@ -75,13 +76,15 @@ def walls(r, d, fwd, normal, wind, seed, edits, reserved, dry):
             span = size*rng.uniform(.68, 1.35)
             u = (k % 3)*.95-.64
             v = .5*width + size*(.43+1.25*(k//3)+rng.uniform(-.17, .18))
-            if d.style in ("veil", "plunge", "fan"):
-                v -= size*.33
+            # Leave the fall open. A tall front course can otherwise
+            # obscure both jets from the opposite bank.
+            if k < 6:
+                v = max(v, .5*width + .86*span)
             if k >= 6:
                 u += 1.6*np.sin(.85*k)
                 span *= 1.5
             xy = r.xy[i]+fwd[i]*size*u+normal[i]*side*v
-            high = height*(1.02+.19*rng.random()-.28*(k % 3))
+            high = height*(.96+.16*rng.random()-.26*(k % 3))
             radius = span*edit.get("scale", 1.)
             at = np.r_[xy, r.levels[j]-.25] + edit.get("offset", (0, 0, 0))
             angle = theta+rng.uniform(-.51, .51)
@@ -104,15 +107,16 @@ def strata(item, detail):
     n = 32 if detail == "near" else 16
     angle = np.arange(n)*2*np.pi/n
     ring = np.stack([np.cos(angle), np.sin(angle)], axis=1)
-    ring /= (abs(ring)**5).sum(axis=1, keepdims=True)**.2
+    ring /= (abs(ring)**3).sum(axis=1, keepdims=True)**(1/3)
     rings = []
     for a, b in zip(cuts, cuts[1:]):
         centre = rng.uniform(-.17, .17, 2)
         centre[0] += .35*b**4-.28
-        broken = ring*rng.uniform(.72, 1.06, (n, 1))
+        broken = ring*rng.uniform(.63, 1.12, (n, 1))
+        tilt = .4*np.sin(2*angle+item["variant"])+.22*np.cos(5*angle)
         for t, f in ((0., .83), (.11, .97), (.84, 1.), (.99, .87)):
             xy = centre+broken*f+rng.normal(0., .023, (n, 2))
-            z = (a+(b-a)*t)*height+.165*xy[:, 0]-.103*xy[:, 1]
+            z = (a+(b-a)*t)*height+.165*xy[:, 0]-.103*xy[:, 1]+.28*tilt
             rings.append(np.column_stack([xy, z]))
     rings.append(rings[-1]*[.32, .32, 1])
     v = np.vstack(rings)

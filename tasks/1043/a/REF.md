@@ -140,3 +140,16 @@ Swimming pool | 202 193 159 | 159 185 157
 Before drawing, I reopened the fall section and bend drawings at the top and the photos of Dynjandi, Ulaan Tsutgalan, Dettifoss, Brandywine, Leon Sinks, both Tahquamenon falls and the Sligachan (00–03, 30, 32, 33 and 37). I examined successive frames and views through the [High Falls in Minnesota film](https://commons.wikimedia.org/wiki/File:High_Falls_in_Minnesota.webm), especially the overhead view around 56 s and the divided front around 72 s. The river colour continues over the edge. Gaps follow rock at first, then open and close inside the falling tongues. The foot stays bright while spray spreads well past the landing.
 
 New 11 × 11 medians after sizing to 300 × 200 with Pillow, sRGB. Light and depth inferred by eye. In 30, the sunlit sand at (110,85) gives **222 165 76** and the shaded side at (218,107) gives **109 85 71**. The darker patch at (235,145) gives **75 45 33**. In 33, churn at (58,120) gives **185 167 126** and pale froth at (183,138) gives **193 190 181**. The blue patches in 37 reflect sky. These are colour targets for different light, not depth readings.
+
+### Six height matches
+
+These are invented channels at the published heights. Width, flow, shelves, erosion, breakup distances and light are estimates. In particular, a three-flight staircase stands in for many smaller benches. The linked photos stay on Wikimedia Commons. The review page shows the original thumbnails with credits and links.
+
+| Source above | Height source | What to compare |
+|---|---|---|
+| 01 | [Orkhon, 24 m](https://en.wikipedia.org/wiki/Orkhon_Waterfall) | Two main flows with a dark tooth between them and spray spreading sideways |
+| 32 | [Upper Tahquamenon, 15 m](https://en.wikipedia.org/wiki/Tahquamenon_Falls) | Tea over a wide, rounded crest, with bright cream at the foot |
+| [Shaki photograph](https://commons.wikimedia.org/wiki/File:Shaki_Waterfall2.jpg) | [Shaki, 18 m](https://en.wikipedia.org/wiki/Shaki_Waterfall) | Narrow top spreading across broken rock, several bright impact spots |
+| 03 | [Brandywine, 70 m](https://en.wikipedia.org/wiki/Brandywine_Falls_Provincial_Park) | Narrow veil hanging free of the undercut |
+| 02 | [Dettifoss, 44 m](https://en.wikipedia.org/wiki/Dettifoss) | Broad cataract seen across the lip, heavy rolls of water with mist below |
+| 00 | [Dynjandi, 100 m](https://en.wikipedia.org/wiki/Dynjandi) | Stepped upper cascade, pale water relaunching over dark shelves |

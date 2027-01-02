@@ -33,15 +33,20 @@ def aperture(style, t):
 def breakup(style, a, phase, seed):
     """Channels left open between the rock teeth. Smooth at each new lip."""
     _, _, loss, count = STYLES[style]
-    vein = np.cos(np.pi*count*a + .48*np.sin(11*a+seed))
+    # A tooth seeds a gap. Its sides wander and split during flight.
+    bend = .58*np.sin(11*a+seed) + phase*(1.3*np.sin(17*a+5*phase)+.8*np.sin(32*a-4*phase))
+    vein = np.cos(np.pi*count*a + bend)
     ridge = np.clip(.46-.54*vein+.17*np.sin(37*a+seed), 0., 1.)
     if style == "fork":
-        ridge = np.maximum(ridge*.55, np.exp(-(a/.29)**2))
+        ridge = np.maximum(ridge*(.29+.17*a), np.exp(-((a-.16)/.23)**2))
+    if style in ("veil", "curtain", "steps"):
+        ridge *= .77+.23*np.abs(a)
+        loss *= .65
     broken = style in ("strands", "fork")
-    split = (1.31 if broken else .59)*ridge
+    split = (1.14 if broken else .68)*ridge
     # Rejoin only at the toe. Vary that distance across the impact.
     regain = np.minimum(1., (1-phase)*(12.+30.*ridge))
-    return np.minimum(1.35, (loss*phase**1.18*(1.-.56*ridge) + split*np.minimum(1., 9*phase))*regain)
+    return np.minimum(1.35, (loss*phase**1.5*(1.-.56*ridge) + split*np.minimum(1., 9*phase))*regain)
 
 
 @dataclass(frozen=True)
@@ -260,7 +265,7 @@ def spray(drop, start, end, width, wind, rng, detail):
         # Cycles' transparent bounce budget a cloud turns into a black box.
         m = min(n//12, max(36, int(width*12/size)))
         p = impact[:m].copy()
-        p[:, 2] += size*.18
+        p[:, 2] += size*.29
         # The rebound starts on the downstream side of the impact.
         forward = np.array([across[1], -across[0], 0.])
         p += rng.uniform(.12, 1.4, (m, 1))*size*forward
@@ -270,6 +275,6 @@ def spray(drop, start, end, width, wind, rng, detail):
         v += forward*size*.57
         v[:, 2] += .6*size
         out["mist"] = falls._points(p, v, times[:m], rng.uniform(1., 4., m),
-                                    rng.uniform(.46, 1.16, m)*size, side[:m], flight[:m],
+                                    rng.uniform(.68, 1.57, m)*size, side[:m], flight[:m],
                                     gate[:m], rng, gravity=0., slow=1.)
     return out

@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**2 Jan, 16:33 UTC** · The fork now has a stronger jet on one side. Water thins with speed before it tears, and each shelf starts a new fall. This trial still shows blue at the top. I’ll check the next lip close up.
+![First comparison after moving the rocks](fork-trial.jpg)
+
 **2 Jan, 16:26 UTC** · The brook shows yellow gravel, a dark tea colour and cream foam that follows the current. The old colour failed the shaded gravel check. Next I’ll compare the falls with the six photos.
 ![Looking downstream](tea.jpg) ![Looking down](tea-down.jpg) ![Grey sky](tea-grey.jpg)
 

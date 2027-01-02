@@ -266,6 +266,9 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
     foam = np.zeros_like(z)
     tear = np.zeros_like(z)
     wet = np.zeros_like(z)
+    sheet = np.zeros_like(z) if r.drops else None
+    recess = np.zeros_like(z) if r.drops else None
+    thickness = np.full_like(z, -1.) if r.drops else None
     rings = np.zeros((*z.shape, 3), "f") if r.drops else None
     age = np.full_like(z, 9.)
     travel = np.diff(r.s, prepend=0)/np.maximum(.05, r.speeds)
@@ -293,6 +296,7 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
                 descent = t
             rock = base[i] - d.height*descent - np.minimum(.4, depth[sl])
             rough = 0. if d.kind in ("dam", "weir") else .28
+            lip_depth = np.maximum(0., z[i]-bed[i])
             bed[sl] = rock + rough*relief[sl] + .7*abs(a)**8
             bank_level[sl] = base[i] - d.height*descent[:, 0]
             wet[sl] = 1
@@ -316,14 +320,43 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
                 tooth = (.55*np.sin(8*a+seed)+.23*np.sin(23*a)+.17*ropes)
                 bend_front = np.minimum(1., np.minimum(4*t, 5*(1-t)))
                 offset_front = min(.24*run, .92)*bend_front*tooth
+                # Break the slab behind the sheet into uneven shelves.
+                # Keep the outer boundary and both river joins fixed.
+                if d.kind == "waterfall" and d.style != "slide":
+                    crag = np.sin(12*a+seed)+.48*np.sin(27*a)+relief[sl]
+                    recess[sl] = (1-a**6)*np.sin(np.pi*t)*min(run*.19, 3.)*(crag-.52)
+                    if stair:
+                        offset_front += recess[sl]*.87
+                        scale = np.minimum(1., scale+.24*np.sin(np.pi*t))
                 lateral[sl] *= scale
                 offset = offset_front + envelope*(.09*ropes + .24*relief[sl])*min(2., h*.4)
                 pos[sl] = (r.xy[sl, None] + lateral[sl, :, None]*normal[sl, None]
                            + offset[:, :, None]*fwd[sl, None])
-                foam[sl] = np.clip(.37+.72*phase+.21*ropes+.43*relief[sl], 0, 1)
-                tear[sl] = steps.breakup(d.style, a, phase, seed)
-                foam[sl] *= .83+.17*np.sin(31*a+seed)
-                foam[sl] += np.clip(1.-phase*7., 0, 1)*.22
+                # Measure the sheet, not the air between it and the cliff.
+                # Speed grows with vertical descent, restarting at each ledge.
+                drop = h*np.diff(steps.SHELVES)[ledge] if stair else h
+                fall = drop*np.minimum(phase/.85, 1.)**2 if stair else h*steps.fraction(d, t)
+                launch = max(.5, r.speeds[i])
+                thin = launch/np.sqrt(launch**2+2*falls.G*fall)
+                # At the foot the depth belongs to the pool again.
+                thickness[i:j] = lip_depth*thin[:-1]
+                # A continuous wet lip, a few metres of clear sheet, then
+                # scalloped gaps and aerated filaments. Short jets break late.
+                onset = np.minimum(1.15, .29*drop)
+                opened = np.clip((fall-onset)/np.minimum(1.9, .42*drop), 0., 1.)
+                contact = np.clip((phase-(.74 if stair else .88) + .048*relief[sl]+.025*ropes)/.10, 0., 1.)
+                if d.style == "slide":
+                    contact = np.maximum(contact, np.clip(2*relief[sl]+.22, 0, 1)*opened)
+                sheet[sl] = np.minimum(1., fall/.32)*np.clip((1.-phase)*14, 0., 1.)
+                tear[sl] = steps.breakup(d.style, a, phase, seed)*opened
+                bubbles = .28+.047*ropes+.26*relief[sl]
+                if d.style in ("veil", "steps", "curtain"):
+                    bubbles += .095*(1.-a*a)
+                if stair:
+                    contact = np.maximum(contact, (ledge > 0)*np.clip(1.-6*phase, 0., 1.))
+                foam[sl] = np.maximum(contact, opened*np.clip(bubbles, .04, .44))
+                sheet[[i, j]] = 0.
+                tear[[i, j]] = 0.
         downstream = (u-d.toe)/max(1., min(15., r.widths[j]))
         pool = np.where(downstream >= 0, np.exp(-downstream**2), 0.)
         # Landing scallops continue into the boil, then vanish downstream.
@@ -383,7 +416,10 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
             # Keep the shoulder on the high side at the crest.
             residual = rim_z - bank_level[:, None, None]
             rim_z[1:-1] = bank_level[1:-1, None, None] + .25*(residual[:-2]+2*residual[1:-1]+residual[2:])
-    coords = np.concatenate([rim[:, ::-1, 0], r.xy[:, None]+(a*w/2)[:, :, None]*normal[:, None], rim[:, :, 1]], axis=1)
+    floor_xy = r.xy[:, None]+(a*w/2)[:, :, None]*normal[:, None]
+    if r.drops:
+        floor_xy += recess[:, :, None]*fwd[:, None]
+    coords = np.concatenate([rim[:, ::-1, 0], floor_xy, rim[:, :, 1]], axis=1)
     floor = np.column_stack([rim_z[:, ::-1, 0], bed, rim_z[:, :, 1]])
     _pieces(r, coords, floor, normal, bend, avoid, grade, seed, detail, edits, reserved)
     if detail != "far":
@@ -413,11 +449,16 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
             foam = np.maximum(foam, .56*churn*shallow*np.clip(riffle+relief, 0, 1))
             foam *= np.clip((z-bed+.08)/.19, 0., 1.)
             np.minimum(foam, 1., out=foam)
-        waterline = falls._surface(*pos.transpose(2, 0, 1), z, lateral, time*falls.RATE,
-                                   lateral, foam, (tear, 1.), .14*wet, .12*foam, age=age, ripple=np.minimum(1., foam*1.6+min(.48, grade*10)), lanes=foam)
+        # Track the same source across the lip as the jet narrows or fans.
+        waterline = falls._surface(*pos.transpose(2, 0, 1), z, a*w/2, time*falls.RATE,
+                                   lateral, foam, (tear, 1.), .14*sheet if r.drops else 0., .12*foam, age=age,
+                                   ripple=np.minimum(1., foam*1.6+min(.48, grade*10)), lanes=foam)
         if r.drops:
             waterline["fr_river_ring"] = rings.reshape(-1, 3)
-        waterline["fr_depth"] = np.maximum(z-bed, .2*wet).ravel().astype("f")
+        optical = np.maximum(z-bed, 0.)
+        if r.drops:
+            optical = np.where(thickness >= 0., thickness, optical)
+        waterline["fr_depth"] = optical.ravel().astype("f")
         r.meshes["water"] = waterline
 
 

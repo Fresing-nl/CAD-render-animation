@@ -351,3 +351,24 @@ def test_small_water_flow_limit_only_applies_to_class_guess():
         measured = channel(widths=1.6, **kw)
         np.testing.assert_allclose(measured.discharge, 8.)
         np.testing.assert_allclose(measured.widths*measured.depths*measured.speeds*2/3, 8.)
+
+
+def test_clear_lip_then_torn_sheet_then_impact():
+    r = cascade("block", height=15, detail="near")
+    d, = r.drops
+    i, j = np.searchsorted(r.s, [d.along, d.toe])
+    water = r.meshes["water"]
+    white, torn, _ = water["fr_w"].reshape(len(r.s), -1, 3).transpose(2, 0, 1)
+    relief = water["fr_h"][:, 0].reshape(len(r.s), -1)
+    depth = water["fr_depth"].reshape(len(r.s), -1)
+    descent = r.levels[i]-r.levels
+    # The free sheet thins with speed. The distance to the cliff behind
+    # it is air and must not feed the water's absorption.
+    assert white[i].max() == relief[i].max() == torn[i].max() == 0
+    assert np.allclose(depth[i], depth[i-1], atol=.05)
+    assert not torn[(descent >= 0) & (descent < 1.)].any()
+    mid = (descent > 4) & (descent < 10)
+    assert 0 < depth[mid].mean() < depth[i].mean()
+    assert torn[mid].max() > .8 and torn[mid].min() < .35
+    assert white[mid].max() < .45 < white[j].mean()
+    assert relief[j].max() == 0
