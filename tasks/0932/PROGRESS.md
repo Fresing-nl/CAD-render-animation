@@ -1,3 +1,6 @@
+21:41 UTC · 55,200 Random checks passed across 31 kinds, along with all 12 regression cases and the precheck. Next is the full GitHub run.
+![Lock, paint and Shuffle checks with the app’s own vehicles](checks.jpg)
+
 21:33 UTC · Adding a door and then opening it now leaves the old door alone. All five fitting and lock checks passed. Next I’ll split the longer tests across runners.
 ![Existing door stays shut beside the new open door](doors.jpg)
 

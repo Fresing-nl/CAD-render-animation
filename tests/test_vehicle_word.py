@@ -1,4 +1,6 @@
 """0932 – the choices that must survive Random, Change and Shuffle."""
+
+SECS = 151      # until a run has recorded it (task 1022)
 from types import SimpleNamespace
 
 import bpy

@@ -339,7 +339,7 @@ class FRESING_OT_veh_page(_Base, bpy.types.Operator):
         if self.each and words and p.mine == "ONLY":
             self.report({"WARNING"}, words[0])
             return {"CANCELLED"}
-        return _changed(self, context, jobs, words, lamps="state" in p.touched and not p.give)
+        return _changed(self, context, jobs, words, change_lamps="state" in p.touched and p.give in ("", PG.ALL))
 
 
 TOLD: dict = {}                          # what was said to be lost -> when
@@ -366,7 +366,7 @@ def _targets(op, context, ids):
     return None
 
 
-def _changed(op, context, jobs, words, after=None, *, lamps=False) -> set:
+def _changed(op, context, jobs, words, after=None, *, change_lamps=False) -> set:
     """``after(context)``: what else belongs to it, in the same undo step, once they are changed."""
     ids = [r.session_uid for r, _ in jobs]
     specs = [sp for _, sp in jobs]
@@ -384,7 +384,7 @@ def _changed(op, context, jobs, words, after=None, *, lamps=False) -> set:
                     page().said = [line]
                 op.report({"WARNING"}, line)
                 return {"CANCELLED"}
-            n, more = S.change_all(context.scene, jobs, lamps=lamps)
+            n, more = S.change_all(context.scene, jobs, change_lamps=change_lamps)
         said = words + more
         if not n:
             op.report({"WARNING"}, said[0] if said else "Nothing changed")
@@ -680,7 +680,8 @@ def _another(sp: dict, locks, several: bool) -> dict:
             raise ValueError("No saved vehicle fits these locks. Unlock a choice or use Save as mine…")
     if C.TR.is_rail(sp):                                                 # (the same kind of vehicle in another look)
         from ..core.vehicles import train_uses
-        return {**train_uses.dress([{"v": C.TR.bare(sp), "turned": False, "set": 0}], seed)[0]["v"], "state": sp.get("state", "AUTO")}
+        dressed = train_uses.dress([{"v": C.TR.bare(sp), "turned": False, "set": 0}], seed)[0]["v"]
+        return {**PG._kept(dressed, sp, locks), "state": sp.get("state", "AUTO")}
     new = PG.another(sp, seed, locks, *((p.use, p.place) if p is not None and p.group == SP.get(sp["kind"]).group else ()))
     new = C.alone(new)                                                   # (what stands there stays one vehicle)
     return M.few(new, seed) if several and set(locks) <= {"group", "design"} else new
