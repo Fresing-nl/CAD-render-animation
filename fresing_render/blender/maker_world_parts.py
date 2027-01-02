@@ -84,6 +84,19 @@ def _object(col, key, data):
     return ob
 
 
+def _year_round(rows):
+    from ..core import green_plan
+    for row in rows:
+        # Grow the complete plant once. The date then selects the surviving
+        # leaves and flowers, including after the save handler refills it.
+        row = dict(row, month=6, flowers=True, season="summer", colours=None)
+        # Far crowns rely on leaf cards and leave only a pole in winter.
+        # Keep the forked skeleton on trees in the foreground.
+        if row["role"] in green_plan.TREES and row["lod"] == "FAR" and np.hypot(*row["place"][:2]) < 180:
+            row["lod"] = "LIGHT"
+        yield row
+
+
 def _plants(col, rows):
     """Reuse the rock instancer. One copy of a plant mesh per variant and season."""
     from . import maker_scatter as MS, mountain_pieces as MP
@@ -92,9 +105,6 @@ def _plants(col, rows):
     shapes[TAG] = True
     cache, sizes, indices = {}, [], []
     for row in rows:
-        # Grow the complete plant once. The date then selects the surviving
-        # leaves and flowers, including after the save handler refills it.
-        row = dict(row, month=6, flowers=True, season="summer", colours=None)
         key = green_plan.shape_key(row)
         if key not in cache:
             i = len(cache)
@@ -186,7 +196,7 @@ def draw(tmp, parent, d):
             ob[KEY] = label
             yield
     if d.green:
-        yield from _plants(col,d.green)
+        yield from _plants(col, list(_year_round(d.green)))
 
 
 def collection(scene):

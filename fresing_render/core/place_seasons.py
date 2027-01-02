@@ -39,7 +39,7 @@ def year(latitude, month, day=21, height=0.):
     delay = max(-1., min(2., (cold-52)/8))
     temperate = _ramp((cold-22)/20)
     opening = _ramp((m-3.35-delay)/1.55)
-    fall = _ramp((m-9.85+.65*delay)/1.48)
+    fall = _ramp((m-9.43+.65*delay)/1.88)
     leaves = 1-temperate*(1-opening*(1-fall))
     spring = temperate*opening*(1-_ramp((m-5-delay)/1.3))
     autumn = temperate*_ramp((m-8.8+.65*delay)/1.45)*(1-_ramp((m-11)/1.2))
@@ -61,7 +61,7 @@ def year(latitude, month, day=21, height=0.):
                 water, dry, crop, tuple(field))
 
 
-def plots(pl):
+def plots(pl, things=()):
     """One terrain channel for seasonal ownership. Zero is reserved for hand paint."""
     from . import geo, place_land, real_place, real_shapes
     t, data = pl.terrain, pl.raw.map
@@ -77,6 +77,15 @@ def plots(pl):
             if rings:
                 r, c, inside = real_shapes.fill(grid, rings)
                 mask[r, c][inside] = 1 if th.what == "farmland" else .65
+    # Fallen leaves collect around single street trees as well as in woods.
+    for obj in things:
+        if obj.shape[:1] == ("plant",) and obj.high > 3:
+            x,y = obj.at[:2]
+            radius = min(obj.high*.33, 5.)
+            win = t.window(x-radius,y-radius,x+radius,y+radius)
+            if win is not None:
+                X,Y = t.grid(win)
+                mask[win][(X-x)**2+(Y-y)**2 < radius**2] = .65
     # Pavement takes snow but never crops or grass.
     green = sum(s for s, slot in zip(t.shares, t.slots) if slot.kind in ("grass", "mud"))
     mask[green < .25] = .12

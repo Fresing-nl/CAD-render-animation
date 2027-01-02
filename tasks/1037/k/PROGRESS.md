@@ -1,5 +1,8 @@
 # 1037k · Seasons for the whole place
 
+**2 Jan · 16:38 UTC** · The October trees now thin out, more branches remain in winter and snow breaks up at the roadside. Next, bring out the wheel tracks and cool the pond.
+![Winter branches](0-near-1.jpg) ![Thinner October crowns](0-near-10.jpg)
+
 **2 Jan · 16:33 UTC** · Deciduous trees now lose their leaves. Flowers and water follow the date too, including after saving and reopening. The first independent check picked road slush and winter branches to fix first.
 ![October](trees-oct.jpg) ![January](trees-jan.jpg)
 

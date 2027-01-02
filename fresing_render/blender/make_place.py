@@ -115,7 +115,7 @@ class Job:
                                      self.street, self.land_too, edits=self.world.write, details=self.details)
             self.world.finish(self.ready)
             from ..core import place_seasons
-            place_seasons.plots(self.ready.place)
+            place_seasons.plots(self.ready.place, self.ready.things)
             self._far_land()
             end = "ready"
         except PF.Stopped:

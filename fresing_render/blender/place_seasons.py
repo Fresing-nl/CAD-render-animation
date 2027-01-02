@@ -185,12 +185,18 @@ class Coat(Nodes):
         green = self.ramp(use, .19, .29)
         # Sparse ochre flecks become a bed of fallen leaves under trees.
         litter = self.mul(wood, self.math("MAXIMUM", self.autumn, self.math("SUBTRACT", 1., self.leaves)))
-        litter = self.mul(litter, self.ramp(self.noise(19.), .36, .61))
+        spots = self.new("ShaderNodeTexVoronoi")
+        spots.voronoi_dimensions = "2D"
+        self.put(spots.inputs["Vector"], self.position)
+        spots.inputs["Scale"].default_value = 7.
+        litter = self.mul(litter, self.ramp(spots.outputs["Distance"], .39, .29))
         grass = self.tint(litter, self.grass(), (.228,.073,.014,1))
         grain = self.attribute(GRAIN, "VIEW_LAYER").outputs["Color"]
         sine = self.math("SINE", self.add(self.mul(self.east, 34.), self.mul(self.south, 7.)))
+        # Tractor passes remain readable beyond the individual drills.
+        runs = self.math("SINE", self.add(self.mul(self.east,1.21), self.mul(self.south,.249)))
         rows = self.mul(self.ramp(self.new("ShaderNodeCameraData").outputs["View Distance"], 80., 16.), sine)
-        crop = self.vec("SCALE", grain, scale=self.add(1., self.mul(rows,.23)))
+        crop = self.vec("SCALE", grain, scale=self.add(self.add(1., self.mul(runs,.09)), self.mul(rows,.43)))
         colour = self.tint(field, grass, crop)
         tone = self.add(.49, self.add(self.mul(self.patch,.58), self.mul(self.noise(.026),.42)))
         colour = self.vec("SCALE", colour, scale=tone)
@@ -210,16 +216,27 @@ class Coat(Nodes):
         snow = self.mul(snow, self.ramp(self.snow,0.,.24))
         colour = self.tint(drift, (.44,.51,.60,1), (.92,.95,.98,1))
         if role == "road":
-            u = self.xyz(self.new("ShaderNodeUVMap").outputs[0])[0]
+            # The ribbon's U is signed metres from its centre. Two tracks per
+            # direction, a mottled centre and a wider dirty shoulder.
+            uv = self.new("ShaderNodeUVMap")
+            uv.uv_map = "UVMap"
+            u = self.math("ABSOLUTE", self.xyz(uv.outputs[0])[0])
             half = self.attribute("fr_road_half", "OBJECT").outputs["Fac"]
-            inward = self.math("SUBTRACT", half, self.math("ABSOLUTE", u))
-            bank = self.add(inward, self.mul(drift,.9))
-            snow = self.mul(snow, self.ramp(bank,1.22,.65))
-            colour = self.tint(self.ramp(bank,.36,.95), colour, (.19,.16,.13,1))
+            inward = self.math("SUBTRACT", half, u)
+            lane = self.math("ABSOLUTE", self.math("SUBTRACT", u, self.mul(half,.5)))
+            tracks = self.math("ABSOLUTE", self.math("SUBTRACT", lane,.76))
+            between = self.ramp(self.add(tracks,self.mul(.19,self.grit)), .2,.38)
+            bank = self.add(inward, self.mul(self.math("SUBTRACT", drift,.5),1.25))
+            slush = self.mul(between, self.mul(.48, self.ramp(drift,.32,.71)))
+            cover = self.math("MAXIMUM", slush, self.ramp(bank,.98,.14))
+            snow = self.mul(snow, self.mul(cover,self.ramp(self.snow,.5,.92)))
+            colour = self.tint(self.ramp(bank,-.12,.67), colour, (.19,.16,.13,1))
         elif role == "kerb":
             colour = self.tint(self.grit, (.17,.14,.11,1), colour)
-        elif role in ("wood", "evergreen", "branch"):
-            snow = self.mul(snow, .55)
+        elif role in ("wood", "branch"):
+            snow = self.mul(snow, .73)
+        elif role == "evergreen":
+            snow = self.mul(snow, .84)
         return self.shade(shader, colour, self.mul(gate, snow))
 
 
@@ -241,6 +258,10 @@ def _group(role):
         gate = b.mul(gate, painted)
         if role != "ground":
             gate = b.mul(gate, b.ramp(gi[1], .045, .008))
+    elif role == "water":
+        depth = b.attribute("fr_depth").outputs["Fac"]
+        shore = b.mul(b.ramp(depth,.34,.02), b.ramp(b.snow,.1,.79))
+        shader = b.shade(shader, (.20,.23,.245,1), b.mul(shore,b.patch))
     elif role in ("grass", "reed"):
         grass = b.grass()
         if role == "reed":
@@ -248,9 +269,11 @@ def _group(role):
         shader = b.shade(shader, grass, b.add(.29, b.mul(.69,b.dry)))
     elif role in ("wood", "leaf"):
         shader = b.shade(shader, (.205,.342,.038,1), b.mul(.62,b.spring))
-        autumn = b.tint(b.patch, (.088,.031,.009,1), (.32,.142,.017,1))
+        variation = b.add(b.mul(b.patch,.62), b.mul(b.attribute("fr_leaf").outputs["Fac"],.38))
+        autumn = b.tint(b.ramp(variation,.25,.78), (.107,.023,.005,1), (.48,.234,.019,1))
         shader = b.shade(shader, autumn, b.mul(.94,b.autumn))
-    shader = b.cover(shader, role, 1.)
+    if role != "water":
+        shader = b.cover(shader, role, 1.)
     final = b.new("ShaderNodeMixShader")
     for socket, v in zip(final.inputs, (gate, gi[0], shader)):
         b.put(socket, v)
@@ -383,6 +406,7 @@ def _plants(scene):
         _plant(ob)
     for ob in maker_water.objects(scene).values():
         if not ob.hide_render:
+            dress(ob, "water")
             ob.modifiers.new(LEVEL,"NODES").node_group = _level()
 
 
@@ -394,7 +418,10 @@ def _grow(scene,y):
     for ob in obs:
         mod = ob.modifiers.get(BUDS)
         if mod:
-            ms.set_input(mod,"Leaves",y.leaves)
+            # Keep each variety a few days ahead of or behind the others.
+            variant = int(ob.data[ms.SHAPE_KEY].split(":")[2])
+            share = y.leaves + (variant%4-1.5)*.51*y.leaves*(1-y.leaves)
+            ms.set_input(mod,"Leaves",share)
             ms.set_input(mod,"Flowers",y.flowers)
     for ob in maker_water.objects(scene).values():
         mod = ob.modifiers.get(LEVEL)

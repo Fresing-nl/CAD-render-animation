@@ -423,7 +423,7 @@ def stamp(t: T.Terrain | None, layers, ws, region: str = "", falls: str = "") ->
         d["paint"] = _crc((np.round(np.asarray(t.paint, np.float32), 2).tobytes(),
                            _plain([(s.kind, s.look) for s in t.slots])))
     # (where each kind of plant was painted or erased: a painted part of nothing at all is as good as none)
-    painted = {k: _crc(np.round(np.asarray(a, np.float32), 2).tobytes()) for k, a in t.channels.items() if a.any()} if t else {}
+    painted = {k: _crc(np.round(np.asarray(a, np.float32), 2).tobytes()) for k, a in t.channels.items() if k != "season_plot" and a.any()} if t else {}
     d["plants"] = _crc(_plain([[vars(ly) for ly in layers or ()], sorted(painted.items()), region or ""]))
     if ws is not None:
         nodes = {k: tuple(round(float(c), 3) for c in p) for k, p in ws.nodes.items()}
