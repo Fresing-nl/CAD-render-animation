@@ -202,8 +202,8 @@ def work_front(m, v):
         if v.close:
             # A return behind the arch on the front wing.
             p, n = parts.side_line(s, [(-0.405, 0.975), (-0.324, 0.979), (-0.238, 0.987)], sign * 2)
-            m.parts.append(kit.tube("FENDER VENT", "gloss", p + n * 0.008, 0.028, 12))
-            m.parts.append(kit.tube("FENDER INSERT", "rim", p + n * 0.034, 0.005, 8))
+            m.parts.append(kit.bar("FENDER VENT", "gloss", p, kit.rect(-0.003, -0.029, 0.009, 0.029, 0.005), up=n))
+            m.parts.append(kit.tube("FENDER INSERT", "rim", p + n * 0.010, 0.004, 8))
     if v.near:
         for i, z in enumerate([0.859, 0.914]):
             line(

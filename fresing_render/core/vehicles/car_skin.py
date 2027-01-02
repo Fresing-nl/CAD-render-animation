@@ -426,9 +426,13 @@ def nose(m, v, d, grille, inlet, bonnet, pivot):
             m.parts.extend(
                 parts.number_plate(p, n) if look > 0 else [q.moved(node="gate") for q in parts.number_plate(p, n)]
             )
-    p, n = s.on((2, 0, 0.872 if d.pickup else 0.604), (-1, 0, 0))
+    p, n = s.on((2, 0, 0.887 if d.pickup else 0.604), (-1, 0, 0))
     if v.near:
-        m.parts.extend(parts.fr_badge(p, n, 0.090, v.close))
+        if d.pickup:
+            # The maker tile sits proud of the two grille bridges.
+            m.parts.append(kit.rbox("BADGE PLINTH", "gloss", (0.042, 0.153, 0.126), p + n * 0.021, 0.018, 3))
+            p = p + n * 0.041
+        m.parts.extend(parts.fr_badge(p, n, 0.107 if d.pickup else 0.090, v.close))
 
 
 def fittings(m, v, d):

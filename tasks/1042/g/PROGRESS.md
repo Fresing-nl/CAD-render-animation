@@ -1,5 +1,8 @@
 # 1042g · Estate and pickup
 
+**00:04 UTC** · Kade now passes the width check. I projected the revised models from four sides against published dimensions. Next I will pair the two rounds of pictures.
+![Kade against Amarok dimensions](../../1042_page/g/pickup.svg)
+
 **23:58 UTC** · Round 2 · Kade has new cab proportions, arches, lamps, a pressed tailgate and a braced bed bar. Both sets of doors clear the body again. Next are the comparison views.
 ![Kade in copper](kade2.jpg)
 
