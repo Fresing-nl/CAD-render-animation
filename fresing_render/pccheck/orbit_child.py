@@ -162,6 +162,14 @@ def measure() -> dict:
     ans["first_picture_s"] = round(STATE["first_draw"] - T_START, 2)        # the file was open; drawing data made
     warm = [draw_once(w, a, r) for _ in range(WARM_UP)]
     ans["warm_up_ms"] = [round(x, 1) for x in warm]
+    if os.environ.get("FRESING_OVERLAY_CHECK") == "1":
+        check = next((m for key, m in tuple(sys.modules.items()) if key.endswith("fresing_render.pccheck.overlays")), None)
+        if check is None:
+            raise RuntimeError("Fresing Render did not start in the test window")
+        ans["cases"] = check.cases((w, a, r), lambda n: summary(turned(w, a, r, n, 0.0))["median_ms"])
+        if STATE["pixel"] is None:
+            raise RuntimeError("The graphics card did not return a picture")
+        return ans
     ans["turning"] = summary(turned(w, a, r, N, 0.0))
     ov = sp.overlay.show_overlays
     sp.overlay.show_overlays = False

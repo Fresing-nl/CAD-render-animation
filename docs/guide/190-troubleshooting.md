@@ -134,6 +134,14 @@ so your PC with more cores should be faster.
 (shown only while a check runs), or press **Ctrl+C** in the black window. A picture that is being
 rendered is finished first. The report then opens with the steps that were done, marked "Cancelled".
 
+**Turning the view (up to 10 minutes)** checks which lines and marks slow the plain view down.
+1. Close other busy programs. Leave your usual screen size and text size in place.
+2. Open **Help > Fresing Render PC check…** and choose **Turning the view (up to 10 minutes)**.
+3. Click **Start**. Leave the two test windows alone. Each turns a made-up machine, first whole and then with half its parts hidden.
+4. In the report, look at the view sizes and **ms saved**. A larger positive number means that change helped more.
+   A switch marked **on** was already off. A difference smaller than the gap between the two unchanged turns may be noise.
+5. Choose **For the lead chat > Copy** and paste the text into the lead chat. Nothing is sent automatically.
+
 **Stress: where the app slows down on a very big model (10 to 20 minutes).** Not for every update: run it
 when a version changes import, the side panel, joints or saving, or when you want to know how far your PC
 goes. It makes a made-up offshore substation topside of about 11,000 parts (2,000 unique, 44 % bolts, nuts and

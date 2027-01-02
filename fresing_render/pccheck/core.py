@@ -19,8 +19,8 @@ from typing import Callable
 import numpy as np
 
 OK, FAILED, SKIPPED, RUNNING = "OK", "FAILED", "skipped", "running"
-MODES = ("quick", "full", "heavy", "tour", "stress")
-MODE_TITLES = {"quick": "Quick", "full": "Full", "heavy": "Heavy", "tour": "Learning hub", "stress": "Stress"}
+MODES = ("quick", "full", "heavy", "tour", "stress", "overlays")
+MODE_TITLES = {"quick": "Quick", "full": "Full", "heavy": "Heavy", "tour": "Learning hub", "stress": "Stress", "overlays": "Turning the view"}
 # the PC-check shortcuts in the Tools folder of the install (task 0212; Install.bat and appicon.tools_specs)
 SHORTCUT_TEXT = {"quick": "Check every main function quickly (about 3 minutes). Drop a STEP file on it to test "
                           "your own model too",

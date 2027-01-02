@@ -69,7 +69,12 @@ def _all_classes():
 
 
 def register():
+    import os
     import bpy
+
+    if os.environ.get("FRESING_OVERLAY_CHECK") == "1" and not bpy.app.background:
+        from .pccheck import overlays
+        overlays.listen()
 
     from .blender import clash, coolant, decals, handlers, hover, linkages, machining, project_lock, props, updates
     from .blender import vessel_motion

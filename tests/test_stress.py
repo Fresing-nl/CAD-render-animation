@@ -421,3 +421,65 @@ def test_1000i_memory_on_project_switch(tmp_path, monkeypatch):
     assert readings["memory before switch"] == (101, "MB")
     assert readings["memory on small project"] == (100, "MB")
     assert len(bpy.context.scene.objects) == 1
+
+
+def test_overlay_check_runs_only_the_public_model_and_two_views():
+    from fresing_render.pccheck import overlays
+    assert core.parse_args(["overlays"])["mode"] == "overlays"
+    lines = overlays.lines(_checks().LINES)
+    assert [ln.id for ln in core.lines_for(lines, "overlays", False)] == [
+        "stress.model", "stress.import_normal", "overlays.small", "overlays.large"]
+    assert all(ln.modes == ("overlays",) for ln in lines)
+    assert not any("overlays" in ln.modes for ln in _checks().LINES)
+    assert overlays.WINDOWS[0] == (1920, 1080) and overlays.WINDOWS[1][0] >= 3800
+
+
+def test_overlay_switches_are_isolated_and_restored_even_on_failure():
+    from types import SimpleNamespace
+    from fresing_render.pccheck import overlays as O
+    settings = {name: name != "show_stats" for group in O.SWITCHES.values() for name in group}
+    space = SimpleNamespace(overlay=SimpleNamespace(**settings), show_gizmo=True)
+    for name in O.SWITCHES:
+        with pytest.raises(RuntimeError):
+            with O.switched(space, name) as label:
+                for key, old in settings.items():
+                    assert getattr(space.overlay, key) == (not old if key in O.SWITCHES[name] else old)
+                if name == "statistics":
+                    assert "on" in label
+                raise RuntimeError
+        assert vars(space.overlay) == settings
+    with O.switched(space, "handles"):
+        assert not space.show_gizmo
+    assert space.show_gizmo
+
+
+def test_overlay_check_measures_the_switch_off_and_the_drawing_callback(monkeypatch):
+    from types import SimpleNamespace
+    bpy = pytest.importorskip("bpy")
+    from fresing_render.pccheck import overlays as O
+    calls = []
+    monkeypatch.setattr(bpy.types.SpaceView3D, "draw_handler_add", staticmethod(lambda fn, *_: calls.append(fn)))
+    O.listen()
+    ran = []
+
+    def fixture():
+        ran.append(1)
+    fixture.__module__ = "fresing_render.blender.example"
+    bpy.types.SpaceView3D.draw_handler_add(fixture, (), "WINDOW", "POST_PIXEL")
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    for i in range(4):
+        bpy.ops.mesh.primitive_cube_add(location=(3*i, 0, 0))
+    space = next(a.spaces.active for a in bpy.context.screen.areas if a.type == "VIEW_3D")
+    space.overlay.show_extras = True
+
+    def turn(n):
+        ran.clear()
+        calls[0]()
+        return 10 + 3 * bool(ran) + 7 * space.overlay.show_extras
+
+    cases = O.cases((None, SimpleNamespace(spaces=SimpleNamespace(active=space)), None), turn)
+    assert [c["objects"] for c in cases] == [4, 2]
+    for case in cases:
+        assert case["normal"] == case["repeat"] == 20
+        assert case["saved"]["extras off"] == 7
+        assert case["saved"]["example.fixture off"] == case["saved"]["all Fresing off"] == 3

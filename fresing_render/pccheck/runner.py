@@ -505,7 +505,11 @@ def run(mode: str = "quick", desktop: str = "", model: str = "", open_report: bo
     from ..blender import render
     from . import checks
     mode = mode if mode in core.MODES else "quick"
-    if mode == "tour":
+    if mode == "overlays":
+        from . import overlays
+        deadline = time.monotonic() + 570
+        lines = overlays.lines(checks.LINES)
+    if mode in ("tour", "overlays"):
         model = ""                                     # the tour has its own models
     hist = history_dir()
     os.makedirs(hist, exist_ok=True)
@@ -518,6 +522,8 @@ def run(mode: str = "quick", desktop: str = "", model: str = "", open_report: bo
     run.screen_units = screen_units()                  # task 0536b: the check itself is always metric
     work = tempfile.mkdtemp(prefix="fresing_pccheck_")
     ctx = Context(work, hist, run, model=model, gpu=gpu)
+    if mode == "overlays":
+        ctx.overlay_deadline = deadline
     if ctx.gpu_state.state == BUILT_IN_ONLY:          # task 0659a: the report's top says why renders are slow
         run.pc["gpu"] = BUILT_IN_PC
     if model:
@@ -576,7 +582,7 @@ def run(mode: str = "quick", desktop: str = "", model: str = "", open_report: bo
                 break
             write_report()
 
-    if mode in ("heavy", "stress"):
+    if mode in ("heavy", "stress", "overlays"):
         threading.Thread(target=heartbeat, daemon=True).start()
 
     for i, ln in enumerate(todo):
