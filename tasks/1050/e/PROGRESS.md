@@ -1,5 +1,8 @@
 # 1050e – The joined app measured
 
+2 Jan, 18:53 UTC · Five complete turns at 100,000 parts. Panel draw took 29 ms and exact search under 5 ms after the repair. Next, finish the other five and check the first click.
+![First five 100,000-part turns without a place](first100.jpg)
+
 2 Jan, 18:17 UTC · At 25,000 parts on the farm, exact search fell from 32.3 ms to 1.3 ms. Other timings moved with machine load. Next, 100,000 parts and a repeat in turn.
 ![25,000 parts with a place, first repeat](farm25.jpg)
 
