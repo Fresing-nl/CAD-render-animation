@@ -36,10 +36,11 @@ def draw_line(col, context) -> None:
 
 
 def draw(layout, context) -> None:
-    from . import ui, ui_extras, ui_world_ai, world_ai
+    from . import ui, ui_extras, ui_world_ai
     scene = context.scene
     mk, st = scene.fresing.maker, OP.state(scene)
-    if st.get("improving") and world_ai.available(scene):
+    made = MP.standing(scene)
+    if st.get("improving") and made.get("world"):
         ui_world_ai.draw_page(layout, context, not (F.busy() or MP.busy() or PL.busy()))
         return
     row = layout.row()
@@ -57,12 +58,12 @@ def draw(layout, context) -> None:
     same = got is not None and got.square == sq
     _get(layout.box().column(), context, ui, st, sq, got, same, fetching, making)
     _check(layout.box().column(), context, ui, st, got, same, still)
-    _make(layout.box().column(), context, ui, mk, st, got, same, making, fetching)
-    _machine(layout.box().column(), context, ui, mk, still)
-    _far(layout.box().column(), context, ui, mk, st, sq, got, same, still)
-    ui_world_ai.draw(layout, context, still)
+    _make(layout.box().column(), context, ui, mk, st, got, same, making, fetching, made)
+    _machine(layout.box().column(), context, ui, mk, still, made)
+    _far(layout.box().column(), context, ui, mk, st, sq, got, same, still, made)
+    ui_world_ai.draw(layout, context, still, made)
     ui_extras.draw(layout, context, still)                 # task 1015a
-    _notes(layout, context, ui, st, got)
+    _notes(layout, context, ui, st, got, made)
 
 
 def _where(col, context, ui, mk, st, sq, why, still) -> None:
@@ -200,9 +201,10 @@ def _question(col, context, ui, rows):
     row.operator("fresing.place_keep", icon="CANCEL")
 
 
-def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
+def _make(col, context, ui, mk, st, got, same, making, fetching, made=None) -> None:
     scene = context.scene
-    made = MP.summary(scene) if MP.stands(scene) else {}
+    if made is None:
+        made = MP.standing(scene)
     _box_title(col, "4", "Make", "being made" if making else "made" if made else "")
     if making and MP.busy():
         j = MP.job()
@@ -253,10 +255,10 @@ def _and(rows) -> str:
     return rows[0] if len(rows) == 1 else ", ".join(rows[:-1]) + " and " + rows[-1]
 
 
-def _machine(col, context, ui, mk, still) -> None:
+def _machine(col, context, ui, mk, still, made) -> None:
     scene = context.scene
     _box_title(col, "5", "The machine", "")
-    if not MP.stands(scene):
+    if not made:
         ui.hint(col, context, "When the place is made: click where the machine goes.")
         return
     col.enabled = still
@@ -270,7 +272,7 @@ def _machine(col, context, ui, mk, still) -> None:
         ui.hint(col, context, "There is no machine in this project yet.")
 
 
-def _far(col, context, ui, mk, st, sq, got, same, still) -> None:
+def _far(col, context, ui, mk, st, sq, got, same, still, place) -> None:
     """Task 0863d: what lies behind the square."""
     scene = context.scene
     there = PL.stands(scene)
@@ -288,7 +290,7 @@ def _far(col, context, ui, mk, st, sq, got, same, still) -> None:
     j = PL.job()
     if text := st["far_error"] or (j.error if j is not None and j.state == "failed" and j.scene_uid == scene.session_uid else ""):
         ui.wrap(col, context, text, icon="ERROR", alert=True)
-    if not mk.place_far or not MP.stands(scene) or not same:
+    if not mk.place_far or not place or not same:
         ui.hint(col, context, "It is made with the place." if mk.place_far else "The ground ends at the square.")
         return
     made = PL.about(scene)
@@ -318,10 +320,10 @@ def _far(col, context, ui, mk, st, sq, got, same, still) -> None:
         ui.primary(col, "fresing.place_far", "Make it with the photo" if there and mk.place_photo else "Make the far land", "WORLD")
 
 
-def _notes(layout, context, ui, st, got) -> None:
+def _notes(layout, context, ui, st, got, made) -> None:
     scene = context.scene
-    if MP.stands(scene):
-        notes = MP.summary(scene).get("notes") or []
+    if made:
+        notes = made.get("notes") or []
         body = ui.fold(layout, "fr_place_notes", "What is not there, and what is a guess", icon="INFO", state=str(len(notes)))
         if body is not None:
             for n in notes or ["Nothing: everything the map has was made."]:

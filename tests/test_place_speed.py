@@ -79,3 +79,24 @@ def test_tile_workers_keep_array_order_and_close_on_cancel(monkeypatch):
             assert np.array_equal(arrays[key], value), key
     batch.close()
     assert workers and all(not w.is_alive() for w in workers)
+
+
+def test_road_key_matches_full_search_after_an_edit():
+    from fresing_render.blender import maker_roads
+    from fresing_render.core.terrain import Terrain
+    from fresing_render.core.workshop_site import BuildingStamp
+
+    t = Terrain.new(512., 512., 1.)
+    road = maker_roads.R.Road(points=((-80., 0.), (80., 0.)))
+    t.stamps.append(road)
+    for i in range(-20, 21):
+        x = float(i * 10)
+        t.stamps.append(BuildingStamp(id=str(i), polys=(((x, 0.), (x+5, 0.), (x, 4.)),)))
+    old = maker_roads._key(t, road)
+    with t.still():
+        assert maker_roads._key(t, road) == old
+    t.stamps[-1].polys = t.stamps[20].polys
+    updated = maker_roads._key(t, road)
+    assert updated != old
+    with t.still():
+        assert maker_roads._key(t, road) == updated

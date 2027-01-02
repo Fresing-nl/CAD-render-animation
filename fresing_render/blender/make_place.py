@@ -923,7 +923,7 @@ def _summary(raw):
     if not isinstance(data, dict) or not data:
         return {}
     notes = data.get("notes")
-    return {"words": data.get("words", ""), "notes": tuple(n for n in notes if isinstance(n, str)) if isinstance(notes, list) else (),
+    return {"words": data.get("words", ""), "notes": tuple(n for n in notes if isinstance(n, str) and n) if isinstance(notes, list) else (),
             "world": bool(data.get("world"))}
 
 
@@ -932,11 +932,16 @@ def summary(scene):
     return _summary(raw) if isinstance(raw, str) else {}
 
 
-def stands(scene) -> bool:
-    """The project has a place that was made and its ground is still there (not a terrain of the user's own since)."""
+def standing(scene):
+    """Read the scene property just once per page. Blender copies the entire text on every get."""
     from . import maker_terrain as MT
     coll = MT.collection(scene)
-    return coll is not None and coll.get(PART) is not None and bool(summary(scene))
+    return summary(scene) if coll is not None and coll.get(PART) is not None else {}
+
+
+def stands(scene) -> bool:
+    """The project has a place that was made and its ground is still there (not a terrain of the user's own since)."""
+    return bool(standing(scene))
 
 
 def changes(scene, now=None) -> list:

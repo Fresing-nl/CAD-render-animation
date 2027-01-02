@@ -9,8 +9,10 @@ from . import make_place as MP, review_proposals as P, world_ai as WA, world_han
 VIEW = {"handler": None, "spots": {}, "hover": "", "pair": None, "card": ""}
 
 
-def draw(layout, context, still):
-    if WA.available(context.scene):
+def draw(layout, context, still, made=None):
+    if made is None:
+        made = MP.standing(context.scene)
+    if made.get("world"):
         row = layout.row()
         row.enabled = still
         row.operator("fresing.world_page", icon="WORLD_DATA")

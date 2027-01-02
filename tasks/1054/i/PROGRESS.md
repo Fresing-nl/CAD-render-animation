@@ -1,5 +1,8 @@
 # 1054i · A quicker Make
 
+**21:19 UTC** · Ground and streets together dropped from 254 s to 80 s. Nine Make checks passed, including Cancel and Client view. Crossings still took 25 s. Next I am separating backup and first view.
+![Four steps before and after](roads.jpg)
+
 **21:15 UTC** · Step 1 estimates the time and free memory for the chosen map and details, and warns before Make. The last Make adjusts both estimates. Next I am checking time until the first view.
 ![Example memory estimate before Make](estimate.jpg)
 
