@@ -519,7 +519,7 @@ def work_out(scene, anim, b, fps: float, run: Run | None = None) -> Job:
         p = C @ np.array([*b.crane_to, 1.0])
         to = L.Place(float(p[0]), float(p[1]), float(p[2]), q.yaw + b.crane_turn)
         m = L.lift(t.crane, base, start, q, to, way, fps)
-        if t.crane.winch and b == next(x for x in reversed(steps_of(anim)) if x.crane_truck == root.name):
+        if t.crane.winch and b == next((x for x in reversed(steps_of(anim)) if x.crane_truck == root.name), None):
             # One click pair, one step. A further pickup takes over this return
             # to the road pose, so the legs stay out between loads.
             room = L._with(t.crane, base, q, to)

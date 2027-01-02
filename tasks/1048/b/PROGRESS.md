@@ -1,5 +1,8 @@
 # 1048b – The hook by its rope
 
+**17:06 UTC** · The [15 s film](lift.mp4) plays through. All four tour checks passed. The [report](REPORT.md) includes measurements and limits.
+![The crate settling onto the bed](landing.jpg)
+
 **17:03 UTC** · The model’s first two joint moves now use the hoist. The third turns the crane. The loader also moved one pump twice in two film steps. Next I’ll check the finished clip and the test tour.
 ![Winch and lead on the STEP example](winch.jpg)
 

@@ -12,6 +12,7 @@ The log and the pictures go to $UITEST_OUT (default ~/fresing_ui_test_truck_cran
 
 META = {
     "key": "truck_crane",
+    "secs": 90,  # planning allowance pending the first timed desktop run
     "checks": 14,
     "run": "app",
     "about": ("Real app: a truck crane lifts two boxes over a wall with clicks, one refusal, Ctrl+Z after each, Build and Stop "
