@@ -1,5 +1,8 @@
 # 1021f · The tools the AI missed
 
+**16:52 UTC** · Brought main into this branch and checked the town again. The drive now sits under the car in the preview. [See the two follow-ups](README.md#after-the-votes).
+![Town parking at the top left](drive.jpg)
+
 **16:51 UTC** · Kept the fitted windows and gave each path a solid door. The same 38 changes held on the village and town recheck. Next I’ll check the parking surface and Review previews.
 ![Village fronts before and after the door fix](doors.jpg)
 
