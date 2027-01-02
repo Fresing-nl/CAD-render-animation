@@ -278,10 +278,9 @@ SLOW = "merge driver: stopped, it took too long: "       # + the path: ``_merge`
 def _driver_text(base: str, ours: str, theirs: str, path: str) -> tuple[str, int]:
     import shared_lists
     import merge_entries
-    if family := merge_entries.kind(path):
-        marked, _, clean = git_hunks(base, ours, theirs)
-        result = merge_entries.settle(family, base, ours, theirs, marked, clean)
-        return (marked, 1) if result is None else (result, 0)
+    entries = merge_entries.merge(path, base, ours, theirs, git_hunks)
+    if entries is not None:
+        return entries
     text = None
     if path in COUNT_FILES:
         text = merge_lines(base, ours, theirs, add_same=True)

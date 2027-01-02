@@ -214,7 +214,7 @@ def _gaps(old, side):
             yield previous
 
 
-def settle(family, base, ours, theirs, git_text, clean):
+def _settle(family, base, ours, theirs, git_text, clean):
     """Keep ordinary clean Git merges. For a conflict accept only two disjoint sets of additions."""
     try:
         if not base.strip():
@@ -226,10 +226,14 @@ def settle(family, base, ours, theirs, git_text, clean):
         if clean and set(_gaps(old, left)).isdisjoint(_gaps(old, right)):
             # A clean text merge can still put a new entry inside a string or a code fence.
             actual = _read(family, git_text).sources()
-            expected = (left.keys() & right.keys()) | ((left.keys() | right.keys()) - old.keys())
-            if actual.keys() != expected or any(actual[k] != (left[k] if k in left else right[k])
-                                                for k in expected - old.keys()):
-                return None
+            for key in old.keys() | left.keys() | right.keys() | actual.keys():
+                # Git can combine edits to different lines of one entry. Require one
+                # intact source, including for a deletion (None).
+                before, ours_entry, theirs_entry = old.get(key), left.get(key), right.get(key)
+                if ours_entry != before and theirs_entry != before and ours_entry != theirs_entry:
+                    return None
+                if actual.get(key) != (theirs_entry if ours_entry == before else ours_entry):
+                    return None
             return git_text
         result = _combine(original, a, b, family != "table")
         if _read(family, result).sources() == left | right:
@@ -237,3 +241,23 @@ def settle(family, base, ours, theirs, git_text, clean):
     except (ValueError, SyntaxError, RecursionError, OverflowError):
         pass
     return None
+
+
+def merge(path, base, ours, theirs, git_hunks):
+    """None outside the allowlist. Otherwise return (text, conflicts left) to the driver."""
+    family = kind(path)
+    if not family:
+        return None
+    text, size, clean = git_hunks(base, ours, theirs)
+    result = _settle(family, base, ours, theirs, text, clean)
+    if result is not None:
+        return result, 0
+    if clean:
+        # A semantic conflict has no Git markers. Keep both inputs visible, including
+        # when this result becomes the common ancestor of another merge.
+        def section(mark, label, content):
+            return mark * size + " " + label + "\n" + content + ("" if content.endswith("\n") else "\n")
+
+        text = (section("<", "ours", ours) + section("|", "base", base) + "=" * size + "\n"
+                + theirs + ("" if theirs.endswith("\n") else "\n") + ">" * size + " theirs\n")
+    return text, 1

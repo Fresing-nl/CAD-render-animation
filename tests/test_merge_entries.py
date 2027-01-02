@@ -75,9 +75,10 @@ def driver(path, base, left, right):
 ])
 def test_duplicate_ids_and_edits_stay_conflicts(path, base, entry):
     two, three = entry("2"), entry("3")
+    edited = base.replace("title", "word").replace("crane", "ship").replace("Item", "Name")
+    assert edited != base
     for a, b in [(base + two, base + two + three), (base + two * 2, base + three),
-                 (base + two, base + base + three), (base + two, base.replace("title", "word").replace(
-                     "crane", "ship").replace("Item", "Name") + three)]:
+                 (base + two, base + base + three), (base + two, edited + three)]:
         assert driver(path, base, a, b)[1]
     # The same new id at separate locations, even where Git sees no overlap.
     end = entry("4") + entry("5")
@@ -163,3 +164,20 @@ def test_a_decorated_definition_cannot_replace_an_existing_helper_or_the_decorat
     base = "def helper(ctx): return 1\n"
     for extra in [line("a").replace("check_a", "helper"), line("a").replace("(ctx)", "(ctx=(line := 0))")]:
         assert driver(LINES, base, base + extra, base + line("b"))[1]
+
+
+def test_edits_to_separate_lines_of_one_entry_need_a_person():
+    base = line("old")
+    ours = base.replace("A title", "Changed")
+    theirs = base.replace('return "old"', 'return "new"')
+    assert mt.git_hunks(base, ours, theirs)[2]
+    text, conflict = driver(LINES, base, ours, theirs)
+    assert conflict and "<<<<<<<" in text and ">>>>>>>" in text
+    assert ours in text and theirs in text
+
+
+def test_unrelated_clean_git_edits_are_kept():
+    a, b = fn("a"), fn("b")
+    first = a.replace("order=5", "order=3")
+    second = b.replace("A title", "Second title")
+    assert driver(FUNCTIONS, a + b, first + b, a + second) == (first + second, 0)
