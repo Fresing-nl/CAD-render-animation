@@ -1,5 +1,8 @@
 # 1052c · The view at rest
 
+**20:24 UTC** · Full PC check now measures the village and opens a second window for the turn and the quiet minute. I tested the village picture in 5.2.3 and the window separately in 4.3.2. Next I’ll compare helper memory.
+![A minute at rest in the window test](check.jpg)
+
 **20:21 UTC** · An independent tester tried the sphere, Z, a custom key, a new window, a workspace, Client view and the app button. Reopening kept the project clean. Switching Graphics or clicking the repair button updated both Cycles and the label with a simulated card. Next I’ll measure the truck helpers.
 ![Blender showing the sample count on the processor](sphere.jpg)
 

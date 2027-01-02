@@ -30,7 +30,6 @@ import bpy
 
 WAIT_AFTER_DRAWN = 2.0          # s after the first drawn 3D view before the pictures start
 WARM_UP = 3
-TURN_DEG = 3.0
 
 
 def args() -> tuple[str, int]:
@@ -41,6 +40,8 @@ def args() -> tuple[str, int]:
 
 
 OUT, N = args()
+VIEW_REST = "--view-rest" in sys.argv
+TURN_DEG = 360.0 / N if VIEW_REST else 3.0
 T_START = time.perf_counter()
 STATE = {"draws": 0, "first_draw": None, "pixel": None}
 
@@ -197,6 +198,15 @@ def quit_soon():
     return None
 
 
+def _rest():
+    """Only Full PC check asks for the extra minute. Find the installed extension."""
+    import importlib
+    from types import SimpleNamespace
+    package = next(n for n in sys.modules if n == "fresing_render" or n.endswith(".fresing_render"))
+    check = importlib.import_module(package + ".pccheck.view_rest")
+    return check.in_window(SimpleNamespace(measure=measure, main_view=main_view, STATE=STATE))
+
+
 def tick():
     """Waits for the window's first drawn 3D view (+ WAIT_AFTER_DRAWN), then measures once."""
     if STATE["first_draw"] is None:
@@ -210,7 +220,15 @@ def tick():
     if time.perf_counter() - STATE["first_draw"] < WAIT_AFTER_DRAWN:
         return 0.2
     try:
-        answer = measure()
+        if VIEW_REST:
+            if "rest" not in STATE:
+                STATE["rest"] = _rest()
+            try:
+                return next(STATE["rest"])
+            except StopIteration as done:
+                answer = done.value
+        else:
+            answer = measure()
     except Exception as exc:  # noqa: BLE001 - the answer says why, the PC check shows it
         answer = {"error": f"{type(exc).__name__}: {exc}", "trace": traceback.format_exc()[-2000:]}
     finish(answer)

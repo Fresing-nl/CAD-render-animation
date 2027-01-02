@@ -3763,6 +3763,15 @@ def maker_real_place(ctx):
     return f"{note}; made in {MP.TIMES['all']:.1f} s, longest step {MP.TIMES['longest']:.1f} s; render {info['seconds']} s"
 
 
+@line("scene.view_rest", "The view at rest and in motion", "next",
+      what="Make a village with the test crane, time eight samples of a small picture, turn a Solid view in another "
+           "window and leave Live preview alone for a minute. Look for no scene updates and under 2% of one core.",
+      order=2597)
+def scene_view_rest(ctx):
+    from .. import view_rest
+    return view_rest.run(ctx, CRANE_A)
+
+
 @line("maker.world_ai", "Improve the place: review one house and take the change back", "0.2.759",
       what="Make a village from its local map, open an example .frworld list as a card in Review, compare the pictures, "
            "accept the wall colour and take the whole run back. No AI link or network connection is used.", order=2597)
