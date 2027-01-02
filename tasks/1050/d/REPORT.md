@@ -10,6 +10,8 @@
 
 **Scope of the trial.** I could run 5.2.3 as a Python module. The desktop download returned HTTP 403. I used the extension’s button commands and edited properties from an empty project each time. I supplied selections, camera transforms and pick coordinates in code, used the placement and drive functions behind the interactive tools, then ran the app’s animation worker in process. I checked two short paths separately by sending mouse events to real panels on the installed 4.3.2 desktop. This leaves an important gap in the requested by-hand trial. I cannot give end-to-end mouse, window or human authoring time totals for 5.2.3.
 
+**For the lead · [full run failed](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53328091679).** The final code at `1cdd1075e` needs a check of [Linux – test suite rest 1](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53328091679/job/165159897723) before merging. See [the run details](#full-run) below.
+
 ## Where I stopped
 
 Severity 3 blocks the shot, 2 costs a repair, 1 slows the work. The entries describe what I found before the fixes below.
@@ -56,6 +58,10 @@ In Lifting plan place the public AT-40 at (1, 7.6, 0) facing 180°, Set up, make
 
 **Editor-only work for B.** I added a Child Of constraint on the box with the truck’s initial inverse, switched its influence from zero to one across frames 448–449 and hid the hanging gear at release. The box stayed at the measured offset (−4, 0, 1.326) m from the truck to within 1 mm at every checked frame from 449 to 670. At frame 650 their x positions were 23 and 27 m. The edit illustrates the departure. It omits unhooking and securing the load. It gives no clearance, restraint or lift approval. The app still has no transfer step.
 
+![Frames 448, 449, 530 and 650 from the yard MP4](handover.jpg)
+
+Frames 448 and 449 straddle the cut. In frames 530 and 650 the load travels with the bed.
+
 **C · [Trench](trench.mp4)**
 
 ![The five trench cameras in order](trench.jpg)
@@ -90,7 +96,15 @@ The [eight follow-up drafts](NEXT.md) include repeatable acceptance checks in pr
 ### Checks and limits
 
 - Before the fixes, the second opening jumped back to zero, Carry cancelled and the box could not be picked. After the fixes 102 tests passed across test_anim_xview, test_xview_play, test_quick_crane, test_hover, test_lifting_rigging, test_flex_drawn and test_flex_drawn_independent. The final focused reruns passed all 36 crane and pointer tests and all 12 exploded-view tests.
-- 52 guide checks passed on the first run. Three dependent on an external search library passed after the pinned download. The local browser check has yet to return a result. The repository precheck passed in full mode. It could not list releases inside the network sandbox.
+- 52 guide checks passed on the first run. Three dependent on an external search library passed after the pinned download. The local guide browser test timed out twice at 180 s, including with a fresh Chromium profile. That leaves 55 of 56 local guide checks passed. The repository precheck passed in full mode. It could not list releases inside the network sandbox.
 - Read all 1,668 frames with ffprobe and decoded all three H.264 files with ffmpeg. The strips come from the encoded files. Checked links and the 300 kB limit on every progress picture.
 - Based on origin/lead/join-c at a77a7f9c6 while main was on 0.2.758. Brought main through 3c63a3075 into this branch, keeping joined work in Done and the new assignments from main. The lead handles queue and merge.
 - The brief requested GPT-6.3 Astra · High. This runtime identifies itself as GPT-6 Codex and exposes no more precise model or effort setting. High was appropriate for tracing selection, rigging and the frame of release. The desktop and render limits remain the main gaps.
+
+### Full run
+
+[Run 53328091679](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53328091679) finished in 41.7 minutes. Of 192 jobs, 182 passed, eight were skipped and two failed. The Windows build and all real-app jobs passed. The two failures were [Linux – test suite rest 1](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53328091679/job/165159897723) and its dependent [verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53328091679/job/165167037533).
+
+The pytest step on the remaining Linux group ran 14 min 17 s, then exited 1. Its only annotation reports the exit code. The separate summary step completed without a named failure. That leaves the cause unknown. There is no evidence linking this to the local Chromium timeout. The log service and the test results archive both returned 403 from this workspace. The single-job retry was refused and the failed-jobs endpoint also returned 403.
+
+**Lead check.** Read step 13 and the pytest XML for rest1 with Actions access. If the machine ran out of time, retry just the failed jobs. If it names a regression, return the test name and traceback to this branch. No second full run, queue entry or merge into main.

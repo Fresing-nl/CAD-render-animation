@@ -1,5 +1,8 @@
 # 1050d – An animator’s day
 
+**17:39 UTC · [Full run failed](REPORT.md#full-run)** — 182 jobs passed. One Linux group and the verdict failed. GitHub refused the log and retry. The lead needs to check that group before merging.<br>
+![Box on the truck across the cut and on departure, frames 448, 449, 530 and 650](handover.jpg)
+
 **16:55 UTC · [Three films and findings](REPORT.md)** — All 1,668 frames decoded. The spindle holds before closing and the truck carries the box with the editor workaround. Next I’ll check the full run.<br>
 ![The spindle, yard and trench from the three MP4s](films.jpg)
 
