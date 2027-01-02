@@ -386,6 +386,8 @@ def on_tiles(scene, ids) -> None:
 
 @persistent
 def save_pre(*_args) -> None:
+    if MT._keep_full():
+        return
     if MT._terrains() and not MT._blocked():
         for sc, _coll in MT._terrains():
             for ob in objects(sc):

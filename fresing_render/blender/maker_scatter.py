@@ -1467,6 +1467,8 @@ _EMPTIED: list = []
 def save_pre(*_args) -> None:
     """Every layer's points emptied (the file stays small; they are worked out again when it opens)."""
     found = _all_plants()
+    if maker_terrain._keep_full():
+        return
     if (not found and not _shape_meshes()) or _blocked():
         return
     t0 = time.perf_counter()

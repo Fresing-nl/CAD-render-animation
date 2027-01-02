@@ -545,3 +545,35 @@ def test_place_page_does_not_read_all_shapes_on_every_redraw(monkeypatch):
     assert MP.stands(sc)
     sc[MP.MADE] = '{"notes":1}'
     assert MP.stands(sc) and not MP.summary(sc)["notes"]
+
+
+def test_recovery_copy_keeps_the_place_and_full_tiles(tmp_path, monkeypatch):
+    from fresing_render.blender import backups
+    make()
+    sc = scene()
+    ground = MT.current(sc).h.copy()
+    terrain = MT.collection(sc)
+    shapes = {ob.name: len(ob.data.vertices) for ob in sc.objects if ob.type == "MESH"}
+    assert shapes and MP.stands(sc)
+    monkeypatch.setattr(backups, "_free", lambda _: 0)
+    assert not backups._full_place(str(tmp_path))
+    monkeypatch.setattr(backups, "_free", lambda _: 128 * 1024**3)
+    monkeypatch.setattr(queue, "_app_memory_mb", lambda: (1024., 2048.))
+    assert backups._full_place(str(tmp_path))
+    visits = []
+
+    def spy(*_):
+        visits.append((backups.keeping_place(), MT.STORE in terrain, all(MT._full(ob) for ob in MT.tiles(sc))))
+
+    bpy.app.handlers.save_pre.append(spy)
+    try:
+        path = backups.write_copy(str(tmp_path / "recovery.blend"))
+    finally:
+        bpy.app.handlers.save_pre.remove(spy)
+    assert visits == [(True, False, True)]
+    assert not backups.keeping_place() and not backups.saving()
+    assert MP.stands(sc) and not MP.changes(sc)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    assert MP.stands(scene()) and not MP.changes(scene())
+    assert np.array_equal(MT.current(scene()).h, ground)
+    assert {ob.name: len(ob.data.vertices) for ob in scene().objects if ob.type == "MESH"} == shapes

@@ -189,6 +189,10 @@ If the memory warning appears, try a smaller area. To see the saving shown in th
 to **Off** and untick **Gardens behind the houses** in **4 Make**. The map stays visible while you wait.
 At the end Blender can still pause while it takes in the pieces and records the undo step.
 
+**Backups of a place** can take more disk space than an ordinary save. With room on the disk, a recovery copy keeps
+the ground and the pieces as they stand. This avoids rebuilding them while you wait. With less space the app makes
+a compact copy and rebuilds the pieces. Your ordinary project file stays compact either way.
+
 **Where the place ends.** The app gets a rectangle of map data around your drawing. With a circle or a line you drew,
 the ground you can work on ends at that line. A house stays whole if its centre is inside. Its garden stops at the edge.
 Turn off **Land to the horizon** to see the cut. Turn it on to see the ground and water beyond it.

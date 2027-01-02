@@ -1506,6 +1506,11 @@ def _blocked() -> bool:
         return False
 
 
+def _keep_full():
+    from . import backups
+    return backups.keeping_place()
+
+
 def _terrains() -> list:
     """(scene, collection) of every scene's terrain, each collection once."""
     out, seen = [], set()
@@ -1530,8 +1535,10 @@ def save_pre(*_args) -> None:
             continue
         if STORE in coll:
             del coll[STORE]
-        coll[STORE] = T.store_text(t)
         _put_meta(coll, t)
+        if _keep_full():
+            continue
+        coll[STORE] = T.store_text(t)
         for ob in coll.objects:
             if ob.get(TAG) is not None and ob.data is not None:
                 ob.data.clear_geometry()

@@ -417,6 +417,29 @@ def _copy_saved(part):
     return False
 
 
+def _full_place(folder):
+    """Keep live tiles in recovery copies if there is ample disk space. As in Blender autosave,
+    a full tile takes precedence over the stored terrain. Normal project saves stay compact."""
+    from . import maker_terrain as mt, make_place, queue
+    terrains = mt._terrains()
+    if not terrains or not all(coll.get(make_place.PART) and mt.META in coll for _, coll in terrains):
+        return False
+    mb, _ = queue._app_memory_mb()
+    if not mb or _free(folder) < max(2048, 2 * mb) * 1024**2:
+        return False
+    # Incomplete tiles still need the compact store. Never omit it in a damaged project.
+    for scene, coll in terrains:
+        t = mt.current(scene)
+        tiles = mt._tile_map(coll)
+        if t is None or any(not mt._full(tiles.get(key)) for key in t.tile_ids()):
+            return False
+    return True
+
+
+def keeping_place():
+    return _S.get("full_place", False)
+
+
 def write_copy(path: str, again=None) -> str:
     """Save the open project's working state to ``path`` without changing the open project. Never over a file that is
     there (task 0983: a backup written over another one is that one's work gone); ``again()`` gives another name when a
@@ -429,7 +452,9 @@ def write_copy(path: str, again=None) -> str:
         copied = _copy_saved(part)
         _S["saving"] = True
         if not copied:
-            result = bpy.ops.wm.save_as_mainfile(filepath=part, copy=True, relative_remap=False, check_existing=False)
+            _S["full_place"] = _full_place(os.path.dirname(part))
+            extra = {"compress": True} if keeping_place() else {}
+            result = bpy.ops.wm.save_as_mainfile(filepath=part, copy=True, relative_remap=False, check_existing=False, **extra)
             if "FINISHED" not in result or not os.path.isfile(part) or not os.path.getsize(part):
                 raise RuntimeError(f"Blender could not save the backup to {path}")
             # A copied file was read back byte for byte against the already checked save.
@@ -447,6 +472,7 @@ def write_copy(path: str, again=None) -> str:
                 path = again()
     finally:
         _S["saving"] = False
+        _S.pop("full_place", None)
         _away(part)
     _S["own"].append(path)
     try:

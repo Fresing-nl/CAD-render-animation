@@ -1,5 +1,8 @@
 # 1054i · A quicker Make
 
+**21:25 UTC** · In Blender 5.2.3 the backup went from 8.15 to 1.53 s on two streets. Both copies reopened with matching meshes. The quicker backup is larger, so the disk check matters. Next I am testing repeated walls.
+![Backup and reopening times](recovery.jpg)
+
 **21:21 UTC** · Stress now records Make, first view, memory and longest pause. On two streets a separate backup took 11.63 s, undo 0.14 s. Next I am testing how to avoid rebuilding a whole town on backup.
 ![Time in the window](window.jpg)
 

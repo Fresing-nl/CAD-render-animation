@@ -783,6 +783,8 @@ def check_text(scene) -> str:
 def save_pre(*_args) -> None:
     """Every water mesh emptied (derived: written again after the save and after an open)."""
     found = MT._terrains()
+    if MT._keep_full():
+        return
     if not found or MT._blocked():                 # no terrain: ask nothing (as maker_terrain.save_pre – blocked()
         return                                     # takes a newer stamp in memory as look-only)
     for sc, _tc in found:
