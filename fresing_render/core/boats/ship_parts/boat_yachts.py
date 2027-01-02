@@ -280,9 +280,8 @@ def sailing_yacht(v, b, parts, moves, lamps):
     P = E([X(3.42), 0, -.80])                                                                          # her engine's leg with a folding propeller
     leg = m3.CrossSection([C.foil(.30, .30, by(12, 8, 5)) + [P[0] + .20, 0]]).extrude(.60).translate([0, 0, -.80])
     parts += [C.plain(leg, "SAIL DRIVE", "alu", 40), cyl("SAIL DRIVE", "alu", P + [-.20, 0, 0], P + [.20, 0, 0], .055, by(16, 10, 5), r2=.03)]
-    if not light():
-        parts += F.turned(F.propeller((0, 0, 0), .19, 2, "prop")[0], t=tuple(P - [.23, 0, 0]))
-        moves["prop"] = Move(tuple(P - [.23, 0, 0]), (1, 0, 0), free=True, title="Propeller")
+    parts += F.turned(F.propeller((0, 0, 0), .19, 2, "prop")[0], t=tuple(P - [.23, 0, 0]))
+    moves["prop"] = Move(tuple(P - [.23, 0, 0]), (1, 0, 0), free=True, title="Propeller")
     got, mv = F.rudder((X(1.25), 0, -.18), 1.42, .62, .13, "rudder", "gel")
     parts += got
     moves.update(mv)

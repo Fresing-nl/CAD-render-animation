@@ -101,10 +101,14 @@ def oval(x, a, c, n=None, fat=2.3):
 
 def paddle(parts, a, c, one, node="body", mat="varnish", r=.0145, blade=(.46, .17)):
     """A paddle through two hands: ``a`` = the upper one, ``c`` = the lower one; ``one`` = a single blade (its grip in the upper hand), else a blade at either end."""
+    # Light omits the paddler. Keep the joint at the hand for keys and
+    # attachments, but do not leave a paddle floating above an empty boat.
+    if light():
+        return
     a, c = E(a, float), E(c, float)
     d = (c - a) / np.linalg.norm(c - a)
     if one:
-        parts += oar(a - d * .02, c, one, node, mat, *blade) + ([cyl("PADDLE GRIP", mat, a + np.cross(d, [0, 0, 1.0]) * .05, a - np.cross(d, [0, 0, 1.0]) * .05, .016, 8, node)] if not light() else [])
+        parts += oar(a - d * .02, c, one, node, mat, *blade) + [cyl("PADDLE GRIP", mat, a + np.cross(d, [0, 0, 1.0]) * .05, a - np.cross(d, [0, 0, 1.0]) * .05, .016, 8, node)]
         return
     m = (a + c) / 2
     for s in (1, -1):
@@ -130,11 +134,11 @@ def kayak(v, b, parts, moves, lamps):
             parts.append(tube("HANDLE", "black", F._soft([q + [-.05, 0, 0], q + [-.05, 0, .035], q + [.05, 0, .035], q + [.05, 0, 0]], .02), .007, 6))
         parts += F.both([tube("DECK LINE", "rope_new", [(X(f), b.on(1, f)[0] - .018, b.on(1, f)[1] + .012) for f in np.linspace(.4, 1.45, 8)], .003, 4), tube("DECK LINE", "rope_new", [(X(f), b.on(1, f)[0] - .018, b.on(1, f)[1] + .012) for f in np.linspace(2.45, 3.95, 10)], .003, 4)])
     parts += F.both([C.carry("SEAM", "white", b.rim(.06, 4.26, by(36, 20, 8), 1, -.002, -.006), [(-.004, -.008), (.004, -.008), (.004, .008), (-.004, .008)])])
-    if v.people == "yes" and not light():
+    if v.people == "yes":
         L_, R_ = sit(b, parts, x - .16, 0, .055, 0, C.PADDLING, 1.76, 2, above=.27)
         paddle(parts, L_, R_, 0, "paddle", "orange")
         moves["paddle"] = Move(tuple((L_ + R_) / 2), (1, 0, 0), "turn", -70, 70, title="Paddle")
-        if close() or True:                                                                          # the spray skirt closes the hole round the waist
+        if not light():                                                                          # the spray skirt closes the hole round the waist
             rim, w = oval(x, .40, .215), oval(x - .17, .17, .15)
             parts += C.arch("SPRAY SKIRT", "black", [[(px, py, b.deck(b.f(px), py) + .026) for px, py in np.concatenate([rim, rim[:1]])], [(px, py, .33) for px, py in np.concatenate([w, w[:1]])], [(px, py, .44) for px, py in np.concatenate([w, w[:1]])]], .005, angle=60)
     else:
@@ -160,23 +164,24 @@ def canoe(v, b, parts, moves, lamps):
     X = b.X
     got, V, T, tree = C.hull_parts(b, [(C.well(b, .012, .03, .34, 4.56), "plank", "plank")], hull="gel", deck="varnish", z=.33, angle=24)
     parts += got + gunwale(b, .10, .032, .022, "varnish", .014, end=4.80)
-    if light():
-        return V, T
-    for f in np.linspace(.6, 4.3, by(20, 10, 0)):                                                     # ribs of cedar
-        q = [(X(f), s * inner(b, f, .016, z), z) for s, zs in ((1, (.24, .15, .06, .038)), (-1, (.038, .06, .15, .24))) for z in zs]
-        parts.append(tube("RIB", "varnish", q, .012, 5, flat=.45))
-    for f in (.95, 3.36):                                                                             # seats of woven cane in their frames
-        parts += sheet(b, "CANOE SEAT", "varnish", f - .13, f + .13, .20, .016, (3, 3, 2), None, .020) + [box("CANE", "cushion", (.18, .30, .006), (X(f), 0, .223), 0)]
-    parts += sheet(b, "YOKE", "varnish", 2.41, 2.49, .235, .014, (3, 3, 2), None, .022)
+    if not light():
+        for f in np.linspace(.6, 4.3, by(20, 10, 0)):                                                     # ribs of cedar
+            q = [(X(f), s * inner(b, f, .016, z), z) for s, zs in ((1, (.24, .15, .06, .038)), (-1, (.038, .06, .15, .24))) for z in zs]
+            parts.append(tube("RIB", "varnish", q, .012, 5, flat=.45))
+        for f in (.95, 3.36):                                                                             # seats of woven cane in their frames
+            parts += sheet(b, "CANOE SEAT", "varnish", f - .13, f + .13, .20, .016, (3, 3, 2), None, .020) + [box("CANE", "cushion", (.18, .30, .006), (X(f), 0, .223), 0)]
+        parts += sheet(b, "YOKE", "varnish", 2.41, 2.49, .235, .014, (3, 3, 2), None, .022)
     if v.people == "yes":
         for f, look, high, node, title in ((.95, 3, 1.80, "paddle_aft", "Paddle, aft"), (3.36, 4, 1.68, "paddle_fore", "Paddle, ahead")):
             L_, R_ = sit(b, parts, X(f), 0, .22, 0, C.PADDLE_ONE, high, look)
             paddle(parts, L_, R_, 1.45, node)
             moves[node] = Move(tuple(R_), (0, 1, 0), "turn", -40, 40, title=title)
-        parts += [box("PACK", "canvas", (.46, .34, .30), (X(2.12), .04, .19), .07, seg=3), box("PACK", "red", (.40, .30, .26), (X(2.72), -.04, .17), .07, seg=3)]
-    else:
+        if not light():
+            parts += [box("PACK", "canvas", (.46, .34, .30), (X(2.12), .04, .19), .07, seg=3), box("PACK", "red", (.40, .30, .26), (X(2.72), -.04, .17), .07, seg=3)]
+    elif not light():
         parts += oar((X(1.4), -.10, .28), (X(2.6), -.06, .28), 1.45, "body", "varnish", .48, .17) + oar((X(1.5), .13, .275), (X(2.7), .10, .275), 1.45, "body", "varnish", .48, .17)
-    C.marks(b, v, parts, tree, (3.75, .175), None, .068)
+    if not light():
+        C.marks(b, v, parts, tree, (3.75, .175), None, .068)
     return V, T
 
 
@@ -207,7 +212,7 @@ def board(v, b, parts, moves, lamps):
         parts.append(tube("LEASH", "black", leash, .005, 6))
     fin = [(X(.18), -.045), (X(.44), -.045), (X(.30), -.13), (X(.14), -.26), (X(.12), -.26)]
     parts.append(C.plain(H.side_prism(fin, -.005, .005), "FIN", "black", 40))
-    if v.people == "yes" and not light():
+    if v.people == "yes":
         q = C.bones(C.STAND_PADDLE, 1.72, 4)
         o = E([X(1.62), 0, .061])
         parts += C.folk(tuple(o - [q["pelvis"][0], 0, 0]), 0, C.STAND_PADDLE, 1.72, 4, True)

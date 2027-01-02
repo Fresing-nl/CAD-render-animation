@@ -102,23 +102,25 @@ def door(place, w, h, mat="tube", window=None, node="", moves=None, title="Door"
     n = by(5, 3, 1)
     out = lambda d, r: soft([(-w / 2 - d, -h / 2 - d), (w / 2 + d, -h / 2 - d), (w / 2 + d, h / 2 + d), (-w / 2 - d, h / 2 + d)], r + d, n)                     # noqa: E731
     r = min(.12, .3 * min(w, h))
-    if light():
-        return K.patch(place, out(0, r), mat if window is None else mat, .02, "HATCH")
-    fix = K.patch(place, out(.028, r), "black", .008, "HATCH RIM", FINE())
-    leaf = K.patch(place, out(0, r), mat, thick, "HATCH", FINE())
-    leaf += [_wall(place, out(0, r), .0, thick, mat)]
-    if window:
-        a, b, c, d = window
-        q = soft([(a, b), (c, b), (c, d), (a, d)], .05, n)
-        leaf += K.patch(place, q, "dark", thick + .002, "HATCH PANE", FINE()) + K.patch(place, q, "glass", thick + .006, "HATCH PANE", FINE()) + [ring(place, q, .012, "black", thick + .004)]
     s = 1 if left else -1
-    if handle:
-        at = lambda u, t, o: place(u, t)[0] + place(u, t)[1] * o                                        # noqa: E731
-        leaf += [tube("HATCH HANDLE", "steel", F._soft([at(s * w * .30, -.10, thick), at(s * w * .30, -.10, thick + .05), at(s * w * .30, .12, thick + .05), at(s * w * .30, .12, thick)], .03), .010, by(8, 5, 4))]
-        if dogs and close():
-            leaf += [tube("HATCH DOG", "steel", [at(u, t, thick + .012), at(u * 1.22, t, thick + .010)], .013, 6) for u, t in ((s * w * .44, h * .30), (s * w * .44, -h * .30))]
-    if close():
-        leaf += [tube("HATCH HINGE", "steel", [place(-s * (w / 2 + .015), t - .05)[0] + place(-s * w / 2, t)[1] * .02, place(-s * (w / 2 + .015), t + .05)[0] + place(-s * w / 2, t)[1] * .02], .014, 7) for t in (h * .28, -h * .28)]
+    if light():
+        fix = []
+        leaf = K.patch(place, out(0, r), mat, .02, "HATCH")
+    else:
+        fix = K.patch(place, out(.028, r), "black", .008, "HATCH RIM", FINE())
+        leaf = K.patch(place, out(0, r), mat, thick, "HATCH", FINE())
+        leaf += [_wall(place, out(0, r), .0, thick, mat)]
+        if window:
+            a, b, c, d = window
+            q = soft([(a, b), (c, b), (c, d), (a, d)], .05, n)
+            leaf += K.patch(place, q, "dark", thick + .002, "HATCH PANE", FINE()) + K.patch(place, q, "glass", thick + .006, "HATCH PANE", FINE()) + [ring(place, q, .012, "black", thick + .004)]
+        if handle:
+            at = lambda u, t, o: place(u, t)[0] + place(u, t)[1] * o                                        # noqa: E731
+            leaf += [tube("HATCH HANDLE", "steel", F._soft([at(s * w * .30, -.10, thick), at(s * w * .30, -.10, thick + .05), at(s * w * .30, .12, thick + .05), at(s * w * .30, .12, thick)], .03), .010, by(8, 5, 4))]
+            if dogs and close():
+                leaf += [tube("HATCH DOG", "steel", [at(u, t, thick + .012), at(u * 1.22, t, thick + .010)], .013, 6) for u, t in ((s * w * .44, h * .30), (s * w * .44, -h * .30))]
+        if close():
+            leaf += [tube("HATCH HINGE", "steel", [place(-s * (w / 2 + .015), t - .05)[0] + place(-s * w / 2, t)[1] * .02, place(-s * (w / 2 + .015), t + .05)[0] + place(-s * w / 2, t)[1] * .02], .014, 7) for t in (h * .28, -h * .28)]
     if moves is not None:
         a, b = place(-s * w / 2, -h * .3), place(-s * w / 2, h * .3)
         d = b[0] - a[0]
@@ -353,13 +355,13 @@ def _lifeboat(v):
             parts += door(can.place(x, 46, s), dw, dh, "tube", (-.20, .10, .20, .34), f"door_{n}_aft" if s > 0 else f"door_{n}_fore", moves, "Side door", left=s > 0)
     x = S(2.12)
     parts += door(can.place(x, 90, 1), .62, .62, "tube", None, "hatch_top", moves, "Roof hatch", dogs=False)
+    q = lambda s, t: _stern(can, f, s, t - .10 * hi)                                                    # noqa: E731
+    parts += door(q, .56 * min(1.3, k), .60, "tube", (-.14, -.06, .14, .16), "door_stern", moves, "Stern hatch", left=True, dogs=False)
     if light():
         lamps.append(F.nav(parts, "position", "round_white", (tx - .35, 0, top + .28), d=.06, h=.08, function="mast"))
         return Model(parts, (V, T), lamps, moves)
     parts += _loops(h, f, can, .62, h.L - .62, .78)
     parts += _mould(can, S(-3.3), S(2.9), (31, 71), .018) + [_out(grid("ROOF GRIT", "grit", E([[can.at(S(x), 90 + q, .004)[0] for q in np.linspace(-13, 13, 5)] for x in np.linspace(a, b, by(12, 6, 3))]), by(12, 6, 3), 5, 60), (0, 0, 1)) for a, b in ((-.45, .85), (1.40, 1.78), (2.48, 2.95))]
-    q = lambda s, t: _stern(can, f, s, t - .10 * hi)                                                    # noqa: E731
-    parts += door(q, .56 * min(1.3, k), .60, "tube", (-.14, -.06, .14, .16), "door_stern", moves, "Stern hatch", left=True, dogs=False)
     # portholes along the side, rails on the roof, tapes
     for s in (1, -1):
         for x in ((-1.95, 1.9) if big else (-1.2, 2.0)) if s > 0 else ((-1.9, 2.2) if big else (-1.2, 2.0)):
@@ -504,10 +506,10 @@ def _extent(own, form_, high):
 ASKS = ("length", "beam", "depth", "draught", "name", "port", "busy")
 # (``family`` "tube": like a rubber boat's, her name lies on a skin that is no part of the body that floats)
 MODULES = (
-    Hull("lifeboat_closed_hull", "Closed lifeboat", _lifeboat, family="tube", form=_closed_form, ships=SHIPS, weight=0, asks=ASKS, size=lambda v: (v.length, v.beam, v.depth), extent=_extent(CLOSED_OWN, _closed_form, 2.65), distant=lambda v: _egg_far(v, _closed_form(v), _high(v)),
+    Hull("lifeboat_closed_hull", "Closed lifeboat", _lifeboat, version=2, family="tube", form=_closed_form, ships=SHIPS, weight=0, asks=ASKS, size=lambda v: (v.length, v.beam, v.depth), extent=_extent(CLOSED_OWN, _closed_form, 2.65), distant=lambda v: _egg_far(v, _closed_form(v), _high(v)),
          fields=(pick("tower", "Where the helmsman looks out", (("cupola", "A small house of glass"), ("dome", "A clear dome", .6)), "Hull"), pick("lower", "Below the collar", (("orange", "In her colour"), ("white", "White", .5)), "Hull"),
                  pick("spray", "Pipes that keep her wet in a fire", (("no", "No"), ("yes", "Yes", .4)), "Hull"), pick("hatch", "Roof hatch", (("shut", "Shut"), ("open", "Somebody looks out", .3)), "Hull"))),
-    Hull("lifeboat_free_fall_hull", "Lifeboat that falls free", _free_fall, family="tube", form=_free_form, ships=SHIPS, weight=0, asks=ASKS, size=lambda v: (v.length, v.beam, v.depth), extent=_extent(FREE_OWN, _free_form, 2.6), distant=lambda v: _egg_far(v, _free_form(v), _high(v))),
+    Hull("lifeboat_free_fall_hull", "Lifeboat that falls free", _free_fall, version=2, family="tube", form=_free_form, ships=SHIPS, weight=0, asks=ASKS, size=lambda v: (v.length, v.beam, v.depth), extent=_extent(FREE_OWN, _free_form, 2.6), distant=lambda v: _egg_far(v, _free_form(v), _high(v))),
     Drive("lifeboat_screw", "One propeller in a steering ring", _screw, weight=0, asks=("spots",), what="prop", count=lambda v: 1, rooms=lambda v: tuple((x - 1.5 * r, x + 3.0 * r, y - 1.15 * r, y + 1.15 * r, z - 1.15 * r, max(t + .28, z + 1.35 * r)) for x, y, z, r, t in v.spots), mass=lambda v: .12, ships=SHIPS,
           high=lambda v: .01),
 )

@@ -514,11 +514,11 @@ def decks(b, parts, moves):
     # engine casings beside the after house: a round-backed box each, a door, a grille, the exhaust
     for s in (1, -1):
         parts += casing(b, s, moves)
+    parts += _davit(b, moves)
     if light():
         return
     parts += K.buoy((X(STERN) + .04, Y(4.55), AFT + .62), (-1, 0, 0)) + K.buoy((X(5.0), -b.edge(5.0) + .10, AFT + .62), (0, -1, 0))
     parts += K.buoy((X(24.3), -(e(24.3, .20)), zb + .66), (0, -1, 0)) + K.buoy((X(25.35), e(25.35, .20), zb + .66), (0, 1, 0)) + anchor((X(23.75), e(23.75, .98), zb), 174, 1.0)
-    parts += _davit(b, moves)
     parts += K.coil((X(24.0), Y(1.0), zb), .33, 6, .036, "rope_new", 3) + K.coil((X(1.9), Y(1.3), AFT), .28, 5, .03, "rope", 4) + K.coil((X(15.9), -Y(3.85), zb), .24, 7, .024, "rubber", 6)
     parts += [q.moved(t=(X(15.9), Y(2.2), zb)) for q in K.mats()]
 
@@ -557,22 +557,25 @@ def casing(b, s, moves):
     out = lambda d: [(x0 - d, y0 - d), (x1 + d, y0 - d), (x1 + d, y1 + d), (x0 - d, y1 + d)]                # noqa: E731
     lid = H.side_prism([(x0 - .02, 4.90), (x1 + .02, 4.90), *[(x + .02, z + .02) for x, z in back[::-1]], (x0 + .05, 6.02), (x0 - .02, 5.97)], y0 - .02, y1 + .02) ^ H.prism(rounded(out(.02), .11, by(5, 3, 1)), 0, 9)
     parts.append(part("CASING LID", "funnel", *H.arrays(lid), 28))                                      # its upper half in the second colour
-    if light():
-        return parts if s > 0 else [p.mirrored() for p in parts]
     aft = K.House([Ring(0, ((0, 0), (1, 0), (1, 1), (0, 1))), Ring(1, ((0, 0), (1, 0), (1, 1), (0, 1)))], .01, .02)
     w = K.face((x0, y1, AFT), (0, -1, 0), (0, 0, 1), y1 - y0, 3.5)
     n = "door_engine_" + "ps"[s < 0]
     aft.leaf(w, None, .70, .22, .74, 1.80, n, left=s > 0, window=None, title="Door to the engine room")
-    side = K.face((x1, y1, AFT), (-1, 0, 0), (0, 0, 1), x1 - x0, 3.4)
-    bits = [q for q in aft.bits] + K.louvre(side, .55, 1.95, 1.05, .78) + K.louvre(w, .22, 2.62, .96, .50) + K.wall_lamp(w, .70, 2.28, .08) + K.drip(w, .24, 1.16, 2.13)
-    bits += K.sign(w, .22, 1.35, .15, .15, "signal", "black") + K.sign(side, 1.95, 1.4, .16, .16, "green", "white")
-    parts += K.boxed(bits)
+    if light():
+        # Keep the moving leaf through the fine-detail filter.
+        parts += [replace(p, name="ENGINE DOOR") for p in aft.bits]
+    else:
+        side = K.face((x1, y1, AFT), (-1, 0, 0), (0, 0, 1), x1 - x0, 3.4)
+        bits = [q for q in aft.bits] + K.louvre(side, .55, 1.95, 1.05, .78) + K.louvre(w, .22, 2.62, .96, .50) + K.wall_lamp(w, .70, 2.28, .08) + K.drip(w, .24, 1.16, 2.13)
+        bits += K.sign(w, .22, 1.35, .15, .15, "signal", "black") + K.sign(side, 1.95, 1.4, .16, .16, "green", "white")
+        parts += K.boxed(bits)
     m = aft.moves[n]
     if s < 0:
         parts = [p.mirrored() for p in parts]
         m = replace(m, at=(m.at[0], -m.at[1], m.at[2]), lo=0.0, hi=110.0) if m.lo < 0 else replace(m, at=(m.at[0], -m.at[1], m.at[2]), lo=-110.0, hi=0.0)
     moves[n] = m
-    parts.append(tube("EXHAUST", "steel", F._soft([(x0 + .60, s * (y0 + .35), 5.4), (x0 + .60, s * (y0 + .35), 6.12), (x0 + .25, s * (y0 + .35), 6.32)], .22), .095, by(14, 9, 5)))
+    if not light():
+        parts.append(tube("EXHAUST", "steel", F._soft([(x0 + .60, s * (y0 + .35), 5.4), (x0 + .60, s * (y0 + .35), 6.12), (x0 + .25, s * (y0 + .35), 6.32)], .22), .095, by(14, 9, 5)))
     return parts
 
 
@@ -1058,7 +1061,7 @@ def INDOORS(v):
 
 SHIPS = (24, 34)
 MODULES = (
-    Hull("two_axe_stems", "Two hulls with axe bows, one flush foredeck", _hull, form=lambda v: AxeBows(v.length, v.beam, v.depth, v.draught), family="two", ships=SHIPS, weight=0,
+    Hull("two_axe_stems", "Two hulls with axe bows, one flush foredeck", _hull, version=2, form=lambda v: AxeBows(v.length, v.beam, v.depth, v.draught), family="two", ships=SHIPS, weight=0,
          asks=("length", "beam", "depth", "draught", "name", "port", "busy"), size=lambda v: (v.length, v.beam, v.depth), extent=_extent, rooms=_rooms_deck, distant=_hull_far, limits=(94000, 40000, 3600),
          fields=(pick("fender", "Bow fender", (("nose", "Blocks, the middle one standing out"), ("blocks", "Blocks in one line", .5), ("tubes", "Two round rubbers", .5)), "Hull"),
                  pick("people", "People on deck", (("crew", "At their work"), ("lift", "At a lift, clear of the hook", 0), ("none", "Nobody", .5)), "Hull"))),

@@ -1,5 +1,9 @@
 # 1042c · Boats and work ships
 
+**02 Jan 16:40 UTC** · The 20 random boats in the two failing groups kept their keys and attachments. Nine designs passed the joint checks and four named boats passed in Blender. Next are both radar drives on the work ships.
+
+![Joint positions at Normal and Light, including the hidden paddles](moves.jpg)
+
 **02 Jan 16:33 UTC** · The outside, rim and well now stay together as detail changes. All 80 edge checks passed on 20 designs at four levels. Next is the Blender check with keys on every joint.
 
 ![The open canoe and landing craft with the inside in orange](hulls.jpg)

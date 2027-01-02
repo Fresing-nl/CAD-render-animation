@@ -204,6 +204,12 @@ def decks(b, parts, moves):
     for x in xs:
         for y in (-2.4, -.85, .85, 2.4):
             parts += K.pad((x, Y(y), z), 0, .9)
+    y = -(e(2.9) - .34)                                                                                 # a davit to get someone out of the water
+    moves["mob"] = Move((X(2.75), y, z), (0, 0, 1), title="Rescue davit")
+    x = X(2.75)
+    parts += [cyl("DAVIT FOOT", "house", (x, y, z), (x, y, z + .55), .085, bevel=.01), tube("DAVIT", "house", F._soft([(x, y, z + .3), (x, y, z + 1.95), (x - .85, y, z + 2.35)], .3), .045, by(12, 8, 5), "mob"),
+              box("DAVIT WINCH", "black", (.20, .16, .20), (x + .11, y, z + 1.05), .03, "mob"), tube("DAVIT WIRE", "steel", [(x + .10, y, z + 1.1), (x - .02, y, z + 2.05), (x - .80, y, z + 2.37), (x - .83, y, z + 1.75)], .005, 5, "mob"),
+              cyl("DAVIT HOOK", "signal", (x - .83, y, z + 1.60), (x - .83, y, z + 1.76), .035, None, "mob")]
     if light():
         return
     a, c, w = X(17.75), X(22.35), Y(2.75)
@@ -212,12 +218,6 @@ def decks(b, parts, moves):
         parts.append(box("DECK LINE", "signal", (L[0], L[1], .004), ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, z + .003), .001, seg=0))
     parts += K.coil((X(1.9), Y(2.2), z), .30, 6, .034, "rope", 3) + K.coil((X(22.6), Y(1.9), z), .26, 5, .03, "rope_new", 8) + K.coil((X(17.5), -Y(2.9), z), .25, 7, .024, "rubber", 6)
     parts += K.hatch((X(3.3), Y(1.9), z), .95, .85, .16, 0, "deck", "deck")
-    y = -(e(2.9) - .34)                                                                                 # a davit to get someone out of the water
-    moves["mob"] = Move((X(2.75), y, z), (0, 0, 1), title="Rescue davit")
-    x = X(2.75)
-    parts += [cyl("DAVIT FOOT", "house", (x, y, z), (x, y, z + .55), .085, bevel=.01), tube("DAVIT", "house", F._soft([(x, y, z + .3), (x, y, z + 1.95), (x - .85, y, z + 2.35)], .3), .045, by(12, 8, 5), "mob"),
-              box("DAVIT WINCH", "black", (.20, .16, .20), (x + .11, y, z + 1.05), .03, "mob"), tube("DAVIT WIRE", "steel", [(x + .10, y, z + 1.1), (x - .02, y, z + 2.05), (x - .80, y, z + 2.37), (x - .83, y, z + 1.75)], .005, 5, "mob"),
-              cyl("DAVIT HOOK", "signal", (x - .83, y, z + 1.60), (x - .83, y, z + 1.76), .035, None, "mob")]
 
 
 def ladder(b, f, s):
@@ -653,7 +653,7 @@ def _tail_rooms(v):
 
 SHIPS = (22, 28)
 MODULES = (
-    Hull("two_torpedoes", "Two torpedoes under water, thin struts", _hull, form=lambda v: Struts(v.length, v.beam, v.depth, v.draught), family="two", ships=SHIPS, weight=0,
+    Hull("two_torpedoes", "Two torpedoes under water, thin struts", _hull, version=2, form=lambda v: Struts(v.length, v.beam, v.depth, v.draught), family="two", ships=SHIPS, weight=0,
          asks=("length", "beam", "depth", "draught", "name", "port", "busy"), size=lambda v: (v.length, v.beam, v.depth), extent=_extent, distant=_hull_far, limits=(94000, 40000, 3600),
          fields=(pick("fender", "Bow fender", (("rounds", "Two round rubbers"), ("blocks", "Blocks", .5)), "Hull"),
                  pick("people", "People on deck", (("crew", "At their work"), ("lift", "At a lift, clear of the hook", 0), ("none", "Nobody", .5)), "Hull"))),

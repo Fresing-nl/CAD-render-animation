@@ -147,10 +147,9 @@ def sloop(v, b, parts, moves, lamps):
     got, mv = F.rudder((X(.56), 0, -.02), .46, .34, .05, "rudder", "gel")
     parts += got
     moves.update(mv)
-    parts += F.turned(F.propeller((0, 0, 0), .15, 3, "prop")[0], t=(X(.83), 0, -.27)) if not light() else []
-    if not light():
-        moves["prop"] = Move((X(.83), 0, -.27), (1, 0, 0), free=True, title="Propeller")
-        parts.append(cyl("SHAFT", "steel", (X(.80), 0, -.27), (X(1.12), 0, -.26), .018, 8))
+    parts += F.turned(F.propeller((0, 0, 0), .15, 3, "prop")[0], t=(X(.83), 0, -.27))
+    moves["prop"] = Move((X(.83), 0, -.27), (1, 0, 0), free=True, title="Propeller")
+    parts.append(cyl("SHAFT", "steel", (X(.80), 0, -.27), (X(1.12), 0, -.26), .018, 8))
     if v.people != "none" and not light():
         parts.extend(C.folk((x - .42, y, floor), 0, "OPERATOR", 1.80, 1))
         for i, (f, s) in enumerate(((3.0, 1), (3.4, -1), (4.35, 1), (4.45, -1), (2.5, -1), (1.55, -1))[:3 if v.people == "some" else 6]):
