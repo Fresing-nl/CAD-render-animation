@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**2 Jan, 16:41 UTC** · The [six comparisons](../../1043_page/a/) are up. The second look found square holes in the wide fall and two straight shelves. I’ll replace these trials after checking the new edges.
+![Wide curtain before the edge correction](detti.jpg) ![Three shelves](dynjandi.jpg)
+
 **2 Jan, 16:36 UTC** · At the lip the sky gives way to light through the sheet. Two Blender outputs passed the depth check. The split fall now has gaps that change as the water drops. Next come the six pairs and the film.
 ![Looking over the amber lip](upper-lip.jpg) ![Looking up at the fork](ulaan.jpg)
 

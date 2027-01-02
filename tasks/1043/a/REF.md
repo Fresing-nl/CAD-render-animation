@@ -153,3 +153,8 @@ These are invented channels at the published heights. Width, flow, shelves, eros
 | 03 | [Brandywine, 70 m](https://en.wikipedia.org/wiki/Brandywine_Falls_Provincial_Park) | Narrow veil hanging free of the undercut |
 | 02 | [Dettifoss, 44 m](https://en.wikipedia.org/wiki/Dettifoss) | Broad cataract seen across the lip, heavy rolls of water with mist below |
 | 00 | [Dynjandi, 100 m](https://en.wikipedia.org/wiki/Dynjandi) | Stepped upper cascade, pale water relaunching over dark shelves |
+
+### Independent comparisons in round 3
+
+1. The first reader found nearly invisible water at Brandywine, a wet wall at the wide falls and too little mist. Side rock hid the narrower falls. I set the walls back, reduced and offset the divider, gave bubbles more light on the edges of the strands, varied the cliff behind the sheet and spread the impacts.
+2. The same reader checked the second pictures and the fan and brook film frames. The amber roll looked continuous in close-up. The wide view still showed a dark crest and strong yellow foam. Rectangular gaps in the cataract and fan, straight seams across the shelves and narrow impact clouds came first. The reader also saw a greener sunny edge to the brook than the copper in photo 30. The current and dark water read better.

@@ -1,3 +1,50 @@
+# Rivers and falls · Round 3
+
+**Meant to reach** · See a clear sheet leave the river, tear into strings and drops, and hit the pool. See tea over gravel in a moor brook.
+
+**Reached** · The six falls show rock through moving gaps. The blue strip has gone from the amber lip, the brook carries cream foam and the ditch clears the camera.
+
+**Not part of it** · These are invented valleys at the heights of the real falls. The cliffs still look too regular and the spray is lighter than in the photographs.
+
+**Next** · After your answer the lead can decide which views need another pass before the full tests. The first place I’d revisit is the stepped rock.
+
+## Across the lip
+
+![Peat water at the lip of a 15 m fall](../../1043/a/upper-lip.jpg)
+
+## Six falls at the same heights as the photographs
+
+Look along the top first, then through the broken water and finally at the pool. The widths and flow are estimates. Open the name of a fall to see the source photo.
+
+| Photograph on Wikimedia Commons | Fresing Render |
+|---|---|
+| [Upper Tahquamenon](https://commons.wikimedia.org/wiki/File:2009-0618-TahquamenonFalls.jpg) · Bobak Ha’Eri · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)<br>![Upper Tahquamenon](https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/2009-0618-TahquamenonFalls.jpg/500px-2009-0618-TahquamenonFalls.jpg) | **15 m** · Broad amber sheet<br>![Broad amber sheet](../../1043/a/upper.jpg) |
+| [Ulaan Tsutgalan](https://commons.wikimedia.org/wiki/File:Ulaan_tsutgalan%2C_Mongolia.jpg) · Egshig06 · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)<br>![Ulaan Tsutgalan](https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Ulaan_tsutgalan%2C_Mongolia.jpg/500px-Ulaan_tsutgalan%2C_Mongolia.jpg) | **24 m** · Split by a rock<br>![Split by a rock](../../1043/a/ulaan.jpg) |
+| [Shaki](https://commons.wikimedia.org/wiki/File:Shaki_Waterfall2.jpg) · Uncredited · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)<br>![Shaki](https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Shaki_Waterfall2.jpg/330px-Shaki_Waterfall2.jpg) | **18 m** · Spreading fan<br>![Spreading fan](../../1043/a/shaki.jpg) |
+| [Brandywine](https://commons.wikimedia.org/wiki/File:BrandywineFalls_1200W.jpg) · JohnHarvey · [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/)<br>![Brandywine](https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/BrandywineFalls_1200W.jpg/500px-BrandywineFalls_1200W.jpg) | **70 m** · Narrow veil<br>![Narrow veil](../../1043/a/brandy.jpg) |
+| [Dettifoss](https://commons.wikimedia.org/wiki/File:Iceland_Dettifoss_1972-4.jpg) · Roger McLassus · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)<br>![Dettifoss](https://upload.wikimedia.org/wikipedia/commons/thumb/0/06/Iceland_Dettifoss_1972-4.jpg/500px-Iceland_Dettifoss_1972-4.jpg) | **44 m** · Wide curtain<br>![Wide curtain](../../1043/a/detti.jpg) |
+| [Dynjandi](https://commons.wikimedia.org/wiki/File:Cascada_Dynjandi%2C_Vestfir%C3%B0ir%2C_Islandia%2C_2014-08-14%2C_DD_136-138_HDR.JPG) · Diego Delso · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)<br>![Dynjandi](https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Cascada_Dynjandi%2C_Vestfir%C3%B0ir%2C_Islandia%2C_2014-08-14%2C_DD_136-138_HDR.JPG/960px-Cascada_Dynjandi%2C_Vestfir%C3%B0ir%2C_Islandia%2C_2014-08-14%2C_DD_136-138_HDR.JPG) | **100 m** · Stepped cascade<br>![Stepped cascade](../../1043/a/dynjandi.jpg) |
+
+## The brown brook
+
+| Earlier | Round 3 |
+|---|---|
+| ![Earlier brook under the blue sky](peat.jpg) | ![Golden gravel along the stream](../../1043/a/tea.jpg) |
+| ![Earlier dark pool](peat-down.jpg) | ![Cream foam in the shade of the bank](../../1043/a/tea-down.jpg) |
+
+![The brook under grey skies](../../1043/a/tea-grey.jpg)
+
+## The 1.6 m ditch
+
+The red dot is the camera. The two sections use different scales. The full bed and banks used to span 15.93 m vertically. They now span 1.02 m.
+
+![Bank camera and ditch sections](../../1043/a/ditch.jpg)
+
+[Photographs, heights, film and colour samples](../../1043/a/REF.md) · [Progress](../../1043/a/PROGRESS.md) · [Report](../../1043/a/REPORT.md)
+
+<details>
+<summary>Earlier pictures and the original question · Round 2</summary>
+
 # Rivers, falls and the brown brook · 1043a
 
 > Looks not great, there are often rocks and different formations in rivers and waterfalls. And the waterfalls' water don't look that great, and in waterfalls there is often some water flying with the wind and etc.
@@ -95,3 +142,5 @@ From 136 metres up, the sand changes sides as the river turns.
 | First round | This round |
 |---|---|
 | ![Old lowland bends](../../1035_page/h/lowland.jpg) | ![Sand on the inside of each bend](lowland.jpg) |
+
+</details>
