@@ -63,3 +63,51 @@ def test_lifting_a_path_does_not_remove_the_other_strip(tags):
     rd = fit(m)
     assert share(rd, 0, 0, "gravel") == 1
     assert share(rd, 24, 0, "grass") == 1
+
+
+def home():
+    m = sample._new(1)
+    m.street([(-90, 0), (90, 0)], "residential")
+    m.put(m.box(1, 16, 10, 9), building="house")
+    return fit(m, False)
+
+
+def test_moving_the_path_to_the_door_also_moves_the_garden_threshold():
+    rd = home()
+    garden, = rd.extras.by_house.values()
+    assert garden.path[0] == pytest.approx(rd.details.doors["way/2"])
+    assert garden.door[:2] == pytest.approx(garden.path[0])
+
+
+def test_grass_does_not_grow_through_the_forecourt():
+    rd = home()
+    drive, = [p for p in rd.details.meshes if p.name.endswith("/drive")]
+    x, y = np.asarray(drive.vertices)[:, :2].mean(0)
+    assert share(rd, x, y, "blades") == 0
+    assert share(rd, -9, 10, "blades") == 1
+
+
+def test_no_grass_on_gravel_shoulder():
+    m = sample._new(1)
+    m.street([(-90, 0), (90, 0)], "secondary", width="7.5")
+    rd = fit(m)
+    # 3.75 m half road plus 1.5 m shoulder. Both vertices feed the last 25 cm.
+    assert share(rd, 0, 5, "blades") == share(rd, 0, 6, "blades") == 0
+    assert share(rd, 0, 8, "blades") == 1
+
+
+def test_airfield_fence_uses_mesh_unless_the_map_says_otherwise():
+    m = sample._new(1)
+    m.area(m.box(0, 20, 160, 50), aeroway="aerodrome")
+    m.way([(-70, 9), (70, 9)], barrier="fence")
+    m.way([(-70, 18), (70, 18)], barrier="fence", material="wood")
+    m.way([(-70, -18), (70, -18)], barrier="fence")
+    rd = fit(m)
+    assert {round(st.points[0][1]): st.style for st in rd.place.terrain.stamps} == {9: "mesh", 18: "wood", -18: "wood"}
+
+
+def test_the_rail_note_counts_lines_not_rails():
+    m = sample._new(1)
+    for y in (0, 7):
+        m.way([(-70, y), (70, y)], railway="rail")
+    assert any("2 railway lines" in s and "gravel" in s for s in fit(m).notes)

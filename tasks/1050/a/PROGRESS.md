@@ -1,5 +1,8 @@
 # 1050a · Twelve places
 
+**2 Jan · 16:33 UTC** · Ten controls failed on the joined world and pass with the repairs. Drives now keep grass off their paving. The same airport at 4 km² took 142 seconds to make. Next, check the repairs in pictures.
+![airport 2 defaults drone](airport-2-defaults-drone.jpg) ![airport 2 defaults far](airport-2-defaults-far.jpg)
+
 **2 Jan · 16:31 UTC** · Five path checks now pass. Paths keep both sections at a crossing and leave gravel below them. The 14 m canal has its bridge. Next, grass, fences and doors.
 ![polder 1 defaults drone](polder-1-defaults-drone.jpg) ![rail 1 all eye](rail-1-all-eye.jpg)
 

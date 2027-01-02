@@ -100,6 +100,7 @@ class Raw:
     walks: list = field(default_factory=list)
     drives: list = field(default_factory=list)
     under_walks: list = field(default_factory=list)
+    airfield: object = None                  # fence context only, separate from ports and quays
 
 
 @dataclass
@@ -444,6 +445,11 @@ class _Maker:
             if th.what in NO_GARDEN:
                 rs, cs, k = P.fill(self.g, rings)
                 self.no_garden[rs, cs] |= k
+                if th.what == "aerodrome":
+                    raw = self.place.raw
+                    if raw.airfield is None:
+                        raw.airfield = np.zeros(self.g.shape, bool)
+                    raw.airfield[rs, cs] |= k
             row = TB.LAND.get(th.what)
             if row is None:
                 unknown[th.what] = unknown.get(th.what, 0) + 1
@@ -1230,7 +1236,10 @@ class _Maker:
             tol = 0.1 * t.step
             q = xy[P.simplify(xy, tol)]
             grid = P.Grid(t.win_rect(win)[:2], t.step, grass[win].shape)
-            reach = road.edge + tol + math.sqrt(2) * t.step
+            # A gravel shoulder is outside the ribbon. Leave a grass verge
+            # alone and include every cell touching the actual hard surface.
+            hard = not road.kerb_h and road.shoulder_slot != PR.T_SLOTS["grass"]
+            reach = (road.outer if hard else road.edge) + tol + math.sqrt(2) * t.step
             grass[win][np.isfinite(P.near(grid, q[:-1], q[1:], reach))] = 0.0
 
     def plants(self) -> None:

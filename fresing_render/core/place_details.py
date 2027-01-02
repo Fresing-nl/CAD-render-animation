@@ -789,6 +789,7 @@ class Drawing:
                     if np.linalg.norm(door - a) < np.linalg.norm(b - a) and (b - door) @ v < 0:
                         a = door
                         garden.path = (tuple(a.tolist()), garden.path[-1])
+                        garden.door = (*garden.path[0], *garden.door[2:])
                 dx, dy = b - a
                 side = np.array([-dy, dx]) * (garden.path_wide / (2 * math.hypot(dx, dy)))
                 lot["blocked"].append(np.array([a-side, b-side, b+side, a+side]).tolist())
@@ -797,6 +798,16 @@ class Drawing:
             if not plan["ends"]:
                 continue
             self.paving(plan, "drive")
+            # Wear marks cover only wheel tracks and scuffs. Keep growth off
+            # the full paved footprint, including aprons wider than the lane.
+            for piece in plan["pieces"]:
+                if "line" in piece:
+                    self.reserve(piece["line"], piece["width"])
+                elif piece["kind"] in {"apron", "playground", "farmyard", "forecourt", "drop_off",
+                                       "delivery", "square", "filling", "margin"}:
+                    rings = [np.asarray(r) for r in piece["rings"]]
+                    y, x, mask = P.fill(self.g, rings)
+                    self.off[y, x] |= mask
             for mark in plan["marks"]:
                 line = np.asarray(mark["line"])[:,:2]
                 self.reserve(line, mark["width"])

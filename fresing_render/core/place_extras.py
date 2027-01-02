@@ -1125,7 +1125,10 @@ def _fences(t, pl, g: _Ground, names, out: Extras) -> list:
             if len(q) < 2:
                 continue
             j, i = g.g.cell(q[:, 0], q[:, 1])
-            style, h, wide = style_of(what, tags, bool(raw.works[j, i].mean() > 0.4))
+            works = raw.works[j, i].mean() > 0.4
+            if raw.airfield is not None and not (tags.get("material") or tags.get("fence_type")):
+                works |= raw.airfield[j, i].mean() > 0.4
+            style, h, wide = style_of(what, tags, bool(works))
             thick = wide or X.WIDE.get(style, 0.05)
             for part, gates in _open_at(g, q, thick / 2 + 0.25, out):
                 pts = tuple(map(tuple, part.tolist()))
