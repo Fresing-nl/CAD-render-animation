@@ -1,5 +1,8 @@
 # 1037k · Seasons for the whole place
 
+**2 Jan · 16:56 UTC** · Both fresh builds gave the same pictures again. The slowest of twelve month changes took 1.15 seconds for a square kilometre. Next, record the remaining checks.
+![Seconds including the view update](times.jpg)
+
 **2 Jan · 16:55 UTC** · South of the equator the farm turns gold in January and gets snow in July. [All 27 pictures](LOOK.md) are ready to compare. Next, finish the local checks.
 ![January farm](look-2-far-1.jpg) ![July farm](look-2-near-7.jpg)
 
