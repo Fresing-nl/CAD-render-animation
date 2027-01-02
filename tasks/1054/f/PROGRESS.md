@@ -1,5 +1,9 @@
 # 1054f – Pictures and films render quicker
 
+**20:42 UTC** · The 4K wind park matches too. Repeating the studio runs in both orders gave one copy each time and 18% less elapsed time on average. Next comes the 4K coast.
+Left before, right after. Top is the 4K timing picture, bottom is frame 50 enlarged. One sample, noise removal off for both.
+![Studio before and after](studio-pair.jpg)
+
 **20:35 UTC** · All 50 wind-farm frames match pixel for pixel. I fixed a rounding error the tester found at the edge of a picture. The truck is next.
 ![Wind park](wind.jpg)
 ![The same five choices in the wind park](wind-choices.jpg)
