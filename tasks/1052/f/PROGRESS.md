@@ -1,5 +1,8 @@
 # 1052f · Everything open before a model is there
 
+20:36 UTC · The tester opened individual panels, tried Live preview and reopened six queue jobs. The guide now covers test pieces and New project. Next I’ll check the tour list.
+![Panels before import](panels.jpg) ![Weather queue](queue.jpg)
+
 20:30 UTC · Fixed joints left behind after removal and hand-made looks missing from New project. The new PC check passed. Next I’ll check the guide search and size changes.
 ![Test parts](samples.jpg) ![Saved scenes](saved.jpg)
 

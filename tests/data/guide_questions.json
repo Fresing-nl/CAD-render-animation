@@ -1,4 +1,6 @@
 [
+ ["test pieces before importing a model", ["before-import"]],
+ ["save this as my start scene", ["my-start-scene"]],
  ["how do i rig a folding crane", ["built-in-crane"]],
  ["how do i find a crane from its hook", ["built-in-crane"]],
  ["how do i carry a part", ["carry-part"]],

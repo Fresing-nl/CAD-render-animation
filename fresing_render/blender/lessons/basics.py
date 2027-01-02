@@ -45,7 +45,9 @@ def _cameras(scene) -> int:
     return sum(1 for o in scene.objects if o.get("fr_camera"))
 
 
-IMPORT_MORE = "Your own model comes in the same way: 1 Import > Import STEP… (or drop the file on the window)."
+IMPORT_MORE = ("In an empty project you can already set the light and camera in 5 Scene & Render. "
+               "Try a box in 1 Import > Put in something to test with. For your own model, choose "
+               "1 Import > Import STEP… or drop the file on the window.")
 
 
 def _has_model(scene) -> bool:

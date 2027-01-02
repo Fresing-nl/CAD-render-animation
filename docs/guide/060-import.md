@@ -43,6 +43,26 @@ the model a name of your own ("Crane rev B"); the file and the parts keep theirs
 the names it had. An unchanged file imports again in seconds, from a stored
 copy (**More > Clear import cache** throws those copies away if disk space is short).
 
+<a id="before-import"></a>
+### Test pieces before importing a model
+
+<img class="panel" src="img/before_import.png" alt="1 Import with the test piece menu">
+
+All eight tabs are available in **All functions**. For a first picture, open **5 Scene & Render**, choose
+the sea, set the time of day and add a camera. **Render image** uses that camera. You can also prepare looks
+in **3 Looks**, try a camera move in **6 Animation**, queue pictures or practise with a crane in **8 Lifting plan**.
+Close **What's next** with its × when you know your way around.
+
+**1 Import > Put in something to test with** gives you a box, cylinder, plate with holes, test crane, test car,
+truck or person. Try a look on the plate or a joint on the crane. **Remove test pieces** takes them all out.
+Your imports stay. Undo brings the pieces back.
+
+On the first import, keep the camera by leaving **Look at the model** off. Turning it on makes a new camera.
+To replace the last test piece, tick the placement question. The model stands on the same spot, even if its
+drawing origin is off to one side. When the sizes differ by a factor of ten or more, **Fit the scene** frames
+the model with a new camera and fits the view. The model keeps its real size.
+See also [Start scene](#my-start-scene).
+
 <a id="import-settings"></a>
 ### Import settings – painted, bare and partly painted parts
 
