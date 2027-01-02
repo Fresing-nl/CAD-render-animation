@@ -22,6 +22,12 @@ graphics built into the processor, for the window (the 3D view, Live preview) an
 - **Fresing > Settings > General > Graphics** shows which GPU draws the window and which renders, Windows' preference
   for the app, and **Render on**: Automatic (the graphics card), one device, or the processor.
 
+**Moving the view** is under **Fresing > Settings > General > Graphics**. Start with **Balanced**.
+If turning or zooming still stutters, choose **Smooth**. While you move, Live preview uses fewer dots and one
+sample. A fifth of a second after you stop, it returns to your usual settings and starts clearing up. Two views
+of the same scene share these settings. Choose **Always sharp** to keep your usual detail throughout.
+The choice has no effect on a saved picture or film.
+
 **Show me how** – when the window is still on built-in graphics:
 
 1. **Monitor cable**: plug the monitor into the **graphics card** (the ports low on the back of the PC, in a horizontal

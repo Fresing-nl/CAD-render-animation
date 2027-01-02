@@ -1,5 +1,8 @@
 # 1054b – A smoother view
 
+**20:27 UTC** · Live preview now reduces the work once per move and restores your settings at rest. The new choice fits in a narrow window. Next I’ll test plain view at different distances.
+![The new setting in the Graphics section](graphics.jpg)
+
 **20:25 UTC** · The coast fills a 3840 × 2160 window. I counted 39,953,524 triangles including repeated meshes. Next I’ll time each group and check Live preview.
 ![The public coast in the Blender test window](coast.jpg)
 

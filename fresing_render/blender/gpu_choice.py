@@ -508,6 +508,11 @@ def draw_settings(layout) -> None:
     box = layout.box()
     col = box.column()
     col.label(text="Graphics", icon="DESKTOP")
+    from . import prefs
+    p = prefs.get()
+    if p is not None:
+        col.label(text="Moving the view")
+        col.prop(p, "view_motion", text="")
     try:
         s = summary()
     except Exception as exc:  # noqa: BLE001 - never break the settings page
