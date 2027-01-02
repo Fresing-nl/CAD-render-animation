@@ -9,6 +9,13 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 1044b · task/1044b-joints-and-built-in-crane · b8ee50f183952029e47f2480afc1eb271b6ae690 · run 53221528016 · queued 2 Jan 01:58
+task 1044a · task/1044a-model-update-holds · 59942f449c975ee97ff0007008ff8832ddf8c027 · run 53220339537 · queued 2 Jan 02:10
+task 1041e · task/1041e-speed-and-review · cda38c8a1a3364979b7ea85539650b08802939f2 · run 53223524500 · queued 2 Jan 02:15
+
+## On the train
+
+train no version · train/no-version-2-Jan-0148 · c239d07143eee42abbb35988eb895ca081aed6a6 · tasks 1036g · started 2 Jan 01:48
 task 1036g · task/1036g-houses-in-one · d9405746b2674e5de441598f7659131086139f6e · run 53217472882 · no version · queued 2 Jan 01:46
 
 ## Left the train
