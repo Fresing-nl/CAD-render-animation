@@ -19,7 +19,14 @@ def environment(home):
         path = home / "profile" / var
         path.mkdir(parents=True, exist_ok=True)
         env[var] = str(path)
-    env.update(FRESING_NO_BACKUPS="1", FRESING_NO_WELCOME="1", FRESING_NO_TOOLBOX="1",
+    # Windows resolves Documents through the shell, independently of USERPROFILE.
+    # Skip first-start library migration and discovery of any existing IT setups.
+    locations = home/"profile"/"fresing_locations.json"
+    locations.write_text('{"state_version":1,"migrated":true,"mine":{},"setups":[]}', encoding="utf-8")
+    setups = home/"profile"/"setups"
+    setups.mkdir(exist_ok=True)
+    env.update(FRESING_LOCATIONS_FILE=str(locations), FRESING_SETUP_FOLDER=str(setups),
+               FRESING_NO_BACKUPS="1", FRESING_NO_WELCOME="1", FRESING_NO_TOOLBOX="1",
                FRESING_NO_APPICON="1", FRESING_CLIPBOARD_DIR=str(home/"clipboard"),
                FRESING_ASSETS=str(home/"assets"), BLENDER_USER_RESOURCES=str(home/"portable"))
     return env

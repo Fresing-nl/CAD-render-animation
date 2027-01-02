@@ -115,3 +115,15 @@ def test_windows_check_starts_through_the_owner_button(tmp_path, monkeypatch):
     with ZipFile(tmp_path/"FR53.zip") as out:
         assert out.read("FR53/Start.bat") == (tmp_path/"FR53/Start.bat").read_bytes()
         assert "FR53/Village.blend" in out.namelist()
+
+
+def test_first_start_cannot_create_or_read_the_normal_documents_library(tmp_path):
+    from fresing_render.core import locations
+    env = driver.environment(tmp_path)
+    state, note = locations.read_state(env["FRESING_LOCATIONS_FILE"])
+    assert not note and state["migrated"]
+    assert locations.migrate(state, "", str(tmp_path.parent/"Documents"), False) == []
+    assert locations.add_new_kinds(state, str(tmp_path.parent/"Documents")) == []
+    assert not any(state["mine"].values()) and not state["setups"]
+    assert Path(env["FRESING_SETUP_FOLDER"]).is_relative_to(tmp_path)
+    assert Path(env["FRESING_LOCATIONS_FILE"]).is_relative_to(tmp_path)

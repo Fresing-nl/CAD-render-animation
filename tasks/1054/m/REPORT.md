@@ -11,7 +11,9 @@ Base 3272e3df3 (1041f, app 0.2.759). Main had the queue claim and the brief at 5
 This branch is disposable. No release, installer change, queue entry or merge. No change to a project of the owner.
 The kit uses the shipped extension, template and four Windows wheels. Only the trial zip extends its manifest
 through 5.3. The settings, temporary files, backups policy and results belong to the separate copies.
-The trial runs offline after downloading the official Windows ZIPs. The 5.2.3 checksum comes from the installer,
+Windows can look up Documents independently of the profile. A first-start test caught the risk of
+creating or reading normal library folders. Each launch now supplies its own empty, already configured
+Locations file and setup folder. The trial runs offline after downloading the official Windows ZIPs. The 5.2.3 checksum comes from the installer,
 the 5.3.1 checksum from Blender's HTTPS list. Cancel on any mismatch. No results go out automatically.
 
 ## What the PC measures
@@ -109,7 +111,7 @@ and the user interface first. The speed trial measures a scripted route and cann
   were linked to the build checkout. The trial resolves them in the private extension. Both Linux packages passed the trial check.
   All 16 images resolved in the staged package. Both extension validators passed. Both ZIPs passed CRC checks, the four
   wheels and template were present. Local FR53.zip size 158 MiB.
-- 9 kit tests passed on each version, including a simulated Windows launcher check. The 5.3.1 rerun of the update and asset checks with the first six kit
+- 10 kit tests passed on each version, including a simulated Windows launcher check. The 5.3.1 rerun of the update and asset checks with the first six kit
   tests passed 107 of 107. The three colour inventory tests passed on each version.
   The packaged Linux 5.3.1 self-test passed with a writable private profile, three GPU checks skipped.
   A render server test that timed out under load passed alone in 212 s. Two public kit build tests needed
