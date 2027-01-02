@@ -83,9 +83,41 @@ def picture(sc, me, blocks, path, view="above", size=(480, 340)):
     bpy.data.objects.remove(ob, do_unlink=True)
 
 
+
+def changed(blocks):
+    return body.pull(blocks, "0.0", 2.5)
+
+
+def finished(sc, root, i, case, views):
+    from fresing_render.core import block_building as bb
+    from fresing_render.blender import buildings
+    name, kind, style, original = case
+    for phase in ("built", "pulled"):
+        blocks = original if phase == "built" else changed(original)
+        if phase == "pulled" and not set(views) & {"pulled", "eye"}:
+            continue
+        d = bb.draw(blocks, kind, style, edits=edits(i))
+        print(i, phase, d.triangles(), d.said, flush=True)
+        me = buildings.mesh(name, d.whole(), d.number)
+        for view in views:
+            if view == phase or (view == "eye" and phase == "pulled") or (view == "close" and phase == "built"):
+                picture(sc, me, original, root / f"{i:02}-{view}.jpg", view,
+                        (620, 420) if view in ("close", "eye") else (480, 340))
+        bpy.data.meshes.remove(me)
+
+
+def edits(i):
+    return {1: {"1.0.0": "gate"}, 3: {"0.2.0": "shop"}, 5: {"1.0.0": "town_ribbon", "1.0.1": "town_ribbon"},
+            6: {"2.0.0": "glass"}, 7: {"0.0.0": "shop"}}.get(i, {})
+
+
 if __name__ == "__main__":
     root = Path(sys.argv[1])
     root.mkdir(exist_ok=True, parents=True)
     sc = scene()
-    for i, (_, _, _, blocks) in enumerate(CASES, 1):
-        picture(sc, clay(blocks), blocks, root / f"{i:02}-shape.jpg")
+    views = sys.argv[2:] or ["shape", "built", "pulled", "eye", "close"]
+    for i, case in enumerate(CASES, 1):
+        if "shape" in views:
+            picture(sc, clay(case[-1]), case[-1], root / f"{i:02}-shape.jpg")
+        if set(views)-{"shape"}:
+            finished(sc, root, i, case, views)
