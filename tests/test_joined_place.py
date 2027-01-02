@@ -285,3 +285,31 @@ def test_make_grows_the_branches_once_per_variant(monkeypatch):
     for lod in ms.LODS:
         group = bpy.data.collections[ms._source_name("bush", lod)]
         assert [o.data[ms.SHAPE_KEY] for o in group.objects] == [f"bush:{lod}:0", f"bush:{lod}:1"]
+
+
+def test_new_mapped_street_uses_numbered_fronts_and_keeps_each_garden_path(monkeypatch):
+    from test_make_place import small
+    from fresing_render.core import building_rows, extra_pieces, place_forecourt
+
+    planned, lots = [], []
+    finish, build = building_rows.finish_street, place_forecourt.build
+
+    def street(out, *args, **kwargs):
+        finish(out, *args, **kwargs)
+        planned.extend(out.buildings)
+
+    def approach(lot, **kwargs):
+        result = build(lot, **kwargs)
+        if lot.get("door_path"):
+            lots.append(lot["id"])
+            assert not any(p["kind"] == "walk" and p["guess"] for p in result["pieces"])
+        return result
+
+    monkeypatch.setattr(building_rows, "finish_street", street)
+    monkeypatch.setattr(place_forecourt, "build", approach)
+    rd = place_fit.work_out(lambda: small("village", 300), details=D.Options())
+    assert planned and all(b.made["varied"] and b.more["opening_set"] and b.more["roof_set"] for b in planned)
+    gardens = [g for g in rd.place.terrain.stamps if isinstance(g, extra_pieces.Garden)]
+    assert lots and len(set(lots)) == len(lots)
+    assert any(g.path and not g.edges and not g.shed for g in gardens)
+    assert all(g.id in rd.pieces for g in gardens)

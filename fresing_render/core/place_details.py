@@ -564,8 +564,63 @@ class Drawing:
             bays = [[(o.u0 + o.u1) / (2 * length), o.u1 - o.u0, o.z0, o.z1, o.kind]
                     for o in B.openings(building, building.parts[0], i)
                     if o.kind in ("window", "door") and o.storey >= 0]
+            if building.made:
+                # The map supplies a single entrance. A catalogue back door
+                # has no corresponding access on this plot.
+                if building.parts[0].walls[i].role != "front":
+                    bays = [bay for bay in bays if bay[-1] != "door"]
+                finish = building.looks["wall"].split()[0]
+                if not wall.material and finish in {"brick", "render_rough", "render_smooth"}:
+                    wall.material = "plaster" if finish != "brick" else {
+                        "brick brown": "brick brown", "brick yellow": "brick yellow",
+                        "brick white": "brick_white"}.get(building.looks["wall"], "brick red")
             if bays:
                 wall.more["place_bays"] = bays
+            else:
+                wall.more.pop("place_bays", None)
+
+    def mapped_street(self, homes, rooms, walls):
+        """Use numbered fronts on the actual plots. Keep the Workshop shell
+        and fall back to its mapped bays where the plot cannot fit a design."""
+        import zlib
+        from . import building as B, building_gen, building_rows
+        street = building_rows.Street()
+        fitted = []
+        for h in homes:
+            target = self.doors.get(h.thing.id)
+            if target is None:
+                continue
+            mid = (h.ring + np.roll(h.ring, -1, axis=0)) / 2
+            front = int(np.argmin(np.linalg.norm(mid - target, axis=1)))
+            floors = max(1, round(h.eaves / 3))
+            height = h.eaves / floors
+            number = zlib.crc32(str(h.thing.id).encode()) % 999999937
+            try:
+                b = building_gen.make("detached", number, outline=h.ring.tolist(), fronts=[front],
+                                      fixed=dict(storeys=floors, h=height, ground_h=height, plinth=0))
+            except B.BuildingError:
+                continue
+            if len(b.parts) != 1 or len(b.parts[0].outline) != len(h.ring):
+                continue
+            b.level = h.level
+            street.buildings.append(b)
+            fitted.append(h)
+        if not fitted:
+            return
+        building_rows.finish_street(street, varied=True)
+        for h, b in zip(fitted, street.buildings):
+            part = b.parts[0]
+            doors = [(i, o) for i in range(len(part.walls)) for o in B.openings(b, part, i)
+                     if part.walls[i].role == "front" and o.kind == "door" and o.storey == 0]
+            if len(doors) != 1:
+                continue
+            i, door = doors[0]
+            a, end = B.wall_edges(part)[i]
+            point = a + np.subtract(end, a) * ((door.u0 + door.u1) / (2 * math.dist(a, end)))
+            if math.dist(point, self.doors[h.thing.id]) > math.dist(a, end):
+                continue
+            self.doors[h.thing.id] = point.tolist()
+            self.home_bays(h, b, rooms[h.id], walls)
 
     def buildings(self):
         from . import real_parts
@@ -581,6 +636,7 @@ class Drawing:
             if th.rings and len(th.rings[0]) >= 3:
                 xy = self.local.xy(*np.mean(th.rings[0], axis=0))
                 bins.setdefault(tuple(np.floor(np.asarray(xy)/50)), []).append((xy,th))
+        homes = []
         rooms = {r.id: r for r in self.pl.workshop.rooms}
         walls = {(w.a, w.b): w for w in self.pl.workshop.walls}
         for h in self.pl.raw.houses:
@@ -617,6 +673,7 @@ class Drawing:
                 if building and building.parts:
                     self.entrance(h, building)
                     if home and not near:
+                        homes.append(h)
                         self.home_bays(h, building, rooms[h.id], walls)
                         continue
                 if dress:
@@ -637,6 +694,8 @@ class Drawing:
             if building:
                 self.rd.notes.extend(building.left_out)
 
+        self.mapped_street(homes, rooms, walls)
+
     def hidden_parts(self):
         ws = self.pl.workshop
         rooms = set(self.skip_houses)
@@ -654,10 +713,7 @@ class Drawing:
         # The back garden does not include the strip from door to pavement.
         # Fit that strip in the street frame, stopping before either neighbour.
         samples = self.street_index()
-        gardens, houses, drives = (_Nearby() for _ in range(3))
-        for st in self.t.stamps:
-            if isinstance(st,X.Garden) and st.door:
-                gardens.add(st.door[:2], st)
+        houses, drives = _Nearby(), _Nearby()
         for h in self.pl.raw.houses:
             houses.add(h.ring.mean(0), h)
         for key, q, tags, width in self.pl.raw.drives:
@@ -685,8 +741,7 @@ class Drawing:
             front = [base+left*u, base+right*u]
             back = v*(max(depth)-edge+.3)
             plot = np.array([*front,front[1]+back,front[0]+back])
-            garden = next((s for s in gardens.near(centre) if np.linalg.norm(np.array(s.door[:2])-centre)<max(5,np.ptp(depth))
-                           and np.dot(s.door[2:],v)<-.5), None)
+            garden = self.rd.extras.by_house.get(h.id)
             lot = dict(id=h.thing.id, plot=plot.tolist(), street=np.array(front).tolist(), building=q.tolist(),
                        tags=h.thing.tags, street_z=float(self.t.height(*base))+.02+kerb, level=h.level)
             lot["blocked"] = [other.ring.tolist() for other in houses.near(centre, 65)
@@ -702,12 +757,24 @@ class Drawing:
                 lot["door"] = self.doors[h.thing.id]
             elif garden:
                 lot["door"] = garden.door[:2]
+            # An editable path belongs to its garden, even when it is the
+            # only feature on an open lawn. Reserve its width before fitting
+            # a drive so the forecourt cannot pave a second path over it.
+            if garden and garden.path:
+                a, b = np.asarray(garden.path)
+                if h.thing.id in self.doors:
+                    door = np.asarray(lot["door"])
+                    if np.linalg.norm(door - a) < np.linalg.norm(b - a) and (b - door) @ v < 0:
+                        a = door
+                        garden.path = (tuple(a.tolist()), garden.path[-1])
+                dx, dy = b - a
+                side = np.array([-dy, dx]) * (garden.path_wide / (2 * math.hypot(dx, dy)))
+                lot["blocked"].append(np.array([a-side, b-side, b+side, a+side]).tolist())
+                lot["door_path"] = True
             plan = place_forecourt.build(lot, country=self.rd.country, edits=self.edits, detail="normal")
             if not plan["ends"]:
                 continue
             self.paving(plan, "drive")
-            if garden:
-                garden.path = ()
             for mark in plan["marks"]:
                 line = np.asarray(mark["line"])[:,:2]
                 self.reserve(line, mark["width"])

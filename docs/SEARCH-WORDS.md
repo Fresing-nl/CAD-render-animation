@@ -65,7 +65,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | turbine interchange, stack interchange, whirlpool, four-level, spaghetti junction, service area, rest area, motorway services, verkeersplein, Raststätte, verzorgingsplaats | #roads-interchanges |
 | slope of a slip road, clearance under a bridge, headroom, how high is a flyover, doorrijhoogte | #roads-size |
 | rotary, traffic circle, ring road, splitter island, give way, rotonde, kreisverkehr | #roads-roundabouts |
-| cycle path, cycle lane, bike lane, fietspad, zebra, crosswalk, shark teeth, haaientanden, road signs, drive on the left, left-hand traffic, Netherlands, Germany, United Kingdom, France, United States | #roads-country |
+| Dutch cycle path at a crossing, cycle path, cycle lane, bike lane, fietspad, zebra, crosswalk, shark teeth, haaientanden, road signs, drive on the left, left-hand traffic, Netherlands, Germany, United Kingdom, France, United States | #roads-country |
 | pond, pool, river, stream, canal, lake, reservoir, shore, wet edge, water on the ground | #water-pond, #water-river, #water-lake, #water-shore |
 | cascade, dam, barrage, sluice, sluice gate, white water, waterfalls, spray, falls | #water-falls |
 | step in the river, river falls, height of the waterfall | #water-drop, #water-falls |

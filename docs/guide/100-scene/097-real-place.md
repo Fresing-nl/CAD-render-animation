@@ -78,11 +78,13 @@ anywhere else. A square larger than 25 km² gets the true ground, but not the tr
 <img src="img/real_place_nl.png" alt="An invented village behind a dyke from above: at the left with the app's own grounds, at the right with the photo on the ground">
 
 **What is not there, and what is a guess** at the bottom names it: a bridge or tunnel that could not be built and why, some things the
-map has that are not made, and which building heights are guesses because the map does not say them. Houses have walls and a roof but no
-windows or doors: add them on the **Workshop** tab where the camera comes close.
+map has that are not made, and which building heights are guesses because the map does not say them. For small homes, **Mapped building parts**
+estimates doors, windows and wall finishes along the street. You can change the walls and add your own openings
+on the **Workshop** tab. An opening you add takes precedence over an estimate.
 A bridge marked on the map counts even over a narrow canal. A guess at the deck height stays out of the building
 count. If the map names a crop, the page keeps the name even when it has to estimate how the ground looks.
 
+<a id="real-place-details"></a>
 #### Choosing the details
 
 After **Get the map**, look in **4 Make**. Choices appear for the map you fetched.
@@ -100,7 +102,7 @@ when you press **Make this place** or **Make it again**.
   the ground. A long bridge can have supports in water. These are pictures for the scene.
   Never use the heights, slopes or clearances to plan a lift or drive.
 - **Footpaths and cycleways** and **Drives and front paths** add surfaces between
-  the road and the buildings. **Wear and wet ground** shows traffic and wet patches.
+  the road and the buildings. A garden keeps its own path to the door. **Wear and wet ground** shows traffic and wet patches.
 - **Mapped building parts** adds doors and windows to small homes and uses separate outlines such as the nave and tower.
   **Places of worship** adds details to the walls. The app estimates missing shapes,
   styles and doors. Check against a photograph if you need to recognise a particular building.

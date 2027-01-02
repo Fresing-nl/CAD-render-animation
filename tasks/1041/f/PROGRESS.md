@@ -1,5 +1,8 @@
 # 1041f – The world goes in
 
+2 Jan 13:40 UTC · The garden edits and village tour passed. Both searches find the Dutch crossing and the precheck passed. The full run will repeat the desktop checks, including the crane window.
+2 Jan 13:33 UTC · All 108 village gardens now have meshes. The drive leaves the garden’s path free. Nine canal homes used the numbered street designs on their editable walls. I’m checking the tour, the guide and the full set of garden edits.
+
 23:49 UTC · All four costs are below 1.6 times main. Make took 42.08 s against 30.38 s. Peak memory was 1.19×, file size 1.39× and picture time 0.89×. Next is the report and the single full run.
 
 23:46 UTC · Main now includes the Windows fix. All 189 CI helper tests passed, as did eight editing checks and the 14 joined-place checks. These views show the editable homes. I’m repeating the cost check before handoff.

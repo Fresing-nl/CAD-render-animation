@@ -58,6 +58,7 @@ class Extras:
     left: dict = field(default_factory=dict)             # what -> [(name, why)] : bridges and tunnels that stay gaps
     cut: float = 0.0                                     # m of fence that would have stood in a street, a house, water
     fence_sources: dict = field(default_factory=dict)  # fitted stamp id -> map id (one way may give many spans)
+    by_house: dict = field(default_factory=dict)  # fitted room id -> its garden, during Make
     removed_fences: set = field(default_factory=set)  # source lines actually skipped
 
     def leave(self, what: str, name: str, why: str) -> None:
@@ -1256,6 +1257,7 @@ def _gardens(t, pl, g: _Ground, names, out: Extras) -> list:
             continue
         st.id = names("garden")
         if _made(st, out.gardens, new):
+            out.by_house[h.id] = st
             rs, cs, m = P.fill(g.g, [np.array(st.outline)])
             g.taken[rs, cs] |= m
             for e in st.edges:

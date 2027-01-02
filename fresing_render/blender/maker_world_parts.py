@@ -16,8 +16,9 @@ MAKER_PROPS = {
                      f"{title} on the next Make. Turn off to keep the simpler drawing of this part"))
     for key, title in D.PARTS.items()
 }
-MAKER_PROPS["place_month"] = IntProperty(name="Month", min=1, max=12, default=6,
-    description="Month of the year for snow, leaves and water on the next Make. January is 1")
+MAKER_PROPS.update(place_month=IntProperty(
+    name="Month", min=1, max=12, default=6,
+    description="Month of the year for snow, leaves and water on the next Make. January is 1"))
 
 
 def options(mk):

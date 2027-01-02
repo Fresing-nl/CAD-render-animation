@@ -125,6 +125,7 @@ READING = {
     "many-buildings",      # task 0820c: buildings nobody stands in are one object (reading, part of scene.maker_buildings)
     "real-place-credits",  # task 0863c: the line the app writes into pictures of a real place by itself (reading)
     "real-place-things",  # task 1031b: street things and land in detail (two settings of Make, part of the real place)
+    "real-place-details",  # 1041f: how the detail choices affect the next Make
     "real-place-netherlands",  # task 0863f: what a place in the Netherlands has more (reading, part of the real place)
     "vessel-on-type", "vessel-work-current",   # task 0403: how the vessel / its wake follow an ocean type (reading)
     "learn-basics", "learn-workspaces", "learn-samples",   # task 0304: the Learn window's chapters (each lesson's

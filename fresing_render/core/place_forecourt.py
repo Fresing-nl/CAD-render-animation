@@ -475,7 +475,7 @@ class _Site:
                 self.approach(name, (x, y), 2.9)
         if "shed" in row and "shed" not in suppressed:
             self.approach("shed", self.point(row["shed"]), 0.9, "walk")
-        if "door" not in suppressed:
+        if "door" not in suppressed and not row.get("door_path"):
             self.approach("door", self.door, 0.9, "walk")
 
     def commercial(self):
