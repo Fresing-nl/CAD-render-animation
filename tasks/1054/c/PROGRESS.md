@@ -1,5 +1,8 @@
 # 1054c – Every click and panel at once
 
+**20:59 UTC** · The Workshop and Outdoor tabs worked in the ship project. The old page stopped at the first garden. Next I’ll check the same page on the coast.
+![The ship inside Real place in the maker window](maker.jpg)
+
 **20:52 UTC** · The header shows progress during a split. The 10,000-object click test passed. Next is the second coast run.
 ![The window opening bar in the ship’s header](opening.jpg)
 
