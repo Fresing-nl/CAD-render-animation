@@ -9,10 +9,10 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 1036g · task/1036g-houses-in-one · d9405746b2674e5de441598f7659131086139f6e · run 53217472882 · no version · queued 2 Jan 01:46
 
 ## Left the train
 
-- 31 Dec 05:11 task 1013f sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/licenses/COMPANY-USE.md – merge main into your branch, push, queue again
 - 31 Dec 05:46 task 1012 sent back: train 0.2.744 (tasks 1018i, 1018q, 1012, 1013e) red in run 52899763131 (tests/test_rail_net.py::test_ten_kilometres_with_sixty_turnouts_within_two_seconds, tests/test_tour.py::test_the_pieces_take_every_set, tests/test_tour.py::test_the_recorded_seconds_name_real_sets, tests/test_tour_go_1.py, tests/test_tour_go_10.py, 8 more failing tests) – fix, push, wait for green, queue again
 - 31 Dec 05:48 task 1018j sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 31 Dec 05:48 task 1018k sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
@@ -42,3 +42,4 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 - 1 Jan 14:58 train 0.2.755 landed on main: tasks 1036e (2a9496d)
 - 1 Jan 16:22 train 0.2.756 landed on main: tasks 1038b (7c21b41)
 - 1 Jan 23:17 train 0.2.757 landed on main: tasks 1038c (414728e)
+- 2 Jan 00:33 train no version landed on main: tasks 1040e (b879c14)
