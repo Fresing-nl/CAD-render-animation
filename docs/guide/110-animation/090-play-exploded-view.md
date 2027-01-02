@@ -7,6 +7,9 @@ and shown all the way round a turntable.
 1. Add a step **Explode to view** (**+** next to the steps) and pick the view under **View** (the one open in 4 Motion
    is picked for you). **From** and **To** (in %) say how far apart it starts and ends: 0 → 100 % opens it over the
    seconds beside **Lasts**, 100 → 0 % brings it together ("Together from …"), 0 → 50 % opens it half way.
+   Add **Explode to view** again right after it for the same view. The new step starts where the last one ended.
+   After a full opening it closes the machine. After a partial opening it opens the rest. You can still change both
+   percentages. **Duplicate step** copies the original percentages instead.
 2. The pieces move along their own lines, with the step's **Motion** (smooth, linear …). In most kinds of view they all
    move at once. In a **Realistic take-apart** they move **round after round**, each in its own part of the step: screws
    first, the last round at the end – and back to front when the step puts the machine together. Parts the view does not

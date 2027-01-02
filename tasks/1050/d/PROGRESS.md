@@ -1,5 +1,8 @@
 # 1050d – An animator’s day
 
+**16:36 UTC · Returning the spindle** — The new step now starts at the last percentage. I checked the open and closed positions against the model. Duplicate still makes a copy. Next I’ll check the truck handover.  
+![The intended return, from the first film’s Draft frames](return.jpg)
+
 **16:33 UTC · Five trench shots** — The share reaches 0.80 m below zero and leaves a slot. I hid the spare excavator for the film. Carry a part missed a box created in Lifting plan. Next I’ll test that pick.  
 ![Five views before hiding the spare machine](cuts.jpg)
 

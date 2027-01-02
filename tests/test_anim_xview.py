@@ -247,3 +247,34 @@ def test_build_with_a_view_shown_starts_from_the_cad_places():
     assert not xviews.shown_now(sc)
     animation.clear_keys(sc)
     assert json.loads(sc.get(animation.JUMPS, "{}") or "{}") == {}
+
+
+def test_add_return_trip_without_a_jump():
+    sc = load()
+    cad = places(sc)
+    view, exploded = make_view(sc)
+    a = new_anim(sc)
+    for ends in [(0, 100), (100, 0)]:
+        assert bpy.ops.fresing.block_add(kind="XVIEW") == {"FINISHED"}
+        b = a.blocks[-1]
+        assert b.xview == view.name
+        assert (b.xview_from, b.xview_to) == ends
+    animation.bake(sc, a)
+    assert worst(at(sc, 1 + 2 * int(a.fps)), exploded) < 1e-5
+    assert worst(at(sc, sc.frame_end), cad) < 1e-5
+
+
+def test_continue_a_partial_opening_but_leave_copies_alone():
+    sc = load()
+    make_view(sc)
+    a = new_anim(sc)
+    assert bpy.ops.fresing.block_add(kind="XVIEW") == {"FINISHED"}
+    a.blocks[0].xview_to = 45
+    assert bpy.ops.fresing.block_duplicate() == {"FINISHED"}
+    assert (a.blocks[-1].xview_from, a.blocks[-1].xview_to) == (0, 45)
+    a.blocks[-1].enabled = False
+    assert bpy.ops.fresing.block_add(kind="XVIEW") == {"FINISHED"}
+    assert (a.blocks[-1].xview_from, a.blocks[-1].xview_to) == (45, 100)
+    assert bpy.ops.fresing.block_add(kind="CAD") == {"FINISHED"}
+    assert bpy.ops.fresing.block_add(kind="XVIEW") == {"FINISHED"}
+    assert (a.blocks[-1].xview_from, a.blocks[-1].xview_to) == (0, 100)

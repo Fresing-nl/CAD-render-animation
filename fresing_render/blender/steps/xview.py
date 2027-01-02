@@ -223,6 +223,12 @@ def add(context, a, b) -> None:
     v = xviews.active_view(context.scene)
     if v is not None:
         b.xview = v.name
+        # The + menu appends after the previous enabled step. Keep a second
+        # move of this view continuous, without changing Duplicate or old films.
+        previous = next((o for o in reversed(a.blocks) if o != b and o.enabled), None)
+        if previous is not None and previous.kind == "XVIEW" and previous.xview == v.name:
+            b.xview_from = previous.xview_to
+            b.xview_to = 0.0 if previous.xview_to == 100.0 else 100.0
 
 
 def _track(scene, b) -> tuple:
