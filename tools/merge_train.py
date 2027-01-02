@@ -44,6 +44,7 @@ VERSION_LINE = re.compile(r'^(__version__ = "|version = ")(\d+\.\d+\.\d+)(")\s*$
 #: the files .gitattributes gives ``merge=frcounts`` (tests/test_merge_driver.py compares the two lists)
 DRIVER_FILES = ("tools/ci_check_pccheck.py", "tools/ci_real_app.py", "fresing_render/__init__.py",
                 "fresing_render/blender/tour.py", "fresing_render/pccheck/checks.py", "fresing_render/core/functions/*.py",
+                "fresing_render/pccheck/lines/*.py", "fresing_render/blender/tour_sets/*.py", "docs/COMPANY-USE.md",
                 # task 0792: the lists every task adds rows to (tools/shared_lists.py ROWS)
                 "tests/data/guide_questions.json", "docs/SEARCH-WORDS.md", "tests/data/tour_set_seconds.json",
                 "tests/data/compat/fields.json", "tools/ci_times.json", "tools/ci_layout_times.json",
@@ -276,6 +277,11 @@ SLOW = "merge driver: stopped, it took too long: "       # + the path: ``_merge`
 
 def _driver_text(base: str, ours: str, theirs: str, path: str) -> tuple[str, int]:
     import shared_lists
+    import merge_entries
+    if family := merge_entries.kind(path):
+        marked, _, clean = git_hunks(base, ours, theirs)
+        result = merge_entries.settle(family, base, ours, theirs, marked, clean)
+        return (marked, 1) if result is None else (result, 0)
     text = None
     if path in COUNT_FILES:
         text = merge_lines(base, ours, theirs, add_same=True)
