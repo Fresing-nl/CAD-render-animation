@@ -185,7 +185,7 @@ behind it. What it costs stands beside the button. Vehicles that share parts sha
 **Reach machines in Full detail.** In scenes with a warehouse reach truck, use **Battery out** to open the gate and slide out the cells.
 The first fifth of the move clears the gate. **Rear cover** opens the motor compartment.
 On the modern reach stacker, **Cab forward** slides the cab along its rails and **Engine covers** raises both sides.
-Try the locks with the spreader empty. They stay engaged while it carries a container.
+If the frame stops turning, extend the boom or bring the frame ends in. Try the locks with the spreader empty. They stay engaged while it carries a container.
 These two examples are still under review. The vehicle picker does not list them yet.
 
 **Inside the cab.** Choose **Full detail**. In **Whole cab** pick **Work truck**, **Comfort** or **Show truck**.

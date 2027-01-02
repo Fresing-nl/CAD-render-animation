@@ -155,7 +155,35 @@ def d_legs_frame(v):
 def rig(v, base, at):
     lo = LOCKS.get(v.load, LO)
     # (a container it holds says how long it is)
-    N = [Node("frame_turn", "Container frame", base, at, "z", lambda p, _a: p["turn"]), Node("frame_shift", "Container frame, to the side", "frame_turn", at, "slide", lambda p, _a: p["shift"], (0.0, 1.0, 0.0))]
+    depth = goods.GOODS[v.load].size[2] if v.load != "none" else .28
+
+    def turn(p, position):
+        """Stop the swept corner before it reaches the boom, cab or front wheels."""
+        if not p["turn"]:
+            return 0.
+        x, _, z = position(base, at)
+        half = p.get("long", lo) / 2 + abs(p["shift"]) + .20
+        end = 1.40 if v.legs_down != "yes" else 1.78
+        # The lowest point must pass over the wheels and the moving cab.
+        # Release each horizontal stop over the next 350 mm of clear lift.
+        bottom = z - TOP_ - depth
+        wheel = x - .95 + 24 * max(0., bottom - 2.48)
+        cab = x + 2.31 - p.get("cab", 0.) * .0055 + 24 * max(0., bottom - 3.65)
+        # Project the distance from the suspension pin to the underside
+        # of the boom along its normal. Leave room for the valve block.
+        angle = math.radians(p["raise"])
+        boom = (.72 + .62 * math.cos(angle)) / max(.001, math.sin(angle))
+        space = min(wheel, cab, boom)
+        radius = math.hypot(end, half)
+        if space < radius:
+            limit = math.degrees(math.asin(max(0., space) / radius) - math.atan2(end, half))
+        else:
+            # Ease into the full arc so an animated lift cannot snap from
+            # the tangent angle to a half-turn in a single frame.
+            limit = math.degrees(math.atan2(half, end)) + 180 * (space-radius)
+        return math.copysign(min(abs(p["turn"]), max(0., limit)), p["turn"])
+
+    N = [Node("frame_turn", "Container frame", base, at, "z", turn), Node("frame_shift", "Container frame, to the side", "frame_turn", at, "slide", lambda p, _a: p["shift"], (0.0, 1.0, 0.0))]
     Q = [put("port_frame", "yoke", (), "frame_turn", at), put("port_frame", "middle", (), "frame_shift", at)]
     for q, name in ((1, "left"), (-1, "right")):
         on = f"frame_{name}"

@@ -1,5 +1,7 @@
 # 1042d · Forklifts and port machines
 
+**2 Jan, 00:07 UTC** · All eleven focused checks pass. The spreader still takes the full turn with the short frame clear. With a wide frame it stops before the corner reaches the cab or boom.
+
 **2 Jan, 00:06 UTC** · I found where the long frame could catch the cab and where it could swing against the boom. A new stop measures the available space. The checks are running again.
 ![Lock from below](../../1042_page/d/img/rs_open_lock.jpg)
 ![Behind the right cover](../../1042_page/d/img/rs_open_engine.jpg)

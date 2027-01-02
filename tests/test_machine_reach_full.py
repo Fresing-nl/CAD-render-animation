@@ -1,6 +1,6 @@
 """1042d · The two trial machines. Dimensions in tasks/1042/d/REF.md."""
 
-SECS = 129      # until a run has recorded it (task 1022)
+SECS = 112      # until a run has recorded it (task 1022)
 import bpy  # noqa: F401
 import numpy as np
 import pytest
@@ -141,3 +141,19 @@ def test_stacker_reaches_first_row_at_rated_height():
     locks = [state.at(k, n.at) for k, n in rig.nodes.items() if k.startswith("lock_")]
     assert len(locks) == 4 and all(math.isclose(pt[2], 15.71, rel_tol=.02) for pt in locks)
     assert math.isclose(max(state.at(*p)[2] for p in rig.marks), 18.90, rel_tol=.02)
+
+
+def test_stacker_stops_the_rotator_before_the_swept_corner_hits():
+    lay = F.FRAME.layout(F.starts("reach_stacker")["reach_45t"][1])
+    rig = lay.rig
+
+    def turn(angle, **values):
+        return rig.solve(dict(lay.pose, turn=angle, **values)).value["frame_turn"]
+
+    # The short, empty frame can turn through the whole arc while travelling.
+    assert turn(210) == 210 and turn(-125) == -125
+    for side in (-1, 1):
+        assert abs(turn(98*side, long=11.985)) < 60
+        assert abs(turn(84*side, **{"raise": 0})) < 40
+        assert abs(turn(112*side, **{"raise": 59})) < 20
+        assert turn(90*side, extend=5, long=11.985, **{"raise": 10}) == 90*side
