@@ -9,11 +9,11 @@ from .life_marine import bottom, sites
 def shape(pose, far):
     b = Buf()
     ochre = (.453, .164, .053)
-    oval(b, (0, 0, .015), (.027, .027, .016), ochre)
+    oval(b, (0, 0, .015), (.033, .033, .021), ochre, 16)
     for i in range(5):
         a = TAU*i/5+.08*np.sin(4*i)
         u = np.linspace(0, 1, 7 if far else 16)
-        r = .009+.102*u*(1-.14*np.sin(2*i))
+        r = .003+.108*u*(1-.14*np.sin(2*i))
         t = a+.21*u**2*np.cos(2.4*i)+.092*u*np.sin(pose*TAU/18+i)
         width = .018*(1-u**1.45)**.61+.0017
         p = np.c_[r*np.cos(t), r*np.sin(t), width*.74+.008*u**3*(1+np.cos(pose*TAU/18+i))]

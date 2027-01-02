@@ -53,7 +53,8 @@ def prepare(scene, world):
             if key.startswith(("rock/", "view rock/")):
                 sea.rocks.append((*m.translation, max(m.to_scale())*.6))
             if key == rope:
-                sea.ropes.extend(tuple(m @ v.co) for v in mesh.vertices[:1100:192])
+                for j in range(0, min(len(mesh.vertices), 1100), 192):
+                    sea.ropes.append(tuple(m @ mesh.vertices[j].co))
     world.extra["mackerel"] = sea
 
 

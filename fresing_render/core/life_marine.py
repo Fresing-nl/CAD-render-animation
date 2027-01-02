@@ -80,13 +80,27 @@ def part(w, xyz, r, sign):
     return xyz
 
 
+def hits_rock(sea, points, radius):
+    """Check only the boulders inside the path bounds, in the floor's own frame."""
+    if not sea.rocks:
+        return False
+    rocks = np.asarray(sea.rocks)
+    centres = rocks[:, :points.shape[1]]
+    margin = rocks[:, 3:4]+radius
+    near = np.all((centres+margin >= points.min(0)) & (centres-margin <= points.max(0)), axis=1)
+    return any(np.any(distance(points-p) < r) for p, r in zip(centres[near], margin[near]))
+
+
 def in_water(w, xyz, r):
     sea = w.extra["mackerel"]
     if np.any(xyz[:, 2]+r >= w.water(xyz[:, 0], xyz[:, 1], w.t)):
         return False
-    if np.min(xyz[:, 2])-r > sea.bed+1.6:
+    local = xyz if sea.slide is None else xyz-sea.slide
+    if hits_rock(sea, local, r):
+        return False
+    if np.min(local[:, 2])-r > sea.bed+1.6:
         return True
-    return all(z-r > sea.floor(x, y) for x, y, z in xyz)
+    return all(z-r > sea.floor(x, y) for x, y, z in local)
 
 
 def shoal(key, w, amount, rng):
@@ -131,9 +145,10 @@ def shoal(key, w, amount, rng):
 def singles(key, w, amount, rng):
     sea = w.extra["mackerel"]
     centre, span, angle = focus(w)
+    rocks = [p for p in sea.rocks if np.hypot(p[0]-centre[0], p[1]-centre[1]) <= span+5.]
     for i in range(1+amount//23):
-        if sea.rocks:
-            x, y, z, size = sea.rocks[rng.integers(len(sea.rocks))]
+        if rocks:
+            x, y, z, size = rocks[rng.integers(len(rocks))]
         else:
             x, y, z, size = *centre[:2], sea.bed, span
         a = angle+rng.uniform(-2.3, 2.3)
@@ -159,6 +174,8 @@ def sites(w, amount, rng):
 def bottom(w, xy, yaw, pose, scale, lift=0.):
     """Match the local plane on ripples. Reject ledges instead of bridging a step."""
     sea = w.extra["mackerel"]
+    if hits_rock(sea, xy, .205*scale):
+        return None
     z = np.array([sea.floor(x, y) for x, y in xy])
     dx, dy = .09*np.cos(yaw), .09*np.sin(yaw)
     def slope(a, b):

@@ -90,3 +90,15 @@ def test_other_animals_and_weed():
     assert np.ptp(dust.tracks[0].xyz, axis=0).max() == 0
     assert np.allclose(sand(0, False)[0][:4], sand(0, False)[0][0])
     assert not sand_batch(life.Batch(k, False, [])).tracks
+
+
+def test_nearby_rocks_and_clear_bed():
+    from fresing_render.core.life_marine import bottom, in_water, singles
+    w = water(12)
+    sea = w.extra["mackerel"]
+    sea.rocks = [(100.+i, 0., -6., .3) for i in range(25)] + [(1., 0., -6., .5)]
+    cod = next(singles("cod", w, 10, np.random.default_rng(42)))
+    assert np.max(abs(cod.xyz[:, 0])) < 3.
+    xy = np.tile([1., 0.], (12, 1))
+    assert bottom(w, xy, 0., np.zeros(12), 1.) is None
+    assert not in_water(w, np.c_[xy, np.full(12, -5.6)], .2)

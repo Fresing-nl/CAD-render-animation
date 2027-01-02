@@ -1,5 +1,8 @@
 # 1047c · Under water
 
+**17:00 UTC** · Closed the seam in the starfish. Cod and wrasse now look for rocks near the subject. Updated the guide picture. Next comes the detailed floor check and report.
+![Revised animal shapes](animals.jpg) ![Life panel](../../../docs/img/panel_5_life.png)
+
 **16:57 UTC** · [Both films](../../1047_page/c/README.md) passed their second movement check. Existing sea plants now bend too. Next come a small seam on the starfish and the final measurements.
 ![Last turn behind the pile](pile.jpg) ![Plaice lifting sand](cable.jpg)
 ![Fish close up](fish.jpg) ![Other sea life](animals.jpg)
