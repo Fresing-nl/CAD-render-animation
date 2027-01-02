@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**2 Jan, 16:59 UTC** · All six new comparisons and the close-up are on the [review page](../../1043_page/a/). The amber lip runs into the fall, with a dark rim in the wide view. I’ll finish the film and check the saved scene.
+![Amber water rolling over the edge](upper-lip.jpg) ![Narrow 70 m veil](brandy.jpg)
+
 **2 Jan, 16:55 UTC** · The fan, split jet and amber fall now show the revised edges and spray. The foam below the amber fall is paler. I’ll check the last two views and the clip at both cuts.
 ![Amber curtain and cream foam](upper.jpg) ![Fan](shaki.jpg) ![Split jet](ulaan.jpg)
 

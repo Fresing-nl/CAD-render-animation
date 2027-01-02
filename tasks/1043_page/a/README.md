@@ -2,13 +2,15 @@
 
 **Meant to reach** · See a clear sheet leave the river, tear into strings and drops, and hit the pool. See tea over gravel in a moor brook.
 
-**Reached** · The six falls show rock through moving gaps. The blue strip has gone from the amber lip, the brook carries cream foam and the ditch clears the camera.
+**Reached** · Six falls show rock through gaps in the water. The blue strip is gone from the amber lip, the brook carries cream foam and the 1.6 m ditch clears the camera.
 
-**Not part of it** · These are invented valleys at the heights of the real falls. The cliffs still look too regular and the spray is lighter than in the photographs.
+**Not part of it** · These are invented valleys at the real heights. The rock shelves still look too straight, the spray is light and the sunny gravel looks yellower than in the photograph.
 
-**Next** · After your answer the lead can decide which views need another pass before the full tests. The first place I’d revisit is the stepped rock.
+**Next** · After your answer the lead can decide what needs another pass before the full tests. I’d work on the stepped rock first.
 
 ## Across the lip
+
+In close-up the brown water rolls over the edge. In the wide view the crest still looks dark in places and reflects the sky.
 
 ![Peat water at the lip of a 15 m fall](../../1043/a/upper-lip.jpg)
 
