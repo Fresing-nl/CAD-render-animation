@@ -1,7 +1,6 @@
 """Reproduce the 5.2 evaluated triangles on an older Workbench window. Run with blender -p 0 0 3840 2160."""
 from collections import defaultdict
 import json
-import os
 from pathlib import Path
 import statistics
 import subprocess
@@ -117,6 +116,22 @@ def run():
     def shot(name):
         subprocess.run(["import","-window","root","-crop",f"{region.width}x{region.height}+{region.x}+{2160-region.y-region.height}",
                         "-resize","1100x","-quality","82",str(folder / (name+".jpg"))], check=True)
+    if "reduced" in sys.argv:
+        from fresing_render.blender import view_level
+        for choice in ('sharp', 'balanced', 'smooth'):
+            rv.view_rotation = direction.to_track_quat('-Z','Y')
+            rv.update()
+            eyes = [(rv.view_matrix.copy(), region.width * abs(rv.window_matrix[0][0])*.5, True)]
+            if choice != 'sharp':
+                for o in sc.objects:
+                    view_level.set_detail(o, o.evaluated_get(dg), bpy.context.view_layer, eyes,
+                                          {'car':4.85}, choice == 'smooth')
+            draw(0)
+            shot(choice)
+            times = [draw(dx) for dx in (-10,0,10)]
+            print("TIME",choice,times,statistics.median(times),flush=True)
+            print("BOXES",sum(o.evaluated_get(dg).display_type == "BOUNDS" for o in sc.objects), flush=True)
+        return
     draw(0)
     for kind in ('all','ground','plants','cars','truck','houses','far','sea','overlays','all'):
         if kind == 'overlays':

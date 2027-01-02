@@ -1,5 +1,8 @@
 # 1054b – A smoother view
 
+**20:42 UTC** · On this machine without a graphics card, the middle of three turns took 17.37 s at full detail, 13.75 s on Balanced and 7.65 s on Smooth. Next I’ll check measurements and clash tests.
+![Balanced in the 4K test window](balanced.jpg) ![Smooth in the same view](smooth.jpg)
+
 **20:39 UTC** · Orbit, wheel zoom towards the pointer, fly and simulated six-axis motion worked. Dense outlines look dark, so Balanced now keeps trees detailed for longer. Next I’ll compare all three settings.
 ![Early test of outlines across the wood](woods.jpg)
 
