@@ -150,7 +150,7 @@ def frame(v, d):
         ladder(b, (legs[1] - .72, -y, zb + .28), z, (1, 0, 0))        # up the rear right leg, from a step on the wheel beam
     if v.near:
         # Between the two middle wheels a climber stays clear of the turning forks.
-        step = xm if v.full else legs[1]-.72
+        step = -4.60 if v.full else legs[1]-.72
         edge = -y-(.32 if v.full else .33)
         b.add(tube("STEP", "yellow_hose", [(step-.2, edge, zb), (step-.2, edge, .55),
                    (step+.2, edge, .55), (step+.2, edge, zb)], .02, 7))

@@ -52,11 +52,11 @@ def deck(b, s, y, z):
         for x in (1.55, -8.60):
             railing(b, [(x, 2.323, z), (x, -2.323, z)])
     else:
-        for a, end in ((-8.6, -8.135), (-7.36, -.54), (.21, 1.55)):
+        for a, end in ((-8.6, -5.135), (-4.36, -.54), (.21, 1.55)):
             walkway(b, a, end, -1.845, -1.645, z)
-        for a, end in ((-7.36, -6.99), (-.75, -.54)):
+        for a, end in ((-4.36, -3.99), (-.75, -.54)):
             walkway(b, a, end, -1.645, -1.18, z)
-        for x in (-8.135, .21):
+        for x in (-5.135, .21):
             railing(b, [(x, -1.845, z), (x, -1.18, z)], toe=False)
         walkway(b, 1.02, 1.55, -1.645, 1.645, z)
 
@@ -70,8 +70,8 @@ def portal(b, d, z):
     for x in (.30, 1.50):
         b.block("CAB HANGER", BED, (.09, .85, .61), (x, -1.96, top-.29))
         b.block("ROOF OUTRIGGER", BED, (.125, 4.65, .28), (x, 0, top+.155))
-    walkway(b, -7.96, -7.18, -2.405, -1.18, 2.46)
-    for x, direction, bottom in ((-.482, -1, floor+.02), (-7.42, 1, 2.48)):
+    walkway(b, -4.96, -4.18, -2.405, -1.18, 2.46)
+    for x, direction, bottom in ((-.482, -1, floor+.02), (-4.42, 1, 2.48)):
         ladder(b, (x, -1.52, bottom), z, (direction, 0, 0), cage=x < -1, off=.14, cage_radius=.31)
         for side in (-1, 1):
             yy = -1.52 + side*.22

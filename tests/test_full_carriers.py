@@ -25,6 +25,11 @@ def test_envelope_and_detail(kind, dimensions):
     model = design.make(sp, "full", False)
     bounds = np.ptp(np.concatenate([p.V for p in model.parts]), axis=0)
     assert bounds == pytest.approx(dimensions, rel=.02)
+    if kind == PORT:
+        assert bounds == pytest.approx(dimensions, abs=.001)
+        beams = np.concatenate([p.V for p in model.parts if p.name == "WHEEL BEAM"])
+        assert 2*abs(beams[:, 1]).min() == pytest.approx(3.47, abs=.001)
+        assert sum(p.name == "FENDER" for p in model.parts) == 8
     assert {"access", "service"} <= model.doors.keys()
     assert kit.triangles(model.parts) < 1_500_000
     assert any(p.name == "SEAT BELT" for p in model.parts)
@@ -152,7 +157,7 @@ def test_portal_steering_and_rope_travel():
     # Both ladder openings must go through the steelwork as well as the grating.
     # A vertical prism represents the climber between the ladder and its cage.
     structure = surface(steel.parts)
-    for x, bottom in ((-.202, rest.zt-2.60), (-7.66, 2.60)):
+    for x, bottom in ((-.202, rest.zt-2.60), (-4.66, 2.60)):
         top = rest.zt+1.12
         passage = kit.rbox("CLIMB", "steel", (.36, .42, top-bottom),
                            (x, -1.52, (bottom+top)/2), 0)
