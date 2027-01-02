@@ -1,5 +1,8 @@
 # 1048b – The hook by its rope
 
+**16:50 UTC** · The 37 checks now include the gap from the inside line to each boom section and a full stroke across four layers. Next I’ll check Stop and the short-rope warning in Blender.
+![Block and hook above the loose straps](block.jpg)
+
 **16:42 UTC** · The drum took up 8.127 m as the hook rose 2.032 m. I raised the drum clear of the boom and moved the return wheel after comparing the pictures.
 ![Turns and yellow mark on the winch](drum.jpg)
 

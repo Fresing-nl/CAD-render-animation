@@ -57,3 +57,45 @@ def test_plain_hook(kind, size):
     t = L.Thing("Box", -4, 0, -.5, .25, .3, .6, 0, 100)
     m = L.lift(c, h, L.ready_row(c), t, L.Place(-2, 5, -.8))
     assert np.ptp(m.st.b) > .3 and np.allclose(m.st.drop, 0.)
+
+
+@pytest.mark.parametrize("size", N.STIFF)
+def test_inner_fall_clears_the_drawn_boom_at_steepest_reach(size):
+    from fresing_render.core import loader_crane_hoist as H
+    v = crane(stiff, size)
+    c = M.crane_of(v)
+    parts, hoses, _ = M.bodies(v, "close")
+    line = next(h for h in hoses if h.name == "HOIST ROPE")
+    st = M.folded(c, 21)
+    st.slew[:] = 0.
+    st.a[:] = st.b[:] = np.linspace(c.fold[0], H.steepest(c), len(st))
+    st.drop[:] = 4.
+    poses = M.poses(c, st)
+    points = [poses[key] @ np.r_[p, 1.] for key, p in zip(line.on, line.lines[0])]
+    falls = [i for i in range(len(points)-1) if {line.on[i], line.on[i+1]} == {"head", "block"}]
+    assert len(falls) == c.winch.falls
+    for i in falls:
+        assert np.allclose(points[i][:, :2], points[i+1][:, :2])
+    inside = np.min([points[i][:, 0] for i in falls], axis=0)
+    for name in parts:
+        if name == "main" or name.startswith("ext"):
+            for p in parts[name]:
+                if p.name not in ("HEAD CHEEK", "HEAD PIN"):
+                    x = poses[name][:, 0, :3] @ p.V.T + poses[name][:, 0, 3:4]
+                    assert (x.max(1) + line.r < inside).all(), p.name
+
+
+def test_reeling_across_layers_preserves_total_line():
+    from fresing_render.core import spool
+    c = M.crane_of(crane(stiff, "s25"))
+    w = c.winch
+    st = M.folded(c, 701)
+    st.drop[:] = np.linspace(w.short, 17., len(st))
+    st.ext[:] = np.linspace(0., 4., len(st))
+    st.b[:] = st.a[:] = np.linspace(.1, .7, len(st))
+    length, angle, y, radius = M.hoist.winding(c, st)
+    assert np.unique(spool.at(M.hoist.path(w), length)[3]).size >= 4
+    lead = np.hypot(w.guide-w.drum_x, np.hypot(y-w.lane, radius+w.centre[2]-w.height-w.r))
+    total = length + lead + st.ext + w.r*st.b + w.falls*st.drop
+    assert np.ptp(total) < 1.e-6
+    assert np.ptp(np.diff(angle) / np.diff(length)) > 1.

@@ -9,6 +9,12 @@ from . import loader_crane_move as L
 from .vehicles.cranes import moving as M, hoist, stiff
 
 
+def steepest(c):
+    # The cylinder can go farther. Beyond 42 degrees the inside fall
+    # approaches the lip of a short section (14 mm left on the 10 tm).
+    return min(math.radians(42), stiff.steepest(c.S))
+
+
 def transition(row, way, fps, **values):
     """Stop either side of a control change. Speeds are per second at normal speed."""
     rates = {**L.SPEED, "drop": 1., "yaw": .8}
@@ -30,7 +36,7 @@ def reach(c, row, radius, high):
         raise L.No("Too near the column. Pick a place farther out.")
     u = math.sqrt(radius**2 - c.off**2)
     if c.stiff:
-        a = b = np.r_[row.a[0], np.radians(1.0), np.linspace(.05, stiff.steepest(c.S), 300)]
+        a = b = np.r_[row.a[0], np.radians(1.0), np.linspace(.05, steepest(c), 300)]
         x, z = c.p1
     else:
         a, b = np.meshgrid(np.r_[row.a[0], L.grid(c)], np.r_[row.b[0], np.radians(np.arange(-50., 43., 1.))])
@@ -63,6 +69,20 @@ def vertical(c, row, z, way, fps, soft=False):
     return st
 
 
+def check_arm(c, room, st):
+    """Sample the arm, including the retracted sections during the turn."""
+    if c.stiff:
+        # One straight boom. Include every telescoping section.
+        along = (c.shortest + st.ext[:, None]) * np.linspace(.2, 1., 48)
+        u, z = M.N_along(c.p1, st.a[:, None], along)
+        terrain = room.lane.at(u*np.cos(st.slew[:, None]), u*np.sin(st.slew[:, None]))
+        clear = z - c.half - L.BOOM >= terrain
+    else:
+        clear = L.clear(c, room, st.slew, st.a, st.b, c.shortest + st.ext, over=room.lane)
+    if not clear.all():
+        raise L.No("The boom would hit something on this route. Move the truck or clear the way.")
+
+
 def travel(c, room, row, to, load, way, fps, base, side):
     x, y, z, yaw = to
     w = c.winch
@@ -70,12 +90,13 @@ def travel(c, room, row, to, load, way, fps, base, side):
     start = L.seat_of(c, row)
     lead = math.atan2(c.off, float(L.upright(c, radius)))
     first = None
+    loaded = load != L.empty(c)
     for angle in L.turns(c, start[0], x, y, side):
         try:
             swing = transition(row, way, fps, slew=angle+lead, yaw=yaw)
             # Sample the turn and the actual change of radius. The path of the
             # load can differ from a straight line between the two clicks.
-            high = max(start[2] if load.low > .3 else -np.inf, z + .3, base + load.low)
+            high = max(start[2] if loaded else -np.inf, z + .3, base + load.low)
             for _ in range(4):
                 arm = transition(swing.row(-1), way, fps, **reach(c, row, radius, high))
                 st = M.State.joined([swing, arm])
@@ -85,12 +106,13 @@ def travel(c, room, row, to, load, way, fps, base, side):
                 if clearance <= tips[-1, 2] - c.seat - w.short + 1.e-7:
                     break
                 high = clearance + .05
+            check_arm(c, room, st)
             possible = tips[:, 2] - c.seat - w.short
             if (possible < required - 1.e-6).any() or (possible < base + load.low - 1.e-6).any():
                 who = room.highest(tips[:, :2], st.yaw, load)
                 raise L.No(f"Too high to pass over {L.said(who)} on this route. Move the truck or clear the way.")
             carry = min(float(possible.min()), max(clearance, start[2] + .3))
-            if carry < start[2] and load.low > .3:
+            if carry < start[2] and loaded:
                 raise L.No("Too high to clear the pickup. Move the truck closer.")
             # Hold the load level through the boom stroke. An empty hook can
             # start higher and travel with the head when it comes down.
@@ -107,8 +129,9 @@ def travel(c, room, row, to, load, way, fps, base, side):
 
 def unfold(c, room, way, fps, legs):
     if c.stiff:
-        a = min(math.radians(42), stiff.steepest(c.S))
+        a = steepest(c)
         st = transition(legs, way, fps, a=a, b=a)
+        check_arm(c, room, st)
     else:
         st = L.unfold(c, room, way, fps, legs)
         st.drop[:] = c.winch.short
@@ -122,6 +145,7 @@ def fold(c, room, row, way, fps):
     ready = back.row(-1)
     arm = transition(up.row(-1), way, fps, a=ready.a[0], b=ready.b[0], ext=ready.ext[0])
     slew = transition(arm.row(-1), way, fps, slew=ready.slew[0], yaw=ready.yaw[0])
+    check_arm(c, room, M.State.joined([arm, slew]))
     legs = L._legs(c, row.feet[0], way, fps)
     reverse = lambda s: M.State(*(getattr(s, k)[::-1].copy() for k in M.FIELDS))  # noqa: E731
     st = M.State.joined([up, arm, slew, reverse(back), reverse(legs)])
