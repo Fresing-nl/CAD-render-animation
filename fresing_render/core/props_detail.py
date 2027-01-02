@@ -25,6 +25,7 @@ from .surroundings import Box, Loft, Tube, place
 
 DETAILED, LIGHT = "DETAILED", "LIGHT"
 LODS = (DETAILED, LIGHT)
+NORMAL = "NORMAL"
 
 # ---------------------------------------------------------------------------
 # the person's choices (the items of the person's settings; ids are stored in project files)
@@ -484,6 +485,13 @@ def _raw_person(pose, outfit, helmet, gloves, look, lod):
     pose_d = pose if isinstance(pose, dict) else POSES.get(pose, POSES["STANDING"])   # task 0157: any angles
     if outfit not in OUTFITS:
         outfit = "WORKSHOP"
+    if lod != LIGHT:
+        from .people_close import clothes
+        sk = skeleton(pose_d)
+        b = _Body(sk, lod)
+        clothes(b, outfit, helmet, gloves, int(look), pose_d)
+        low = min(p[2] for sh in b.shapes for p in _points(sh))
+        return b.shapes, sk, -float(low)
     skin, hair = LOOKS[int(look) % len(LOOKS)]
     legs, top, glove, helmet_mat, shoes = _outfit_mats(outfit)
     sk = skeleton(pose_d)
@@ -564,8 +572,8 @@ def _points(sh):
 
 def _scaled(sh, k, lift):
     if isinstance(sh, Loft):
-        return Loft(sh.mat, tuple(tuple((p[0] * k, p[1] * k, (p[2] + lift) * k) for p in r) for r in sh.rings),
-                    sh.closed, sh.caps, sh.smooth)
+        from dataclasses import replace
+        return replace(sh, rings=tuple(tuple((p[0] * k, p[1] * k, (p[2] + lift) * k) for p in r) for r in sh.rings))
     if isinstance(sh, Tube):
         f = (lambda p: (p[0] * k, p[1] * k, (p[2] + lift) * k))
         return Tube(sh.mat, f(sh.p0), f(sh.p1), sh.r * k, sh.seg)
