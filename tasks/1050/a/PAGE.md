@@ -124,3 +124,12 @@ Compare with [Schiphol](https://commons.wikimedia.org/wiki/File:Ams-above-2007.j
 **Same airport after the repair.** Compare the fence and the runway. The stripes are estimated. The scene cannot tell us a runway number, a threshold position or a safe route.
 
 ![Airfield edge](after-airport-1-defaults-eye.jpg) ![Runway after repair](after-airport-1-defaults-drone.jpg)
+
+## Wood
+
+Compare with [Veluwe](https://commons.wikimedia.org/wiki/File:Netherlands%2C_Veluwe_%283%29%2C_Heerde%2C_Renderklippen.jpg). The woodland makes a dark block from above. The pale track fades in grass at the roadside, then reappears under the trees. At eye height look for the line of trunks and grass almost to the road. The lower bushes are distinct at the forest edge. With all details on, the gravel trail becomes continuous, but runs halfway across the asphalt.
+
+| Eye height | Drone | Far |
+|---|---|---|
+| ![Wood, defaults, eye](wood-1-defaults-eye.jpg) | ![Wood, defaults, drone](wood-1-defaults-drone.jpg) | ![Wood, defaults, far](wood-1-defaults-far.jpg) |
+| ![Wood, all, eye](wood-1-all-eye.jpg) | ![Wood, all, drone](wood-1-all-drone.jpg) | ![Wood, all, far](wood-1-all-far.jpg) |

@@ -1,5 +1,8 @@
 # 1050a · Twelve places
 
+**2 Jan · 17:44 UTC** · The [twelve pairs](PAGE.md) are complete. Both reviewers found the wood path extends 2.75 m into the road. Next, check the repair on this road without a kerb.
+![wood 1 defaults drone](wood-1-defaults-drone.jpg) ![wood 1 all drone](wood-1-all-drone.jpg)
+
 **2 Jan · 17:42 UTC** · All six [size comparisons](MEASURED.md) now have pictures, counts and timings. At 4 km² the two settings were within one second. Next, finish the independent wood checks and the report.
 ![after airport 2 all drone](after-airport-2-all-drone.jpg) ![after airport 2 all far](after-airport-2-all-far.jpg)
 

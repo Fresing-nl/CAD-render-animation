@@ -76,6 +76,7 @@ These are fit checks. They cannot clear individual roof triangles, every blade o
 | Airport | 1 | defaults | 39.0 | 1,951 | 9.0 | 10.6 | 149.07 | ground 9.2 · Sky, sea and cameras 8.3 |
 | Airport | 1 | all | 62.5 | 1,855 | 9.2 | 21.6 | 53.98 | ground 16.8 · Sky, sea and cameras 9.9 |
 | Wood | 1 | defaults | 37.5 | 2,308 | 9.2 | 15.7 | 2.47 | plants 8.1 · ground 7.6 |
+| Wood | 1 | all | 39.7 | 2,229 | 9.2 | 13.6 | 3.42 | ground 8.1 · Sky, sea and cameras 7.4 |
 
 ## What the checker found
 
@@ -106,6 +107,7 @@ All warning kinds are in the last column, including the three totals.
 | survey | Airport | 1 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | survey | Airport | 1 | all | 54 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | survey | Wood | 1 | defaults | 31,585 | 0 | 0 | 0 | — | — |
+| survey | Wood | 1 | all | 31,585 | 0 | 0 | 0 | -0.10 to +0.08 | — |
 | scale | Airport | 1 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | scale | Airport | 1 | all | 54 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | scale | Airport | 4 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |

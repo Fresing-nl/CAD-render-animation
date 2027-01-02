@@ -35,3 +35,7 @@ A footway from (0, −90) ending at (0, 0) in the centre of an east–west resid
 ## The last tree pass
 
 In the [suburb with all details](suburb-1-all-drone.jpg), a tree stands on the orange approach to a white house, just right of centre. The drive mask is already passed to the grass and undergrowth. The later street trees do not see it. There are also short dark lines under some front aprons.
+
+## The road without a kerb
+
+The [wood with all details](wood-1-all-drone.jpg) exposed a second version of the footway fault. Both reviewers could trace the light strip into the near lane. The test road is 5.5 m wide, with its centre at y = −17. The mesh begins at −17.00 instead of −14.25. The first pavement repair only handled streets with a raised kerb.
