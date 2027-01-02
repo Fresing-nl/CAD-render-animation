@@ -1,5 +1,8 @@
 # 1050a · Twelve places
 
+**2 Jan · 17:42 UTC** · All six [size comparisons](MEASURED.md) now have pictures, counts and timings. At 4 km² the two settings were within one second. Next, finish the independent wood checks and the report.
+![after airport 2 all drone](after-airport-2-all-drone.jpg) ![after airport 2 all far](after-airport-2-all-far.jpg)
+
 **2 Jan · 17:40 UTC** · The village adds street trees and lamps. The wood has a low margin at eye height but a block outline at distance. Parking is now counted separately. Next, complete the wood pair and check all links.
 ![village 1 all eye](village-1-all-eye.jpg) ![village 1 all drone](village-1-all-drone.jpg) ![wood 1 defaults eye](wood-1-defaults-eye.jpg)
 

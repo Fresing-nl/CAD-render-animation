@@ -16,7 +16,7 @@ Most pictures show the joined world before the small repairs. The town and subur
 
 ## Dutch village
 
-Compare with [Noordwijk](https://commons.wikimedia.org/wiki/File:Noordwijk%2C_straatzicht_Heilige_Geestweg-Raadhuisstraat_foto2_2014-04-13_11.59.jpg). The near gable and several white walls are almost blank. Houses ring stretches of empty grass where the photo has doors, thresholds and bollards. Beside the right walk a tall green edge rises like a wall. The red strips, give-way marks, zebra and the church windows help. All adds trees and lamps along the street. The approaches at the gables stay unusually empty.
+Compare with [Noordwijk](https://commons.wikimedia.org/wiki/File:Noordwijk%2C_straatzicht_Heilige_Geestweg-Raadhuisstraat_foto2_2014-04-13_11.59.jpg). The same white gables recur along the road. In the drone view the grey walk at lower left ends on grass. Houses ring stretches of empty grass where the photo has doors, thresholds and bollards. Beside the right walk a tall green edge rises like a wall. The red strips, give-way marks, zebra and the church windows help. All adds trees and lamps along the street. The approaches at the gables stay unusually empty.
 
 | Eye height | Drone | Far |
 |---|---|---|

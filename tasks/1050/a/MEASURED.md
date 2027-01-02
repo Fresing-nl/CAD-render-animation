@@ -6,6 +6,19 @@
 
 **The ground costs most in the larger airfield.** At 25 km² it accounts for 47.2 of 91.3 s on defaults (52%) and 44.2 of 94.8 s with all details (47%). Sky, sea and cameras come second. On this sparse map, going from 1 to 25 km² adds 58 s of Make and about 3.4 GiB of peak memory. Going from defaults to all at 25 km² adds 3.5 s of Make. These are single runs. The fluctuations in the short playback samples are too large to infer that a larger place plays faster.
 
+## Matched airfield views
+
+The centre of the square and all three cameras stay fixed. Select a view for the full picture.
+
+| km² | Details | Eye | Drone | Far |
+|---:|---|---|---|---|
+| 1 | defaults | [![1 km² defaults eye](after-airport-1-defaults-eye.jpg)](after-airport-1-defaults-eye.jpg) | [![1 km² defaults drone](after-airport-1-defaults-drone.jpg)](after-airport-1-defaults-drone.jpg) | [![1 km² defaults far](after-airport-1-defaults-far.jpg)](after-airport-1-defaults-far.jpg) |
+| 1 | all | [![1 km² all eye](after-airport-1-all-eye.jpg)](after-airport-1-all-eye.jpg) | [![1 km² all drone](after-airport-1-all-drone.jpg)](after-airport-1-all-drone.jpg) | [![1 km² all far](after-airport-1-all-far.jpg)](after-airport-1-all-far.jpg) |
+| 4 | defaults | [![4 km² defaults eye](after-airport-2-defaults-eye.jpg)](after-airport-2-defaults-eye.jpg) | [![4 km² defaults drone](after-airport-2-defaults-drone.jpg)](after-airport-2-defaults-drone.jpg) | [![4 km² defaults far](after-airport-2-defaults-far.jpg)](after-airport-2-defaults-far.jpg) |
+| 4 | all | [![4 km² all eye](after-airport-2-all-eye.jpg)](after-airport-2-all-eye.jpg) | [![4 km² all drone](after-airport-2-all-drone.jpg)](after-airport-2-all-drone.jpg) | [![4 km² all far](after-airport-2-all-far.jpg)](after-airport-2-all-far.jpg) |
+| 25 | defaults | [![25 km² defaults eye](after-airport-5-defaults-eye.jpg)](after-airport-5-defaults-eye.jpg) | [![25 km² defaults drone](after-airport-5-defaults-drone.jpg)](after-airport-5-defaults-drone.jpg) | [![25 km² defaults far](after-airport-5-defaults-far.jpg)](after-airport-5-defaults-far.jpg) |
+| 25 | all | [![25 km² all eye](after-airport-5-all-eye.jpg)](after-airport-5-all-eye.jpg) | [![25 km² all drone](after-airport-5-all-drone.jpg)](after-airport-5-all-drone.jpg) | [![25 km² all far](after-airport-5-all-far.jpg)](after-airport-5-all-far.jpg) |
+
 ## Reading the numbers
 
 * One cold Make per row, in a fresh Blender 5.2.3 Python process on Linux, Intel Xeon Platinum 8573C, four CPU cores of quota, 16 GiB limit. CPU Cycles at 640 × 360, three samples, denoised. Timed picture is the first drone view, including scene preparation. The eye and distance views reuse scene data and are timed separately in the CSV.
@@ -32,6 +45,7 @@ These are fit checks. They cannot clear individual roof triangles, every blade o
 | Airport | 1 | defaults | 33.4 | 1,838 | 9.0 | 9.9 | 58.34 | ground 8.8 · Sky, sea and cameras 6.2 |
 | Airport | 1 | all | 36.9 | 1,907 | 9.3 | 8.7 | 93.58 | ground 8.2 · Sky, sea and cameras 8.0 |
 | Airport | 4 | defaults | 65.8 | 3,919 | 15.3 | 14.3 | 241.24 | ground 28.4 · Sky, sea and cameras 14.8 |
+| Airport | 4 | all | 64.8 | 3,924 | 15.6 | 15.1 | 232.22 | ground 27.3 · Sky, sea and cameras 11.6 |
 | Airport | 25 | defaults | 91.3 | 5,300 | 19.2 | 20.3 | 103.02 | ground 47.2 · Sky, sea and cameras 17.9 |
 | Airport | 25 | all | 94.8 | 5,330 | 19.5 | 21.5 | 128.18 | ground 44.2 · Sky, sea and cameras 19.5 |
 
@@ -95,5 +109,6 @@ All warning kinds are in the last column, including the three totals.
 | scale | Airport | 1 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | scale | Airport | 1 | all | 54 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | scale | Airport | 4 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |
+| scale | Airport | 4 | all | 57 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | scale | Airport | 25 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | scale | Airport | 25 | all | 57 | 0 | 0 | 0 | +0.03 to +0.17 | — |
