@@ -531,6 +531,9 @@ def _draw_joints(context, layout, s):
             hint(body, context, "Add and Remove use the selected parts")
             gap(body, size=0.5)
             row = body.row(align=True)
+            from . import update_motion
+            if j.motion and j.motion.get(update_motion.CHECK):
+                wrap(body, context, j.motion[update_motion.CHECK] + ". Pick the axis again", icon="ERROR")
             row.label(text="Axis")
             op = row.operator("fresing.joint_pick_axis", text="", icon="EYEDROPPER")
             op.mode = "EDIT"

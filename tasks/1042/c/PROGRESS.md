@@ -1,5 +1,9 @@
 # 1042c · Boats and work ships
 
+**02 Jan 16:52 UTC** · Both radar arms now have a pivot and a support at Light. All three work ships passed the joint and loaded triangle checks. Brought in main at 3c63a3075. The last two frame groups are running.
+
+![Construction ship mast with both radar pivots marked at three levels](radar.jpg)
+
 **02 Jan 16:40 UTC** · The 20 random boats in the two failing groups kept their keys and attachments. Nine designs passed the joint checks and four named boats passed in Blender. Next are both radar drives on the work ships.
 
 ![Joint positions at Normal and Light, including the hidden paddles](moves.jpg)

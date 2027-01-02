@@ -559,8 +559,17 @@ def add_set(scene, rig, objs: list) -> None:
              if {_uid(o) for o in [*tracks.parts_of(scene, t), *(tracks.wheel_parts(scene, t) if t.make.on else ())]} & set(keys)]
     blocks: list = []
     if not items:
-        for ob in objs:
-            own = _keys_of(scene, rig, [ob]) if ob is not None else []
+        # Select hierarchy also selects each link below the clicked track.
+        selected = set(objs) - {None}
+        for ob in dict.fromkeys(objs):
+            if ob is None:
+                continue
+            parent = build.logical_parent(ob)
+            while parent is not None and parent not in selected:
+                parent = build.logical_parent(parent)
+            if parent is not None:
+                continue
+            own = _keys_of(scene, rig, [ob])
             if own:
                 blocks.append((_name(ob), own))
     clouds = [_track_cloud(model, t)[1] for t in items] or \

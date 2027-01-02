@@ -1245,3 +1245,53 @@ def set_up_test_model(scene) -> list:
     make(scene, C.CHAIN, [N("ARM HEAD WHEEL"), N("ARM NOSE WHEEL")], name=arm,
          settings={"pattern": "SPIRAL", "scraper": 9})
     return list(TEST_MADE)
+
+
+def more_pairs(scene, item):
+    """Unclaimed copies of both wheels at the same spacing. Do not mix neighbouring sets."""
+    from . import tracks
+    if item is None or not is_made(item) or len(item.wheels) != 2:
+        return []
+    source = [w.part for w in item.wheels]
+    if None in source:
+        return []
+    root = build.model_root_of(source[0])
+    if root is None or root != build.model_root_of(source[1]):
+        return []
+    busy = {w.part for t in scene.fresing.tracks for w in t.wheels}
+    memo = {}
+    a, b = tracks._wheel_list(source, None, memo)
+    span = np.linalg.norm(a["centre"] - b["centre"])
+    same_parent = build.logical_parent(source[0]) == build.logical_parent(source[1])
+    by_kind = {}
+    for ob in scene.objects:
+        if ob.type != "MESH" or ob in busy or ob.get(tracks.TAG) or build.model_root_of(ob) != root:
+            continue
+        if ob.data not in (source[0].data, source[1].data):
+            continue
+        w = tracks._wheel_list([ob], None, memo)[0]
+        by_kind.setdefault(ob.data, []).append(w)
+    choices = {}
+    for p in by_kind.get(source[0].data, []):
+        for q in by_kind.get(source[1].data, []):
+            left, right = p["part"], q["part"]
+            if left == right or same_parent and build.logical_parent(left) != build.logical_parent(right):
+                continue
+            if abs(p["radius"] - a["radius"]) > 0.0001 or abs(q["radius"] - b["radius"]) > 0.0001:
+                continue
+            delta = q["centre"] - p["centre"]
+            if abs(np.linalg.norm(delta) - span) > 0.0005 or abs(delta @ p["axis"]) > 0.0005 or abs(
+                    p["axis"] @ q["axis"]) < 0.99999:
+                continue
+            choices.setdefault(left, set()).add(right)
+            choices.setdefault(right, set()).add(left)
+    pairs, used = [], set()
+    for w in sorted(by_kind.get(source[0].data, []), key=lambda x: x["part"].name):
+        left = w["part"]
+        if left in used or len(choices.get(left, ())) != 1:
+            continue
+        right = next(iter(choices[left]))
+        if len(choices[right]) == 1:
+            pairs.append((left, right))
+            used.update((left, right))
+    return pairs

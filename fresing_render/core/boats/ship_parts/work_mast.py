@@ -34,10 +34,13 @@ def _mast(v):
         parts += F.horn((1.7, .4, legs + .55))
     for i, (z, x, L) in enumerate(((legs + .5, 1.35, 3.4), (.56 * h + .4, .95, 2.4))):
         n = f"radar_{i + 1}"
-        if K.light() and i:
-            break
         got, mv = F.radar((x, 0, z), L, n)
-        parts += got + ([PL.slab("RADAR BED", "upper", x - .75 if i else x - .5, x + .30, -.30, .30, z - .12, z, .02), PL.tube("RADAR POST", "upper", [(x, 0, z - .5), (x, 0, z)], .12, 8)] if not K.light() else [])
+        if K.light():
+            # One bracket reaches from the pole to the scanner even when the small feet go.
+            parts += [PL.slab(f"RADAR BED {i + 1}", "upper", 0, x + .10, -.12, .12, z + .14, z + .345, 0)]
+            parts += [q for q in got if q.name == "RADAR SCANNER"]
+        else:
+            parts += got + [PL.slab("RADAR BED", "upper", x - .75 if i else x - .5, x + .30, -.30, .30, z - .12, z, .02), PL.tube("RADAR POST", "upper", [(x, 0, z - .5), (x, 0, z)], .12, 8)]
         moves.update(mv)
     lamps += [F.nav(parts, "masthead", "masthead", (.55, 0, .84 * h), d=.24, h=.3), F.nav(parts, "anchor", "round_white", (0, 0, h + .15), d=.2, h=.25)]
     parts.append(PL.tube("LAMP POLE", "upper", [(0, 0, .88 * h), (0, 0, h)], .05, 6))
@@ -47,5 +50,5 @@ def _mast(v):
     return O.lean(Model(S._joined(parts), lamps=lamps, moves=moves))
 
 
-MODULE = Thing("work_mast", "Slim mast with radars", _mast, normal=1.8, where="top", likes=.5, ships=(40, 260), weight=0, size=lambda v: (4.0, 3.9, v.high + 1.3), mass=lambda v: 4, high=lambda v: .45 * v.high, over=True, gives=("mast",),
+MODULE = Thing("work_mast", "Slim mast with radars", _mast, version=2, limits=(12000, 1800, 400), normal=1.8, where="top", likes=.5, ships=(40, 260), weight=0, size=lambda v: (4.0, 3.9, v.high + 1.3), mass=lambda v: 4, high=lambda v: .45 * v.high, over=True, gives=("mast",),
                rooms=lambda v: ((-1.75, 1.95, -1.95, 1.95, .02, v.high + 1.6), (-.3, 3.1, -1.75, 1.75, .42 * v.high + .2, .56 * v.high + 1.6)), fields=(Number("high", "Height", 5, 18, .1, "m", True, "On the house"),), auto={"high": lambda f: float(np.clip(.085 * f["length"], 6, 13))})

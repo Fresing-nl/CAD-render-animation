@@ -430,6 +430,10 @@ quadrants, run through a guide and lie still again in the slot behind it. The ap
 <a id="cable-lift"></a>
 #### Lift a cable over with a crane
 
+If the crane is part of the machine, click **its hook** at the crane pick. If only the joints are there,
+check the proposed joints and press Enter to add it to Lifting equipment without a load chart. The crane
+stays on its carrier. Esc after this stops the cable pick and keeps the crane.
+
 Before a machine drives off, its cables have to come over it. The step **Lift a cable over** shows that: a crane takes a cable from its
 rack, lifts it over the machine and lays it over its quadrant, then the next one, up to eight. From the picture the hook lets go, it is
 the machine's own cable and goes into the ground when the machine drives.
@@ -448,7 +452,7 @@ the machine's own cable and goes into the ground when the machine drives.
 2. In the step's box, press **Cable, rack, hook, quadrant…** and click in the 3D view:
    1. the **cable** on its rack – or the rack itself, there where a cable lies;
    2. the **rack**;
-   3. the crane's **hook** – any part of the crane will do;
+   3. the crane's **hook**. If several cranes share the same STEP, click the hook of the one you want. Its carrier stays separate;
    4. the **quadrant** or wheel the cable is laid over.
 3. Press **Next cable…** and click the next cable on the rack. It goes to the farthest free quadrant.
    The app skips quadrants used by other steps that are switched on in this animation.
@@ -637,7 +641,8 @@ A sheave, chute or quadrant the cable goes round may sit on something that moves
 block lowered on a wire. The cable then follows it at every frame – live while you pose, and worked out once for
 every frame when you build the animation. Three things help with that.
 
-**Winch keeps it tight.** To keep the cable tight when the sheaves move, the winch must pay out more cable as
+**Keep it tight.** A rope from a fixed point over a wheel needs no drum. The panel shows the change in
+length as the wheel moves. With a drum the box reads **Winch keeps it tight**. To keep the cable tight when the sheaves move, the winch must pay out more cable as
 they move apart and take it back in as they come together. Tick **Winch keeps it tight** under the cable's speed: the app sets the cable speed itself so
 the free length (from where the wire leaves its drum, or its start, to its end – or to where it arrives on the horn
 it hangs from into the sea) stays as in the CAD file. The panel says how much the winch has paid out now; the drum,

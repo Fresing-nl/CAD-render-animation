@@ -71,6 +71,17 @@ def same_as_click(sc, h, origin, direction):
     assert (h.origin - o).length < 1e-9 and (h.direction - d).length < 1e-9
 
 
+def test_off_centre_click_on_a_shaft_end(scene):
+    pin = ob(scene, "BOOM.PIN")
+    end = max((pin.matrix_world @ Vector(v)).y for v in pin.bound_box)
+    ray = ray_at((0.52, end, 2.41), (0, 1, 0))
+    h = look(scene, *ray)
+    assert h.part == pin.name
+    assert (h.origin - Vector((0.5, end, 2.4))).length < 1e-6
+    assert abs(h.direction.y) > 0.99999 and h.kind == "shaft"
+    same_as_click(scene, h, *ray)
+
+
 def test_shaft_lights_up_with_its_axis(scene):
     pin = ob(scene, "BOOM.PIN")
     origin, direction = ray_at(pin.matrix_world @ Vector((0, -0.425, 0.05)), (0, 0, 1))

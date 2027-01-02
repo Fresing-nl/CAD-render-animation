@@ -846,3 +846,44 @@ def structure_unlock_popup(ctx):
            and not pp.AGAIN["on"], "Lock it again did not lock the boom in place")
     pp.close()
     return "Unlock: the boom only; cancelled: no popup; moved: Lock it again; locked again"
+
+
+@line("model.update_motion", "A moved shaft turns on its new centre", "0.2.758",
+      what="Move a picked wheel 500 mm in a new revision, check Motion, turn it and measure its centre", order=1036)
+def model_update_motion(ctx):
+    import bpy
+    import json
+    from mathutils import Vector
+    from ...blender import build, joints, reimport, update_losses, update_motion
+
+    scene = ctx.fresh(os.path.join(DATA, "test_chains.step"))
+    root = build.model_roots(scene)[0]
+    name = "SPARE IDLER"
+    wheel = _ob(scene, name)
+    face = wheel.data.polygons[wheel.data["fr_axis_faces"][0]]
+    p, d, _ = joints.axis_from_hit(wheel, face.index, wheel.matrix_world @ face.center, face.normal)
+    local = wheel.matrix_world.inverted() @ p
+    joints.create(scene, "ROTATE", [wheel], p, d, ref=wheel, name="Test turn")
+    cache = root["fr_cache"]
+    folder = os.path.join(ctx.work, "moved-wheel")
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(cache, "tree.json"), encoding="utf-8") as f:
+        tree = json.load(f)
+    node = next(n for n in tree["nodes"] if n["name"] == name)
+    node["matrix"][0][3] += .5
+    with open(os.path.join(folder, "tree.json"), "w", encoding="utf-8") as f:
+        json.dump(tree, f)
+    shutil.copyfile(os.path.join(cache, "meshes.npz"), os.path.join(folder, "meshes.npz"))
+    preview = update_losses.preview(scene, root, folder)
+    _check(any(r[1:3] == ["Test turn", "moved along"] for r in preview.motion), "Motion missed the moved axis")
+    reimport.update_model(bpy.context, root, folder)
+    _check(any(r[1:3] == ["Test turn", "moved along"] for r in update_motion.report(scene)["rows"]),
+           "The update report missed the moved axis")
+    wheel = _ob(scene, name)
+    before = wheel.matrix_world @ local
+    _check(abs((before - p).length - .5) < .0001, "The wheel did not move 500 mm")
+    joints.set_value(joints.find(scene, "Test turn"), math.pi / 2)
+    _update()
+    off = (wheel.matrix_world @ local - before).length * 1000
+    _check(off < .1, f"The centre moved {off:.3f} mm. Pick the shaft again in Motion")
+    return f"Centre moved {off:.4f} mm in a quarter turn"

@@ -36,6 +36,14 @@ from . import build, joints
 
 # ---- the joints ----------------------------------------------------------------------------------------------------
 
+# One print window only. Frame IDs keep identically named joints in different models separate.
+WIDER = set()
+
+
+def wider(j):
+    return j.frame is not None and j.frame.session_uid in WIDER
+
+
 def _held(scene) -> dict:
     """Motion empties of joints that belong to a mechanism or a way cover -> its name."""
     s = scene.fresing
@@ -342,7 +350,7 @@ def joint_rows(scene, bodies: Bodies, wanted: set) -> list:
         if style == "AUTO" and j.kind == "SLIDE" and j.role == "hoist":
             style = "THREAD"
         out.append({"name": j.name, "kind": "TURN" if j.kind == "ROTATE" else "SLIDE", "origin": list(o), "axis": list(d),
-                    "parent": bodies.parent(j), "child": n, "lo": lo, "hi": hi, "style": style})
+                    "parent": bodies.parent(j), "child": n, "lo": lo, "hi": hi, "style": style, "thicken": wider(j)})
     return out
 
 
@@ -486,17 +494,22 @@ class Reading:
         return sorted(out.items(), key=lambda e: -e[1])
 
     def joint_factor(self, j, scale: float, eye: float) -> float:
+        return self.eye_room(j, scale, eye)[0]
+
+    def eye_room(self, j, scale: float, eye: float) -> tuple:
         """> 1: the joint is too small for its eye at this scale, by this factor (its smaller side's box)."""
         if j.name not in self.up or j.kind == "SLIDE":
-            return 0.0
+            return 0.0, ""
         M = np.array(j.frame.matrix_world, float)[:3, :3]
-        out = 0.0
+        out, room = 0.0, ""
         for b in self.up[j.name]:
             if b in self.sides:
                 q = self.sides[b] @ M
                 s = np.sort(np.ptp(q, axis=0)) * 1000.0 / scale
-                out = max(out, 0.62 * eye / max(s[1], 1e-6), 1.6 * eye / max(s[2], 1e-6))
-        return out
+                factor = max(0.62 * eye / max(s[1], 1e-6), 1.6 * eye / max(s[2], 1e-6))
+                if factor > out:
+                    out, room = factor, f"{s[1]:.1f} × {s[2]:.1f} mm available on the smaller side"
+        return out, room
 
 
 def eye_needed(st: dict) -> float:
@@ -689,7 +702,7 @@ NOT_THE_JOINTS = ("name", "base", "letters", "ground", "trench", "strip", "infil
 def trial_key(scene, r: Reading) -> str:
     """What the joints depend on: another key, another trial."""
     st = {k: v for k, v in settings(scene, r.longest).items() if k not in NOT_THE_JOINTS}
-    js = [(j.name, j.print_moves, j.print_style, j.use_limits, *(round(float(v), 5) for v in joints.limits(j))) for j in rows(scene)]
+    js = [(j.name, j.print_moves, j.print_style, wider(j), j.use_limits, *(round(float(v), 5) for v in joints.limits(j))) for j in rows(scene)]
     return json.dumps([id(r), st, js, scene.fresing.print_loops_out], sort_keys=True, default=str)
 
 

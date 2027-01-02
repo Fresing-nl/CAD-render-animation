@@ -702,13 +702,12 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
         if cb.joint and joints.find(scene, cb.joint) is not None and not ground:
             gap(layout)
             wrap(layout, context, f"Cable speed: joint '{cb.joint}'", icon="FORCE_VORTEX")
-            layout.prop(cb, "keep_tight", text="Winch keeps it tight")
+            layout.prop(cb, "keep_tight", text=paths.tight_label(scene, cb))
             skipped = paths.tight_skipped(scene, cb)
             if skipped:                         # (task 0082)
                 wrap(layout, context, f"Not kept tight: {skipped}", icon="ERROR", alert=True)
             if cb.keep_tight and not skipped:
-                wrap(layout, context, f"The winch pays out {ut.m(paths.tight_payout(scene, cb), 2)} now: as much as the "
-                     "moving sheaves need", icon="BLANK1")
+                wrap(layout, context, paths.tight_words(scene, cb), icon="BLANK1")
             else:
                 wrap(layout, context, f"Animate it in {where('animation')} with the step Run motor: speed in m/min",
                      icon="BLANK1")
