@@ -37,7 +37,7 @@ def _area_id(receiver):
 
 
 def _before():
-    _begin[bpy.context.region.as_pointer()] = perf_counter()
+    _begin[bpy.context.region.as_pointer()] = perf_counter(), sum(_log.work_ms.values())
 
 
 def _after():
@@ -47,7 +47,7 @@ def _after():
     if not rv or not region or not c.window:
         return
     key = region.as_pointer()
-    begin = _begin.pop(key, now)
+    begin, previous_ms = _begin.pop(key, (now, 0))
     view = _number((c.window.as_pointer(), c.area.as_pointer(), key))
     # Compare locally. No position, rotation or pointer goes into the log.
     state = (tuple(rv.view_rotation), (rv.view_distance, rv.view_camera_zoom, space.lens),
@@ -59,7 +59,8 @@ def _after():
     cycles = getattr(c.scene, "cycles", None) if live else None
     device = cycles.device if cycles and c.scene.render.engine == "CYCLES" else ""
     _log.frame(now, view, 1000*(now-begin), region.width, region.height, move,
-               "live" if live else "plain", device, None, live and state != old)
+               "live" if live else "plain", device, None, live and state != old,
+               inside_ms=max(0, sum(_log.work_ms.values()) - previous_ms))
 
 
 @persistent
@@ -195,6 +196,10 @@ class FRESING_OT_speed(bpy.types.Operator):
             layout.label(text=f"Recording · {_result['seconds']:.1f} s", icon="TIME")
             for move, fps in s["fps"].items():
                 layout.label(text=f"{MOVES[move]} the view · {fps:g} pictures a second")
+            if not _result["callbacks"]:
+                layout.label(text="Callback timing unavailable.", icon="INFO")
+            if _result["at_capacity"]:
+                layout.label(text="History full. Some older details may be missing.", icon="INFO")
             if s["worst"]:
                 _, ms, title, _ = s["worst"][0]
                 layout.label(text=f"Longest wait · {ms/1000:.2f} s · {title}")
@@ -227,16 +232,18 @@ class FRESING_OT_speed_save(bpy.types.Operator):
     filepath: StringProperty(subtype="FILE_PATH", options={"SKIP_SAVE"}, description="New zip for these timings")
 
     def invoke(self, context, event):
+        self.capture = _result
         self.filepath = "Fresing speed.zip"
         context.window_manager.fileselect_add(self)
         return {"RUNNING_MODAL"}
 
     def execute(self, context):
-        if not _result:
+        capture = getattr(self, "capture", _result)
+        if not capture:
             return {"CANCELLED"}
         path = Path(bpy.path.ensure_ext(self.filepath, ".zip"))
         try:
-            blob = archive(_result)
+            blob = archive(capture)
             with path.open("xb") as f:
                 f.write(blob)
         except FileExistsError:

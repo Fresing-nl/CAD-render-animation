@@ -83,24 +83,51 @@ class Resources:
 
 
 def project(context):
-    """Count base mesh triangles without triangulating or changing the scene."""
+    """Stop only. Evaluated meshes in the view, base meshes for the render
+    (there is no render dependency graph until Blender actually renders).
+    """
     import bpy
-    sizes = {}
-    view = final = lamps = 0
-    for ob in context.scene.objects:
-        if ob.type == "LIGHT":
-            lamps += 1
-        if ob.type != "MESH":
-            continue
+    sizes, shapes = {}, set()
+
+    def triangles(ob):
         mesh = ob.data
+        shapes.add(ob.original.data.as_pointer())
         key = mesh.as_pointer()
         if key not in sizes:
             sizes[key] = len(mesh.loops) - 2*len(mesh.polygons)
-        if ob.visible_get(view_layer=context.view_layer) and ob.display_type not in {"BOUNDS", "WIRE"}:
-            view += sizes[key]
-        if not ob.hide_render:
-            final += sizes[key]
+        return sizes[key]
+
+    def render_count(collection, seen):
+        if collection.hide_render:
+            return 0
+        total = 0
+        for ob in collection.objects:
+            if ob.hide_render or ob in seen:
+                continue
+            seen.add(ob)
+            if ob.type == "MESH":
+                total += triangles(ob)
+            if ob.instance_type == "COLLECTION" and ob.instance_collection:
+                c = ob.instance_collection
+                if c not in copies:
+                    copies[c] = 0
+                    copies[c] = render_count(c, set())
+                total += copies[c]
+        return total + sum(render_count(child, seen) for child in collection.children)
+
+    copies = {}
+    view = lamps = instances = 0
+    graph = context.evaluated_depsgraph_get()
+    for entry in graph.object_instances:
+        ob = entry.object
+        if entry.show_self:
+            instances += 1
+            if ob.type == "LIGHT":
+                lamps += 1
+            if ob.type == "MESH" and ob.display_type not in {"BOUNDS", "WIRE"}:
+                view += triangles(ob)
+    final = render_count(context.scene.collection, set())
     textures = sum(im.size[0]*im.size[1]*im.channels*(4 if im.is_float else 1)
                    for im in bpy.data.images if im.has_data)
-    return dict(objects=len(context.scene.objects), shapes=len(sizes), lamps=lamps,
-                base_view_triangles=view, base_render_triangles=final, images_MB=round(textures/2**20, 2))
+    return dict(objects=len(context.scene.objects), view_instances=instances, shapes=len(shapes), lamps=lamps,
+                view_triangles=view, base_render_triangles=final, images_MB=round(textures/2**20, 2))

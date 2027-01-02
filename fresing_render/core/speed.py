@@ -31,9 +31,9 @@ class Recorder:
     def work(self, label, begin, end, children=0):
         self.work_ms[label] += max(0, end - max(begin, self.last) - children) * 1000
 
-    def frame(self, now, view, ms, width, height, motion, mode, device="", samples=None, restart=False):
+    def frame(self, now, view, ms, width, height, motion, mode, device="", samples=None, restart=False, inside_ms=0):
         self.frames.append((now, view, round(ms, 2), width, height, motion, mode, device, samples, int(restart)))
-        self.picture_ms += ms
+        self.picture_ms += max(0, ms - inside_ms)
 
     def beat(self, now):
         """Between main-loop callbacks. Draws include some of the Python work."""
@@ -41,9 +41,9 @@ class Recorder:
         if ms > 50:
             total = sum(self.work_ms.values())
             parts = {k: round(v, 2) for k, v in self.work_ms.items() if v >= .005}
-            if self.picture_ms > total:
-                parts["3D picture"] = round(self.picture_ms - total, 2)
-            parts["Blender"] = round(max(0, ms - max(total, self.picture_ms)), 2)
+            if self.picture_ms:
+                parts["3D picture"] = round(self.picture_ms, 2)
+            parts["Blender"] = round(max(0, ms - total - self.picture_ms), 2)
             self.waits.append((now, round(ms, 2), max(parts, key=parts.get), parts))
         self.work_ms.clear()
         self.picture_ms = 0
@@ -68,14 +68,20 @@ class Recorder:
         def rows(q):
             return [[round((row[0] - start)*1000, 2), *row[1:]] for row in q if start <= row[0] <= now]
 
-        waits = rows(self.waits)
-        for row in waits:
-            row[1] = min(row[0], row[1])
+        waits = []
+        for end, length, label, parts in self.waits:
+            stop = min(end, now)
+            span = round(1000*(stop-max(start, end-length/1000)), 2)
+            if span > 50:
+                if span < length:
+                    # At a cut only the aggregate shares are known.
+                    parts = {k: round(v*span/length, 2) for k, v in parts.items()}
+                waits.append([round((stop-start)*1000, 2), span, label, parts])
         redraws = Counter((area, caller) for t, area, caller in self.redraws if start <= t <= now)
         return dict(format=1, seconds=round(now-start, 3),
                     frame_columns="ms view draw_ms width height movement mode device samples restart",
                     frames=rows(self.frames), wait_columns="end_ms duration_ms longest shares_ms",
-                    waits=[w for w in waits if w[1] > 50], resources=rows(self.resources),
+                    waits=waits, resources=rows(self.resources),
                     redraws=[[area, caller, n] for (area, caller), n in redraws.most_common()],
                     changes=rows(self.changes),
                     at_capacity=[name for name in ("frames", "waits", "resources", "redraws", "changes")
@@ -85,9 +91,16 @@ class Recorder:
 def summary(d):
     """Use successive frames of the same view and gesture, never the gap before it."""
     count, elapsed, last = Counter(), Counter(), {}
+    stalls = iter(d["waits"])
+    stall = next(stalls, None)
     for t, v, ms, w, h, move, mode, *_ in d["frames"]:
+        while stall and stall[0] < t:
+            stall = next(stalls, None)
         then, previous = last.get(v, (t, ""))
-        if move in MOVES and previous == move and t > then:
+        # Slow drawing and a blocked event loop count. Idle time between
+        # two gestures does not, even if the view never redrew in between.
+        active = t-then <= max(250, ms+100) or (stall and stall[0]-stall[1] <= then+100)
+        if active and move in MOVES and previous == move and t > then:
             count[move] += 1
             elapsed[move] += t - then
         last[v] = t, move

@@ -1,5 +1,8 @@
 # 1054a – The speed recorder
 
+**20:24 UTC** · Two windows, Undo and New project kept recording. Light copies now count. Timing 87 calls, a view and the clock took 0.90% of a 60 Hz frame here. Next comes the PC check.  
+![Timing test in the 4K window, measured on the Linux processor](timing.jpg)
+
 **20:20 UTC** · Start, Stop and Save worked in a Blender 4.3.2 window on Linux. This cube ran on the processor. Next I’ll check the time split and light copies.  
 ![Start or look back](start.jpg) ![Six turns and a short pause in a window](result.jpg)
 

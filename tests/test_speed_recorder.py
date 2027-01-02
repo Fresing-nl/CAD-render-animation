@@ -55,3 +55,93 @@ def test_two_views_and_readable_five_minutes(tmp_path):
         assert json.loads(z.read("speed.json")) == dict(d, summary=summary(d))
     out = subprocess.check_output([sys.executable, "tools/read_speed.py", path, path], text=True)
     assert "60" in out and "Turning" in out and "Change" in out
+
+
+def test_handler_then_heavy_picture_and_idle_between_turns():
+    r = Recorder(0)
+    r.start(0)
+    r.work("handler", .01, .08)
+    r.frame(.18, 1, 100, 800, 600, "turn", "plain")
+    r.beat(.18)
+    for t in (.20, 10.2, 10.22):
+        r.frame(t, 1, 12, 800, 600, "turn", "plain")
+    d = r.report(11)
+    assert d['waits'][0][3] == {"handler": 70, "3D picture": 100, "Blender": 10}
+    assert summary(d)["fps"]["turn"] == 50
+
+
+def test_wait_across_a_cut_and_inside_draw():
+    r = Recorder(0)
+    r.start(0)
+    r.beat(299.8)
+    r.work("drawing", 299.8, 299.9)
+    r.frame(299.96, 1, 160, 800, 600, "", "plain", inside_ms=100)
+    r.beat(300.05)
+    t, ms, _, parts = r.report(300.05)["waits"][-1]
+    assert t == 300000 and ms == 200 and abs(sum(parts.values())-ms) < .1
+
+
+def test_evaluated_instances_and_hidden_collections():
+    import pytest
+    bpy = pytest.importorskip("bpy")
+    from fresing_render.blender.speed_stats import project
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    try:
+        bpy.ops.mesh.primitive_cube_add()
+        cube = bpy.context.object
+        cube.name = "PRIVATE_NAME"
+        group = bpy.data.collections.new("PRIVATE_GROUP")
+        for c in list(cube.users_collection):
+            c.objects.unlink(cube)
+        group.objects.link(cube)
+        for i in range(108):
+            ob = bpy.data.objects.new("PRIVATE", None)
+            ob.instance_type = "COLLECTION"
+            ob.instance_collection = group
+            bpy.context.scene.collection.objects.link(ob)
+        counts = project(bpy.context)
+        assert counts["shapes"] == 1
+        assert counts["view_triangles"] == counts["base_render_triangles"] == 1296
+        group.hide_render = True
+        assert project(bpy.context)["base_render_triangles"] == 0
+        assert "PRIVATE" not in json.dumps(counts)
+    finally:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def test_real_python_events_slow_callbacks_and_exception():
+    import pytest
+    pytest.importorskip("bpy")
+    from time import perf_counter, sleep
+    from fresing_render.blender.speed_hooks import Hooks
+
+    def panel():
+        sleep(.06)
+
+    def timer():
+        sleep(.06)
+
+    def handler():
+        sleep(.06)
+        raise ValueError("PRIVATE")
+
+    r = Recorder(perf_counter())
+    h = Hooks(r, lambda a: 1)
+    try:
+        h.install()
+        for f in (panel, handler, timer):
+            h.time(f, f.__name__)
+        r.start(perf_counter())
+        panel()
+        r.beat(perf_counter())
+        with pytest.raises(ValueError):
+            handler()
+        r.beat(perf_counter())
+        timer()
+        r.beat(perf_counter())
+        assert not h.stack
+        d = r.report(perf_counter())
+        assert [w[2] for w in d["waits"]] == ["panel", "handler", "timer"]
+        assert "PRIVATE" not in json.dumps(d)
+    finally:
+        h.remove()
