@@ -23,7 +23,7 @@ from . import ground_wear
 from . import place_crossings as PC
 from . import place_extras as PX
 from . import place_things as TH
-from . import place_land, place_nl, place_region, place_street
+from . import place_land, place_nl, place_outline, place_region, place_street
 from . import plant_regions as PR
 from . import road_junctions as J
 from . import roads as R
@@ -194,7 +194,7 @@ def ribbon(t: T.Terrain, road, rds):
 
 
 def work_out(make, country: str | None = None, region: str | None = None, say=None, stop=None, gardens: bool = True,
-             street: str = "OFF", land: bool = False, placed=(), edits=None, details=None) -> Ready:
+             street: str = "OFF", land: bool = False, placed=(), edits=None, details=None, outline=None) -> Ready:
     """``make()`` gives the ``Place`` (``place_store.Kept.make``). ``country`` / ``region`` None: the place's own. ``say(key,
     share)`` hears how far it is, ``stop()`` is asked between the parts: True ends it with ``Stopped``. ``gardens``: behind the houses.
     ``street`` (``place_things.AMOUNTS``): lamps, signs, cars and trees along the streets; ``land``: fields, orchards, woods and
@@ -220,7 +220,11 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
 
     def prepare():
         nonlocal placed
-        pl = make()
+        token = place_outline.selection.set(outline)
+        try:
+            pl = make()
+        finally:
+            place_outline.selection.reset(token)
         if edits is not None:
             written = edits(pl)  # before the scatter copy, dry land and all fitting
             if written is not None:
@@ -308,6 +312,11 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
         got = TH.street(pl, out.scatter, pl.raw.map, street, pl.raw.country, out.water.get("water"))
         out.things += got.things
         out.notes += got.notes()
+    if t.outline is not None:
+        out.things = place_outline.keep_at(t.outline, out.things, lambda row: row.at)
+        if out.details:
+            out.details.green = place_outline.keep_at(t.outline, out.details.green, lambda row: row["place"])
+            out.details.lights = place_outline.keep_at(t.outline, out.details.lights, lambda row: row)
     pl.counts["trees"] = place_land.tree_count(out.scatter, out.things)
     if out.details and out.details.green:
         from .green_plan import TREES
@@ -329,6 +338,8 @@ def dry_spot(pl, water, x: float, y: float, r: float):
     wet = np.zeros(t.h.shape, bool) if pl.sea is None else t.h < pl.sea + FREE
     for b in water.bodies:
         wet[b.win] |= b.wet
+    if t.outline is not None:
+        wet |= ~t.inside(*t.grid(t.whole()))
     if not wet.any():
         return None
     k = max(1, int(math.ceil(r / t.step)))
@@ -345,7 +356,7 @@ def dry_spot(pl, water, x: float, y: float, r: float):
     X, Y = t.origin[0] + (I + k) * t.step, t.origin[1] + (J + k) * t.step
     d = np.hypot(X - x, Y - y)
     i = int(d.argmin())
-    return None if d[i] < 1.5 * t.step else (float(X[i]), float(Y[i]))
+    return None if d[i] < 1.5 * t.step and (t.outline is None or t.inside(x, y)) else (float(X[i]), float(Y[i]))
 
 
 def _some(n: int, what: str) -> str:

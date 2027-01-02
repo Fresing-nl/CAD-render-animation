@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import geo
+from . import geo, place_outline
 from . import mapdata as M
 from . import rail_net as RN
 from . import real_houses as H
@@ -362,7 +362,11 @@ class _Maker:
             if not a or not _meets(a, self.rect, 5.0):
                 continue
             if th.points is not None:
-                self.by[th.kind].append((th, a[0]))
+                cut = self.t.outline
+                if cut and th.kind in ("road", "rail", "rail_old", "trees", "fence"):
+                    self.by[th.kind].extend(place_outline.lines(cut, th, a[0]))
+                elif not cut or th.kind not in ("tree", "rail_point") or cut.inside(*a[0][0]):
+                    self.by[th.kind].append((th, a[0]))
             else:
                 self.by[th.kind].append((th, self.rings(th, a[:len(th.rings)], a[len(th.rings):])))
         features = [(th.what, a) for th,a in self.by["terrain"] if th.points is not None]
@@ -1040,7 +1044,7 @@ class _Maker:
 
     # ---- buildings ----------------------------------------------------------------------------------------------------
     def houses(self) -> None:
-        self.hs = H.outlines(self.by["building"] + self.by["tank"], self.rect)
+        self.hs = H.outlines(self.by["building"] + self.by["tank"], self.rect, self.t.outline)
         for n, h in enumerate(self.hs.each):
             h.id = f"r{n + 1}"
         self.levels()
@@ -1413,7 +1417,7 @@ def _digits(s: str) -> int:
 def make(m: M.MapData, lat: float, lon: float, width: float = 1000.0, depth: float | None = None, step: float | None = None,
          ground=None, cover=None, surface_model: bool = False, grass: bool | None = None, coast=None,
          rails: bool = False, country: str | None = None, prorail=None, roofs=None,
-         close_roads: bool = False) -> Place:
+         close_roads: bool = False, outline=None) -> Place:
     """The place round (``lat``, ``lon``), ``width`` x ``depth`` metres. ``ground`` = the heights above the sea at the
     terrain's points (``geotiff.Ground`` or a rows x columns array; None = level ground), ``cover`` = the 10 m land-cover
     codes the same way (None = grass where the map says nothing), ``surface_model``: the heights hold roofs and tree tops.
@@ -1427,6 +1431,12 @@ def make(m: M.MapData, lat: float, lon: float, width: float = 1000.0, depth: flo
         raise PlaceError("The map must be read first (mapdata.read)")
     k = _Maker(m, lat, lon, width, width if depth is None else depth, step, ground, cover, surface_model, grass, coast,
                rails, country, prorail)
+    outline = outline or place_outline.selection.get()
+    if outline is not None:
+        if why := outline.fault():
+            raise PlaceError(why)
+        if outline.kind != "SQUARE":
+            k.t.outline = outline
     k.roofs, k.close_roads = roofs, close_roads
     k.place.raw.map = m
     for part in ("sort", "heights", "land", "quays", "waters", "rivers", "rails", "ways", "roads", "stamps", "houses", "paint",

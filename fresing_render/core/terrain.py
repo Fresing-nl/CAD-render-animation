@@ -428,6 +428,7 @@ class Terrain:
     channels: dict = field(default_factory=dict)
     base: np.ndarray = None
     paint: np.ndarray = None
+    outline: object = None
 
     def __post_init__(self):
         if self.step not in STEPS:
@@ -540,8 +541,17 @@ class Terrain:
         """The window of every point (rows, columns) – for ``map_window`` of the whole area."""
         return self._all()
 
+    def inside(self, x, y):
+        """Actual ground at a point or arrays of points. The grid still covers the fetch box."""
+        x, y = np.asarray(x), np.asarray(y)
+        a, b, c, d = self.rect
+        ok = (x >= a) & (x <= c) & (y >= b) & (y <= d)
+        return ok if self.outline is None else ok & self.outline.inside(x, y)
+
     def window(self, x0: float, y0: float, x1: float, y1: float, pad: int = 0):
         """Rows / columns of the points within the rectangle (+ ``pad`` points), clipped to the area; None if outside."""
+        if self.outline is not None and not pad and x0 == x1 and y0 == y1 and not self.inside(x0, y0):
+            return None
         ox, oy = self.origin
         ny, nx = self.shape
         i0 = max(0, math.floor((x0 - ox) / self.step) - pad)
@@ -929,6 +939,8 @@ class Terrain:
         k = np.ones(np.shape(X))
         if not np.size(X):
             return k
+        if self.outline is not None:
+            k *= self.inside(X, Y)
         for st in self._keepers(X, Y, reach):
             deep = getattr(st, "wade", None) if wades > 0 else None
             a = st.keep(X, Y, reach) if deep is None else deep(X, Y, wades)
@@ -1102,7 +1114,8 @@ class Terrain:
         fe = f(ts)
         if fe[0] <= 0 and t0 > 0 and abs(fe[0]) <= 1e-9 * (1.0 + abs(o[2]) + t0) and f(0.0)[0] > 0:
             p = o + t0 * d                                       # from above onto the area's very edge
-            return (float(p[0]), float(p[1]), float(p[2]))
+            if self.outline is None or self.inside(*p[:2]):
+                return (float(p[0]), float(p[1]), float(p[2]))
         up = np.nonzero(fe > 0)[0]
         if len(up) == 0:
             return None
@@ -1121,7 +1134,14 @@ class Terrain:
         hits = np.nonzero(hit)[0]
         if len(hits) == 0:
             return None
-        k = int(hits[0])
+        for k in hits:
+            p = self._ray_hit(o, d, ta, tb, int(k), f0, B, C, sv, inner, fv)
+            if self.outline is None or self.inside(*p[:2]):
+                return p
+        return None
+
+    @staticmethod
+    def _ray_hit(o, d, ta, tb, k, f0, B, C, sv, inner, fv):
         a0, b1, c2 = float(f0[k]), float(B[k]), float(C[k])
         end = float(sv[k]) if inner[k] and fv[k] <= 0 else 1.0
         if abs(c2) <= 1e-12 * (abs(b1) + abs(a0)) or c2 == 0.0:      # straight in this cell
@@ -1262,6 +1282,8 @@ class Terrain:
         meta = {"format": FORMAT, "step": self.step, "tiles": list(self.tiles), "seed": self.seed,
                 "slots": [{"kind": s.kind, "look": s.look, "name": s.name} for s in self.slots],
                 "stamps": [s.to_data() for s in self.stamps], "channels": sorted(self.channels)}
+        if self.outline is not None:
+            meta["outline"] = self.outline.to_json()
         arrays = {"base": self.base.copy(), "paint": self.paint.copy()}
         arrays.update({"c_" + k: a.copy() for k, a in self.channels.items()})
         return meta, arrays
@@ -1276,7 +1298,8 @@ class Terrain:
             arrays = arrays or {}
             chans = {k: np.array(arrays["c_" + k], np.float32) for k in meta.get("channels", ())
                      if "c_" + k in arrays}
-            return cls(step=float(meta["step"]), tiles=tuple(meta["tiles"]), seed=int(meta.get("seed", 1)),
+            from . import place_outline
+            return cls(outline=place_outline.read(meta.get("outline")), step=float(meta["step"]), tiles=tuple(meta["tiles"]), seed=int(meta.get("seed", 1)),
                        slots=[Slot(**s) for s in meta.get("slots", [])] or default_slots(),
                        stamps=[stamp_from_data(s) for s in meta.get("stamps", [])],
                        channels=chans,
