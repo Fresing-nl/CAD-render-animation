@@ -66,8 +66,8 @@ def flashers(v):
 
 O = Option
 MODULES = (
-    Thing("blue_bar", "Blue light bar", bar, weight=0, where="roof", mount="roof_front", gives=("blue",), needs=ONLY, high=lambda v: .19, area=lambda v: ((-(v.half or .8), v.half or .8, -(v.deep or .1), v.deep or .1),), asks=("half", "deep"),
+    Thing("blue_bar", "Blue light bar", bar, version=2, weight=0, where="roof", mount="roof_front", gives=("blue",), needs=ONLY, high=lambda v: .19, area=lambda v: ((-(v.half or .8), v.half or .8, -(v.deep or .1), v.deep or .1),), asks=("half", "deep"),
           fields=(Field("lid", "Between the lamps", (O("red", "Red", 6), O("white", "White", 2), O("black", "Black", 2))),)),
-    Thing("blue_beacons", "Blue beacons", domes, weight=0, where="roof", mount="roof_front", gives=("blue",), needs=ONLY, high=lambda v: .212, area=lambda v: ((-.74, -.58, -.08, .08), (.58, .74, -.08, .08))),
-    Thing("blue_grille", "Blue lamps in the grille", flashers, weight=0, where="front", mount="grille", gives=("blue",), needs=ONLY, area=lambda v: ((-.44, -.24, -.05, .05), (.24, .44, -.05, .05)), room=lambda v: .045),
+    Thing("blue_beacons", "Blue beacons", domes, version=2, weight=0, where="roof", mount="roof_front", gives=("blue",), needs=ONLY, high=lambda v: .212, area=lambda v: ((-.74, -.58, -.08, .08), (.58, .74, -.08, .08))),
+    Thing("blue_grille", "Blue lamps in the grille", flashers, version=2, weight=0, where="front", mount="grille", gives=("blue",), needs=ONLY, area=lambda v: ((-.44, -.24, -.05, .05), (.24, .44, -.05, .05)), room=lambda v: .045),
 )

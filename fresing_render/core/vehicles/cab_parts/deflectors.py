@@ -101,7 +101,7 @@ def roof(v):
     return d.done()
 
 
-AIR = dict(slot="deflectors", asks=ASKS, fields=(colours("body", "black", "grey"),))
+AIR = dict(version=2, slot="deflectors", asks=ASKS, fields=(colours("body", "black", "grey"),))
 MODULES = (
     Part("side_short", "Short side panels", lambda v: short(v), **{**AIR, "fields": ()}, fits=("truck", "now"), weight=2, gives=("side_fairings",)),
     Part("side_long", "Long side panels", lambda v: long(v), **{**AIR, "fields": ()}, fits=("truck", "long"), weight=2, gives=("side_fairings",)),

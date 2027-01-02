@@ -95,7 +95,7 @@ def lamps(v):
     return d.done()
 
 
-VISOR = dict(slot="visor", asks=ASKS, fits=("truck", "now"), wide=(1.8, 2.5), high=(.18, .4))
+VISOR = dict(version=2, slot="visor", asks=ASKS, fits=("truck", "now"), wide=(1.8, 2.5), high=(.18, .4))
 MODULES = (
     Part("visor_flat", "Flat", flat, **VISOR, weight=2, fields=(colours("body", "black", "gloss", "smoke"),)),
     Part("visor_deep", "Deep", deep, **VISOR, weight=1.5, fields=(colours("body", "black", "gloss"),)),

@@ -1,5 +1,9 @@
 # 1017f – Accessories fixed for real
 
+**16:57 UTC** · The blue sleeper now has clear sheet above and below each ladder plate. All 152 set and cab-size combinations passed the fit and Back checks. Next I’ll compare the low town cab and the old bonnet.
+
+![Below the quarter window](rung.jpg) ![Above the locker](ladder.jpg) ![Timber](timber-long_round.jpg)
+
 **16:52 UTC** · The second look caught a ladder foot on the window seal. The feet now stay between the locker and the glass, or the page says why the ladder won’t fit. Guarded mirrors meet both drawing limits and the permit keeps its lights. Next come the other three cabs.
 
 ![Heavy haulage](heavy-site.jpg) ![Fleet](fleet-site.jpg) ![Low rail and front brackets](low.jpg) ![Grille lights](grille.jpg) ![Rear work lamp](rearwork.jpg)

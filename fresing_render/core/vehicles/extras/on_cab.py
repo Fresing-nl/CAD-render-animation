@@ -126,12 +126,12 @@ def ladder(v):
 
 
 MODULES = (
-    Thing("beacons", "Beacons", beacons, weight=2, where="roof", mount="roof_rear", gives=("beacon",), high=lambda v: .177, area=lambda v: ((-.90, -.74, -.08, .08), (.74, .90, -.08, .08))),
-    Thing("light_bar", "Light bar", bar, weight=2, where="roof", mount="roof_front", fields=(Number("lamps", "Lamps", 2, 6, 1, ""),), high=lambda v: .27, area=lambda v: ((-.755, .755, -.08, .08),)),
-    Thing("horns", "Air horns", horns, weight=1, where="roof", mount="roof_rear", high=lambda v: .155, area=lambda v: ((-.59, -.45, -.22, .22), (.45, .59, -.22, .22))),
-    Thing("spoiler", "Roof deflector", spoiler, weight=2, where="roof", mount="roof_rear", asks=("half", "deep"), grow="height", likes=.55,
+    Thing("beacons", "Beacons", beacons, version=2, weight=2, where="roof", mount="roof_rear", gives=("beacon",), high=lambda v: .177, area=lambda v: ((-.90, -.74, -.08, .08), (.74, .90, -.08, .08))),
+    Thing("light_bar", "Light bar", bar, version=2, weight=2, where="roof", mount="roof_front", fields=(Number("lamps", "Lamps", 2, 6, 1, ""),), high=lambda v: .27, area=lambda v: ((-.755, .755, -.08, .08),)),
+    Thing("horns", "Air horns", horns, version=2, weight=1, where="roof", mount="roof_rear", high=lambda v: .155, area=lambda v: ((-.59, -.45, -.22, .22), (.45, .59, -.22, .22))),
+    Thing("spoiler", "Roof deflector", spoiler, version=2, weight=2, where="roof", mount="roof_rear", asks=("half", "deep"), grow="height", likes=.55,
           fields=(Number("height", "Height", .20, 1.10, .05),), high=lambda v: v.height or .55, area=lambda v: ((-v.half, v.half, -v.deep, v.deep),)),
-    Thing("bull_bar", "Bull bar", bull, weight=1, where="front", mount="bumper", room=lambda v: .20, area=lambda v: ((-1.0, 1.0, -.15, .30),)),
-    Thing("boards_front", "Marker boards", boards, weight=0, where="front", mount="grille", gives=("marks",), area=lambda v: ((-1.05, -.60, -.22, .22), (.60, 1.05, -.22, .22)), room=lambda v: .06),
-    Thing("ladder", "Ladder behind the door", ladder, weight=1, where="door", mount="door", area=lambda v: ((-.18, .18, -.55, .55),)),
+    Thing("bull_bar", "Bull bar", bull, version=2, weight=1, where="front", mount="bumper", room=lambda v: .20, area=lambda v: ((-1.0, 1.0, -.15, .30),)),
+    Thing("boards_front", "Marker boards", boards, version=2, weight=0, where="front", mount="grille", gives=("marks",), area=lambda v: ((-1.05, -.60, -.22, .22), (.60, 1.05, -.22, .22)), room=lambda v: .06),
+    Thing("ladder", "Ladder behind the door", ladder, version=2, weight=1, where="door", mount="door", area=lambda v: ((-.18, .18, -.55, .55),)),
 )

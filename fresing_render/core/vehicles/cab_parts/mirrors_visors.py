@@ -106,8 +106,8 @@ def lit(v):
 
 VISOR = dict(slot="visor", asks=("outline", "bow", "lean"), wide=(1.5, 2.4), fits=("truck",))
 MODULES = (
-    Part("painted_mirrors", "Mirrors in the cab's colour", painted, slot="mirrors", fits=("truck",), weight=3, ages=("now", "new")),
-    Part("frame_mirrors", "Bright mirrors in a tube frame", frame, slot="mirrors", fits=("truck",), weight=2, ages=("old", "square")),
-    Part("short_visor", "Short smoked visor", short, **{**VISOR, "wide": (1.5, 2.15)}, weight=3),
-    Part("lamp_visor", "Visor with four lamps", lit, **VISOR, weight=2),
+    Part("painted_mirrors", "Mirrors in the cab's colour", painted, slot="mirrors", fits=("truck",), version=2, weight=3, ages=("now", "new")),
+    Part("frame_mirrors", "Bright mirrors in a tube frame", frame, slot="mirrors", fits=("truck",), version=2, weight=2, ages=("old", "square")),
+    Part("short_visor", "Short smoked visor", short, **{**VISOR, "wide": (1.5, 2.15)}, version=2, weight=3),
+    Part("lamp_visor", "Visor with four lamps", lit, **VISOR, version=2, weight=2),
 )

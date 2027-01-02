@@ -408,11 +408,11 @@ long_ = lambda lo, hi, step=.05: Number("length", "Length", lo, hi, step, "m")  
 room = lambda v: v.length or 0.0                                                                # noqa: E731
 STYLES = Field("style", "Shape", (Option("alu", "Aluminium, round edges"), Option("drum", "Aluminium, round"), Option("box", "Steel box"), Option("plastic", "Plastic")))
 MODULES = (
-    Thing("tank", "Fuel tank", tank, weight=5, where="side", room=tank_room, grow="litres", likes=600, most=2, mass=lambda v: .1 + .00085 * v.litres, fields=(Number("litres", "Litres", 150, 1000, 50, "l"), STYLES), shuts=True),
+    Thing("tank", "Fuel tank", tank, version=2, weight=5, where="side", room=tank_room, grow="litres", likes=600, most=2, mass=lambda v: .1 + .00085 * v.litres, fields=(Number("litres", "Litres", 150, 1000, 50, "l"), STYLES), shuts=True),
     Thing("battery", "Battery box", battery, weight=4, room=room, grow="length", likes=.55, fields=(long_(.40, .90),), mass=.15, shuts=True),
     Thing("traction", "Traction batteries", traction, weight=0, room=room, grow="length", likes=2.2, most=2, fields=(long_(.70, 2.40, .1),), gives=("traction",), mass=lambda v: .55 * v.length, shuts=True),
     Thing("adblue", "AdBlue tank", adblue, weight=3, room=room, grow="length", likes=.40, fields=(long_(.30, .60),), mass=.08, shuts=True),
-    Thing("toolbox", "Tool box", toolbox, weight=2, room=room, grow="length", likes=.70, most=4, fields=(long_(.40, 1.50),), mass=.05, shuts=True),
+    Thing("toolbox", "Tool box", toolbox, version=2, weight=2, room=room, grow="length", likes=.70, most=4, fields=(long_(.40, 1.50),), mass=.05, shuts=True),
     Thing("silencer", "Exhaust box, outlet low", exhaust, weight=2, room=lambda v: .64, mass=.12, shuts=True),
     Thing("spare", "Spare wheel", spare, weight=1, asks=("tyre_r", "tyre_w", "rim_r"), room=lambda v: 2 * v.tyre_r + .02, mass=.10),
     Thing("air_tanks", "Air tanks", air_tanks, weight=2, room=room, grow="length", likes=.80, most=2, fields=(long_(.50, 1.20, .1),), mass=.04),
