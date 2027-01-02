@@ -1,5 +1,7 @@
 """1052c. Blender's shading control and the app's button must start the same preview."""
 
+SECS = 16      # until a run has recorded it (task 1022)
+
 import bpy
 import pytest
 

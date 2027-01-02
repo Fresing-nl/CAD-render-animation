@@ -1,5 +1,8 @@
 # 1052c · The view at rest
 
+**20:46 UTC** · The test planner also needed a measured duration for the new file. All five tests passed in 14 seconds. I recorded the planner's 16-second estimate and checked the GitHub timing rule before restarting.
+![The two entry paths covered by the regression](before.jpg)
+
 **20:43 UTC** · GitHub caught a missing link from Graphics to the new PC check. I added it. The local precheck and all 33 registry checks passed. I’m starting the corrected full run.
 ![The check linked to Graphics](check.jpg)
 
