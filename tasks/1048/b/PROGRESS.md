@@ -1,5 +1,8 @@
 # 1048b – The hook by its rope
 
+**18:09 UTC** · The hook parks clear of the folded arm. The truck and van checks passed, and the render server keeps the last frames. Running the full suite again.
+![The hook stowed alongside the folded boom](parked.jpg)
+
 **17:06 UTC** · The [15 s film](lift.mp4) plays through. All four tour checks passed. The [report](REPORT.md) includes measurements and limits.
 ![The crate settling onto the bed](landing.jpg)
 

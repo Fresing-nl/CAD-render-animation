@@ -115,3 +115,30 @@ def test_winch_reaches_high_enough_before_taking_the_load(at):
     j = m.marks["leaves"] + turn[0]
     assert np.ptp(m.st.a[i:j]) < 1.e-7 and np.ptp(m.st.b[i:j]) < 1.e-7
     assert m.st.drop[i] - m.st.drop[j] >= L.OVER
+
+
+def test_only_trucks_offer_the_moving_rig():
+    from fresing_render.core.vehicles import truck_frame, van_frame
+
+    for frame in (truck_frame, van_frame):
+        for module in frame.modules("crane"):
+            poses = next(f for f in module.fields if f.id == "pose")
+            assert any(o.id == "moving" for o in poses.options) == (frame is truck_frame), module.id
+
+
+@pytest.mark.parametrize("tool", ["hook", "winch", "clamshell"])
+def test_ready_pose_stows_the_tool_with_the_folded_arm(tool):
+    import crane_through
+
+    v = crane(loader, "m")
+    ready = modular.Values(v._module, {**v._got, "tool": tool, "pose": "moving"})
+    assert not crane_through.crossings(ready)
+
+
+def test_stiff_crane_also_needs_room_over_the_bed_when_ready_to_lift():
+    from fresing_render.core import vehicles as V
+
+    sp = V.change(V.new("truck", design="truck_site"), axles="6x2", body="container",
+                  body_kind="none", crane="stiff", crane_pose="moving")
+    assert not V.problems(sp)
+    assert any("container" in why for why in V.problems(dict(sp, body_kind="c20")))

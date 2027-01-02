@@ -45,7 +45,8 @@ def plan(v) -> N.Plan:
     legs = v.legs if v.legs != "auto" else "down" if v.pose == "work" else "up"
     if v.pose != "work":
         return N.Plan(S, n, p1, p1, LYING, LYING, (0.0,) * n, N.along(p1, LYING, S.main), back, legs)
-    ask = v.turn if v.turn is not None else 60.0
+    # At work behind the cab the ram must pass beside a container’s front rail. Keep explicit turns.
+    ask = v.turn if v.turn is not None else (75.0 if v.crane_at == "behind_cab" else 60.0)
     if v.crane_at == "behind_cab":
         ask = max(-N.BESIDE, min(N.BESIDE, ask))
     far = S.main + S.step * n

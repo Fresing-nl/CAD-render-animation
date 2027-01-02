@@ -651,9 +651,11 @@ class Layout:
             free = self.tractor or ("open" in self.body.gives and "works" not in self.body.gives) or ("container" in self.body.gives and self.one("body_kind") == "none")
             if self.one("crane_at") == "rails" and self.one("body_cargo") not in ("", "empty"):
                 self.clash("The crane runs along the floor: leave the bed empty to keep its rails clear", "body_cargo", "crane", "crane_at", "body")
-            if "low_boom" in tags and self.one("crane_at") == "behind_cab" and self.one("crane_pose") == "bed" and self.one("body_head") == "mesh":
+            # A stiff crane also starts and ends a lift lying over the bed.
+            over_bed = self.one("crane_pose") == "bed" or ("low_boom" in tags and self.one("crane_pose") == "moving")
+            if "low_boom" in tags and self.one("crane_at") == "behind_cab" and over_bed and self.one("body_head") == "mesh":
                 self.clash("The boom cylinder needs a lower front wall when it lies over the bed", "body_head", "crane_pose", "crane_at", "crane", "body")
-            if not free and self.one("crane_pose") == "bed" and self.one("crane_mount") != "off":
+            if not free and over_bed and self.one("crane_mount") != "off":
                 if self.crane.id == "loader" and "container" in self.body.gives:
                     self.clash("Fold the loader before putting a container or swap body on the bed",
                                "crane_pose", "body_kind", "crane", "body")
