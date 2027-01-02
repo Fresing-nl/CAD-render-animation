@@ -22468,6 +22468,7 @@
     "blender/maker_falls_look.py",
     "blender/maker_water.py",
     "blender/moving_water_look.py",
+    "blender/place_seasons.py",
     "blender/water_look.py",
     "core/falls.py",
     "core/river_shape.py",
@@ -24794,7 +24795,8 @@
   },
   "fr_leaf": {
    "files": [
-    "blender/maker_scatter.py"
+    "blender/maker_scatter.py",
+    "blender/place_seasons.py"
    ],
    "kind": "derived"
   },
@@ -27513,8 +27515,15 @@
    ],
    "kind": "derived"
   },
+  "fr_season_empty": {
+   "files": [
+    "blender/maker_scatter.py"
+   ],
+   "kind": "derived"
+  },
   "fr_season_generated": {
    "files": [
+    "blender/maker_scatter.py",
     "blender/place_seasons.py"
    ],
    "kind": "derived"

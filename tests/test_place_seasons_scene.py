@@ -44,6 +44,17 @@ def test_season_is_an_overlay(tmp_path):
     own.data.materials.append(maker_terrain.tiles(sc)[0].data.materials[0])
     w.real_month = "1"
     assert seasons.OWN not in own and not own.modifiers
+    # Undo can bring back a removed collection without its parent. Retire a
+    # source in place and leave its original shape meshes with the active layer.
+    root = maker_scatter._sources_root(sc)
+    old = bpy.data.collections.new("Unused winter shapes")
+    root.children.link(old)
+    old[seasons.OWN] = 1.
+    old[maker_scatter.MIX_TAG] = "unused"
+    old.objects.link(own.copy())
+    maker_scatter._drop_unused()
+    assert old.name in root.children and maker_scatter.SEASON_EMPTY in old and not old.objects
+    assert seasons.OWN not in old and maker_scatter.MIX_TAG not in old
     assert tuple(sc[seasons.CLIMATE]) == winter
     path = str(tmp_path / "year.blend")
     bpy.ops.wm.save_as_mainfile(filepath=path)

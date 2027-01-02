@@ -72,6 +72,7 @@ GRASS_GROUP = "FR grass"
 GRASS_CLUMPS = "FR grass clumps"
 MOD = "FR scatter"
 GRASS_MOD = "FR grass"
+SEASON_EMPTY = "fr_season_empty"  # empty sources stay linked for Undo, ready for the next Make
 MIX_TAG = "fr_scatter_mix"         # on a collection of a region's shapes: which plants, which version (kept unique by it)
 HEIGHTS: list = []                 # functions scene -> None or heights(x, y) in m (NaN: not known): a canopy height map
 LODS = P.LODS                      # detailed, light, view, far
@@ -556,10 +557,19 @@ def _drop_unused() -> int:
             for mod in ob.modifiers:
                 if mod.type == "NODES" and mod.node_group is not None:
                     used |= {get_input(mod, n) for n in ("Detailed", "Light", "View", "Far shapes", "Clumps")}
-    cols = [c for c in root.children if c not in used and c.get("fr_scatter_view_of") is None]
+    cols = [c for c in root.children if c not in used and c.get("fr_scatter_view_of") is None
+            and SEASON_EMPTY not in c]
     if cols:                                              # (in one go: one after the other took 1.1 s in a big project, task 0860h)
         meshes = {ob.data for c in cols for ob in c.objects if ob.data is not None}
-        gone = {ob for c in cols for ob in c.objects} | set(cols)
+        gone = {ob for c in cols for ob in c.objects}
+        for c in cols:
+            if c.get("fr_season_generated"):
+                del c["fr_season_generated"]
+                if MIX_TAG in c:
+                    del c[MIX_TAG]
+                c[SEASON_EMPTY] = True
+            else:
+                gone.add(c)
         bpy.data.batch_remove(gone)
         bpy.data.batch_remove([me for me in meshes if me.users == 0])
     return len(cols)

@@ -399,11 +399,16 @@ def _plants(scene):
             if key == "Shapes":
                 local = col
             else:
-                local = bpy.data.collections.new(NAME+key)
+                root = ms._sources_root(scene)
+                local = next((c for c in root.children if ms.SEASON_EMPTY in c and not c.objects), None)
+                if local is None:
+                    local = bpy.data.collections.new(NAME+key)
+                    root.children.link(local)
+                else:
+                    del local[ms.SEASON_EMPTY]
                 local[OWN] = 1.
                 if ms.MIX_TAG in col:
                     local[ms.MIX_TAG] = col[ms.MIX_TAG]
-                ms._sources_root(scene).children.link(local)
                 for shape in col.objects:
                     local.objects.link(shape.copy())
             for shape in local.objects:
