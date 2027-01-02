@@ -39,7 +39,12 @@ def press(s, share):
         low, high = (z - .039, .107) if node == "body" else (z - .029, .297)
         y = .095 if node == "body" else .042
         s.box("HOIST FORK", "chassis", (d - .052, d + .052), (y, y + .014), (low, high), .008, node=node, both=True)
-        s.box("HOIST CROSSMEMBER", "chassis", (d - .055, d + .055), (-.395, .395), (high - .04, high), .004, node=node)
+        # Leave the barrel a clear throat between the frame cheeks.
+        on_frame = node == "body"
+        s.box("HOIST CROSSMEMBER", "chassis", (d - .055, d + .055), (.095 if on_frame else -.395, .395),
+              (high - .04, high), .004, node=node, both=on_frame)
+        if on_frame:
+            s.box("FORK TIE", "chassis", (d - .205, d - .165), (-.395, .395), (.014, .094), .004)
         s.pin("HOIST PIN", d, (-y - .026, y + .026), z, r, node=node)
         s.pin("HOIST BUSH", d, (-y + .002, y - .002), z, r + .016, "chassis", node)
         s.pin("HOIST CIRCLIP", d, (y + .015, y + .019), z, r + .006, node=node, both=True)
@@ -66,7 +71,11 @@ def press(s, share):
     for y in (.212, .355, .451):
         s.tube("PIPE CLIP", "steel", [(d - .058, y, -.056), (d - .058, y + .012, -.056)], .012, 10)
     for q in (-.009, .009):
-        s.tube("PUMP LEAD", "black", [(d + .02, .54 + q, -.105), (d, .485 + q, -.136), (.14, .485 + q, -.136), (.05, .382 + q, -.1)], .006, 8)
+        s.tube("PUMP LEAD", "black", [(d + .02, .54 + q, -.105), (d, .491 + q, -.175), (d - .06, .48 + q, -.211),
+               (d - .17, .308 + q, -.215), (.15, .311 + q, -.155), (.05, .352 + q, -.1)], .006, 8)
+    for a in (.27, .61, .94):
+        if a < d - .18:
+            s.box("LOOM CLIP", "rubber", (a, a + .012), (.285, .331), (-.178, -.139), .003)
     s.box("FUSED SUPPLY", "black", (.01, .115), (.32, .45), (-.141, -.037))
 
 

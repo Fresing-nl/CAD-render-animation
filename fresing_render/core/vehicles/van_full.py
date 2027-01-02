@@ -40,7 +40,7 @@ def hinges(classic):
 
 def separate(m, classic):
     """Use the pressed leaves themselves. Split pairs across the centreline only, never across the return at the B-post."""
-    names = ("FRONT DOOR", "QUARTER GLASS", "DOOR GLASS", "DOOR WINDOW", "WINDOW GUIDE", "HANDLE BOWL",
+    names = ("FRONT DOOR", "QUARTER GLASS", "DOOR GLASS", "DOOR WINDOW", "WINDOW GUIDE", "BELT SEAL", "HANDLE BOWL",
              "DOOR LOCK", "DOOR HANDLE", "DOOR GUARD", "MIRROR")
     cuts = {n: (names, sign, (-.401 if classic else -1.47, 1.)) for n, sign in (("swing_l", 1), ("swing_r", -1))}
     doors = hinges(classic)
@@ -121,8 +121,8 @@ class Fixtures:
                 self.box("DOOR POCKET", "dark", (c, inner - sign * .028, low + .073), (.47, .052, .125), .017, key)
                 self.disc("SPEAKER", "black", (a - .09, inner - sign * .017, low + .128), .078, .015, 1, key, 30)
             # Above the front wheel on the split bus, the step is ahead of the tyre.
-            x, y, z, width = (.506, .668, .455, .162) if classic else (-.993, .865, .503, .781)
-            self.box("STEP TREAD", "rubber", (x, sign * y, z), (width, .167, .031), .006)
+            step_x, step_y, step_z, width = (.506, .668, .455, .162) if classic else (-.993, .865, .503, .781)
+            self.box("STEP TREAD", "rubber", (step_x, sign * step_y, step_z), (width, .167, .031), .006)
         self.box("CHECK STRAP", "steel", (x + dx * .042, y - sign * .048, z + .14), (.116, .017, .014), .003, key)
 
     def lid(self, key, width, latch):

@@ -75,6 +75,9 @@ def rails(v):
     for s in (1, -1):
         b.add(bar("FRAME RAIL", "chassis", [(.35, s * y, -h), (-L + .03, s * y, -h)], [(-p, q) for p, q in C], [0, float(s), 0]))
     for x in np.linspace(-.3, -L + .25, max(2, round(L / .8))):
+        press = v._got.get("press")
+        if v.full and press is not None and abs(x - press) < .27:
+            x = press + .29
         b.add(tube("CROSS MEMBER", "chassis", [(float(x), -y, -h), (float(x), y, -h)], .03, 8 if v.near else 4))
     b.block("END BEAM", "chassis", (.05, 1.5, .12), (-L + .03, 0, -h), .01, 1)
     if tank(v):

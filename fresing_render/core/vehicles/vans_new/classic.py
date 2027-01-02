@@ -287,6 +287,9 @@ def doors(s, v, van, face, back):
         for look in ("right", "left") if van.side_door == "both" else ("right",):
             for x0, x1 in ((a, m + .003), (m - .003, b)) if m else ((a, b),):
                 s.panel("SIDE DOOR" if m else "SLIDING DOOR", look, rounded([(x1, low), (x0, low), (x0, top), (x1, top)], .045, 5), **fine)
+            if m and v.full and look == "right":
+                # Both leaves share one aperture. The meeting strip belongs to the rear leaf.
+                s.gone(s.by(look, rect(m - .07, low + .022, m + .07, top - .022, .012, 3)))
             if not m:                                                                            # the rail of the sliding door lies in the shoulder
                 s.sunk("DOOR RAIL", s.by(look, rounded([(-2.800, 1.252), (b - .012, 1.252), (b - .012, 1.276), (-2.800, 1.276)], .005, 2)), .020, "black", "black", (0, -1 if look == "left" else 1, 0), gap=.002, r=.003)
     if open_:                                                                                    # the low room under the bed: a lid on the right

@@ -1,6 +1,6 @@
 """1042b. Road dimensions and rating plates are in tasks/1042/b/REF.md. Distances in m, masses in kg."""
 
-SECS = 33      # until a run has recorded it (task 1022)
+SECS = 26      # until a run has recorded it (task 1022)
 import math
 
 import numpy as np
@@ -88,3 +88,38 @@ def test_stays_and_hinge_centres(classic):
         for key, joint in doors.items():
             pin = kit.rbox("CENTRE", "steel", (.002, .002, .002), joint.pivot, 0, 0, key)
             assert parts.opened([pin], doors, shares)[0].V.mean(0) == pytest.approx(joint.pivot, abs=.0001)
+
+
+def test_moving_barrel_clears_the_chassis():
+    from tools.van_pairs import contacts, surfaces
+    lay = van_frame.FRAME.layout(V.change(spec(False), body_pose="rear"))
+    p = next(p for p in lay.pieces() if p.kind == "body")
+    rail = next(p for p in lay.pieces() if p.module.id == "rails")
+    assert "press" in rail.v._got
+    beams = modular.placed(modular.model_of(rail, "full", False, van_frame.BUDGET), rail)
+    frame = list(surfaces(beams.parts))
+    for f in np.linspace(0, 100, 25):
+        v = modular.Values(p.module, {**p.v._got, "raise_by": f}, "full", False)
+        m = modular.placed(p.module.make(v), p)
+        fixed = [q for q in m.parts if q.node == "body" and q.name in
+                 ("HOIST CROSSMEMBER", "PIVOT BEAM", "SUBFRAME MEMBER", "FORK TIE", "HOIST FORK")]
+        ram = [q for q in m.parts if q.name in ("HOIST BARREL", "HOIST BAND", "HOIST STAGE", "WIPER SEAL")]
+        assert len(ram) == 13
+        assert not list(contacts(surfaces(ram), frame + list(surfaces(fixed)))), f
+
+
+def test_classic_equipment_choices():
+    sp = spec(True)
+    picks = [
+        ("bumper", "classic_chrome"), ("bumper", "classic_guards"), ("rearbumper", "classic_rear"),
+        ("rearbumper", "classic_rear_guards"), ("headlamps", "classic_yellow"), ("headlamps", "classic_led"),
+        ("mirrors", "classic_round"), ("badge", "classic_spare"), ("rim", "whitewall"), ("rim", "steel_old"),
+        ("rim", "slots"), ("van_awning", "out"), ("van_awning", "rolled"), ("roof", "high"),
+        ("roof", "medium"), ("roof", "extra_high"), ("side_door", "both"), ("side_door", "none"),
+        ("on_roof", ["rack"]), ("form", "crew"), ("form", "glazed"), ("form", "chassis"),
+        ("form", "chassis_crew"), ("van_face", "curved"),
+    ]
+    for field, part in picks:
+        one = V.change(sp, **{field: part})
+        assert one[field] == part, (field, part, one[field])
+        assert V.problems(one) == []

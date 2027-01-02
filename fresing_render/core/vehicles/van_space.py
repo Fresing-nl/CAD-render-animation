@@ -680,7 +680,12 @@ class Layout(TS.Layout):
             out.append(P(shape[below], values(shape[below], {}, self.facts()), (0.0, 0.0, self.up), kind="under"))
         if self.chassis and not (self.form == "platform" and self.body is not NONE) and "own_frame" not in t.gives:       # (a low body carries itself)
             r = shape["rails"]
-            out.append(P(r, values(r, {}, self.facts(length=round(self.seam.back - self.end, 4), tyre_r=self.tyre[0])), (self.seam.back, 0.0, self.floor), kind="under"))
+            rail = values(r, {}, self.facts(length=round(self.seam.back - self.end, 4), tyre_r=self.tyre[0]))
+            if self.body.id == "tipper" and self.one("body_ways") == "rear":
+                from .van_bodies.hoist import centres
+                heel, _, _ = centres(self.bed, 0.)
+                rail = Values(r, {**rail._got, "press": round(self.body_front - self.seam.back - heel[0], 4)})
+            out.append(P(r, rail, (self.seam.back, 0.0, self.floor), kind="under"))
         if self.body is not NONE:
             out.append(P(self.body, self.body_values(), (self.body_front, 0.0, self.floor), kind="body"))
         if self.crane:

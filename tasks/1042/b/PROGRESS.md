@@ -1,5 +1,8 @@
 # 1042b – Vans
 
+**02 Jan 00:03 UTC** The window seal and check straps travel with their doors. The rear ram now has a clear opening in its crossmember. Next I am measuring the last gaps and preparing the page.
+[Cab opening](../../1042_page/b/img/large-open-cab.jpg) · [Cargo opening](../../1042_page/b/img/classic-open-cargo.jpg)
+
 **02 Jan 00:00 UTC** The latest main is in the task branch. Both review vans passed the line checker closed and open. I am checking the pictures for anything left across an opening.
 
 **01 Jan 23:59 UTC** Both vans now open. The rear engine, cab fittings, five-stage lift and service prop are in place. Next come the clearance checks and the comparison page.
