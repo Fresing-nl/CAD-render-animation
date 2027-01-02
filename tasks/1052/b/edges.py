@@ -60,13 +60,20 @@ def shot(scene, label, rows, kind):
         assert sea
     outlines = bpy.data.collections.new("Far land inside fetch")
     scene.collection.children.link(outlines)
+    uncut = []
     if mt.current(scene).outline is not None:
         place_outline.extend(scene,outlines)
+        # Far land restores the full sea. Keep that version for the
+        # lower row before putting back the cut for the upper row.
+        for ob in sea:
+            full = ob.copy()
+            scene.collection.objects.link(full)
+            uncut.append(full)
         place_outline.sea(scene)
     dg = bpy.context.evaluated_depsgraph_get()
-    land = []
+    land, cut_sea = [], []
     areas = []
-    for group,color in ((source,(.20,.42,.12)),(list(outlines.objects),(.49,.32,.16)),(sea,(.025,.20,.38))):
+    for group,color in ((source,(.20,.42,.12)),(list(outlines.objects),(.49,.32,.16)),(sea,(.025,.20,.38)),(uncut,(.025,.20,.38))):
         mat = bpy.data.materials.new("Plain")
         mat.diffuse_color = (*color,1)
         mat.use_nodes = True
@@ -85,12 +92,16 @@ def shot(scene, label, rows, kind):
             copy = bpy.data.objects.new("Surface",me)
             copy.matrix_world = ob.matrix_world
             drawing.collection.objects.link(copy)
-            if ob in list(outlines.objects):
+            if uncut and ob in sea:
+                cut_sea.append(copy)
+            if ob in list(outlines.objects) or ob in uncut:
                 land.append(copy)
         areas.append(area)
     print("AREA", kind,label,areas, "difference",sum(areas[:2])-256**2,flush=True)
     imgs = []
     for name in ("above","near"):
+        for o in cut_sea:
+            o.hide_render = name=="near"
         for o in land:
             o.hide_render = name=="above"
         if name=="above":
@@ -110,17 +121,17 @@ def shot(scene, label, rows, kind):
         bpy.ops.render.render(scene=drawing.name,write_still=True)
         imgs.append(Image.open(r.filepath).convert("RGB"))
     rows.append(imgs)
-    bpy.data.batch_remove(list(drawing.objects)+list(outlines.objects))
+    bpy.data.batch_remove(list(drawing.objects)+list(outlines.objects)+uncut)
     bpy.data.collections.remove(outlines)
     bpy.data.scenes.remove(drawing)
 
 
-def run():
+def run(kinds=("flat","slope","shore")):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     fresing_render.register()
     sc = bpy.context.scene
     labels = ["Square","Circle","Seven corners","Hand"]
-    for kind in ("flat","slope","shore"):
+    for kind in kinds:
         rows = []
         for label, shape in zip(labels,(None,CIRCLE,INLET,HAND)):
             sc.fresing.maker["place_shape"] = shape.to_json() if shape else ""

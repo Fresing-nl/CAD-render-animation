@@ -1,5 +1,8 @@
 # 1052b · Make a place in any shape
 
+**20:29 UTC** · The second review found no gaps in 20,572 pairs of test points. Water now reaches the bank in the close view. Next I’ll check the small remaining height differences on steep ground.  
+![The corrected shore comparison](shore.jpg)
+
 **20:28 UTC** · The brush stroke and the open card inside survived Make. The card still worked. A circle took less time, but used 91% of the square’s extra memory for 79% of its area. Next I’ll check the joins again.  
 ![Three measurements](cost.jpg)
 
