@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fresing • Ten menu jobs</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.45 system-ui;color:#ecf3fa;background:#18202a;margin:0}
+main{max-width:970px;margin:3vh auto;padding:16px}h1{font-size:23px;margin:6px 0}p,small{color:#b4cad8}
+button{color:inherit;background:#2c3847;border:0;border-radius:4px;padding:8px 12px;font:inherit;cursor:pointer;text-align:left}
+button:hover,button:focus-visible,button.on{background:#206b91}nav,section{display:flex;flex-wrap:wrap;gap:4px}
+section{align-items:flex-start;margin-top:8px}article{display:grid;background:#2c3847;border-radius:6px;padding:4px}
+article button{padding:3px 12px;font-size:15px}hr{width:93%;border:0;border-top:1px solid #536375;margin:4px auto}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px;border-bottom:1px solid #435362}
+</style>
+<main><small id="status">1052d · Menu trial</small><h1 id="job">Ten jobs, two layouts</h1>
+<p id="info">Two people can use this page in turn. Use the same tab and keep it open between turns.
+Each person tries both layouts. Click through the menu model to find each command. Search is off for this trial.
+A wrong try means choosing an item that cannot lead to the requested command. Nothing is sent or saved.
+Reloading clears all results.</p>
+<nav id="bar"></nav><section id="menus"></section><div id="results"></div></main>
+<script>
+const layouts = [{"top": ["Help", "Fresing", "Lead motions", "Measure", "AI: none"], "Fresing": ["Open the Learning hub", "Learn…", "Search…", "What's new in 0.2.759", "Settings…", "Units: Metric", "Look: Dark", "Keys…", "Set up again…", "Show the Fresing panel", "Show Blender's editors", "Show all of Blender", "", "Make demo project…", "User guide", "Tools and checks", "Check for updates", "Restore a backup…", "Exploded views…", "Screens…", "Surroundings maker…", "Use the new Fresing looks…", "My usage…", "My learning list…", "", "Welcome screen…", "About Fresing Render…", "", "Unlock…"], "Help": ["Fresing Render user guide", "", "Check for Fresing Render updates", "", "Fresing Render PC check…", "Test the app – OK / Problem…", "Make demo project…", "Last picture for support…", "", "My usage…", "Keys…", "About Fresing Render…", "", "Blender"], "Tools and checks": ["Run the self-test", "PC check…", "", "Open the app folder"]}, {"top": ["Help", "Fresing", "Lead motions", "Measure", "Surroundings", "AI: none"], "Fresing": ["Search…", "", "Exploded views…", "Screens…", "Use the new Fresing looks…", "", "Make demo project…", "Restore a backup…", "", "Show", "", "Settings…", "Set up again…", "My usage…", "", "Unlock…"], "Help": ["User guide", "Open the Learning hub", "Learn…", "My learning list…", "", "What's new", "Check for updates", "", "Something is wrong", "", "Welcome screen…", "About Fresing Render…", "", "Blender"], "Something is wrong": ["Test the app – OK / Problem…", "PC check…", "Self-test", "Last picture for support…", "Open the app folder"], "Show": ["Show the Fresing panel", "Show Blender's editors", "Show all of Blender"]}]
+const tasks = [
+ ['Find the PC check','PC check…'],
+ ['Switch sizes to inches','Imperial'],
+ ['Find where to restore yesterday’s backup','Restore a backup…'],
+ ['Open the tool for making the area around a machine','Surroundings'],
+ ['Find the keyboard shortcuts','Keys'],
+ ['Find where to change the app’s light or dark appearance','Look'],
+ ['Open the Learning hub','Open the Learning hub'],
+ ['Find the installation self-test','Self-test'],
+ ['Find the last picture details for support','Last picture for support…'],
+ ['Bring back the Fresing panel','Show the Fresing panel']
+]
+const shared = {'Settings…':['General','Locations','Exports','Materials','Assets','Side panel','Look','Units','Keys','Lessons','Backups','Updates','My usage','About'],
+ 'Units':['Metric','Imperial'],'Units: Metric':['Metric','Imperial','Save','Save as…','Per kind…']}
+const aliases = {'Fresing Render PC check…':'PC check…','Keys…':'Keys','Look: Dark':'Look','Surroundings maker…':'Surroundings','Run the self-test':'Self-test'}
+const el=id=>document.getElementById(id)
+const data=[[],[],[],[]]
+let run=0, step=0, clicks=0, misses=0, tree
+function button(parent,label,action){
+ const b=document.createElement('button')
+ b.textContent=label
+ b.onclick=action
+ parent.append(b)
+ return b
+}
+function reachable(name,goal){
+ return (aliases[name]||name)===goal || (tree[name]||[]).some(x=>reachable(x,goal))
+}
+function choose(name,depth,b){
+ const menus=el('menus')
+ while(menus.children.length>depth) menus.lastChild.remove()
+ for(const item of b.parentNode.children) item.className=''
+ b.className='on'
+ clicks++
+ const goal=tasks[step][1]
+ if(!reachable(name,goal)) misses++
+ if((aliases[name]||name)===goal){
+  data[run].push([clicks,misses])
+  clicks=misses=0
+  if(++step<tasks.length) return show()
+  step=0
+  run++
+  if(run===4) return finish()
+  return promptNext()
+ }
+ if(tree[name]) draw(menus.appendChild(document.createElement('article')),tree[name],depth+1)
+}
+function draw(parent,items,depth){
+ for(const name of items){
+  if(!name){parent.append(document.createElement('hr'));continue}
+  const b=button(parent,name+(depth && tree[name]?'  ▸':''),()=>choose(name,depth,b))
+  b.disabled=name==='Search…'
+ }
+}
+function reset(){el('bar').replaceChildren();el('menus').replaceChildren()}
+function promptNext(){
+ reset()
+ el('job').textContent=run===2?'Pass the page to the second person':'Next layout'
+ button(el('bar'),'Continue',show)
+}
+function show(){
+ reset()
+ tree={...shared,...layouts[[0,1,1,0][run]]}
+ el('status').textContent='Person '+(1+Math.floor(run/2))+'   /   Layout '+(1+run%2)+'   /   Job '+(step+1)+' of 10'
+ el('job').textContent=tasks[step][0]
+ el('info').textContent='Click the command. No changes will be made to any project.'
+ draw(el('bar'),tree.top,0)
+}
+function finish(){
+ reset()
+ el('status').textContent='Results · 1052d'
+ el('job').textContent='Clicks / wrong tries'
+ el('info').textContent='Copy this table before closing the page. These counts apply to the menu model only.'
+ const table=el('results').appendChild(document.createElement('table'))
+ for(const values of [['Job','1 old','1 new','2 old','2 new'],...tasks.map(([name],i)=>[name,...[0,1,3,2].map(n=>data[n][i].join(' / '))])]){
+  const row=table.insertRow()
+  for(const text of values) row.insertCell().textContent=text
+ }
+}
+button(el('bar'),'Start person 1',show)
+</script></html>

@@ -1,5 +1,9 @@
 # 1052d · The Fresing and Help menus
 
+21:26 UTC · Added the two-person trial. A scripted pass reached every target in both orders. Human clicks and wrong turns are still open. Next comes the full run.
+![The first job in the trial](jobs.jpg)
+
+
 21:21 UTC · Search finds the three Settings pages. Updated the guide and in-app directions. The scan went from 336 old paths to zero. Next I’ll bring in main and check the final build.
 ![Search destinations](search.jpg)
 
