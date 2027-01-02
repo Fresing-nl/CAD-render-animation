@@ -967,7 +967,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1054f | **Pictures and films render quicker** | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/1054-smooth-in-the-hand.md |
 | 1054g | **Playing, scrubbing and Build in a real place** | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1054-smooth-in-the-hand.md |
 | 1054h | **Lighter models:** every truck, house, plant and machine | second AI | GPT-6.3 Astra · High | open – after 1052c | tasks/1054-smooth-in-the-hand.md |
-| 1054i | **No white screen after Make, and a town in a fifth of the time** – first of all | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1054-smooth-in-the-hand.md |
+| 1054i | **No white screen after Make, and a town in a fifth of the time** – first of all | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1054-smooth-in-the-hand.md |
 | 1054m | **Blender 5.3 with DLSS: a trial on his PC** (after 0417; decides on 0443) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1054-smooth-in-the-hand.md |
 | 1054k | **It stays quick:** a budget for every new function | second AI | GPT-6.3 Astra · High | open – after 1054a to c | tasks/1054-smooth-in-the-hand.md |
 | 1048a | **The level for far away, for every vehicle of today** (0885a, left out by 1041c) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
