@@ -10,6 +10,8 @@ import math
 
 import numpy as np
 
+from .life import Track, distance
+
 WHITE, GREY, BLACK = (0.80, 0.80, 0.78), (0.33, 0.36, 0.40), (0.018, 0.018, 0.02)
 BILL, RED, PINK, EYE = (0.72, 0.45, 0.05), (0.55, 0.03, 0.02), (0.60, 0.33, 0.28), (0.01, 0.01, 0.01)
 STAND_Z = 0.235                                      # the body's origin above the ground when it stands
@@ -20,7 +22,7 @@ FLIGHT = [  # x, z, half width, half height
     (0.140, 0.006, 0.048, 0.047), (0.178, 0.014, 0.040, 0.040), (0.212, 0.020, 0.039, 0.040),
     (0.243, 0.020, 0.032, 0.033), (0.262, 0.015, 0.018, 0.021), (0.272, 0.012, 0.0095, 0.014),
     (0.300, 0.009, 0.0080, 0.0125), (0.318, 0.004, 0.0050, 0.0090), (0.325, -0.006, 0.0020, 0.0030)]
-STAND = [
+STANDING_BODY = [
     (-0.200, 0.020, 0.012, 0.010), (-0.160, 0.016, 0.032, 0.024), (-0.105, 0.006, 0.054, 0.046),
     (-0.040, -0.002, 0.070, 0.066), (0.030, 0.004, 0.076, 0.074), (0.082, 0.030, 0.066, 0.068),
     (0.112, 0.078, 0.047, 0.050), (0.122, 0.122, 0.038, 0.040), (0.140, 0.158, 0.038, 0.039),
@@ -61,8 +63,27 @@ def _rot(axis, deg):
                      [z * x * (1 - c) - y * s, z * y * (1 - c) + x * s, c + z * z * (1 - c)]])
 
 
-def body(b: Buf, neck, look, sides=14):
-    A = np.array(FLIGHT) * (1 - neck) + np.array(STAND) * neck
+def body(b: Buf, neck, look, species, sides=18):
+    A = np.array(FLIGHT) * (1 - neck) + np.array(STANDING_BODY) * neck
+    if species in ("cormorant", "geese"):
+        # Long neck, rising in an S when resting, out straight in flight.
+        length = .21 if species == "cormorant" else .27
+        A[6:, :2] += np.minimum(1., np.arange(1, 10) / 3)[:, None] * np.array(
+            [length * (1 - .85 * neck), length * neck * .8])
+        A[6:9, 2:] *= .74
+        if species == "cormorant":
+            A[6:9, 0] -= np.array([.008, .041, .023]) * neck
+            A[6:9, 1] -= .024 * neck
+            A[8:11, 2:] *= 1.12
+        A[11:, 3] *= .68
+    if species in ("crow", "pigeon"):
+        A[5:10, 0] -= neck * .035
+        A[10:, 0] -= neck * .035
+        A[5:9, 2:] *= 1.26
+        A[11:, 3] *= 1.32
+        A[8:11, 2:] *= 1.12
+        A[11:, 0] = A[10, 0] + (A[11:, 0] - A[10, 0]) * (.58 if species == "pigeon" else 1.2)
+        A[13:, 1] += .007
     c = A[:, :2]
     t = np.gradient(c, axis=0)
     t /= np.linalg.norm(t, axis=1)[:, None]
@@ -79,7 +100,13 @@ def body(b: Buf, neck, look, sides=14):
             ring = (ring - piv) @ R.T + piv
         pts.append(ring)
         for s in np.sin(a):
-            if i >= 11:
+            if species == "geese" and 6 <= i <= 10:
+                cols.append((.84,.82,.77) if i == 9 and s < .2 else BLACK)
+            elif species == "cormorant" and i >= 9:
+                cols.append((.72,.38,.04) if s < .05 and i < 12 else (.24,.22,.15))
+            elif species == "pigeon" and 6 <= i < 9:
+                cols.append((.027,.1,.089) if i == 7 else (.06,.054,.097))
+            elif i >= 11:
                 cols.append(RED if i == 12 and s < -0.5 else BILL)
             elif 1 < i < 6 and s > 0.15:
                 cols.append(GREY)
@@ -90,6 +117,8 @@ def body(b: Buf, neck, look, sides=14):
     for sy in (1, -1):
         e = np.array([A[9, 0] - 0.002, sy * A[9, 2] * 0.93, A[9, 1] + 0.010])
         e = (e - piv) @ H.T + piv
+        ball(b, e, .0078, (.45,.34,.12) if species in ("gull", "pigeon") else (.02,.04,.034))
+        e += H @ np.array([0, sy * .005, 0])
         q = [e + 0.0055 * np.array(d) for d in ((1, 0, 0), (0, 1, 0), (-1, 0, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
         b.add(q, [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (1, 0, 5), (2, 1, 5), (3, 2, 5), (0, 3, 5)], EYE)
 
@@ -202,7 +231,7 @@ def wing(b: Buf, side, pose):
 
 def closed_wing(b: Buf, s, neck=1.0):
     """The wing of a standing gull: a grey shell over the side and the back, the black tips crossed over the tail."""
-    A = np.array(STAND)
+    A = np.array(STANDING_BODY)
     xs = np.linspace(0.088, -0.175, 11)
     rows, cols = [], []
     for i, x in enumerate(xs):
@@ -245,7 +274,15 @@ def tube(b, a, c, r, col, n=6):
     b.add(np.concatenate([a + ring * r, c + ring * r]), _grid(2, n, True), col)
 
 
-def legs(b, legs, crouch):
+def ball(b, mid, r, colour):
+    pts = []
+    for a in np.linspace(-1.55, 1.55, 6):
+        for u in np.arange(8) * math.pi / 4:
+            pts.append(np.asarray(mid) + r * np.array([math.cos(a)*math.cos(u), math.cos(a)*math.sin(u), math.sin(a)]))
+    b.add(pts, _grid(6, 8, True), colour)
+
+
+def legs(b, legs, crouch, species, step):
     for s in (1, -1):
         if legs <= 0.0:                               # tucked under the tail
             tube(b, (-0.05, s * 0.025, -0.055), (-0.175, s * 0.022, -0.018), 0.005, PINK)
@@ -254,25 +291,40 @@ def legs(b, legs, crouch):
         z0 = -STAND_Z + crouch * 0.085                 # crouching lowers the body: the feet come nearer
         z0 = z0 * legs - 0.10 * (1 - legs)
         x0 = 0.010 - 0.10 * (1 - legs)
+        if step is not None:
+            phase = (step + (.5 if s < 0 else 0)) % 1.
+            x0 += .062 * (1 - 4 * min(phase, 1 - phase))
+            z0 += .036 * max(0., -math.sin(math.tau * phase))
         hip, ankle = (0.0, s * 0.032, -0.055), (-0.028 - 0.04 * crouch, s * 0.034, (z0 - 0.055) / 2 + 0.005)
         foot = (x0, s * 0.036, z0 + 0.006)
-        tube(b, hip, ankle, 0.0085, PINK)
+        ankle = (ankle[0] + x0 * .45, *ankle[1:])
+        thigh = np.array([.014, s*.032, -.088])
+        ball(b, thigh, .017, WHITE)
+        tube(b, hip, thigh, .019, WHITE)
+        ball(b, ankle, .009, PINK)
+        ball(b, foot, .006, PINK)
+        tube(b, thigh, ankle, .006, PINK)
         tube(b, ankle, foot, 0.0048, PINK)
         fx = np.array(foot)
         web = [fx, fx + (0.050, s * 0.024, -0.005), fx + (0.058, s * 0.002, -0.005), fx + (0.050, -s * 0.020, -0.005)]
-        b.add(web, [(0, 1, 2), (0, 2, 3)], PINK)
+        for end in web[1:]:
+            tube(b, foot, end + (0,0,.002), .0026, PINK)
+        if species in ("crow", "pigeon"):
+            tube(b, foot, fx + (-.03,0,-.003), .0028, PINK)
+        else:
+            b.add(web, [(0, 1, 2), (0, 2, 3)], PINK)
 
 
-def mesh(pose):
+def mesh(pose, species):
     p = dict(fold=0.0, inner=14.0, hand=-6.0, sweep=0.0, twist=0.0, neck=0.0, look=0.0, legs=0.0, crouch=0.0, load=0.0,
              spread=0.35)
     p.update(pose)
     b = Buf()
-    body(b, p["neck"], p["look"])
+    body(b, p["neck"], p["look"], species)
     tail(b, p["spread"], p["neck"])
     for s in (1, -1):
         closed_wing(b, s) if p["fold"] >= 1.0 else wing(b, s, p)
-    legs(b, p["legs"], p["crouch"])
+    legs(b, p["legs"], p["crouch"], species, p.get("step"))
     return b.out()
 
 
@@ -316,7 +368,60 @@ PH = 24                                              # pictures of one wing beat
 GLIDE, STAND, UP = 72, 77, 85
 
 
-def shape(index, far):
+# Overall scale, breast, coverts, primaries, bare leg, bill.
+COLOURS = {
+    "crow": (.84, (.015,.017,.024), (.027,.031,.042), (.008,.01,.015), (.026,.025,.024), (.01,.01,.013)),
+    "pigeon": (.60, (.18,.19,.23), (.26,.27,.31), (.03,.03,.044), (.38,.085,.078), (.075,.052,.045)),
+    "cormorant": (1.24, (.013,.019,.018), (.034,.04,.042), (.008,.009,.012), (.02,.018,.016), (.37,.28,.09)),
+    "geese": (1.55, (.34,.28,.21), (.15,.112,.084), (.029,.024,.021), (.02,.02,.02), (.016,.012,.011)),
+    "gull": (1., WHITE, GREY, BLACK, PINK, BILL),
+}
+WALK, DRY, FLOAT, FOLD = 90, 106, 111, 112
+
+
+def shape(index, far, species="gull"):
+    if index >= FOLD:
+        k = (index - FOLD) / 4
+        pose = dict(fold=1-k, neck=1-.5*k, legs=1., crouch=.5, inner=52, hand=45, spread=.7)
+    elif index == FLOAT:
+        pose = dict(fold=1., neck=.84)
+    elif index >= DRY:
+        pose = dict(neck=1., legs=1., inner=23, hand=-31, sweep=.4, look=(index-DRY-2)*28)
+    elif index >= WALK:
+        pose = dict(fold=1., neck=.88, legs=1., step=(index-WALK)/16)
+    elif index >= STAND:
+        pose = dict(fold=1., neck=1., legs=1., look=(index-STAND-6)*11)
+    else:
+        pose = flight_pose(index)
+    if far and index < STAND and species not in ("geese", "cormorant"):
+        points, faces, rgb = lite(pose)
+    else:
+        points, faces, rgb = mesh(pose, species)
+    scale, *palette = COLOURS[species]
+    if species != "gull":
+        original = rgb.copy()
+        for source, colour in zip((WHITE, GREY, BLACK, PINK, BILL, RED), palette + [palette[-1]]):
+            rgb[(original == source).all(axis=1)] = colour
+        if species == "pigeon":
+            bars = np.abs(points[:, 0] + .112 + points[:, 2] * .38)
+            rgb[(bars % .041 < .012) & (bars < .054) & (original == GREY).all(axis=1)] = BLACK
+        if species == "cormorant":
+            points[:, 2] += np.minimum(points[:, 0], 0) * pose.get("neck", 0) * .44
+        if species == "geese":
+            points[:, 1] *= 1.09
+    if species != "gull" and index >= STAND and index != FLOAT:
+        # Shorter tarsi. Keep the sole at the same local datum.
+        points[:, 2] -= .053 * np.clip((points[:, 2] + STAND_Z - .04)/.115, 0, 1)
+    if far and len(points) > 100:
+        # Keep the outline including the neck. Weld nearby vertices on the far form.
+        _, ix, inv = np.unique(np.rint(points/.023), axis=0, return_index=True, return_inverse=True)
+        points, rgb = points[ix], rgb[ix]
+        polys = [tuple(dict.fromkeys(inv[j] for j in face)) for face in faces]
+        faces = [f for f in polys if len(f) >= 3]
+    return points * scale, faces, rgb
+
+
+def flight_pose(index):
     if index < GLIDE:
         pose = flap(index % PH / PH, (1., .48, 1.32)[index // PH])
         if index >= PH * 2:
@@ -324,7 +429,7 @@ def shape(index, far):
     else:
         d = (index - GLIDE - 2) * 2
         pose = dict(inner=14 + d, hand=-6 + .6 * d, sweep=.025 * abs(d))
-    return lite(pose) if far else mesh(pose)
+    return pose
 
 
 def beats(t, rng):
@@ -332,3 +437,65 @@ def beats(t, rng):
     cycle = np.sin(2 * np.pi * t / rng.uniform(4., 7.) + rng.uniform(0, 6.28))
     glide = GLIDE + np.rint(2 + 2 * np.sin(3 * t + rng.random())).astype(int)
     return np.where(cycle < -.15, glide, (phase * PH).astype(int) + PH * (cycle < .35))
+
+def approach(w, point):
+    """First moving object to enter the warning distance, in seconds."""
+    alarm = math.inf
+    for box in w.boxes:
+        if np.ndim(box.lo) == 1:
+            continue
+        d = distance(point - np.clip(point, box.lo, box.hi))
+        close = np.flatnonzero((d < 6.) & (d < d[0] - .15))
+        if close.size:
+            alarm = min(alarm, close[0] / w.fps)
+    return alarm
+
+
+def perch_paths(w, amount, rng, species):
+    # The first bird alarms its neighbours, including the ones farther from the road.
+    scale = COLOURS[species][0]
+    t = w.t
+    sites = w.perches
+    alarms = [approach(w, site[0]) for site in sites]
+    for j in rng.permutation(len(sites))[:1 + amount // 9]:
+        point, heading, room, support = sites[j]
+        alarm = min(a + .1 * distance(point-site[0]) for a, site in zip(alarms, sites))
+        alarm += rng.uniform(.03, .27)
+        xy = np.array([math.cos(heading), math.sin(heading)])
+        p = np.tile(np.asarray(point, float), (len(t), 1))
+        p[:, 2] += scale * STAND_Z
+        rot = np.zeros_like(p)
+        rot[:, 2] = heading
+        # Short glances with pauses. Drying birds hold the outer wing low.
+        look = np.tanh(4 * np.sin(2.6*t + rng.uniform(0, 6))) * np.sin(1.3*t + j)
+        pose = STAND + 6 + np.rint(5 * look).astype(int)
+        if species == "cormorant":
+            pose = DRY + 2 + np.rint(2 * look).astype(int)
+        elif room >= .65 * scale and alarm > 1.65:
+            # One stride per 16 poses, matching the stance part of each foot.
+            step = np.minimum(32, np.floor(np.maximum(0., t - .12) * 26)).astype(int)
+            p[:, :2] += (.248 * scale / 16 * step[:, None]) * xy
+            pose = np.where((step > 0) & (step < 32), WALK + step % 16, pose)
+        if alarm < t[-1]:
+            # Short run-up, spring, bank out and turn back into the wind.
+            duration = rng.uniform(5.6, 6.7)
+            u = np.clip((t-alarm)/duration, 0, 1)
+            phase = math.tau*u - .74*np.sin(math.tau*u)
+            radius = rng.uniform(4.4, 6.2) * math.sqrt(scale)
+            side = rng.choice([-1, 1])
+            p[:, :2] += radius * (np.sin(phase)[:, None]*xy +
+                                  side*(1-np.cos(phase))[:, None]*np.array([-xy[1], xy[0]]))
+            height = np.sin(np.pi * u)
+            p[:, 2] += height * (4.7 + scale)
+            rot[:, 2] += side * phase
+            rot[:, 0] = -.67 * side * height
+            rot[:, 1] = -.38 * np.exp(-5*u) * (u > 0) - .22 * (u < 1) * u**8
+            active = (u > 0) & (u < 1)
+            rate = {"pigeon": 6.2, "crow": 4.4, "gull": 3.1, "cormorant": 3.7}[species]
+            beat = ((rate*(t-alarm) + .64*(1-np.exp(-5*u*duration))) % 1 * PH).astype(int)
+            edge = np.minimum(t-alarm, alarm+duration-t)
+            pose[active] = (beat + (edge < .65)*2*PH)[active]
+            folding = (edge <= 0) & (edge > -.24)
+            pose[folding] = FOLD + np.rint(4 + edge[folding]*16).astype(int)
+            p[folding, 2] -= .0425 * scale
+        yield Track(p, rot, pose, support=support)

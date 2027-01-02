@@ -1,5 +1,8 @@
 # 1047b · Life and birds
 
+**13:32 UTC** · Four kinds on their feet. The movement tests cover walking, an alarm, returning, landing on waves and a passing V. Next are the ten-second films.  
+![Pigeon, cormorant, gull and crow](perch.jpg)
+
 **13:28 UTC** · Gulls glide and beat their wings in Blender. The same number gives the same flight. Next come perches, feet and landings.  
 ![First gull from four metres](first.jpg)
 

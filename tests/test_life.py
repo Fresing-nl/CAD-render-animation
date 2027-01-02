@@ -27,3 +27,28 @@ def test_midway_and_foreground():
     w.boxes.append(life.Box(lo, lo + 1, True))
     assert not allowed([6, 0, 4]) and not allowed([6, 0, 2])
     assert not allowed([3, -10, 2]) and allowed([14, 0, 4])
+
+
+def test_perch_alarm_return_and_sole():
+    from fresing_render.core import life_birds as bird
+    w = life.World(300, 24)
+    w.perches = [(np.zeros(3), 0., 1., None)]
+    lo = np.column_stack((w.t*4-16, w.t*0+2, w.t*0))
+    w.boxes.append(life.Box(lo, lo+2))
+    for key in ("crow", "gull", "pigeon", "cormorant"):
+        track, = bird.perch_paths(w, 45, np.random.default_rng(42), key)
+        z = track.xyz[:, 2]
+        assert z.max() > 4 and np.isclose(z[0], z[-1])
+        assert np.any(track.pose < bird.GLIDE)
+        for i in [0, -1, 15]:
+            v, _, _ = life.kinds()[key].shape(track.pose[i], False)
+            assert abs(v[:, 2].min() + z[i]) < .005
+
+
+def test_water_and_v():
+    w = life.World(241, 24, sea=True, water=lambda x, y, t: .1*np.sin(x+t), extra={"outdoors": True})
+    gull = list(life.kinds()["gull"].paths(w, 20, np.random.default_rng(6)))[-1]
+    assert np.allclose(gull.xyz[-60:, 2], .037 + w.water(gull.xyz[-60:, 0], 0, w.t[-60:]))
+    v = list(life.kinds()["geese"].paths(w, 35, np.random.default_rng(6)))
+    assert v[1].xyz[0, 0] == v[2].xyz[0, 0] < v[0].xyz[0, 0]
+    assert v[1].xyz[0, 1] < v[0].xyz[0, 1] < v[2].xyz[0, 1]

@@ -37,4 +37,36 @@ def paths(w, amount, rng):
         yield Track(p, rot, poses, rng.uniform(.92, 1.04))
 
 
-KIND = Kind("gull", "Gulls", lambda w: w.sea or w.extra.get("coast", False), paths, bird.shape, .82, 65.)
+
+
+def gulls(w, amount, rng):
+    yield from paths(w, amount, rng)
+    yield from bird.perch_paths(w, amount, rng, "gull")
+    if w.sea:
+        # Flare into the wind, fold, then float at the height and slope of the drawn sea.
+        t = w.t
+        heading = np.arctan2(-w.wind[1], -w.wind[0]) if any(w.wind) else 0.
+        fwd = np.array([np.cos(heading), np.sin(heading)])
+        side = np.array([-fwd[1], fwd[0]])
+        for i in range(1 + amount // 25):
+            end = rng.uniform(3., 6.)
+            left = np.maximum(0., end-t)
+            xy = np.array(w.centre[:2]) + side * (w.extent[1]/2 + 6. + i*3.) * (-1)**i
+            xy = xy - (6*left**2/(left+1) + .13*np.maximum(t-end, 0))[:, None] * fwd
+            def water(offset):
+                return np.asarray(w.water(*(xy + offset).T, t)) + t*0
+            h = water(0.)
+            rot = np.zeros((len(t), 3))
+            rot[:, 2] = heading
+            rot[:, 1] = -.28*np.exp(-left*2)
+            wet = left == 0
+            rot[wet, 1] = -np.arctan((water(.1*fwd) - water(-.1*fwd)) * 5)[wet]
+            rot[wet, 0] = np.arctan((water(.1*side) - water(-.1*side)) * 5)[wet]
+            p = np.column_stack((xy, h + .037 + 1.2*left))
+            pose = bird.beats(t, rng)
+            pose[left < .8] = 2*bird.PH + (t[left < .8]*3.6%1*bird.PH).astype(int)
+            pose[wet] = bird.FLOAT
+            yield Track(p, rot, pose)
+
+
+KIND = Kind("gull", "Gulls", lambda w: w.sea or w.extra.get("coast", False), gulls, bird.shape, .82, 65.)
