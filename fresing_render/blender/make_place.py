@@ -620,10 +620,10 @@ def _switch(scene, tmp, j: Job) -> None:
             MS._exclude(scene, c)
     if j.ready.parts:
         st["detail"] = list(MW.DETAIL).index("SHELL")
-        ws = MW.get(tmp)
         st.collection = new.collection
         new.collection = None
-        MW.put(scene, ws)
+        # The temporary scene already has the exact text that MW.put wrote.
+        st.workshop = new.workshop
     if took:
         MT.collection(scene)[MT.TOOK] = json.dumps(took)
     for c in _parts(scene):

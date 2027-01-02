@@ -129,3 +129,15 @@ def test_repeated_walls_keep_separate_editable_shapes(monkeypatch):
     finally:
         meshes = [ob.data for ob in coll.objects]
         bpy.data.batch_remove([*coll.objects, *meshes, coll, mat])
+
+
+def test_paint_stamp_matches_old_projects_across_chunk_boundaries():
+    import numpy as np
+    from fresing_render.core import place_fit as pf
+
+    slots = (("road", "a'b"), ("grass", 'é "green"'))
+    numbers = np.arange(10000, dtype=np.float32) / 100
+    single = next(x for x in numbers if b"'" in x.tobytes() and b'"' not in x.tobytes())
+    for data in ([], [0., 1., 0.], [single, 0., -0., 1.], numbers, numbers[::2]):
+        raw = np.round(np.asarray(data, np.float32), 2).tobytes()
+        assert pf._paint_crc(data, slots, block=3) == pf._crc((raw, slots))

@@ -1289,15 +1289,20 @@ class Terrain:
         return Terrain.from_data(meta, {n: np.ascontiguousarray(a) for n, a in arrays.items()})
 
     # ---- saving ------------------------------------------------------------------------------------------------------
-    def to_data(self) -> tuple[dict, dict]:
-        """(settings, arrays): the settings as one plain JSON-ready dict, the user's work as arrays (base, paint,
-        channels) as copies. Everything else (h, shares, normals, meshes) is made again from these. ``store_text`` packs
-        both into one string (a project, a preset – 0634)."""
+    def metadata(self) -> dict:
+        """Settings alone. Giving a collection its text needs no copies of the ground, paint or channels."""
         meta = {"format": FORMAT, "step": self.step, "tiles": list(self.tiles), "seed": self.seed,
                 "slots": [{"kind": s.kind, "look": s.look, "name": s.name} for s in self.slots],
                 "stamps": [s.to_data() for s in self.stamps], "channels": sorted(self.channels)}
         if self.outline is not None:
             meta["outline"] = self.outline.to_json()
+        return meta
+
+    def to_data(self) -> tuple[dict, dict]:
+        """(settings, arrays): the settings as one plain JSON-ready dict, the user's work as arrays (base, paint,
+        channels) as copies. Everything else (h, shares, normals, meshes) is made again from these. ``store_text`` packs
+        both into one string (a project, a preset – 0634)."""
+        meta = self.metadata()
         arrays = {"base": self.base.copy(), "paint": self.paint.copy()}
         arrays.update({"c_" + k: a.copy() for k, a in self.channels.items()})
         return meta, arrays

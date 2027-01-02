@@ -397,6 +397,34 @@ def _crc(v) -> int:
     return zlib.crc32(v if isinstance(v, bytes) else repr(v).encode())
 
 
+def _paint_crc(paint, slots, block=262144):
+    """Match the existing repr((rounded_bytes, slots)) exactly in bounded space.
+    A four km² paint layer expands to half a GB of escaped text, then another
+    half GB when encoded. Python uses double quotes only for a lone quote kind.
+    Append one opposite quote to force that same delimiter on every block."""
+    flat = np.asarray(paint, np.float32).reshape(-1)
+
+    def chunks():
+        for i in range(0, flat.size, block):
+            yield np.round(flat[i:i+block], 2).tobytes()
+
+    use_double = False
+    for part in chunks():
+        if b'"' in part:
+            use_double = False
+            break
+        use_double = use_double or b"'" in part
+    quote, other = (b'"', b"'") if use_double else (b"'", b'"')
+    crc = zlib.crc32(b"(b" + quote)
+    previous = encoded = None
+    for part in chunks():
+        if part != previous:  # most of the unused slots are the same run of zeroes
+            encoded = repr(part + other)[2:-2].encode("ascii")
+            previous = part
+        crc = zlib.crc32(encoded, crc)
+    return zlib.crc32(quote + b", " + repr(slots).encode() + b")", crc)
+
+
 def _plain(v):
     if isinstance(v, (list, tuple)):
         return tuple(_plain(x) for x in v)
@@ -438,8 +466,7 @@ def stamp(t: T.Terrain | None, layers, ws, region: str = "", falls: str = "") ->
                 continue
             d["extras" if isinstance(st, XP.DRAWN) else "stamps"][st.id] = _crc(_plain(st.to_data()))
         d["ground"] = _crc(np.round(np.asarray(t.base, np.float32), 3).tobytes())
-        d["paint"] = _crc((np.round(np.asarray(t.paint, np.float32), 2).tobytes(),
-                           _plain([(s.kind, s.look) for s in t.slots])))
+        d["paint"] = _paint_crc(t.paint, _plain([(s.kind, s.look) for s in t.slots]))
     # (where each kind of plant was painted or erased: a painted part of nothing at all is as good as none)
     painted = {k: _crc(np.round(np.asarray(a, np.float32), 2).tobytes()) for k, a in t.channels.items() if a.any()} if t else {}
     d["plants"] = _crc(_plain([[vars(ly) for ly in layers or ()], sorted(painted.items()), region or ""]))

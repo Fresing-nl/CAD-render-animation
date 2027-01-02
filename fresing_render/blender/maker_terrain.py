@@ -538,8 +538,7 @@ def _slot_indices(me, arr: dict):
 
 
 def _put_meta(coll, t: T.Terrain) -> None:
-    meta, _arrays = t.to_data()
-    text = json.dumps(meta)
+    text = json.dumps(t.metadata())
     if coll.get(META) == text:                    # unchanged: no write (a read may run while the page draws)
         return
     try:
