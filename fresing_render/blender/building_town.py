@@ -14,7 +14,7 @@ import bpy
 import numpy as np
 
 from ..core import building as B, building_town as T
-from . import buildings, compat, live_made
+from . import compat, live_made
 
 PLANS = "fr_town_plans"
 INDEX = "fr_town_index"
@@ -170,6 +170,8 @@ def _discard(objects):
 
 
 def _draw(coll, i, plan, level, key, shared):
+    from . import buildings
+
     name = f"{coll.name} {i:03d}"
     b = B.from_data(plan)
     source = shared.get(key)
@@ -198,6 +200,8 @@ def _draw(coll, i, plan, level, key, shared):
 
 def _sync(coll, views):
     """Retain unchanged addresses. Finish drawing replacements before retiring old objects."""
+    from . import buildings
+
     _discard([ob for ob in coll.objects if WORK in ob])
     existing = {ob[ADDRESS]: ob for ob in coll.objects if ADDRESS in ob}
     shared = {ob[DRAWING]: ob for ob in existing.values() if DRAWING in ob}
@@ -273,13 +277,29 @@ def work_tile(coll, key, limit=None):
     return False
 
 
-def _focus(window):
+def before_save():
+    """Undo restores the objects but can lose the Blender flag that keeps them out of a save."""
+    for coll in bpy.data.collections:
+        if coll.library is None and PLANS in coll:
+            for ob in coll.objects:
+                if WORK in ob and ob.library is None:
+                    for part in (ob, ob.data):
+                        if not part.is_runtime_data:
+                            part.is_runtime_data = True
+
+
+def _focus(windows):
     """Centre of the largest working 3D view. No extra houses in camera view."""
-    areas = [a for a in window.screen.areas if a.type == "VIEW_3D"]
-    if areas:
-        rv = max(areas, key=lambda a: a.width*a.height).spaces.active.region_3d
-        if rv and rv.view_perspective != "CAMERA" and rv.view_distance <= T.SIZE:
-            return T.tile(*rv.view_location[:2])
+    views = []
+    for window in windows:
+        for area in window.screen.areas:
+            if area.type == "VIEW_3D":
+                rv = area.spaces.active.region_3d
+                if rv and rv.view_perspective != "CAMERA" and rv.view_distance <= T.SIZE:
+                    views.append((area.width*area.height, rv))
+    if views:
+        rv = max(views, key=lambda pair: pair[0])[1]
+        return T.tile(*rv.view_location[:2])
     return None
 
 
@@ -291,15 +311,17 @@ def tick():
     if live_made.undoing() or bpy.app.is_job_running("RENDER"):
         return .4
     active = False
+    by_scene = {}
     for win in bpy.context.window_manager.windows:
-        scene = win.scene
+        by_scene.setdefault(win.scene, []).append(win)
+    for scene, windows in by_scene.items():
         found = towns(scene)
         if not found:
             continue
         active = True
-        if win.screen.is_animation_playing or compat.blocked(scene):
+        if any(w.screen.is_animation_playing for w in windows) or compat.blocked(scene):
             continue
-        key = _focus(win)
+        key = _focus(windows)
         uid = scene.session_uid
         if _seen.get(uid) == (key, True):
             continue

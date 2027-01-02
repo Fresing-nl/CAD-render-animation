@@ -1747,6 +1747,10 @@ LIT_RECIPES = ("glass_room", "curtain", "glass_frosted", "glass_dark")       # t
 def distant(field_name, choice, age):
     """Same resolved colour. At a distance sub-pixel wear and bumps can share one finish across ages."""
     res = BL.resolve(field_name, choice)
+    if res.recipe == "glass_room":
+        # At street distance the dust on a pane can share one age. Keep the
+        # whole room shader, including its per-window seed and night lights.
+        return material(field_name, choice, "lived")
     if not res.colour or res.recipe in LIT_RECIPES:
         return material(field_name, choice, age)
     name = f"{PREFIX}{res.key} distant"

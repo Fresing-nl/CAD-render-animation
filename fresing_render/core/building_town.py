@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import collections
+from dataclasses import replace
 import json
 import math
 import zlib
@@ -46,8 +47,25 @@ def decode(text):
 def split(buildings):
     """A small tile index and independently readable plans. No Blender objects."""
     tiles = collections.defaultdict(list)
+    templates = {}
     for i, b in enumerate(buildings):
-        tiles[tile(*b.at)].append((i, bounds(b), B.to_data(b)))
+        # A seed is a lookup hint only. Check the entire local building before
+        # reusing its roof calculation and packed walls, even for generated rows.
+        number = b.made.get("number")
+        if isinstance(number, int) and not (b.edits or b.things):
+            local = replace(b, at=[0., 0.])
+            cached = templates.get(number)
+            if cached is None or cached[0] != local:
+                cached = local, bounds(local), B.to_data(local)
+                templates[number] = cached
+            _, box, plan = cached
+            x, y = b.at
+            box = (box[0]+x, box[1]+y, box[2], box[3]+x, box[4]+y, box[5])
+            if x or y:
+                plan = dict(plan, at=[B._r(x), B._r(y)])
+        else:
+            box, plan = bounds(b), B.to_data(b)
+        tiles[tile(*b.at)].append((i, box, plan))
     index = {}
     plans = {}
     for key, items in tiles.items():

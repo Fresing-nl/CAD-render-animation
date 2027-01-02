@@ -306,7 +306,8 @@ def _after_save(_dummy=None):
 
 @persistent
 def _before_save(_dummy=None):
-    from . import queue
+    from . import building_town, queue
+    building_town.before_save()
     queue.before_save()
     if backups.saving():
         return

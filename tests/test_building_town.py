@@ -117,6 +117,12 @@ def test_work_tile_is_temporary_and_never_part_of_the_film(tmp_path):
         assert ob.hide_render == ob.is_runtime_data == (ob != film)
     town.work_tile(coll, "1,0")
     assert sorted(ob[town.ADDRESS] for ob in coll.objects) == [0, 3]
+    # As after an undo on Blender versions that forget the runtime mark.
+    for ob in coll.objects:
+        if ob != film:
+            ob.is_runtime_data = ob.data.is_runtime_data = False
+    town.before_save()
+    assert not film.is_runtime_data and not film.data.is_runtime_data
     path = str(tmp_path / "Work.blend")
     bpy.ops.wm.save_as_mainfile(filepath=path)
     bpy.ops.wm.open_mainfile(filepath=path)
@@ -208,7 +214,9 @@ def test_distant_look_still_uses_the_same_colour_and_glass():
         assert original["fr_house_key"] == far["fr_house_key"]
         assert tuple(original.diffuse_color) == tuple(far.diffuse_color)
         assert original["fr_porous"] == far["fr_porous"]
-    assert looks.distant("glass", "glass_home", "old") == looks.material("glass", "glass_home", "old")
+    room = looks.material("glass", "glass_home", "lived")
+    assert looks.distant("glass", "glass_home", "old") == room
+    assert looks.distant("glass", "glass_home", "new") == room
 
 
 def test_build_sees_the_last_camera_cut(tmp_path):
@@ -247,3 +255,44 @@ def test_build_sees_the_last_camera_cut(tmp_path):
         assert sc.frame_current == 1
     finally:
         fresing_render.unregister()
+
+
+def test_a_second_window_cannot_keep_resetting_the_working_square():
+    pytest.importorskip("bpy")
+    from types import SimpleNamespace as NS
+    from fresing_render.blender import building_town as town
+
+    def window(size, distance, x, mode="PERSP"):
+        rv = NS(view_perspective=mode, view_distance=distance, view_location=(x, 7., 4.))
+        area = NS(type="VIEW_3D", width=size, height=size, spaces=NS(active=NS(region_3d=rv)))
+        return NS(screen=NS(areas=[area]))
+
+    others = [window(1000, 20, 200, "CAMERA"), window(900, 500, 300), NS(screen=NS(areas=[]))]
+    assert town._focus(others) is None
+    windows = [window(800, 70, -5), window(200, 80, 110)] + others
+    assert town._focus(windows) == town._focus(reversed(windows)) == "-1,0"
+
+
+def test_repeated_rows_only_measure_a_roof_once_but_keep_plot_changes(monkeypatch):
+    from fresing_render.core import building as B, building_town as T
+    b = G.make("row", 13, "nl_thirties")
+    homes = [copy.deepcopy(b) for _ in range(3)]
+    for h, x in zip(homes, [0., 9.55, -117.]):
+        h.at = [x, 21.]
+        h.turn = 25.
+    homes[-1].plot["front"] = 20.
+    boxes = [T.bounds(h) for h in homes]
+    measured = []
+    top = B.top
+
+    def count(h):
+        measured.append(h)
+        return top(h)
+
+    monkeypatch.setattr(B, "top", count)
+    _, plans = T.split(homes)
+    assert len(measured) == 2
+    for packed in plans.values():
+        for i, box, plan in T.decode(packed):
+            assert plan == B.to_data(homes[i])
+            assert box == pytest.approx(boxes[i])

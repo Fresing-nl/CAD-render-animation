@@ -1,5 +1,8 @@
 # 1050b – A town stays quick
 
+**16:57 UTC** – The 2,000-house project is down to 3.37 MB. Repeated plans now share a roof calculation, a changed garden gets its own. Two windows and a save after a lost temporary flag pass. Next, time the last version.
+![The crane and 2,000 houses](rows.jpg)
+
 **16:48 UTC** – Build now checks the last camera cut. The test visits two houses a kilometre apart. Moving lenses and map zooms match Blender. Next, check saves after Undo and work in two windows.
 ![Crane and 500 houses with shared finishes](street.jpg)
 
