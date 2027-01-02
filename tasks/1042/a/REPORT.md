@@ -112,3 +112,7 @@ Mass and rear clearance apply at all viewing distances to keep the same vehicle 
 - Deferred for the lead and the next round are bare bodies missing from the registered car library, checking further original drawing details and the owner’s comments on these two. The other models have not been lifted to Full.
 
 - **Separate the load picker from vehicle presets** All 189 CI helper tests passed locally. The first precheck caught the duplicate order 1038. Moved just the incoming load picker to 1038.5 after presets. Rewrote the functions dump with identical bytes and verified all three function-list tests. Removed trailing spaces from six imported boat specifications. The second 10,000-combination proof produced the same counts with zero faults.
+
+- **Hand off the first two trailers for review** The local ci_precheck passed with GitHub release metadata. It generated a plan only. The version, next stamps and tour versions stay with the lead. Verified all eleven required branch tips are ancestors, all first-parent work commits carry the skip marker, the review links resolve and git diff --check against main is clean. Stopped at the two-machine review point.
+
+READY FOR THE LEAD: 1042a

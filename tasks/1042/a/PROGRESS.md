@@ -1,5 +1,8 @@
 # 1042a – Trailers
 
+**00:47 UTC** · [Waiting for your look at both trailers](../../1042_page/a/README.md). Local precheck passed. [Report and limits](REPORT.md). No queue entry or merge into main.
+![Curtain in grey](../../1042_page/a/greyreview-curtain-view.jpg) ![Low loader in grey](../../1042_page/a/greyreview-low-view.jpg)
+
 **00:46 UTC** · The local precheck caught two functions in one menu position. The load picker now follows presets. Checking the final report.
 
 **00:44 UTC** · Detached wheels now match the static view after a steering check. All three groups of Blender motions passed. Running the local precheck.
