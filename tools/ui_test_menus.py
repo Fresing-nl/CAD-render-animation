@@ -274,7 +274,7 @@ def s_loud_file():
     shot("menu_file_full_access")
     esc()
     funcs = bpy.types.TOPBAR_MT_help._dyn_ui_initialize()
-    check("Full access: no sub-menu Blender in Help", q._help_blender_line not in funcs)
+    check("Full access: Blender stays last in Help", funcs[-1] is q._help_blender_line)
     check("Back to the Fresing window runs", "FINISHED" in show_all())
     redraw()
     return 1.5

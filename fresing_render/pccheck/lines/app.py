@@ -1143,8 +1143,8 @@ def app_window_place(ctx):
 
 
 @line("app.tools", "One shortcut only: Fresing Render on the Desktop and in the Start menu, the extras in the Tools folder "
-      "and in Fresing > Tools and checks", "0.2.167",
-      what="Checks the menu Fresing > Tools and checks (Run the self-test, PC check, Open the app folder) and, in an "
+      "and in Help > Something is wrong", "0.2.167",
+      what="Checks the menu Help > Something is wrong (Run the self-test, PC check, Open the app folder) and, in an "
            "installed app on Windows, that the Desktop and the Start menu hold only the Fresing Render shortcut of this "
            "install (no PC check or self-test shortcuts there any more, no Start-menu folder) and that the Tools folder "
            "of the app holds the self-test, the three PC checks, the safe start and the user guide", order=2080)
@@ -1155,8 +1155,8 @@ def app_tools(ctx):
     from ...blender import apptools, ui_topbar
     for idname in apptools.entries():
         _check(ui_topbar._has(idname), f"the operator {idname} is missing")
-        _check(idname in ui_topbar.entries(), f"{idname} is not in the Fresing menu")
-    _check(hasattr(bpy.types, apptools.MENU), "the menu Fresing > Tools and checks is missing")
+        _check(idname in ui_topbar.help_entries(), f"{idname} is not in Help")
+    _check(hasattr(bpy.types, apptools.MENU), "the menu Help > Something is wrong is missing")
     folder = appicon.install_dir(bpy.app.binary_path)
     if not folder or os.name != "nt":
         return "menu checked; not an app installed with Install.bat on Windows: shortcuts not checked"
@@ -1200,7 +1200,7 @@ def app_licences(ctx):
     _check(n_texts >= 20, f"only {n_texts} third-party licence texts in {texts}")
     for idname in ("fresing.about", "fresing.about_open"):
         _check(ui_topbar._has(idname), f"the operator {idname} is missing")
-    _check("fresing.about" in ui_topbar.entries(), "About is not in the Fresing menu")
+    _check("fresing.about" in ui_topbar.help_entries(), "About is not in the Help menu")
     _check(about._draw_about_help in bpy.types.TOPBAR_MT_help._dyn_ui_initialize(), "About is not in the Help menu")
     copy = about.readable_copy(path, "Licence")
     _check(copy.endswith(".txt") and os.path.isfile(copy), "the licence copy for the text program was not made")
@@ -1316,7 +1316,7 @@ def settings_keys(ctx):
 
     from ...blender import keys, lock, prefs, ui_settings, ui_topbar
     from ...core import keys as core
-    _check("fresing.keys" in ui_topbar.entries() and ui_topbar._has("fresing.keys"), "Keys… is not in the Fresing menu")
+    _check("fresing.keys" not in ui_topbar.entries() and ui_topbar._has("fresing.keys"), "Keys belongs in Settings")
     _check("keys" in ui_settings.draw_all(bpy.context), "the tab Keys does not draw")
     p = prefs.get()
     _check(p is not None, "the add-on's preferences are missing")
@@ -1886,7 +1886,7 @@ def app_lessons(ctx):
     import bpy
 
     from ...blender import highlight, lesson, ui_topbar
-    _check("fresing.learn_lessons" in ui_topbar.entries(), "Learn… is not in the Fresing menu")
+    _check("fresing.learn_lessons" in ui_topbar.help_entries(), "Learn… is not in the Help menu")
     les = lesson.LESSONS.get("crane")
     _check(les is not None and len(les.steps) == 19, "Expected 19 steps in the crane lesson")
     _check([st.function for st in les.steps[-2:]] == ["motion.film_notes", "motion.film_remarks"],

@@ -372,8 +372,6 @@ def _help(self, context):
 
 def _help_blender_line(self, context):
     """The last line of the quiet Help menu: Blender's own help in one sub-menu (appended last, see ``apply``)."""
-    if not ON[0]:
-        return
     layout = self.layout
     layout.separator()
     layout.menu(HELP_MENU, text="Blender", icon="BLENDER")
@@ -911,7 +909,7 @@ def apply(quiet: bool, toolbar: bool = False) -> bool:
     for cls, fn in _classes():
         if cls is None:
             continue
-        if quiet or fn is _render:           # task 0388: the app's Render menu in Full access too (Render > Blender)
+        if quiet or fn in (_render, _help):           # task 0388: the app's Render menu in Full access too (Render > Blender)
             swap(cls, fn)
         else:
             unswap(cls)
@@ -932,7 +930,7 @@ def apply(quiet: bool, toolbar: bool = False) -> bool:
     if not quiet:
         _SEEN_LOUD[0] = True
     ON[0] = quiet
-    _help_line(quiet)
+    _help_line(True)
     try:                                     # task 0367: Blender's side-panel tabs (late panels too, the Item tab)
         from . import ops_settings, panels
         if quiet:

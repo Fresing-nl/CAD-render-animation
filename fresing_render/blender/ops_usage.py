@@ -579,17 +579,10 @@ from . import ops_learning  # noqa: E402,F401 - task 0208: its classes join CLAS
 CLASSES = CLASSES + ops_learning.CLASSES
 
 
-def _draw_usage_help(self, context):
-    self.layout.separator()
-    self.layout.operator("fresing.usage_window", text="My usage…", icon="TIME")
-
-
 def register() -> None:
     for name, prop in SETTINGS.items():
         setattr(bpy.types.WindowManager, name, prop)
     bpy.types.WindowManager.fresing_tidy = CollectionProperty(type=FRTidyRow)     # task 0519
-    bpy.types.TOPBAR_MT_help.remove(_draw_usage_help)
-    bpy.types.TOPBAR_MT_help.append(_draw_usage_help)
     usage.register()
     ops_learning.register()
 
@@ -597,7 +590,6 @@ def register() -> None:
 def unregister() -> None:
     ops_learning.unregister()
     usage.unregister()
-    bpy.types.TOPBAR_MT_help.remove(_draw_usage_help)
     for name in (*SETTINGS, "fresing_tidy"):
         if hasattr(bpy.types.WindowManager, name):
             delattr(bpy.types.WindowManager, name)

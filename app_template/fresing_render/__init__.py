@@ -239,8 +239,7 @@ class FRESING_OT_user_guide(bpy.types.Operator):
 
 def _draw_help_menu(self, context):
     layout = self.layout
-    layout.operator(FRESING_OT_user_guide.bl_idname, icon="HELP")
-    layout.separator()
+    layout.operator(FRESING_OT_user_guide.bl_idname, text="User guide", icon="HELP")
 
 
 _HANDLERS = ((bpy.app.handlers.load_factory_startup_post, _setup_new_file),

@@ -304,9 +304,9 @@ def test_the_tab_key_stays_colours():
     assert "look" not in ui_settings.KEYS
 
 
-def test_the_menu_has_the_look_line():
+def test_the_menu_leaves_units_and_look_to_settings():
     src = open(os.path.join(os.path.dirname(M.__file__), "..", "blender", "ui_topbar.py"), encoding="utf-8").read()
-    assert src.index("ui_units.draw_menu_line") < src.index("_look.draw_menu_line")
+    assert "ui_units.draw_menu_line" not in src and "_look.draw_menu_line" not in src
 
 
 def test_a_project_never_holds_the_look(addon, tmp_path):

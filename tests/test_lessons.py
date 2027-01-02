@@ -309,12 +309,12 @@ class _Layout:
         return lambda *a, **k: None
 
 
-def test_the_fresing_menu_draws_with_learn_under_the_test_tour(blender):
+def test_help_draws_learn_under_the_hub(blender):
     from fresing_render.blender import ui_topbar
     out = []
     menu = type("M", (), {"layout": _Layout(out)})()
-    ui_topbar.TOPBAR_MT_fresing.draw(menu, blender.context)
-    assert out[:4] == ["fresing.tour_take", "fresing.learn_lessons", "fresing.search", "fresing.whats_new"], out   # 0537c
+    ui_topbar.learning_and_news(menu.layout)
+    assert out[:4] == ["fresing.tour_take", "fresing.learn_lessons", "fresing.learn_window", "fresing.whats_new"], out   # 0537c
 
 
 def test_a_hint_that_names_flip_points_at_flip(blender):

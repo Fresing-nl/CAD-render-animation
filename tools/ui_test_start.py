@@ -24,7 +24,7 @@ UITEST_START_PART (``ui_test_start_update.py`` sets "update"). Together they mak
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "start",
-    "checks": 46,
+    "checks": 58,
     "run": "app",
     "about": ('Real app: Start here – the welcome of a new user (three starts, Later, never, Take the test tour), the '
               'Fresing menu in every workspace (ui_test_start.py)'),
@@ -329,7 +329,7 @@ def s_menu_full():
     topbar = mod("blender.ui_topbar")
     check("the Fresing menu is in the top bar", topbar._draw_in_editor_menus in
           bpy.types.TOPBAR_MT_editor_menus._dyn_ui_initialize())
-    for idname in topbar.entries():
+    for idname in topbar.entries() + topbar.help_entries() + ["fresing.user_guide", "fresing.maker"]:
         check(f"menu entry {idname} works (its operator is there)", topbar._has(idname))
     help_names = [getattr(f, "__name__", "") for f in bpy.types.TOPBAR_MT_help._dyn_ui_initialize()]
     check("the Help menu keeps its Fresing lines", "_draw_help_menu" in help_names and "_draw_help" in help_names,
@@ -398,7 +398,7 @@ def s_client_view():
     check("lock.py draws the top bar (no workspace tabs)", lock.tabs_hidden())
     check("the Fresing menu is still in the top bar", topbar._draw_in_editor_menus in
           bpy.types.TOPBAR_MT_editor_menus._dyn_ui_initialize())
-    for idname in topbar.entries():
+    for idname in topbar.entries() + topbar.help_entries() + ["fresing.user_guide", "fresing.maker"]:
         if idname == "fresing.blender_all":      # task 0241: Show all of Blender is greyed here – the lock refuses it
             q = mod("blender.quiet")              # and its tooltip says how to unlock
             check("Client view: Show all of Blender is greyed, with the reason", not lock.allowed(idname)
@@ -416,6 +416,10 @@ def s_client_view():
             check("Client view: Set up again… is greyed, with the reason", not lock.allowed(idname)
                   and not bpy.ops.fresing.first_setup.poll()
                   and fs.FRESING_OT_first_setup.description(bpy.context, None).startswith(fs.LOCKED_TEXT))
+            continue
+        if idname in {"fresing.xv_window", "fresing.assets_use_new", "fresing.maker", "fresing.picture_support"}:
+            check(f"Client view: {idname} stays grey", not lock.allowed(idname)
+                  and not getattr(bpy.ops.fresing, idname.split(".", 1)[1]).poll())
             continue
         if idname.startswith(("fresing.learn_", "fresing.tour_", "fresing.demo_", "fresing.hub_")):
             # task 0449 (B2 row 3): the Learning hub, test tour and demo open another project – greyed here

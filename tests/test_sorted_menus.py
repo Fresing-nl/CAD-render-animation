@@ -47,3 +47,35 @@ def test_both_menus():
     finally:
         quiet._help_line(False)
         quiet.unswap(menu)
+
+
+@pytest.mark.parametrize("width", (1280, 1920, 2560))
+@pytest.mark.parametrize("scale", (1.0, 1.5, 2.0))
+def test_top_bar(width, scale):
+    from types import SimpleNamespace as NS
+
+    class Bar(quiet._Rec):
+        def popover(self, panel, **kw):
+            self.operator(panel, **kw)
+
+        def operator(self, name, **kw):
+            self.seen.append((name, kw["text"], kw["icon"]))
+
+    ctx = NS(window=NS(width=width), preferences=NS(system=NS(ui_scale=scale)), scene=bpy.context.scene)
+    bar = Bar()
+    ui_topbar._draw_in_editor_menus(NS(layout=bar), ctx)
+    assert bar.seen[0] == ui_topbar.MENU
+    buttons, words, icons = zip(*bar.seen[1:])
+    assert buttons == ("TOPBAR_PT_fresing_lead", "TOPBAR_PT_fresing_measure", "fresing.maker", "fresing.ai_level")
+    assert len(set(icons)) == 4
+    if width / scale < 1600:
+        assert not any(words)
+    else:
+        assert words[:3] == ("Lead motions", "Measure", "Surroundings")
+
+
+def test_hub_keeps_its_place(monkeypatch):
+    from fresing_render.blender import ops_tour, updates
+    rows = quiet.lines(updates._draw_help)
+    monkeypatch.setattr(ops_tour, "progress_text", lambda: "Making: 2 of 8")
+    assert quiet.lines(updates._draw_help) == rows[:1] + ["fresing.tour_cancel"] + rows[1:]

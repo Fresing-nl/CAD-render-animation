@@ -232,7 +232,7 @@ def test_the_my_usage_window_and_the_clear_question_draw(usage):
 
 def test_the_menu_line_and_the_tooltips(usage):
     from fresing_render.blender import ui_topbar
-    assert "fresing.learn_window" in ui_topbar.entries()
+    assert "fresing.learn_window" in ui_topbar.help_entries()
     for name in ("learn_show", "learn_add", "learn_add_new", "learn_done", "learn_remove", "learn_next", "learn_window"):
         assert getattr(bpy.ops.fresing, name).get_rna_type().description
 

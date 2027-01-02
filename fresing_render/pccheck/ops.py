@@ -164,18 +164,9 @@ class FRESING_OT_pc_check(bpy.types.Operator):
 # ---------------------------------------------------------------------------
 
 def _draw_pc_check_help(self, context):
-    self.layout.operator(FRESING_OT_pc_check.bl_idname, icon="CHECKMARK")
-    _draw_cancel_help(self, context)
-    try:
-        from ..blender import ops_tour                 # the test tour (task 0059)
-        ops_tour.draw_help(self.layout)
-    except Exception as exc:  # noqa: BLE001 - never break the Help menu
-        print("Fresing Render: test tour menu:", exc)
-    try:
-        from ..blender import ops_demo                 # the demo project (task 0077)
-        ops_demo.draw_help(self.layout)
-    except Exception as exc:  # noqa: BLE001 - never break the Help menu
-        print("Fresing Render: demo project menu:", exc)
+    self.layout.menu("TOPBAR_MT_fresing_tools", icon="TOOL_SETTINGS")
+    self.layout.separator()
+    self.layout.operator("fresing.welcome", text="Welcome screen…", icon="HEART")
 
 
 def _add_help_entry() -> None:
@@ -216,12 +207,6 @@ class FRESING_OT_pc_check_cancel(bpy.types.Operator):
             return {"CANCELLED"}
         self.report({"INFO"}, "Stopping the PC check: its report opens when it has stopped")
         return {"FINISHED"}
-
-
-def _draw_cancel_help(self, context):
-    from . import runner
-    if running_pid(runner.history_dir()) > 0:
-        self.layout.operator(FRESING_OT_pc_check_cancel.bl_idname, icon="CANCEL")
 
 
 CLASSES = (FRESING_OT_pc_check, FRESING_OT_pc_check_cancel)

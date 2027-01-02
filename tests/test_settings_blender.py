@@ -93,7 +93,7 @@ def test_a_tab_is_kept_and_a_wrong_one_refused():
 def test_the_ways_in():
     from fresing_render.blender import lock, ui_topbar
     assert "fresing.settings" in ui_topbar.entries()
-    assert ui_topbar.entries().index("fresing.settings") < ui_topbar.entries().index("fresing.show_panel")
+    assert ui_topbar.entries().index("fresing.settings") > ui_topbar.entries().index("fresing.show_panel")
     for idname in ("fresing.settings", "fresing.settings_tab", "fresing.settings_close", "fresing.presence"):
         assert lock.allowed(idname), idname                 # the Client view opens the window
     # a background run cannot open a window: it says so, nothing else happens; My usage opens the same window

@@ -69,7 +69,7 @@ def test_help_menu_opens_the_preview(pictures):
     button = pictures.FRESING_OT_picture_support
     bpy.utils.register_class(button)
     try:
-        assert pictures._picture_help in bpy.types.TOPBAR_MT_help._dyn_ui_initialize()
+        assert pictures._picture_help not in bpy.types.TOPBAR_MT_help._dyn_ui_initialize()
         calls = []
         row = SimpleNamespace(operator=lambda name, **kwargs: calls.append((name, row.operator_context)))
         pictures._picture_help(SimpleNamespace(layout=SimpleNamespace(row=lambda: row)), None)

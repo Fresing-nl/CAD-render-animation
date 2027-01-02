@@ -193,6 +193,7 @@ class FRESING_OT_demo_make(bpy.types.Operator):
                 col.label(text="The earlier demo stays. Open demo project will open the new one.", icon="INFO")
         col.separator()
         col.prop(self, "folder")
+        draw_open(col)
 
     def execute(self, context):
         from ..core import demo_kits
@@ -542,14 +543,19 @@ class FRESING_OT_demo_project(bpy.types.Operator):
         return self.invoke(context, None)
 
 
-def draw_help(layout) -> None:
-    """Help menu entries under the test tour (pccheck/ops.py draws them)."""
+def draw_make(layout) -> None:
     text = progress_text()
-    if text:
-        layout.label(text=text, icon="TIME")
-        layout.operator(FRESING_OT_demo_cancel.bl_idname, icon="CANCEL")
-    else:
+    if not text:
         layout.operator(FRESING_OT_demo_make.bl_idname, icon="MOD_OCEAN")
+        return
+    row = layout.row(align=True)
+    busy = row.row(align=True)
+    busy.enabled = False
+    busy.operator(FRESING_OT_demo_make.bl_idname, text=text, icon="TIME")
+    row.operator(FRESING_OT_demo_cancel.bl_idname, text="", icon="CANCEL")
+
+
+def draw_open(layout) -> None:
     for title, path in _made():
         op = layout.operator(FRESING_OT_demo_open.bl_idname, icon="FILE_BLEND",
                              text="Open demo project" if title == demo.TITLE else f"Open {title}")

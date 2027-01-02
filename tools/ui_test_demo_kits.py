@@ -5,7 +5,7 @@
   window's choice and the Help menu; a zip that is no kit and a kit made for another app version are refused;
 * the Client view switches Add and Remove off, and since task 0449 Make and Open too (they open another project);
 * with no app demo in the list (``demo.PUBLIC`` off, as after the cut) the list holds only the kit;
-* Make it with the kit: the background Blender (``demobuild … --kit test-kit``) makes the kit's demo, Help shows
+* Make it with the kit: the background Blender (``demobuild … --kit test-kit``) makes the kit's demo, The demo window shows
   "Open Test kit box", it opens with the box's slide joint and the saved camera;
 * Remove: the kit leaves the list, its made demo stays.
 
@@ -103,7 +103,7 @@ def menu_texts():
         def label(self, text="", icon=""):
             self.rows.append(("label", text))
     rec = Rec()
-    mod("blender.ops_demo").draw_help(rec)
+    mod("blender.ops_demo").draw_open(rec)
     return rec.rows
 
 
@@ -292,7 +292,7 @@ def s_made_check():
         rows = menu_texts()
     finally:
         demo.default_folder = keep
-    check("Help shows 'Open Test kit box'", ("fresing.demo_open", "Open Test kit box") in rows, str(rows))
+    check("The demo window shows 'Open Test kit box'", ("fresing.demo_open", "Open Test kit box") in rows, str(rows))
     S["path"] = demo.project_path(folder, version, "Test kit box")
     with override():
         bpy.ops.fresing.demo_open("EXEC_DEFAULT", True, filepath=S["path"])
@@ -401,7 +401,7 @@ def s_remove():
         rows = menu_texts()
     finally:
         demo.default_folder = keep
-    check("Help no longer offers it", not any("Test kit box" in t for _i, t in rows), str(rows))
+    check("The demo window no longer offers it", not any("Test kit box" in t for _i, t in rows), str(rows))
     return 0.3
 
 

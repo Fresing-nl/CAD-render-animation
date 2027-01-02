@@ -1324,7 +1324,9 @@ class FRESING_PT_update(bpy.types.Panel):
 # ---------------------------------------------------------------------------
 
 def _draw_help(self, context):
-    self.layout.operator("fresing.update_check", icon="FILE_REFRESH")
+    from . import ui_topbar
+    ui_topbar.learning_and_news(self.layout)
+    self.layout.operator("fresing.update_check", text="Check for updates", icon="FILE_REFRESH")
     self.layout.separator()
 
 

@@ -577,11 +577,10 @@ def _redraw(context) -> None:
 
 def draw_help(layout) -> None:
     """Help menu entry under the PC check (pccheck/ops.py draws it): the tester's way in (task 0521, P7)."""
-    text = progress_text()
-    if text:
-        layout.label(text=text, icon="TIME")
-    else:
-        layout.operator(FRESING_OT_tour_test.bl_idname, text=TEST_ENTRY, icon="CHECKMARK")
+    row = layout.row() if progress_text() else layout
+    if row is not layout:
+        row.enabled = False
+    row.operator(FRESING_OT_tour_test.bl_idname, text=TEST_ENTRY, icon="CHECKMARK")
 
 
 TEST_ENTRY = "Test the app – OK / Problem…"

@@ -682,26 +682,18 @@ def _file_bytes(p: str):
 
 
 def check() -> str:
-    """The menu line is drawn, Settings > Units draws, Imperial on a temporary file of its own writes "0.531 in" and
+    """Settings is in the menu, Settings > Units draws, Imperial on a temporary file of its own writes "0.531 in" and
     reads back, a scene of its own gets INCHES and keeps its plan-sheet unit, a project's output units are kept –
     and the user's own file and screen are left exactly as they were. Raises RuntimeError with a plain reason."""
     import tempfile
 
-    from . import ui_settings, ui_topbar, ui_units
+    from . import ui_settings, ui_topbar
 
     def need(ok, why):
         if not ok:
             raise RuntimeError(why)
 
-    menus = []
-
-    class Rec(ui_settings._Any):
-        def menu(self, menu, *a, **k):
-            menus.append((menu, k.get("text", "")))
-            return self
-
-    ui_topbar.TOPBAR_MT_fresing.draw(type("M", (), {"layout": Rec()})(), bpy.context)
-    need(any(m == ui_units.MENU and t.startswith("Units: ") for m, t in menus), "Units ▸ is not in the Fresing menu")
+    need("fresing.settings" in ui_topbar.entries(), "Settings is missing from Fresing")
     need("units" in ui_settings.draw_all(bpy.context), "the tab Units does not draw")
     was_file, was_label = _file_bytes(path()), store().label()
     # (the scene shown keeps its units: checked at the end)

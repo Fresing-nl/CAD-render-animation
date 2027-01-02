@@ -208,7 +208,7 @@ class FRESING_OT_ai_level(bpy.types.Operator):
 CLASSES = (FRESING_OT_ai_level,)
 
 
-def draw_button(layout, context) -> None:
+def draw_button(layout, context, *, compact=False) -> None:
     """The top bar's "AI: …" (``ui_topbar``), after the drop-downs so nothing moves for it."""
     if getattr(getattr(context, "scene", None), "fresing", None) is None:
         return
@@ -216,9 +216,9 @@ def draw_button(layout, context) -> None:
     level = of_project()
     row = layout.row()
     if workspaces.locked(context.scene):                     # the Client view changes nothing: words only
-        row.label(text=core.SHORT[level], icon="COMMUNITY")
+        row.label(text="" if compact else core.SHORT[level], icon="COMMUNITY")
         return
-    row.operator("fresing.ai_level", text=core.SHORT[level], icon="COMMUNITY")
+    row.operator("fresing.ai_level", text="" if compact else core.SHORT[level], icon="COMMUNITY")
 
 
 # ------------------------------------------------------------------------------------------------ undo

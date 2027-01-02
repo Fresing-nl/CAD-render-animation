@@ -280,7 +280,7 @@ def test_restore_stops_if_the_unsaved_copy_is_cancelled(project, monkeypatch):
 def test_the_menu_entry_and_the_client_view():
     from fresing_render.blender import lock, ui_topbar, workspaces
     e = ui_topbar.entries()
-    assert e.index("fresing.backups_window") == e.index("fresing.usage_window") - 1
+    assert e.index("fresing.backups_window") == e.index("fresing.demo_make") + 1
     assert not lock.allowed("fresing.backups_window")
     bpy.ops.wm.read_factory_settings(use_empty=False)
     scene = bpy.context.scene

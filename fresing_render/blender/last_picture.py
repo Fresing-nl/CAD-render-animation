@@ -238,13 +238,6 @@ class FRESING_OT_picture_support(bpy.types.Operator):
         self.report({"INFO"}, "Last picture details copied")
         return {"FINISHED"}
 
-    @classmethod
-    def register(cls):
-        bpy.types.TOPBAR_MT_help.append(_picture_help)
-
-    @classmethod
-    def unregister(cls):
-        bpy.types.TOPBAR_MT_help.remove(_picture_help)
 
 
 # ---------------------------------------------------------------------------

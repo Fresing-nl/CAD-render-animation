@@ -92,14 +92,14 @@ class TOPBAR_PT_fresing_measure(bpy.types.Panel):
 HIDE = [False]                        # tests that picture the top bar without it
 
 
-def draw_button(layout, context) -> None:
+def draw_button(layout, context, *, compact=False) -> None:
     """The top bar's button (``ui_topbar`` calls it right after Lead motions)."""
     DRAWN["button"] += 1
     if HIDE[0]:
         return
     st = getattr(getattr(context, "scene", None), "fresing_measure", None)
     n = len(st.items) if st is not None else 0
-    layout.popover(panel=TOPBAR_PT_fresing_measure.__name__, text="Measure" + (f" ({n})" if n else ""),
+    layout.popover(panel=TOPBAR_PT_fresing_measure.__name__, text="" if compact else "Measure" + (f" ({n})" if n else ""),
                    icon="DRIVER_DISTANCE")
 
 

@@ -2633,7 +2633,7 @@ def _check_keys_tab(scene):
 
     from ...core import keys as core
     from .. import keys, lock, prefs, ui_settings, ui_topbar
-    _check("fresing.keys" in ui_topbar.entries(), "Keys… is not in the Fresing menu")
+    _check("fresing.keys" not in ui_topbar.entries(), "Keys belongs in Settings")
     _check("keys" in ui_settings.draw_all(bpy.context), "the tab Keys does not draw")
     rows = keys.rows()
     _check({r.group for r in rows} == set(core.GROUP_KEYS), "a group of keys is missing")
@@ -3152,7 +3152,7 @@ def _check_learn(scene):
     from .. import ui_topbar
     for op in ("learn_show", "learn_add", "learn_add_new", "learn_done", "learn_remove", "learn_next", "learn_window"):
         _check(hasattr(bpy.ops.fresing, op), f"the button fresing.{op} is missing")
-    _check("fresing.learn_window" in ui_topbar.entries(), "My learning list… is not in the Fresing menu")
+    _check("fresing.learn_window" in ui_topbar.help_entries(), "My learning list… is not in the Help menu")
     s = core.fresh()
     for _ in range(3):
         core.count_click(s, "fresing.turntable", core.function_for("fresing.turntable"), today="2026-11-01")
@@ -3190,7 +3190,7 @@ def _check_lessons(scene):
     from .. import lesson, ui_topbar
     for op in ("learn_lessons", "lesson_start", "lesson_next", "lesson_do", "lesson_back", "lesson_stop"):
         _check(hasattr(bpy.ops.fresing, op), f"the button fresing.{op} is missing")
-    _check("fresing.learn_lessons" in ui_topbar.entries(), "Learn… is not in the Fresing menu")
+    _check("fresing.learn_lessons" in ui_topbar.help_entries(), "Learn… is not in the Help menu")
     for lid in ("crane", "mill", "weather"):
         les = lesson.LESSONS.get(lid)
         _check(les is not None, f"the {lid} lesson is missing")

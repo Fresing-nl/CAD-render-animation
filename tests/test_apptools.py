@@ -21,10 +21,11 @@ def test_menu_and_its_lines():
     from fresing_render.blender import apptools, lock, ui_topbar
     assert hasattr(bpy.types, apptools.MENU)
     for idname in apptools.entries():
-        assert ui_topbar._has(idname) and idname in ui_topbar.entries(), idname
-        assert lock.allowed(idname), idname                    # they only start a check or open a folder
-    import inspect
-    assert f'"{apptools.MENU}"' in inspect.getsource(ui_topbar.TOPBAR_MT_fresing.draw)
+        assert ui_topbar._has(idname) and idname in ui_topbar.help_entries(), idname
+        assert lock.allowed(idname) == (idname in {"fresing.self_test", "fresing.pc_check", "fresing.open_app_folder"}), idname                    # they only start a check or open a folder
+    from fresing_render.blender import quiet
+    from fresing_render.pccheck import ops
+    assert apptools.MENU in quiet.lines(ops._draw_pc_check_help)
     for idname in ("fresing.self_test", "fresing.open_app_folder"):
         desc = getattr(bpy.ops.fresing, idname.split(".")[1]).get_rna_type().description
         assert desc and "\n" not in desc, idname
@@ -73,6 +74,6 @@ def test_open_app_folder_only_in_an_installed_app(monkeypatch, tmp_path):
 def test_pc_check_line_checks_the_menu():
     from fresing_render.pccheck import checks
     line = next(x for x in checks.LINES if x.id == "app.tools")
-    assert line.since and "Tools and checks" in line.what
+    assert line.since and "Something is wrong" in line.what
     note = line.fn(None)
     assert "menu checked" in note and "not checked" in note           # not an installed app on Windows here

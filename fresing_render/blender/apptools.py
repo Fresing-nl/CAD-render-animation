@@ -89,21 +89,26 @@ class FRESING_OT_open_app_folder(bpy.types.Operator):
 
 
 class TOPBAR_MT_fresing_tools(bpy.types.Menu):
-    bl_label = "Tools and checks"
+    bl_label = "Something is wrong"
     bl_idname = MENU
 
     def draw(self, context):
+        from . import last_picture, ops_tour
         layout = self.layout
         layout.operator_context = "INVOKE_DEFAULT"
-        layout.operator("fresing.self_test", icon="CHECKBOX_HLT")
-        layout.operator("fresing.pc_check", text="PC check…", icon="CHECKMARK")
-        layout.separator()
+        ops_tour.draw_help(layout)
+        row = layout.row(align=True)
+        row.operator("fresing.pc_check", text="PC check…", icon="CHECKMARK")
+        if bpy.ops.fresing.pc_check_cancel.poll():
+            row.operator("fresing.pc_check_cancel", text="", icon="CANCEL")
+        layout.operator("fresing.self_test", text="Self-test", icon="CHECKBOX_HLT")
+        last_picture._picture_help(self, context)
         layout.operator("fresing.open_app_folder", icon="FILE_FOLDER")
 
 
 def entries() -> list:
-    """The submenu's operator ids in order (tests, the PC check)."""
-    return ["fresing.self_test", "fresing.pc_check", "fresing.open_app_folder"]
+    from . import quiet
+    return quiet.lines(TOPBAR_MT_fresing_tools.draw)
 
 
 CLASSES = (FRESING_OT_self_test, FRESING_OT_open_app_folder, TOPBAR_MT_fresing_tools)
