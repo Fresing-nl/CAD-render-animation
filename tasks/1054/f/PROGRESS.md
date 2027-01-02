@@ -1,5 +1,8 @@
 # 1054f – Pictures and films render quicker
 
+**20:51 UTC** · The new 4K coast matches the original pixel for pixel. Next I’ll compare all 50 frames and separate a camera move from a change of time.
+![Truck, reflections and shadows before and after](coast-pair.jpg)
+
 **20:42 UTC** · The 4K wind park matches too. Repeating the studio runs in both orders gave one copy each time and 18% less elapsed time on average. Next comes the 4K coast.
 Left before, right after. Top is the 4K timing picture, bottom is frame 50 enlarged. One sample, noise removal off for both.
 ![Studio before and after](studio-pair.jpg)
