@@ -1,0 +1,181 @@
+{
+  "fresing": "changes to a place",
+  "format": 1,
+  "place": {
+    "lat": 55.5,
+    "lon": 9.5
+  },
+  "run": {
+    "ask": "Give the street individual plots"
+  },
+  "rows": [
+    {
+      "piece": "building/w7",
+      "field": "drive",
+      "to": "asphalt",
+      "why": "Give the entrance a firm approach.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w7",
+      "field": "parked",
+      "to": 1,
+      "why": "Leave a car space clear of the door.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w7",
+      "field": "path",
+      "to": "concrete",
+      "why": "Connect the door to the street.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w9",
+      "field": "setback",
+      "to": 1.6,
+      "why": "Break the straight building line.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w9",
+      "field": "drive",
+      "to": "asphalt",
+      "why": "Give the entrance a firm approach.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w9",
+      "field": "path",
+      "to": "concrete",
+      "why": "Connect the door to the street.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w9",
+      "field": "parked",
+      "to": 1,
+      "why": "Leave a car space clear of the door.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w11",
+      "field": "setback",
+      "to": 1.6,
+      "why": "Break the straight building line.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w11",
+      "field": "volume",
+      "to": "garage",
+      "why": "Add a low wing behind the main roof.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w11",
+      "field": "drive",
+      "to": "asphalt",
+      "why": "Give the entrance a firm approach.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w11",
+      "field": "parked",
+      "to": 2,
+      "why": "Leave a car space clear of the door.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w12",
+      "field": "setback",
+      "to": -1,
+      "why": "Break the straight building line.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w12",
+      "field": "drive",
+      "to": "asphalt",
+      "why": "Give the entrance a firm approach.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w12",
+      "field": "parked",
+      "to": 2,
+      "why": "Leave a car space clear of the door.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w15",
+      "field": "boundary",
+      "to": "left fence",
+      "why": "Separate this plot from its neighbour.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w15",
+      "field": "path",
+      "to": "concrete",
+      "why": "Connect the door to the street.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w16",
+      "field": "drive",
+      "to": "asphalt",
+      "why": "Give the entrance a firm approach.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w16",
+      "field": "parked",
+      "to": 1,
+      "why": "Leave a car space clear of the door.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w16",
+      "field": "path",
+      "to": "concrete",
+      "why": "Connect the door to the street.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w17",
+      "field": "setback",
+      "to": 1.6,
+      "why": "Break the straight building line.",
+      "source": "usual",
+      "sure": "guess"
+    },
+    {
+      "piece": "building/w17",
+      "field": "path",
+      "to": "concrete",
+      "why": "Connect the door to the street.",
+      "source": "usual",
+      "sure": "guess"
+    }
+  ]
+}

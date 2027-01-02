@@ -1,5 +1,8 @@
 # 1021f · The tools the AI missed
 
+**16:45 UTC** · All 101 changes held across five places. Two blind readers chose the changed side 39 and 38 times out of 50. [Pairs and ballots](VOTES.md).
+![Farm before and after](views/farm-0.jpg)
+
 **16:40 UTC** · Make now keeps the hand move and the two parked cars. I fixed duplicate names that prevented a shed or extension from reopening. Next I’ll compare all five places.
 ![Village before and after the accepted changes](village.jpg)
 
