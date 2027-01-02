@@ -34,7 +34,8 @@
 | **1054f** | Pictures and films render quicker | now | `task/1054f-quicker-render` |
 | **1054g** | Playing, scrubbing and Build in a real place | now | `task/1054g-quick-play` |
 | **1054h** | Lighter models: every truck, house, plant and machine | after 1052c's page on the truck | `task/1054h-lighter-models` |
-| **1054i** | Make a place in half the time | after 1052b | `task/1054i-quicker-make` |
+| **1054i** | No white screen after Make, and a town in a fifth of the time | **now, before the others** | `task/1054i-quicker-make` |
+| **1054m** | Blender 5.3 with DLSS: a trial on his PC | now | `task/1054m-blender-53-trial` |
 | **1054k** | It stays quick: a budget every new function must meet | after 1054a to c | `task/1054k-stays-quick` |
 
 **Borders.** 1052c has: the card, the preview's settings, the PC at rest, memory, our handlers while the view turns. 1052d: the two menus. 1052b: Make. 1054a: new files only, and one call at the places it listens to. 1054b: what is shown in the view, new module `blender/view_level.py`, and how Live preview draws **while it moves**; it does not touch `ui_header.apply_preview` (gives 1052c's author the two lines it needs, in the report). 1054c: panels, lists, windows, hover, handlers at a change. 1054f: the settings and steps of a final picture or film (`queue.py`, `render.prepare_still` and what it calls), not the preview. 1054g: handlers at a frame change, Build, the time line.
@@ -103,8 +104,34 @@ Starts from `main` with 1053a. 1050e's table says: 2,164 of our modules are load
 
 **Done when:** the table before and after · aim: 25 pictures a second in the plain view for the crane and the truck in the place, as far as the web machine lets one see it · films the same picture for picture (places compared, not by eye).
 
-## 1054h, i, k – later
+## 1054i – No white screen after Make, and a town in a fifth of the time
+
+**What he saw on 2 January, 0.2.759, on his PC:** a town in flat land, 2 × 2 km, Street things "Many", Land in detail and Gardens on, land to the horizon on. **Make took about 600 s. Then the window went white ("Not responding") for more than 7 minutes and did not come back while he watched.** The line at the bottom already said "The place is made: 4,396 buildings · 286 streets · 22 crossings · 36 waters · 18 bridges · 4 quays · 688 gardens · 2,627 trees", and the far land said "made". The processor stood at 4 % all that time: **one of 24 threads, the main one.** Memory 25.2 to 25.7 GB, the PC at 91 %. 1050a had measured 66 s for 4 km², but of an airfield with hardly a house.
+
+1. **Make his case** from an invented map: a town of 4,400 houses in rows and detached, 280 streets, 36 waters, 2 × 2 km, flat, the same choices, with a window (the real app, not only `bpy`). No real place goes into the repository.
+2. **The white screen first.** What runs on the main thread after "The place is made"? To look at first, none of it proved: the undo step (`ops_panels.undo_step("Make the real place")` packs the whole project), a second one after the far land, the first drawing of everything at once, the update of the whole scene, the backup that waits until Make is over, the boxes and the tree for the first click. Measure each with its seconds and MB. **Aim: never more than 1 s without an answer, whatever the size;** what is long is cut in pieces with a bar that says what it does.
+   Ctrl+Z after Make must still work. If the undo step of a large place is the cause: say what an undo could keep instead (the map and the choices, not every shape), and what he loses.
+3. **Then the 600 s.** Where are they, step by step? "Laying the crossings" stood at 112 s with a fifth done. What is done for every pair of things is done by neighbours only; what does not hang together runs on all cores (he has 12, and one is used); the same house is made once. **Aim: this town in 120 s on his PC, 1 km² in 30 s,** and the place is there to look at, rough, after 20 s and fills in.
+4. **Memory:** 25 GB for a place. Which share is the ground (a point every metre: 4 million), the houses, the gardens, the undo, what Make forgot to let go? Aim 6 GB. Borders: 1052c looks at memory of what stands there, 1054b at what the view shows; read both pages, take what belongs to Make.
+5. **Say it before:** the line in step 1 tells time and memory for *these* choices on *this* PC, learned from the last Make, and offers "without street things and gardens: about …". Not enough memory: say so before, not after ten minutes.
+6. **Borders:** 1052b changes `make_place.py` for the shape at the same time. Small commits, and take its branch in before the last run.
+
+**Done when:** the case before and after, per step, with the machine named · nothing over 1 s without an answer · the place the same as before (shapes compared) · Cancel at every step leaves nothing behind · a row in the PC check (Stress) so that he can compare on his PC.
+
+## 1054m – Blender 5.3 with DLSS: a trial on his PC
+
+**Where we stand:** 0417 (30 Nov) tried 5.3.0: 99 % of the tests passed at once, nine small lines to change, projects open both ways, the processor about 4 % quicker. Advice then: stay on 5.2 LTS (supported to July 2028), move with the next LTS 5.5, about November 2027, or with 5.4 (about May 2027) when he wants DLSS earlier (0443). 0442 mended the one real fault. **New since:** he works on a 4K screen and the view is not smooth. DLSS draws fewer dots and makes the picture up to size, in the rendered view only, not in the final picture.
+
+Findings and a trial, nothing for `main`:
+1. Our tests on 5.3.1 as 0417 did, for the app of today: what is new that breaks?
+2. **A trial kit for him:** the app on 5.3.1 in a folder of its own, beside his app, with its own settings; taken away by deleting the folder. Made from our branch, checked on GitHub's Windows machine.
+3. **One button in it, 5 minutes:** the same made place at 4K in 5.2.3 and 5.3.1: turning, moving, standing; today's noise removal, DLSS at each of its levels, OpenGL and Vulkan in the plain view: pictures a second, time until clean, memory of the card, and a picture of each for the eye (thin wires, rails, small text, a hose).
+4. What a move costs: the days, the risk (Vulkan and our 87 drawing handlers, the menus we copied, first clicks), and moving again for 5.4 and 5.5.
+5. **One page with a choice for him:** move now, with 5.4, or stay; his numbers beside it. Nothing moves without his yes.
+
+**Done when:** the kit runs on GitHub's Windows machine and its page tells him in six steps what to do · end with "WAITING FOR YOU:" and the steps.
+
+## 1054h, k – later
 
 - **1054h:** every model of ours in numbers, at each level: triangles, MB, number of parts. The heaviest first: what nobody can see (inside closed things, threads of bolts, round edges too fine), what could be shared between two of a kind. The same picture at 2 m. Full brief from 1052c's findings.
-- **1054i:** 1050a measured 33, 66 and 91 s for 1, 4 and 25 km²; the ground was half of it. Beside the work, the view shown as it grows. Full brief after 1052b.
 - **1054k:** the numbers of 1054a's check as a limit in the automatic tests (counts, not clocks): a new function that makes the view, a click or a frame slower in the large place is red. Full brief after 1054a to c.
