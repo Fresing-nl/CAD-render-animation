@@ -19,7 +19,7 @@ Show me from the learning list's hook, Back, saving half-way and going on, the c
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "lesson",
-    "checks": 46,
+    "checks": 48,
     "run": "app",
     "about": ('Real app: lessons – Fresing > Learn…, Build it yourself on the crane by clicking where the highlight '
               'points and Do it for me, a step done another way, Show me from the learning list at its step, Back, '
@@ -349,6 +349,7 @@ _do_step(16)                       # task 0572d: the stop chip (the slider put o
 _do_step(17)                       # task 0856e: the boom's real speed
 _do_step(18)                       # task 1040a: leave a note on the film
 _do_step(19)                       # task 1040d: look through the film
+_do_step(20)                       # task 1040f: a colleague’s notes
 
 
 @step

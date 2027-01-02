@@ -573,6 +573,7 @@
 "motion.cable_run_film",
 "motion.cable_run_tight",
 "motion.changes",
+"motion.colleague_notes",
 "motion.drive",
 "motion.drive_blur",
 "motion.drive_device",
@@ -723,6 +724,7 @@
 "looks.xray",
 "make.parts_list",
 "motion.changes",
+"motion.colleague_notes",
 "motion.film_notes",
 "motion.film_remarks",
 "motion.lead_motions",
@@ -1153,6 +1155,7 @@
 "motion.cable_run",
 "motion.cable_run_film",
 "motion.cable_run_tight",
+"motion.colleague_notes",
 "motion.drive",
 "motion.drive_blur",
 "motion.drive_device",
@@ -13433,6 +13436,40 @@
 ],
 "headline": false,
 "short": "Check a film"
+},
+{
+"id": "motion.colleague_notes",
+"title": "A colleague’s notes on a film, by page or shared folder",
+"family": "motion",
+"panel": "FRESING_PT_review",
+"fold": "",
+"button": "fresing.film_share",
+"text": "",
+"prop": "",
+"guide": "colleague-notes",
+"tour": [
+"colleague_notes"
+],
+"pccheck": [
+"motion.colleague_notes"
+],
+"lesson": "crane:20",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+60,
+"send a clip, match replies to frames and copy the answers back"
+],
+"headline": false,
+"short": "Share a film"
 },
 {
 "id": "motion.proposals",

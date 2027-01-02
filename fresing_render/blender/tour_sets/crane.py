@@ -299,6 +299,23 @@ def _check_film_remarks(scene):
     return "The boom reaches its last pose with no hold"
 
 
+def _check_colleague_notes(scene):
+    import json
+    from ...core import review_intake
+    from .. import animation, review_notes
+    film = scene.fresing.animations["Boom up"]
+    windows, _ = review_notes._windows(scene, film)
+    t = .5
+    row = dict(text="Check the boom", by="Zoë", stamp="a"*64, when="2027-01-01T10:00:00Z",
+               t0=t, t1=t, arrow=[.4, .9, .3, .5])
+    data = json.dumps(dict(version=1, film="b"*64, notes=[row])).encode()
+    _, rows, refused = review_intake.read(data)
+    note = rows[0][1]
+    _check(not refused and note["arrow"] == row["arrow"] and any(w.start <= note["t0"] <= w.end for w in windows),
+           "The returned note missed the lift")
+    return f"Zoë’s arrow is at frame {animation.frame_of(film, note['t0'])}"
+
+
 def _check_film_notes(scene):
     from .. import animation, review_notes
     from ...core import review_notes as notes
@@ -1752,6 +1769,12 @@ stop("film_remarks", MOTION, HUB_SET, "Look through my film",
      "the boom stops. Increase Hold at end if you want time to see the last pose.",
      where="Left panel > Review > Film", since="0.2.759", animation="Boom up", at=0.5, play=True, select=("BOOM",),
      check=_check_film_remarks, order=464.5)
+
+stop("colleague_notes", MOTION, HUB_SET, "A colleague’s notes",
+     "Save the film. In Review > Film click For a colleague or client… and check what the page includes. "
+     "Part names start off. On the page pause at the boom, draw an arrow and save the notes.",
+     where="Left panel > Review > Film", since="next", animation="Boom up", at=0.5, play=True, select=("BOOM",),
+     check=_check_colleague_notes, order=464.75)
 
 stop("proposals", MOTION, HUB_SET, "Proposed changes on cards",
      "In the left panel open Review > Changes and look at Proposed: three changes wait, and nothing is changed yet. "

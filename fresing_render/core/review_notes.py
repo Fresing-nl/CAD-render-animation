@@ -87,6 +87,10 @@ def _words(x, limit=2000):
 
 def _valid(note):
     at = note["at"]
+    if "arrow" in note:
+        arrow = note["arrow"]
+        if not isinstance(arrow, list) or len(arrow) != 4 or not all(_seconds(v) and v <= 1 for v in arrow):
+            return False
     if not (_seconds(at["t0"]) and _seconds(at["t1"]) and at["t1"] >= at["t0"]):
         return False
     if at["anim"] is not None and (not things.is_link(at["anim"]) or at["anim"]["kind"] != "animation"
@@ -119,7 +123,8 @@ def apply(note, line, owner):
     writer = line["w"]
     if line["e"] == "links":
         i = line.get("index")
-        if (writer != note["w"] or type(i) is not int or not 0 <= i < len(note["links"])
+        can_edit = writer == note["w"] or (note["w"].startswith("x-") and writer == owner)
+        if (not can_edit or type(i) is not int or not 0 <= i < len(note["links"])
                 or action not in ("keep", "drop")):
             return False
         note["decisions"][i] = "kept" if action == "keep" else "dropped"

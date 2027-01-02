@@ -79,6 +79,26 @@ def mark(px, shape, x, y):
     px[distance <= 1.5, :3] = 255
 
 
+def _arrow(px, arrow):
+    """Page coordinates start at top left, Blender's picture at bottom left."""
+    import numpy as np
+    h, w = px.shape[:2]
+    x, y, u, v = arrow
+    tip = np.array([u * (w - 1), (1 - v) * (h - 1)])
+    tail = np.array([x * (w - 1), (1 - y) * (h - 1)])
+    direction = tail - tip
+    back = direction * (14 / max(np.linalg.norm(direction), 1))
+    side = np.array([-back[1], back[0]]) * .5
+    yy, xx = np.ogrid[:h, :w]
+    dist = np.full((h, w), np.inf)
+    for start in (tail, tip + back + side, tip + back - side):
+        dx, dy = start - tip
+        t = np.clip(((xx-tip[0])*dx + (yy-tip[1])*dy) / max(1, dx*dx + dy*dy), 0, 1)
+        dist = np.minimum(dist, np.hypot(xx-tip[0]-t*dx, yy-tip[1]-t*dy))
+    px[dist <= 3, :3] = 0
+    px[dist <= 1.5, :3] = 255
+
+
 def _clear_preview():
     old = STATE["preview"]
     if old:
@@ -88,7 +108,17 @@ def _clear_preview():
 
 def _preview(scene, n, now=None):
     _clear_preview()
-    if bpy.app.background or n.get("picture") is not True:
+    if bpy.app.background:
+        return
+    if n.get("arrow") and now is not None:
+        icons = bpy.utils.previews.new()
+        STATE["preview"] = (n["id"], icons, scene.session_uid, bpy.data.filepath)
+        _arrow(now, n["arrow"])
+        p = icons.new("now")
+        p.image_size = (now.shape[1], now.shape[0])
+        p.image_pixels = now.view("int32").ravel().tolist()
+        return
+    if n.get("picture") is not True:
         return
     path = notes.picture_path(R.folder(), n["id"])
     if not os.path.isfile(path):
@@ -292,7 +322,13 @@ class FRESING_OT_film_answer(bpy.types.Operator):
                     notes.jump(context, n, self.index if action == "go" else -1)
                     STATE["key"] = self.key
                     if action == "open":
-                        _preview(scene, n)
+                        now = None
+                        if n.get("arrow"):
+                            try:
+                                now = _picture(context)
+                            except (OSError, RuntimeError, ValueError):
+                                pass
+                        _preview(scene, n, now)
                 else:
                     notes.change(scene, self.key, action, who=self.who, reason=self.reason, index=self.index)
                     notes.refresh(scene)
@@ -394,7 +430,15 @@ def _detail(layout, context, n):
         remarks.detail(box, context.scene, n)
     elif n["source"] != "me":
         author += " · " + n["source"]
-    ui.wrap(box, context, f'{author} · {n["t"][:16].replace("T", " ")} UTC', inset=16)
+    if n.get("dated") is False:
+        author += " · received"
+    ui.wrap(box, context, f'{author} · {n["t"][:19].replace("T", " ")} UTC', inset=16)
+    if n["w"].startswith("x-"):
+        if n.get("arrow"):
+            x, y = n["arrow"][2:]
+            box.label(text=f"Arrow · {x:.0%} across, {y:.0%} down")
+        ui.wrap(box, context, "Share only this reviewer’s notes, arrows and answers with reasons.", inset=16)
+        box.operator("fresing.film_reply", text="Save answers…", icon="FILE_TICK").key = key
     ui.wrap(box, context, " · ".join(filter(None, (n["state"].capitalize(), who, n["reason"], n["request"]))), inset=16)
     if n["warning"]:
         ui.wrap(box, context, n["warning"], inset=16, icon="INFO")
@@ -450,6 +494,8 @@ def tab(layout, context):
     if cache.get("error"):
         ui.wrap(layout, context, cache["error"], icon="INFO")
         return True
+    layout.operator("fresing.film_share", icon="URL")
+    layout.operator("fresing.film_take", icon="IMPORT")
     remarks.controls(layout, context)
     rows = list(_filtered(scene, cache.get("notes", [])))
     nav = layout.row(align=True)
@@ -470,6 +516,8 @@ def tab(layout, context):
         key = n["id"]
         icon = "ERROR" if n["place"] == "lost" else ("TIME" if n["state"] in N.OPEN else "CHECKMARK")
         by = " · by the app" if n["source"].startswith("app:") else ""
+        if n["w"].startswith("x-"):
+            by = " · " + n["by"][:18]
         _button(col, "open", f'{n["start"]:.2f} s{by}  {n["text"][:60]}', key, icon=icon, down=key == STATE["key"])
     selected = next((n for n in rows if n["id"] == STATE["key"]), None)
     if selected:

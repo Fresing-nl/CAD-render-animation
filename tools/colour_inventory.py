@@ -268,6 +268,7 @@ PLACES = {
         "n/a", "no", OUT_, "A document (white paper). Light by design: stays as is."),
     B + "instructions.py": row("Assembly instructions (task 0534): reads its rendered pictures' pixels for the PDF", "n/a", "no", OUT_,
         "Render pictures for a document, not a UI colour."),
+    K + "review_page.py": row("Offline film review and arrow", "n/a", "no", OUT_, "Standalone page for a colleague."),
     K + "web3d_env.py": row("Web page reader (headless browser) colour constant", "n/a", "no", OUT_, "Web 3D page."),
     B + "web3d.py": row("Web 3D export: bakes, glTF colours", "n/a", "no", OUT_, "Web 3D page."),
     B + "web3d_around.py": row("Web 3D export: the ground's picture, looks in their middle colour", "n/a", "no", OUT_, "Web 3D page."),

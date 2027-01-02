@@ -40,7 +40,11 @@ def scene_key(scene, give=False):
 def before_save(*_):
     if R.may_write():
         for scene in bpy.data.scenes:
-            if not scene.library and (scene.session_uid in _SCENES or T.is_id(scene.get(R.FR_ID))):
+            # The first page may go out after this save. An id first given at
+            # export would disappear on reopening without another save.
+            if not scene.library and scene.fresing.animations:
+                R.give_all(scene, ("animation", "step"))
+            if not scene.library and (scene.fresing.animations or scene.session_uid in _SCENES or T.is_id(scene.get(R.FR_ID))):
                 scene_key(scene, give=True)
 
 
@@ -69,11 +73,21 @@ def loaded(*_):
             taken.add(_SCENES[scene.session_uid])
 
 
-def _writer(scene):
+def _writer(scene, *, shared=False):
     if locked(scene):
         raise S.Refused("Film notes are private in Client view")
-    from . import review_try
-    why = compat.blocked(scene) or review_try.blocked(scene)
+    from . import project_lock, review_try
+    why = compat.blocked(scene)
+    if shared and why and not compat.STATE.get("newer") and project_lock.read_only_note():
+        # A second desk can append to its own review file, never make a project
+        # identity or change the file that the first desk is editing.
+        if review_try.blocked(scene):
+            raise S.Refused(review_try.blocked(scene))
+        st = R.store(scene, make=False)
+        if not st.exists() or st.head().get("broken") or not scene.get(R.FR_ID):
+            raise S.Refused("Ask the owner to keep a first note and save this shared project")
+        return st
+    why = why or review_try.blocked(scene)
     if why:
         raise S.Refused(why)
     return R.store(scene)
@@ -115,14 +129,14 @@ def _windows(scene, anim, give=False):
     return out, on
 
 
-def _make(scene, t0, t1, part, step=None):
+def _make(scene, t0, t1, part, step=None, *, from_page=False):
     from . import film_walk
     a = animation.active(scene)
     links = []
 
     def offer(kind, item, inside=None):
         if item is not None:
-            lk = R.link_to(scene, kind, item, inside)
+            lk = R.link_to(scene, kind, item, inside, give=not from_page)
             if lk not in links:
                 links.append(lk)
             return lk
@@ -140,7 +154,7 @@ def _make(scene, t0, t1, part, step=None):
         if movers:
             offer("joint", movers[0])
     anim = R.link_to(scene, "animation", a) if a is not None else None
-    windows, on = _windows(scene, a, give=True)
+    windows, on = _windows(scene, a, give=R.may_write())
     moves = film_walk.walk(scene, a) if a is not None and movers else []
     prefer = {w.id for w, (i, _, _) in zip(windows, on) if i == step}
     for w, (i, b, _) in zip(windows, on):
@@ -158,7 +172,9 @@ def _make(scene, t0, t1, part, step=None):
     at = dict(anim=anim, t0=t0, t1=t1, a=N.anchor(windows, t0, prefer), b=N.anchor(windows, t1, prefer))
     if scene.camera:
         at["camera"] = offer("camera", scene.camera)
-    if part is not None:
+    # The page asks about the visible part and its motion. A material
+    # group's late id might not even exist in the saved project.
+    if part is not None and not from_page:
         offer("group", scene.fresing.groups.get(part.get(build.PROP_GROUP, "")))
     primary = {at["a"].get("step"), at["b"].get("step")}
     # Keep both ends even across hundreds of steps. Prefer the selected part's own
@@ -207,10 +223,13 @@ def add(scene, text, *, end=None, part=None, source="me", picture=None, spot=Non
     last = first if end is None else end
     if not 1 <= first <= last <= 1_048_574:
         raise S.Refused("End the note at this frame or later")
-    st = _writer(scene)
+    st = _writer(scene, shared=source == "me")
     key = S.new_id("n-" + st.who["id"])
     at, links = _make(scene, (first - 1) / fps, (last - 1) / fps, part, step)
-    body = dict(text=text, source=source, scene=scene_key(scene, True), scene_name=scene.name, at=at, links=links, spot=spot, picture=picture is not None)
+    if not R.may_write() and (not scene_key(scene) or not at["anim"] or not at["anim"].get("id")
+                              or any(not w.id for w in _windows(scene, a)[0])):
+        raise S.Refused("Ask the owner to save this film before adding shared notes")
+    body = dict(text=text, source=source, scene=scene_key(scene, R.may_write()), scene_name=scene.name, at=at, links=links, spot=spot, picture=picture is not None)
     if source.startswith("app:"):
         body["subject"] = S.clean(subject)
     if picture is not None:
@@ -248,7 +267,7 @@ def fixed_by(scene, key, records):
 
 
 def change(scene, note_id, action, *, who="", reason="", index=0, fix_ids=None):
-    st = _writer(scene)
+    st = _writer(scene, shared=True)
     owner = st.owner().get("id")
     note = next((n for n in current(scene, st, st.lines()) if n["id"] == note_id), None)
     if not note:
@@ -287,6 +306,12 @@ def read(scene, *, film=None):
         at = n["at"]
         warnings = []
         n.update(start=at["t0"], end=at["t1"], place="ok", names=[], available=[], film="")
+        if n.get("missing_part"):
+            warnings.append(f'Cannot identify “{n["missing_part"]}” for certain.')
+        if n.get("original_seconds"):
+            why = "The film changed" if n.get("page_film") else "Unknown film"
+            warnings.append(f'{why}. Still at {at["t0"]:.2f} s. Check the suggested links.')
+            n["place"] = "look"
         if type(at.get("omitted")) is int:
             warnings.append(f'Too many links. {at["omitted"]} left out. Try a shorter stretch.')
         if at["anim"]:
@@ -301,7 +326,10 @@ def read(scene, *, film=None):
                     films[n["film"]] = _windows(scene, anim)[0], animation.length_seconds(anim)
                 windows, length = films[n["film"]]
                 for field, p in (("start", at["a"]), ("end", at["b"])):
-                    t, state, why = N.locate(p, windows)
+                    if n.get("original_seconds"):
+                        t, state, why = p["t"], "look", ""
+                    else:
+                        t, state, why = N.locate(p, windows)
                     n[field] = t
                     if t > length + .5 / animation.fps_of(anim):
                         warnings.append(f"After the film’s end ({t:.2f} s of {length:.2f} s).")

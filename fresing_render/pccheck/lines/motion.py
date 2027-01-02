@@ -4490,6 +4490,44 @@ def film_remarks(ctx):
     return "One pause, one note in two passes"
 
 
+@line("motion.colleague_notes", "Film notes in a shared folder", "next", (F,),
+      what="Two writers add notes at the same time. Read them back, including a note after an interrupted write.",
+      order=928)
+def colleague_notes(ctx):
+    import tempfile
+    from concurrent.futures import ThreadPoolExecutor
+
+    from ...core import review_notes as notes, review_store as store
+
+    # Only the review store runs on the two threads. No Blender calls.
+    share = os.environ.get("FRESING_REVIEW_SHARE")
+    with tempfile.TemporaryDirectory(prefix="Film Å ", dir=share or ctx.work) as folder:
+        writers = [store.Store(folder, dict(store.new_writer(), name=name)) for name in ("Åsa", "Zoë")]
+        writers[0].make()
+        moment = notes.anchor([], .4)
+        at = dict(anim=None, t0=.4, t1=.4, a=moment, b=moment)
+
+        def write(st):
+            for i in range(12):
+                if i == 6:
+                    with open(st.my_file, "ab") as f:
+                        f.write(b'{"e":"note"')
+                key = store.new_id("n-" + st.who["id"])
+                st.append("note", key, dict(scene="demo", source="me", text=f"Check {i}", at=at, links=[]))
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(write, writers))
+        for st in writers:
+            result = st.read()
+            rows = notes.fold(result.lines, st.owner().get("id"), "demo")
+            expected = {(w.who["name"], f"Check {i}") for w in writers for i in range(12)}
+            _check(len(rows) == 24 and {(n["by"], n["text"]) for n in rows} == expected,
+                   "A writer lost a film note in the shared folder")
+            _check(len(result.left_out) == 2, "Expected two incomplete lines to be left out")
+    where = "chosen share folder" if share else "local disk only"
+    return f"Two writers, 24 notes, two broken lines left out ({where})"
+
+
 @line("motion.train_work", "Leave two wagons, draw clear and couple again", "0.2.759", (F,),
       what="Check that the wagons stay put, the locomotive comes back to the buffers and Stop removes the moving parts", order=939)
 def motion_train_work(ctx):
