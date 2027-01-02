@@ -16812,7 +16812,8 @@
 "guide": "graphics-card",
 "tour": [],
 "pccheck": [
-"pc.gpu"
+"pc.gpu",
+"scene.view_rest"
 ],
 "lesson": "",
 "since": "0.2.221",

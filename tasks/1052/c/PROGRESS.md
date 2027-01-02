@@ -1,5 +1,8 @@
 # 1052c · The view at rest
 
+**20:43 UTC** · GitHub caught a missing link from Graphics to the new PC check. I added it. The local precheck and all 33 registry checks passed. I’m starting the corrected full run.
+![The check linked to Graphics](check.jpg)
+
 **20:34 UTC** · All five quiet minutes showed zero redraws and zero scene or preview updates. CPU stayed above 2% here. The village below includes the linked cars. Next comes the final code push and the run check.
 ![The test village and cars](village.jpg)
 ![Processor and a simulated card after repair](repair.jpg)
