@@ -105,7 +105,7 @@ def _access(b, x, w, h, port):
 def station(b, at, height, port=False):
     """Dimensions measured from the deck. Looking across the portal, ahead in the tractor."""
     q = Bench(b.v)
-    x, w, h = (.615, .66, height) if port else (.80, .675, height)
+    x, w, h = (.594, .66, height) if port else (.80, .675, height)
     floor = rect(-x, -w, x, w, .052, 6)
     window = rect(.012, -.54, x-.06, .54, .032, 4)
     q.add(slab("CAB FLOOR", GREY, floor, TOP, .0, .09, .005, (window,) if port else (), 2))
@@ -114,7 +114,7 @@ def station(b, at, height, port=False):
         for y in (-.48, -.20, .20, .48):
             q.block("HEEL BAR", "steel", (x-.04, .025, .02), (x/2, y, .092), .004)
     q.block("FLOOR MAT", "rubber", (x, 2*w-.1, .012), (-x/2, 0, .096), .004)
-    q.block("ROOF", BED, (2*x+.04, 2*w+.035, .10), (0, 0, h-.05), .04, 4)
+    q.block("ROOF", BED, (2*x+.04, 2*w+.035, .10), (.02 if port else 0, 0, h-.05), .04, 4)
     q.block("HEADLINER", "interior", (2*x-.12, 2*w-.115, .034), (0, 0, h-.115), .012)
     for side in (-1, 1):
         for u in (-x+.028, x-.028):

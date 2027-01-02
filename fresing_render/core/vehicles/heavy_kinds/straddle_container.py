@@ -66,11 +66,15 @@ def frame(v, d):
     legs = (-1.0, -6.7)
     xm = (XS[0] + XS[-1]) / 2
     for s in (1, -1):
-        girder(b, "WHEEL BEAM", (.62, s * y, zb), (-8.32, s * y, zb), (.62, .48), ribs=9)
+        # Keep the inner flange at W1/2. Leave space outside for the supply duct.
+        beam_y, beam_w = (s*(y-.025), .59) if v.full else (s*y, .62)
+        girder(b, "WHEEL BEAM", (.62, beam_y, zb), (-8.32, beam_y, zb), (beam_w, .48), ribs=9)
         for x in XS:
             if v.near:
                 b.add(revolve("RING SEAT", BED, [(0, zr + .12), (.28, zr + .12), (.33, zr), (0, zr)], v.pick(30, 14, 8), "z").moved(t=(x, s * y, 0)))
             if v.full:
+                boot = [(.128 if i % 2 else .104, zb+.32+.021*i) for i in range(15)]
+                b.add(revolve("SPRING BOOT", "rubber", boot, 24, "z").moved(t=(x, s*y, 0)))
                 b.add(tube("SPRING PISTON", "chrome", [(x, s*y, h) for h in (zr+.02, zb+.33)], .062, 20))
                 b.add(tube("STEERING MOTOR", GREY, [(x, s*y, h) for h in (zr, zr+.11)], .216, 24))
                 b.add(tube("STEERING INLET", "black", [(x, s*y, zr+.05), (x, s*2.35, zr+.05)], .021))
@@ -145,9 +149,13 @@ def frame(v, d):
     if not v.full:
         ladder(b, (legs[1] - .72, -y, zb + .28), z, (1, 0, 0))        # up the rear right leg, from a step on the wheel beam
     if v.near:
-        b.add(tube("STEP", "yellow_hose", [(legs[1] - .92, -y - .33, zb), (legs[1] - .92, -y - .33, .55), (legs[1] - .52, -y - .33, .55), (legs[1] - .52, -y - .33, zb)], .02, 7))
+        # Between the two middle wheels a climber stays clear of the turning forks.
+        step = xm if v.full else legs[1]-.72
+        edge = -y-(.32 if v.full else .33)
+        b.add(tube("STEP", "yellow_hose", [(step-.2, edge, zb), (step-.2, edge, .55),
+                   (step+.2, edge, .55), (step+.2, edge, zb)], .02, 7))
         for q in (.55, .85, 1.15, 1.45, 1.75):
-            b.block("STEP", "yellow_hose", (.40, .06, .03), (legs[1] - .72, -y - .33, q), 0, 0)
+            b.block("STEP", "yellow_hose", (.40, .06, .03), (step, edge, q), 0, 0)
     for x in (() if v.full else (.02, 1.02)):                                        # the arms the cab hangs on
         b.block("CAB ARM", BED, (.12, .16, .62), (x, -y, zt - .55), .01 if v.close else 0, 1)
     # words, lamps, stripes
@@ -161,7 +169,7 @@ def frame(v, d):
             b.lamp("WORK LAMP", f"work_{'f' if a > 0 else 'r'}{'l' if s > 0 else 'r'}", "work", (.12, .24, .18), (x + a * .30, s * y, zt - .42), (.6 * a, 0, -.8), .02, "white_lamp")
         b.lamp("DRIVING LAMP", f"dipped_{'l' if s > 0 else 'r'}", "work", (.08, .22, .14), (.72, s * y, zb + .12), (1, 0, -.15), .02, "white_lamp")
         b.lamp("TAIL LAMP", f"tail_{'l' if s > 0 else 'r'}", "tail", (.04, .20, .10), (-8.36, s * y, zb + .14), (-1, 0, 0), .01, "lens_red")
-        b.lamp("BEACON", f"beacon_{'l' if s > 0 else 'r'}", "beacon", (.13, .13, .17), (.92 if s > 0 else -8.5, s * y, z + 1.22), (1, 0, 0), .05, "lens_amber")
+        b.lamp("BEACON", f"beacon_{'l' if s > 0 else 'r'}", "beacon", (.13, .13, .17), (.92 if s > 0 else -8.5, s * y, z + (1.285 if v.full else 1.22)), (1, 0, 0), .05, "lens_amber")
     if v.full:
         from ._service import portal, lamps
         portal(b, d, z)
@@ -173,7 +181,7 @@ def the_cab(v, d):
     b = Bench(v)
     if v.full:
         from ._operator import station
-        station(b, (.38, .244, 0.), 2.18, port=True)
+        station(b, (.38, .264, 0.), 2.18, port=True)
         return b.done()
     cab(b, (0, 0, 0), (1.18, 1.62, 2.18), (0, 1, 0), side=1)
     return b.done()

@@ -8,8 +8,23 @@ from __future__ import annotations
 import numpy as np
 
 from ..kit import Door
-from ._steel import BED, FRONT, GREY, SIDE, STEEL, TOP, Bench, big_wheel, bolts, plate, rbox, revolve, ring, rounded, slab, tube, tyre_of
+from ._steel import BED, FRONT, GREY, SIDE, STEEL, TOP, Bench, bar, big_wheel, bolts, plate, rbox, revolve, ring, rounded, slab, tube, tyre_of
 from ._straddle import shape
+
+
+def _fender(b, r, w):
+    # The turned-down lip passes outside the tread and inside both fork plates.
+    arc = np.radians(np.linspace(45, 135, 13))
+    up = np.stack((np.cos(arc), np.zeros_like(arc), np.sin(arc)), axis=1)
+    path = (r+.046)*up+[0, 0, r]
+    edge = w/2+.033
+    b.add(bar("FENDER", BED, path, [(-.007, -edge), (.007, -edge), (.007, edge), (-.007, edge)], up=up, angle=32))
+    for sign in (-1, 1):
+        y = sign*edge
+        b.add(bar("FENDER EDGE", BED, path, [(-.055, y-.006), (.007, y-.006),
+                  (.007, y+.006), (-.055, y+.006)], up=up, angle=32))
+        for x in (-.235, .235):
+            b.block("FENDER CLIP", GREY, (.066, .04, .072), (x, y+sign*.012, r+.731))
 
 
 def make(v, d):
@@ -18,7 +33,9 @@ def make(v, d):
     c = .006 if v.close else 0
     ys = [0.0] if d.n == 1 else [d.gap / 2, -d.gap / 2]
     t = max(.03, .045 * r)
-    if v.full and d.limit == 55 and d.n == 1:
+    portal = v.full and d.limit == 55 and d.n == 1
+    if portal:
+        _fender(b, r, w)
         b.block("ROTARY UNION", GREY, (.24, .10, .12), (0, -.34, H-.119))
     # the ring that turns: two races and the bolts between
     if v.near:
@@ -28,7 +45,7 @@ def make(v, d):
         b.add(bolts("RING BOLTS", [(x, y, H - .05 - t) for x, y in ring(0, 0, rr * .93, 24)], "-z", .013, .015))
     top = H - .05 - t
     if d.n == 1:                                                # a fork over the tyre
-        y1 = w / 2 + .055 + t
+        y1 = w / 2 + (.045 if portal else .055) + t
         crown = 2 * r + .07
         dep = min(rr * 1.0, .62 * r)
         if v.near:
@@ -41,7 +58,8 @@ def make(v, d):
                     b.add(slab("FORK FLANGE", BED, np.concatenate([p, q[::-1]]), SIDE, s * (y1 - .5 * t), s * (y1 + .055), 0))
             b.block("FORK CROWN", BED, (2 * dep, 2 * y1 - 2 * t, max(.05, top - crown)), (0, 0, (top + crown) / 2), .01 if v.close else 0, 1)
             for s in (1, -1):
-                b.add(revolve("AXLE HOUSING", GREY, [(0, .07), (.13 * r + .06, .07), (.13 * r + .09, .04), (.13 * r + .09, 0), (0, 0)], v.pick(24, 12, 6)).moved(np.diag([1., s, 1]), (0, s * y1, r)))
+                cap = .055 if portal else .07
+                b.add(revolve("AXLE HOUSING", GREY, [(0, cap), (.13 * r + .06, cap), (.13 * r + .09, .04), (.13 * r + .09, 0), (0, 0)], v.pick(24, 12, 6)).moved(np.diag([1., s, 1]), (0, s * y1, r)))
                 if v.close:
                     b.add(bolts("AXLE BOLTS", [(x, s * (y1 + .04), z) for x, z in ring(0, r, .13 * r + .07, 10)], "y" if s > 0 else "-y", .013, .014))
             if d.driven:                                        # the motor stands out on the inner side

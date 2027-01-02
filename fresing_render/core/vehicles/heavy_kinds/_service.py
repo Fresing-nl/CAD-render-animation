@@ -64,9 +64,9 @@ def deck(b, s, y, z):
 def portal(b, d, z):
     y, top = d.y, d.zt
     floor = top-2.75
-    walkway(b, -.54, .25, -2.48, -1.24, floor+.01)
-    b.block("THRESHOLD", "galv", (.23, .72, .045), (.136, -2.098, floor+.038))
-    railing(b, [(-.51, -2.44, floor), (.092, -2.44, floor)])
+    walkway(b, -.54, .25, -2.435, -1.24, floor+.01)
+    b.block("THRESHOLD", "galv", (.23, .68, .045), (.136, -2.09, floor+.038))
+    railing(b, [(-.51, -2.39, floor), (.092, -2.39, floor)])
     for x in (.30, 1.50):
         b.block("CAB HANGER", BED, (.09, .85, .61), (x, -1.96, top-.29))
         b.block("ROOF OUTRIGGER", BED, (.125, 4.65, .28), (x, 0, top+.155))
@@ -80,7 +80,7 @@ def portal(b, d, z):
             b.block("LADDER SUPPORT", GREY, (.048, .052, z-bottom),
                     (x+direction*.14, yy, (z+bottom)/2))
     for x, yy in ((.92, y), (-8.5, -y)):
-        b.block("BEACON BASE", GREY, (.082, .082, 1.16), (x, yy, z+.58))
+        b.block("BEACON BASE", GREY, (.082, .082, 1.225), (x, yy, z+.6125))
     for s in (-1, 1):
         for x0, x1 in ((-1., -6.70), (-6.70, -1.)):
             yy = s*(y+.17 if x0 == -1 else y-.17)
@@ -91,18 +91,19 @@ def portal(b, d, z):
              (-6.10, s*2.39, z+.34), (-6.10, s*2.39, top-.44), (-6.10, s*2.39, 2.58)], .029)
         for h in np.arange(2.84, top-.5, .76):
             b.block("CABLE BRACKET", GREY, (.35, .092, .04), (-6.236, s*2.334, h))
-        b.block("BUS DUCT", GREY, (7.95, .064, .10), (-3.85, s*2.397, 2.28))
+        b.block("BUS DUCT", GREY, (7.95, .064, .10), (-3.85, s*2.392, 2.28))
         for x in (0., -2., -5.7, -7.7):
-            b.block("AXLE CONNECTOR", "castiron", (.13, .165, .11), (x, s*2.36, 1.89))
-            line(b, "AXLE CABLE", "black", [(x, s*2.422, 2.235), (x, s*2.445, 2.04),
-                 (x, s*2.445, 1.941)], .015)
-        for x in (1.435, -8.665):
+            b.block("AXLE CONNECTOR", "castiron", (.13, .165, .11), (x, s*2.35, 1.89))
+            line(b, "AXLE CABLE", "black", [(x, s*2.414, 2.235), (x, s*2.414, 2.04),
+                 (x, s*2.414, 1.941)], .015)
+        for x in (1.435, -8.625):
             side = 1 if x > 0 else -1
-            b.block("BUFFER", GREY, (.22, .58, .48), (x, s*y, 2.20), .044)
-            b.block("BUFFER ARM", BED, (.74, .41, .32), (x-side*.46, s*y, 2.20))
+            b.block("BUFFER", GREY, (.15, .58, 1.88), (x, s*y, 1.50), .032)
+            b.block("BUFFER SHOE", "rubber", (.146, .55, .18), (x, s*y, .475), .024)
+            b.block("BUFFER ARM", BED, (.77, .41, .32), (x-side*.46, s*y, 2.20))
             for k in range(5):
-                b.block("BUFFER STRIPE", "yellow_hose" if k%2 == 0 else "black", (.01, .10, .39),
-                        (x+side*.11, s*y+(k-2)*.10, 2.20), .003)
+                b.block("BUFFER STRIPE", "yellow_hose" if k%2 == 0 else "black", (.01, .10, 1.65),
+                        (x+side*.075, s*y+(k-2)*.10, 1.50), .003)
 
 
 def switchboard(b, z):

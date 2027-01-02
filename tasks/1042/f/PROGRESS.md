@@ -1,5 +1,7 @@
 # 1042f – Heavy carriers and straddling machines
 
+**02 Jan 00:05 UTC** · The eight wheel forks now carry fenders, and the spring cylinders have protective boots. I corrected the width at the sills and rerouted the axle cables after the checker found them crossing a flange. All three portal checks passed.
+
 **02 Jan 00:03 UTC** · The service arm folds with the hoist. I checked both ends of all six links at 25 heights in Blender. The steelworks pictures now show the revised machine.<br>
 ![Heat shield and roof](../../1042_page/f/full/pot-cab.jpg)
 
