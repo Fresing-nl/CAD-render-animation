@@ -134,6 +134,7 @@ class Drawing:
         self.wall_finishes = {}  # generated finishes before accepted or hand edits, for Take back
         self.skip, self.skip_roads, self.skip_houses = set(), set(), set()
         self.off = np.zeros(self.t.shape, bool)
+        self.access = None
         self.sea = self.rocks = self.treeline = None
         self.edits = options.edits
         self.t.detail_far = "far" in self.on
@@ -143,7 +144,7 @@ class Drawing:
     def note(self, name, reason):
         self.rd.notes.append(f"{name} – {reason}")
 
-    def reserve(self, line, width):
+    def reserve(self, line, width, mask=None):
         q = np.asarray(line)[:, :2]
         r = width / 2 + self.t.step
         win = self.t.window(*(q.min(0)-r), *(q.max(0)+r))
@@ -151,7 +152,8 @@ class Drawing:
             y, x = win
             origin = (self.t.origin[0]+x.start*self.t.step, self.t.origin[1]+y.start*self.t.step)
             grid = P.Grid(origin, self.t.step, self.off[win].shape)
-            self.off[win] |= np.isfinite(P.near(grid, q[:-1], q[1:], r))
+            target = self.off if mask is None else mask
+            target[win] |= np.isfinite(P.near(grid, q[:-1], q[1:], r))
 
     def waters(self):
         from . import river_data, river_shape, water_kinds as K
@@ -315,6 +317,38 @@ class Drawing:
         self.rocks = (kind, skin, stones)
         self.note("Mountains", why)
 
+    def bridge_road(self, plan):
+        """Hide complete ground faces under the joint. The road alone stops short by one cell."""
+        t = self.t
+        for end in plan.ends():
+            centre = np.mean(end["line"], axis=0)[:2]
+            tangent = np.asarray(end["direction"])
+            for r in roads.roads(t):
+                if r.surface != "ribbon" or r.id in self.skip_roads:
+                    continue
+                xy = r.line().xy
+                k = 0 if math.dist(xy[0], centre) < .01 else -1
+                if math.dist(xy[k], centre) >= .01:
+                    continue
+                delta = xy[1 if k == 0 else -2] - xy[k]
+                if delta @ tangent < .999 * np.linalg.norm(delta):
+                    continue
+                half = min(r.half, end["width"]/2) - roads.HIDE_IN
+                reach = half + 3*t.step
+                win = t.window(*(centre-reach), *(centre+reach))
+                if win is None:
+                    continue
+                x, y = t.grid(win)
+                u, v = tangent
+                along = (x-centre[0])*u + (y-centre[1])*v
+                across = (y-centre[1])*u - (x-centre[0])*v
+                under = (abs(across) <= half) & (abs(along) <= 2*t.step)
+                under &= (along <= .01) | r.cover(x, y, roads.HIDE_IN)
+                under &= abs(t.h[win] - end["level"]) < .25
+                hide = under[:-1,:-1] & under[1:,:-1] & under[:-1,1:] & under[1:,1:]
+                if hide.any():
+                    t.channel("fr_road_openings")[win][:-1, :-1][hide] = 1
+
     def bridge_paths(self, plan):
         """Taper a raised walk onto dry ground at each end of the deck."""
         deck = plan.deck
@@ -360,9 +394,12 @@ class Drawing:
                        np.allclose([s.points[0], s.points[-1]], [b.points[0], b.points[-1]], atol=1)]
                 self.skip.update(s.id for s in old)
                 self.bridges.append(plan)
-                if self.t.detail_seams and plan.deck.foot and not plan.deck.water:
-                    self.bridge_paths(plan)
+                if self.t.detail_seams and not plan.deck.water:
+                    self.bridge_road(plan)
+                    if plan.deck.foot:
+                        self.bridge_paths(plan)
                 self.reserve(b.points, max(b.width, 2 * plan.deck.half) + 6.)
+            self.rd.extras.covered({plan.key for plan in self.bridges})
         if "tunnels" not in self.on:
             return
         for tun in self.pl.tunnels:
@@ -417,12 +454,95 @@ class Drawing:
         hide = inside[:-1,:-1] & inside[:-1,1:] & inside[1:,:-1] & inside[1:,1:]
         t.channel("fr_road_openings")[win][:-1,:-1][hide] = 1
 
+    def runway_lines(self):
+        """Scenery only. Never infer numbers, thresholds or a taxi route."""
+        for th in self.map.of("land"):
+            if th.what != "runway" or len(th.rings) != 1 or th.tags.get("markings") == "no":
+                continue
+            if th.tags.get("surface") not in {"asphalt", "concrete"}:
+                continue
+            ring = np.column_stack(self.local.xy(*np.asarray(th.rings[0]).T))
+            c, s, a, b, d, e = P.box_of(ring)
+            if d - a < e - b:
+                c, s, a, b, d, e = -s, c, b, -d, e, -a
+            length, width = d - a, e - b
+            if not (18 <= width <= 85 and 300 <= length <= 6500 and length >= 8 * width):
+                continue
+            if abs(P.area(ring)) < .995 * length * width:
+                continue
+            # Space stations from the mapped midpoint so cropping the place
+            # does not restart the dashes. Test complete quads at the edge.
+            mid = (a + d) / 2
+            u = np.arange(math.ceil(a - mid) + 1, math.floor(d - mid))
+            lo, hi = self.t.rect[:2], self.t.rect[2:]
+            vertices, faces = [], []
+            for v, half, centre in ((b + 1, .225, False), (e - 1, .225, False), ((b + e)/2, .45, True)):
+                stations = u[(u + 15) % 60 < 30] if centre else u
+                x = mid + stations[:, None] + np.array([0, 1, 1, 0])
+                y = v + np.array([-half, -half, half, half])
+                xy = np.stack((c*x - s*y, s*x + c*y), axis=2)
+                keep = ((xy >= lo) & (xy <= hi)).all(axis=(1, 2)) & P.inside(ring, *xy.transpose(2, 0, 1)).all(axis=1)
+                points = xy[keep].reshape(-1, 2)
+                if len(points):
+                    faces.extend((len(vertices) + np.arange(len(points))).reshape(-1, 4))
+                    vertices.extend(np.column_stack((points, self.t.height(*points.T) + .025)))
+            if faces:
+                self.meshes.append(Mesh(th.id + "/lines", "runway", vertices, faces, "white"))
+                self.note(th.id, "The runway edge lines and centre dashes are a guess")
+
+    def at_pavement(self, q):
+        """Trim a plain, nearly perpendicular dead end to the walk or to the asphalt on roads without kerbs."""
+        end = q[0]
+        nearby = self.street_index().near(end, 3)
+        best = min(nearby, key=lambda a: np.linalg.norm(end-a[0]), default=None)
+        if best is None:
+            return q
+        origin, u, _, edge, _kerb = best
+        if np.linalg.norm(end-origin) > 1.6:
+            return q
+        normal = np.array([-u[1], u[0]])
+        offsets = (q-origin) @ normal
+        if abs(offsets[0]) > .1:
+            return q
+        outside = np.flatnonzero(abs(offsets) >= edge)
+        if not len(outside):
+            return q
+        i = outside[0]
+        if abs((q[i]-end) @ u) > .15*edge:
+            return q
+        a, b = offsets[i-1:i+1]
+        cut = q[i-1] + (q[i]-q[i-1]) * ((math.copysign(edge, b)-a)/(b-a))
+        j = i + int(np.linalg.norm(q[i]-cut) < .1)
+        if j >= len(q) or np.linalg.norm(q[-1]-cut) < 1:
+            return q
+        return np.vstack([cut, q[j:]])
+
     def roads(self):
         from . import road_edges, road_mountain, ways_small
+        if "wear" in self.on:
+            self.runway_lines()
         t = self.t
         rows = []
+        sections = {}
+
+        def section(name):
+            # One map way can enter the square twice or split at a junction.
+            sections[name] = index = sections.get(name, 0) + 1
+            return name if index == 1 else f"{name}/section/{index}"
+
+        walks = {}
         if "ways" in self.on:
+            from collections import Counter
+            ends = Counter(tuple(p) for _, line, _, _ in self.pl.raw.walks for p in line[[0, -1]])
             for name, q, tags, width in self.pl.raw.walks:
+                name = section(name)
+                walks[name] = (q, width)
+                if tags.get("highway") in {"path", "footway"} and not any(
+                        k in tags for k in ("bridge", "tunnel", "footway", "crossing", "layer")):
+                    if ends[tuple(q[0])] == 1:
+                        q = self.at_pavement(q)
+                    if ends[tuple(q[-1])] == 1:
+                        q = self.at_pavement(q[::-1])[::-1]
                 # The cut line may have only two vertices over a long, uneven bank.
                 if tags.get("highway") != "steps":
                     a, b = P.cut_segments(q[:-1], q[1:], 2.)
@@ -462,15 +582,27 @@ class Drawing:
                             continue
             if "ways" in self.on and any(k.startswith(("sidewalk","cycleway")) for k in tags):
                 ln = r.line()
-                rows.append(dict(id=name, tags=tags, width=r.width,
+                rows.append(dict(id=section(name), tags=tags, width=r.width,
                                  line=np.column_stack([ln.xy, r.z_centre(ln.s)]).tolist()))
         if rows:
             plan = ways_small.build(rows, country=self.rd.country, edits=self.edits)
             self.paving(plan, "way")
-            if plan["pieces"] and not plan["left_out"]:
-                # Discard the temporary painted path only where the new tread
-                # owns the strip. Keep the paint on a refused route.
+            made = {p["id"] for p in plan["pieces"]}
+            if made.intersection(walks):
+                # Restore the ground only under successful replacements. A
+                # refused path still needs its paint, also at a crossing.
+                fallback = walks.keys() - made
+                keep = None
+                if fallback:
+                    from . import real_place
+                    keep = np.zeros(t.shape, bool)
+                    for name in fallback:
+                        real_place.mark_walk(t, keep, *walks[name])
                 for cells, shares in self.pl.raw.under_walks:
+                    if keep is not None:
+                        restore = ~keep[cells]
+                        cells = tuple(a[restore] for a in cells)
+                        shares = shares[:, restore]
                     t.paint[:, cells[0], cells[1]] = shares
                 t.refresh_all()
             for p in plan["pieces"]:
@@ -478,7 +610,10 @@ class Drawing:
 
     def paving(self, plan, kind):
         for row in plan["left_out"]:
-            self.note(row["id"], row["why"])
+            reason = row["reason" if kind == "way" else "why"]
+            if reason == "span over 60 m to 1035e":
+                reason = "The span is over 60 m. Only a separate bridge can carry this path"
+            self.note(row["id"], reason)
         for p in plan["pieces"]:
             m = p["mesh"]
             vertices = np.asarray(m["verts"], float)
@@ -776,6 +911,7 @@ class Drawing:
                     if np.linalg.norm(door - a) < np.linalg.norm(b - a) and (b - door) @ v < 0:
                         a = door
                         garden.path = (tuple(a.tolist()), garden.path[-1])
+                        garden.door = (*garden.path[0], *garden.door[2:])
                 dx, dy = b - a
                 side = np.array([-dy, dx]) * (garden.path_wide / (2 * math.hypot(dx, dy)))
                 lot["blocked"].append(np.array([a-side, b-side, b+side, a+side]).tolist())
@@ -784,11 +920,28 @@ class Drawing:
             if not plan["ends"]:
                 continue
             self.paving(plan, "drive")
+            if self.access is None:
+                self.access = np.zeros_like(self.off)
+            # Wear marks cover only wheel tracks and scuffs. Keep growth off
+            # the full paved footprint, including aprons wider than the lane.
+            for piece in plan["pieces"]:
+                if "line" in piece:
+                    self.reserve(piece["line"], piece["width"], self.access)
+                elif piece["kind"] in {"apron", "playground", "farmyard", "forecourt", "drop_off",
+                                       "delivery", "square", "filling", "margin"}:
+                    rings = [np.asarray(r) for r in piece["rings"]]
+                    y, x, mask = P.fill(self.g, rings)
+                    self.access[y, x] |= mask
             for mark in plan["marks"]:
                 line = np.asarray(mark["line"])[:,:2]
                 self.reserve(line, mark["width"])
                 if "wear" in self.on:
                     ground_wear._stroke(self.t,self.t.channel(ground_wear.TRACE),line,mark["width"],.65)
+
+        # The later street planner needs just the approaches. The full
+        # plant exclusion mask also covers roadside rock and bridge work.
+        if self.access is not None:
+            self.off |= self.access
 
     def plants(self):
         from . import green_plan

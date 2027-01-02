@@ -33,7 +33,7 @@ the ground afterwards, one by one.
 **An older map** still opens. Press **Get it again** to fetch newer details such as building parts, cliffs and locks.
 The map keeps these details even where the scene does not draw them yet.
 
-If you drew railway tracks before making the place, the tracks settle into the new ground.
+Real place draws the gravel under the railway lines on the map. Tracks you drew before making the place settle into the new ground.
 
 **On the ground** the grass stops at paving, walks and drives. A narrow path keeps its surface down the middle
 and blends into the ground at the sides. On a two-lane motorway a dashed line separates the lanes. A single-lane
@@ -102,7 +102,12 @@ when you press **Make this place** or **Make it again**.
   the ground. A long bridge can have supports in water. These are pictures for the scene.
   Never use the heights, slopes or clearances to plan a lift or drive.
 - **Footpaths and cycleways** and **Drives and front paths** add surfaces between
-  the road and the buildings. A garden keeps its own path to the door. **Wear and wet ground** shows traffic and wet patches.
+  the road and the buildings. A garden keeps its own path to the door. A path that leaves the square and comes back
+  appears in both places. A plain footpath ending squarely at a street stops at the pavement or the edge of the road.
+  Street trees leave room for fitted drives. If a separate path cannot be made, look for its surface on the ground.
+- **Wear and wet ground** shows traffic and wet patches. On a long, rectangular runway marked as asphalt or concrete,
+  the app estimates white edge lines and centre dashes unless the map says the strip is unmarked.
+  These lines are for scenery only.
 - **Mapped building parts** adds doors and windows to small homes and uses separate outlines such as the nave and tower.
   **Places of worship** adds details to the walls. The app estimates missing shapes,
   styles and doors. Check against a photograph if you need to recognise a particular building.
@@ -128,6 +133,7 @@ A place comes with the things that make it look lived in:
   narrow jetty stands on piles. Where it meets a quay, the kerb opens to let you walk straight onto the planks.
   An open end of a quay turns back into the bank.
 - **Fences, walls and hedges** where the map has them, with a gate where a street or path goes through.
+  On an airfield a fence with no material or type marked on the map is usually mesh.
   A retaining wall reaches below the low side of the bank. Paved yards have a little gravel where they meet grass.
 - **Gardens** behind houses that stand alone or in a row: lawn, a hedge or a low fence, a path to the door, now and then a shed. The
   map does not know them: **they are a guess**. Switch them off with **Gardens behind the houses** in box **4 Make** before you

@@ -936,7 +936,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1047b | **Life: the core, gulls in the air, birds that sit and fly up** (0806 L1, L2; owner 2 Jan) – clips for his OK | second AI | GPT-6.3 Astra · High | built, read: good; **waits for his look** (Reviews page, 2 Jan) | tasks/1047-nature-that-moves.md |
 | 1047c | **Under water: shoals, fish, a seal, crabs** (0806 L4) – clips for his OK | second AI | GPT-6.3 Astra · High | **can start**: 1047b’s core stands (2 Jan) | tasks/1047-nature-that-moves.md |
 | 1047d | **The farm, far off: cows, sheep, crows** (0806 L3) – clips for his OK | second AI | GPT-6.3 Astra · High | **can start**: 1047b’s core stands (2 Jan) | tasks/1047-nature-that-moves.md |
-| 1050a | **The whole world judged and measured: twelve places** (1020f) | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/1050-the-week-to-9-january.md |
 | 1050b | **A town of thousands of houses stays quick** (1018d) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1050-the-week-to-9-january.md |
 | 1046e | **Check this front: a real street, house by house** (1046d’s advice) – page for him | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1050c | **People who hold up at two metres** – pictures and clips for his OK | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
@@ -1041,6 +1040,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1050a | **The whole world judged and measured: twelve places** · tasks/1050/a/REPORT.md | train |
 | 1041c | **His yes, joined: older ones** (0887b2, 0908b, 0639d, 0927, 0894g, 0889d); tasks/1041-his-yes-of-1-january.md | 0.2.759 |
 | 0889d | **Between bed and load: beams, stools, saddles, lashing; "carry my model"** (owner 25 Dec); tasks/0889-heavy-transporters-you-put-together.md | 0.2.759 |
 | 0894g | **Special trucks: workshop, cable drums, winch, the other new kinds** (owner 25 Dec); tasks/0894-special-trucks-made-again.md | 0.2.759 |

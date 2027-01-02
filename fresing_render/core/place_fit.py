@@ -305,7 +305,8 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
     W.sync(t, out.water)
     pl.raw.water = out.water.get("water")
     if street != "OFF" and pl.raw.map is not None:
-        got = TH.street(pl, out.scatter, pl.raw.map, street, pl.raw.country, out.water.get("water"))
+        got = TH.street(pl, out.scatter, pl.raw.map, street, pl.raw.country, out.water.get("water"),
+                        access=out.details.access if out.details else None)
         out.things += got.things
         out.notes += got.notes()
     pl.counts["trees"] = place_land.tree_count(out.scatter, out.things)
@@ -350,10 +351,10 @@ def dry_spot(pl, water, x: float, y: float, r: float):
 
 def _some(n: int, what: str) -> str:
     """"1 street shorter than …", "3 streets shorter than …"."""
+    if what.startswith("the rails"):
+        return what if n == 1 else f"{n:,} railway lines (only their gravel beds are drawn)"
     if n != 1:
         return f"{n:,} {what}"
-    if what.startswith("the rails"):
-        return what
     for many, one in (("streets ", "street "), ("buildings ", "building "), ("waters ", "water "), ("single trees ", "single tree "),
                       ("tunnels", "tunnel"), ("fences and walls", "fence or wall")):
         if what.startswith(many):

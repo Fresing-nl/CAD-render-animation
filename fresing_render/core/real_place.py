@@ -43,6 +43,7 @@ SIZE_MOST = 12_000.0           # m a side: more is no longer one flat map
 FINE_TO = 4.0                  # km² with a ground point every metre; 2 m above
 SPAN_MOST = 20.0               # m: cutoff for inferred spans only; a mapped bridge also spans a narrow river
 STEEP = 0.78                   # rise per metre (38 degrees): steeper ground is rock
+PAINTED_WALKS = {"path", "steps", "footway", "cycleway", "bridleway", "pedestrian"}
 PORTS = {"port", "harbour", "industrial", "commercial", "depot", "works", "retail"}
 NO_GARDEN = {"park", "pitch", "playground", "cemetery", "forest", "wood", "golf_course", "sports_centre", "allotments", "stadium",
              "parking", "school", "military", "aerodrome", "quarry", "landfill", "construction", "track"}      # task 1015a
@@ -100,6 +101,7 @@ class Raw:
     walks: list = field(default_factory=list)
     drives: list = field(default_factory=list)
     under_walks: list = field(default_factory=list)
+    airfield: object = None                  # fence context only, separate from ports and quays
 
 
 @dataclass
@@ -444,6 +446,11 @@ class _Maker:
             if th.what in NO_GARDEN:
                 rs, cs, k = P.fill(self.g, rings)
                 self.no_garden[rs, cs] |= k
+                if th.what == "aerodrome":
+                    raw = self.place.raw
+                    if raw.airfield is None:
+                        raw.airfield = np.zeros(self.g.shape, bool)
+                    raw.airfield[rs, cs] |= k
             row = TB.LAND.get(th.what)
             if row is None:
                 unknown[th.what] = unknown.get(th.what, 0) + 1
@@ -776,7 +783,7 @@ class _Maker:
                 self.strips.append((th, q, 3.2, "gravel", True))
             elif not way.row.kind:
                 self.strips.append((th, q, way.width, way.slot, False))
-                if th.what in ("path", "steps", "footway", "cycleway", "bridleway", "pedestrian"):
+                if th.what in PAINTED_WALKS:
                     self.place.raw.walks.append((th.id, q, th.tags, way.width))
                 if th.tags.get("service") == "driveway":
                     self.place.raw.drives.append((th.id, q, th.tags, way.width))
@@ -1149,11 +1156,17 @@ class _Maker:
         self.code[self.quay] = self.code_of("quay", {"concrete": 1.0})
         tread = None
         before = self.code.copy() if self.place.raw.walks else None
-        for rail, slot, wide, A, B in self._strip_groups():
+        for rail, slot, wide, walk, A, B in self._strip_groups():
             # Even a diagonal path between grid points needs the nearest vertices on its own surface.
             half = max(wide / 2, (0.6 if rail else 0.71) * t.step)
             d = P.near(g, A, B, half)
-            self.code[np.isfinite(d)] = self.code_of(("strip", slot), {slot: 1.0})
+            strip = self.code_of(("strip", slot), {slot: 1.0})
+            on = np.isfinite(d)
+            self.code[on] = strip
+            if before is not None and not walk:
+                # The replacement path lifts its own paint only. Ballast
+                # and painted service drives underneath still belong here.
+                before[on] = strip
             if not rail:
                 if tread is None:
                     tread = np.zeros(g.shape, bool)
@@ -1171,13 +1184,7 @@ class _Maker:
         if before is not None:
             saved = np.zeros(g.shape, bool)
             for _, line, _, width in self.place.raw.walks:
-                radius = max(.71*t.step, width/2)
-                win = t.window(*(line.min(0)-radius), *(line.max(0)+radius))
-                if win is None:
-                    continue
-                y,x = win
-                small = P.Grid((t.origin[0]+x.start*t.step,t.origin[1]+y.start*t.step),t.step,saved[win].shape)
-                saved[win] |= np.isfinite(P.near(small, line[:-1], line[1:], radius))
+                mark_walk(t, saved, line, width)
             cells = np.nonzero(saved & (before != self.code) & (self.w.own == 0))
             self.place.raw.under_walks.append((cells, table[before[cells]].T))
         total = np.zeros(g.shape, np.float32)
@@ -1194,12 +1201,13 @@ class _Maker:
 
     def _strip_groups(self):
         groups: dict = {}
-        for _th, q, wide, slot, rail in self.strips:
-            e = groups.setdefault((rail, slot, round(wide, 1)), [[], []])
+        for th, q, wide, slot, rail in self.strips:
+            walk = not rail and th.what in PAINTED_WALKS
+            e = groups.setdefault((rail, slot, round(wide, 1), walk), [[], []])
             e[0].append(q[:-1])
             e[1].append(q[1:])
-        for (rail, slot, wide), (A, B) in sorted(groups.items()):
-            yield rail, slot, wide, np.vstack(A), np.vstack(B)
+        for (rail, slot, wide, walk), (A, B) in sorted(groups.items()):
+            yield rail, slot, wide, walk, np.vstack(A), np.vstack(B)
 
     def _paving(self):
         """Unblurred paving and strips, including the vertices that feed the faces along their edges."""
@@ -1229,7 +1237,10 @@ class _Maker:
             tol = 0.1 * t.step
             q = xy[P.simplify(xy, tol)]
             grid = P.Grid(t.win_rect(win)[:2], t.step, grass[win].shape)
-            reach = road.edge + tol + math.sqrt(2) * t.step
+            # A gravel shoulder is outside the ribbon. Leave a grass verge
+            # alone and include every cell touching the actual hard surface.
+            hard = not road.kerb_h and road.shoulder_slot != PR.T_SLOTS["grass"]
+            reach = (road.outer if hard else road.edge) + tol + math.sqrt(2) * t.step
             grass[win][np.isfinite(P.near(grid, q[:-1], q[1:], reach))] = 0.0
 
     def plants(self) -> None:
@@ -1404,6 +1415,15 @@ class _Maker:
             pl.notes.append("Some areas are cut off inside the square (the map file ends there): closed straight across.")
         pl.notes = list(dict.fromkeys(self.m.notes + pl.notes))
         return pl
+
+
+def mark_walk(t, mask, line, width):
+    """Mark the strip's grid vertices, including diagonal paths between points."""
+    radius = max(.71 * t.step, width / 2)
+    win = t.window(*(line.min(0) - radius), *(line.max(0) + radius))
+    if win is not None:
+        grid = P.Grid(t.win_rect(win)[:2], t.step, mask[win].shape)
+        mask[win] |= np.isfinite(P.near(grid, line[:-1], line[1:], radius))
 
 
 def _digits(s: str) -> int:
