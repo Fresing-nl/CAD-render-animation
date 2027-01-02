@@ -1,5 +1,8 @@
 # 1050e – The joined app measured
 
+2 Jan, 16:56 UTC · Saving and reopening the older farm keeps all five hedges and both gardens. Their vertex positions match 0.2.750. Next, time the repair.
+![Faces in the same seven pieces on opening the farm](farm.jpg)
+
 2 Jan, 16:40 UTC · Ten pairs at 3,000 parts without a place are in. The first fixes passed 156 checks. Next, measure the farm and the larger models.
 ![Three thousand parts before and after the join, in milliseconds](machine.jpg)
 

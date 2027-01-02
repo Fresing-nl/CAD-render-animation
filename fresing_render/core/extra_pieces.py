@@ -30,6 +30,7 @@ LOOKS = (
     ("steel", "railing, galvanised steel", (0.45, 0.46, 0.46)),
     ("planks", "planks of a jetty or a footbridge", (0.30, 0.25, 0.20)),
     ("wood", "wooden fence or shed", (0.27, 0.19, 0.12)),
+    ("hedge", "hedge", (0.055, 0.10, 0.028)),              # a project from before 1015f
     ("cement", "wall, concrete", (0.42, 0.41, 0.39)),
     ("coping", "coping of a wall", (0.47, 0.46, 0.43)),
     ("slabs", "garden path", (0.40, 0.385, 0.355)),
@@ -666,10 +667,91 @@ def _inside(X, Y, ring) -> np.ndarray:
     return out
 
 
-def _garden(t: T.Terrain, g: Garden, level: str = BK.NORMAL) -> Shape | None:
+# Before 1015f the whole hedge had one look. Save and undo must refill the
+# existing mesh without creating materials. Use the original sweep from 1015a
+# while that look is still on the object, including its gate and garden.
+def _hedge_run(M, t, line, h, wide, s0, s1):
+    def noise(p):
+        v = np.sin(p[..., 0] * 12.9898 + p[..., 1] * 78.233 + p[..., 2] * 37.719) * 43758.5453
+        return 2.0 * (v - np.floor(v)) - 1.0
+
+    s = _along(line, s0, s1, 0.55)
+    if len(s) < 2:
+        return
+    mid = _places(line, s, 0.0)
+    ground = np.asarray(t.height(mid[:, 0], mid[:, 1]), float)
+    profile = [(-0.42, -0.08), (-0.5, 0.35), (-0.47, 0.80), (-0.30, 1.0),
+               (0.30, 1.0), (0.47, 0.80), (0.5, 0.35), (0.42, -0.08)]
+    rings = np.empty((len(s), len(profile), 3))
+    for j, (offset, height) in enumerate(profile):
+        rings[:, j, :2] = _places(line, s, offset * wide)
+        rings[:, j, 2] = ground + height * h
+    q = rings.copy()
+    for k, off in enumerate((0.0, 31.7)):
+        rings[..., k] += 0.045 * noise(q + off)
+    rings[:, 2:6, 2] += 0.06 * noise(q[:, 2:6] + 7.3)
+    up = np.concatenate([[0.0], np.cumsum(np.sqrt((np.diff(rings[0], axis=0) ** 2).sum(1)))])
+    uv = np.stack(np.broadcast_arrays(s[:, None], up[None]), -1)
+    M.sweep(rings, _NO["hedge"], uv=uv)
+
+
+def _gate_boxes(M, C, d, w, th, lo, hi, look) -> None:
+    """Upright boxes: middles ``C`` (n x 2), directions ``d`` (n x 2), ``w`` along, ``th`` across, from ``lo`` to ``hi``."""
+    n = len(C)
+    if not n:
+        return
+    a, b = d * (w / 2), np.column_stack([-d[:, 1], d[:, 0]]) * (th / 2)
+    c = np.stack([-a - b, a - b, a + b, -a + b], 1) + C[:, None]
+    base = np.concatenate([c, np.broadcast_to(np.asarray(lo, float).reshape(-1, 1, 1), (n, 4, 1))], -1)
+    top = np.concatenate([c, np.broadcast_to(np.asarray(hi, float).reshape(-1, 1, 1), (n, 4, 1))], -1)
+    side = np.array([(0, 1), (1, 2), (2, 3), (3, 0)])
+    P, UV = [], []
+    for i, j in side:
+        P.append(np.stack([base[:, i], base[:, j], top[:, j], top[:, i]], 1))
+        wide = w if i % 2 == 0 else th
+        UV.append(np.stack([np.stack([np.zeros(n) + u * wide + np.arange(n) * 0.37, q[:, 0, 2]], -1)
+                            for u, q in ((0, base), (1, base), (1, top), (0, top))], 1))
+    P.append(top)
+    UV.append(top[..., :2])
+    P, UV = np.concatenate(P), np.concatenate(UV)
+    k = M.points(P, UV)
+    M.quads(k + np.arange(len(P) * 4).reshape(-1, 4), _NO[look])
+
+
+def single_look_hedge(t, b):
+    """Refill a barrier or garden whose only foliage material is the original hedge."""
+    if isinstance(b, Garden):
+        return _garden(t, b, single_look=True)
+    M = D.Mesh()
+    line = AS._Line(b.points, b.closed)
+    s = 0.0
+    h, wide = b.height, b.thick
+    for at, w, _kind, _open in b.gates:
+        if at - w / 2 - s > 0.05:
+            _hedge_run(M, t, line, h, wide, s, at - w / 2)
+        s = at + w / 2
+        d = np.array(line.dir(line.seg(at)))
+        ends = np.array([line.place(at - w / 2 - 0.1), line.place(at + w / 2 + 0.1)])
+        g = np.asarray(t.height(ends[:, 0], ends[:, 1]), float)
+        _gate_boxes(M, ends, np.tile(d, (2, 1)), 0.12, 0.12, g - 0.3, g + h + 0.12, "wood")
+        if w <= 1.8:                                          # a small gate, standing open
+            leaf = ends[0] + d * 0.12 + np.array([-d[1], d[0]]) * 0.5
+            n = 7
+            c = leaf[None] + np.array([-d[1], d[0]])[None] * ((np.arange(n) - (n - 1) / 2) * 0.14)[:, None]
+            _gate_boxes(M, c, np.tile([-d[1], d[0]], (n, 1)), 0.09, 0.02, np.full(n, g[0] + 0.08), np.full(n, g[0] + min(h, 1.0)), "wood")
+    if line.length - s > 0.05:
+        _hedge_run(M, t, line, h, wide, s, line.length)
+    return _shape(M.arrays(), smooth=("hedge",))
+
+
+def _garden(t: T.Terrain, g: Garden, level: str = BK.NORMAL, *, single_look=False) -> Shape | None:
     M = D.Mesh()
     if g.style != "none":
         for e in g.edges:
+            if single_look:
+                line = AS._Line(e, False)
+                _hedge_run(M, t, line, g.height, g.thick, 0.0, line.length)
+                continue
             BK.draw(M, _NO, t, e, False, g.style, g.height, g.thick, (), g.age, g.season, level=level)
     if len(g.path) > 1:
         line = AS._Line(g.path, False)
@@ -685,7 +767,7 @@ def _garden(t: T.Terrain, g: Garden, level: str = BK.NORMAL) -> Shape | None:
         M.quads(k + np.column_stack([i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1, i * m + j + 1]), _NO["slabs"])
     if g.shed:
         _shed(M, t, g.shed)
-    return _shape(M.arrays())
+    return _shape(M.arrays(), smooth=("hedge",) if single_look else BK_LOOKS)
 
 
 def _shed(M, t, shed) -> None:

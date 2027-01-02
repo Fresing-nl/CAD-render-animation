@@ -331,7 +331,14 @@ def write(scene, ids=None, new: bool = True) -> int:
             key = _key(t, st, level)
         if ob is not None and ob.get(KEY) == key and len(ob.data.vertices):
             continue
-        s = X.shape(t, st, level)
+        # A file with the former hedge look has none of the new leaf materials.
+        # Building all the leaves just to refuse them in _fill left the piece
+        # empty, so refill started over. An explicit edit can make new looks.
+        if (not new and isinstance(st, (X.Barrier, X.Garden)) and st.style == "hedge"
+                and "FR piece hedge" in ob.data.materials):
+            s = X.single_look_hedge(t, st)
+        else:
+            s = X.shape(t, st, level)
         if s is None:
             if ob is not None:
                 ob.data.clear_geometry()
