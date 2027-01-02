@@ -147,3 +147,86 @@ def from_file(path, box):
         index = Path(folder) / "region.db"
         build(path, index)
         return cut(index, box)
+
+
+# A project always has a separate, complete copy. This directory holds only disposable answers.
+CACHE_BYTES = 2_000_000_000
+
+
+def save_square(folder, box, data, simple=False):
+    import gzip
+    folder.mkdir(parents=True, exist_ok=True)
+    name = ("simple" if simple else "full") + "_" + "_".join(map(str, box)) + ".gz"
+    with tempfile.NamedTemporaryFile(dir=folder, delete=False) as f:
+        part = Path(f.name)
+    try:
+        if not data.startswith(b"\x1f\x8b"):
+            data = gzip.compress(data, 3, mtime=0)
+        if len(data) > CACHE_BYTES:
+            return
+        part.write_bytes(data)
+        os.replace(part, folder / name)
+        files = sorted((p.stat().st_mtime_ns, p.stat().st_size, p) for p in folder.glob("*_*.gz"))
+        total = sum(size for _, size, _ in files)
+        for _, size, path in files:
+            if total <= CACHE_BYTES:
+                break
+            path.unlink()
+            total -= size
+    finally:
+        part.unlink(missing_ok=True)
+
+
+def squares(folder, box):
+    for p in folder.glob("*_*.gz"):
+        try:
+            kind, *coords = p.stem.split("_")
+            bounds = tuple(map(float, coords))
+            if kind in {"simple", "full"} and contains(bounds, box):
+                yield kind, bounds, p
+        except ValueError:
+            continue
+
+
+def subset(data, box):
+    """Filter a larger answer while keeping complete ways, parent relations and all their members."""
+    s, w, n, e = box
+    rows = json.loads(mapdata._unpacked(data) if data.startswith(b"\x1f\x8b") else data)["elements"]
+    nodes = {a["id"]: a for a in rows if a["type"] == "node"}
+    ways = {a["id"]: a for a in rows if a["type"] == "way"}
+
+    def hit(pts):
+        pts = [p for p in pts if p]
+        if not pts or max(p["lat"] for p in pts) < s or min(p["lat"] for p in pts) > n:
+            return False
+        return (max(p["lon"] for p in pts) >= w and min(p["lon"] for p in pts) <= e if w <= e else
+                any(p["lon"] >= w or p["lon"] <= e for p in pts))
+
+    near = {i for i, a in nodes.items() if hit([a])}
+    ids = {i for i, a in ways.items() if hit(a.get("geometry") or [nodes.get(j) for j in a.get("nodes", ())])}
+    parents = [a for a in rows if a["type"] == "relation" and any(
+        m["type"] == "way" and m["ref"] in ids for m in a.get("members", ()))]
+    ids.update(m["ref"] for a in parents for m in a["members"] if m["type"] == "way")
+    near.update(j for i in ids if i in ways for j in ways[i].get("nodes", ()))
+    return encode(parents + [ways[i] for i in ids if i in ways] + [nodes[i] for i in near if i in nodes])
+
+
+def parts(sq):
+    """Subdivide the actual padded request, with no gaps, even across the date line."""
+    import math
+    s, w, n, e = sq.box()
+    nx, ny = math.ceil(sq.width / 2000), math.ceil(sq.depth / 2000)
+    if nx * ny == 1:
+        return [(s, w, n, e)]
+    xs = [w] + [(w + (e-w) % 360 * i / nx + 180) % 360 - 180 for i in range(1, nx)] + [e]
+    ys = [s + (n-s) * j / ny for j in range(ny)] + [n]
+    return [(ys[j], xs[i], ys[j+1], xs[i+1]) for j in range(ny) for i in range(nx)]
+
+
+def metadata(index):
+    with contextlib.closing(sqlite3.connect(Path(index).resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        return json.loads(db.execute("SELECT data FROM metadata").fetchone()[0])
+
+
+def covers(index, box):
+    return contains(metadata(index)["box"], box)

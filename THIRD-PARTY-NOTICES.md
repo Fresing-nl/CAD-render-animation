@@ -255,3 +255,10 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+### Real place · regional files and the simpler map
+
+[Geofabrik](https://download.geofabrik.de/) supplies OpenStreetMap extracts.
+[OpenFreeMap](https://openfreemap.org/) © [OpenMapTiles](https://openmaptiles.org/schema/) (schema CC BY).
+Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0.
+Downloaded on request. No maps, generated protobuf code or external readers are distributed with the app.

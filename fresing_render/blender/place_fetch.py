@@ -461,7 +461,8 @@ class Job:
             else:
                 share = (at, at + weight[key] / whole * 0.93)
                 try:
-                    g, m = _map(self, share) if key == "map" else (_WHOLE.get(key, _parts)(self, key, share), None)
+                    from . import place_sources
+                    g, m = place_sources.fetch(self, share) if key == "map" else (_WHOLE.get(key, _parts)(self, key, share), None)
                 except Refused as ex:
                     if key not in place_store.MAYBE + FAR:
                         raise
