@@ -268,13 +268,13 @@ def window(s, A, P, v, o, clear, kind, posts):
     c = union(clear)
     glass = grown(o, -.010, 24) if v.close else sharp(o, -.010)
     lines = union([box(x - .0035, b[1], x + .0035, b[3]) for x in posts])
-    A.sheet("WINDOW GLASS", "rail_frost" if kind == "white" else "glass", c, d=-.005, bend=bend)
+    A.sheet("WINDOW GLASS", "rail_frost" if kind == "white" else "room_pane" if v.full else "glass", c, d=-.005, bend=bend)
     A.sheet("WINDOW PRINT", "frit", glass - c - lines, d=-.005, bend=bend)
     if posts:
         A.sheet("WINDOW JOINT", "rubber", lines, d=-.007)
     A.ring("WINDOW RUBBER", "rubber", grown(o, -.004, 24) if v.close else sharp(o, -.004), [(-.012, -.006), (-.010, .001), (.0, .0035), (.0045, .0005), (.0045, -.014)] if v.close else [(-.011, -.004), (.0045, .002)] if A.many else [(-.011, -.005), (-.002, .003), (.0045, -.010)])
     # ---- the reveal: from the pane back to the lining
-    if not A.many:
+    if not A.many and not v.full:
         A.ring("WINDOW REVEAL", "rail_wall", c, [(.004, -.010), (.020, -WALL)])
     if v.close and kind == "single" and b[3] - b[1] > .7 and v.panes == "single":              # the upper part opens inwards on some: a bar across
         z = b[3] - .27
@@ -310,6 +310,10 @@ def door(s, A, P, v, x, h, d):
     for lf, p in zip(leaves, panes):
         A.panel("CAR DOOR", "rail_door", lf - p, d=e - .016, r=.006, deep=.030 + e)
         c = grown(p, -.024, 24)
+        if v.full:                                                             # its inner side is ``saloon.doors``'s
+            A.sheet("DOOR GLASS PRINT", "frit", grown(p, -.005) - c, d=e - .020)
+            A.ring("DOOR GLASS RUBBER", "rubber", grown(p, -.002, 24), [(-.008, -.021), (-.004, -.012), (.004, -.018)], d=e)
+            continue
         A.sheet("DOOR GLASS", "glass", c, d=e - .020, bend=lambda q, z, m=(p.bounds()[0] + p.bounds()[2]) / 2: (.02 * (q - m), .006 * (z - 2)))
         A.sheet("DOOR GLASS PRINT", "frit", grown(p, -.005) - c, d=e - .020)
         A.ring("DOOR GLASS RUBBER", "rubber", grown(p, -.002, 24), [(-.008, -.021), (-.004, -.012), (.004, -.018)], d=e)
@@ -326,7 +330,7 @@ def door(s, A, P, v, x, h, d):
         bx = x + .055
     y, _z = S.yz(S.at_z(zb))
     if v.close:
-        s.both(revolve("DOOR BUTTON", "mark_green", [(.021, .010), (.030, .008), (.033, 0)], 24, "y").moved(t=(bx, float(y) - .002, zb)),
+        s.both(revolve("DOOR BUTTON", "mark_green", [(.021, .010), (.030, .008), (.033, 0), (.033, -.014)], 24, "y").moved(t=(bx, float(y) - .002, zb)),
                revolve("DOOR BUTTON", "zinc", [(0, .013), (.018, .012), (.021, .008)], 20, "y").moved(t=(bx, float(y) - .002, zb)))
         if len(leaves) == 1:                                                   # a grab handle in a bowl on a single door
             A.panel("DOOR HANDLE BOWL", "black", box(x + h * .70, s0 + .92, x + h * .90, s0 + 1.12, .03), d=.0005, r=.002, deep=.003)
@@ -369,7 +373,7 @@ def ends(s, A, P, v):
     for k in (1, -1):
         x0, x1 = (L - .035, L) if k > 0 else (-L, -L + .035)
         s.put(solid("END WALL", "chassis" if v.near else "dark", prism(wall, FRONT, x0, x1), 30))
-        if v.near:                                                             # the lining's own wall behind it, and a door with a pane
+        if v.near and not v.full:                                              # the lining's own wall behind it, and a door with a pane
             s.put(solid("END LINING", "rail_wall", prism(grown(wall, -.06, 8) - m3box(-a + .08, zf, a - .08, zf + h - .03, .06), FRONT, k * L - k * .09 - .01, k * L - k * .09 + .01), 30))
             if not P.shut:
                 continue
@@ -388,6 +392,9 @@ def inside(s, A, P, v, sit=None, screens=None):
     S, L, out = P.S, P.L, []
     put, close = out.append, v.close
     holes = openings(P, v)
+    if v.full:                                                                 # a room one can stand in (task 0905h)
+        from .saloon import fill
+        return fill(s, A, P, v, holes)
     top = S.at_z(S.gutter)
     # ---- the lining with the same openings
     cz, s1 = P.ceiling, top + .10
@@ -558,7 +565,14 @@ def under(s, A, P, v):
     """What hangs below: behind a full skirt nothing is seen but its hatches; else the frame, boxes with doors and louvres, tanks, pipes."""
     S, L, w = P.S, P.L, P.S.w
     zb = P.top_low
-    s.box("UNDER FLOOR", "dark", (-L + .04, L - .04), (-w + .10, w - .10), (zb - .01, zb + .015), 0, 0)
+    low = [(x - v.gear_half - .06, x + v.gear_half + .06) for x in sorted((v.front_x, v.rear_x))] if getattr(P, "housings", tuple)() else []
+    q = [-L + .04, *(min(L - .04, max(-L + .04, e)) for r in low for e in r), L - .04]
+    for a, b in zip(q[::2], q[1::2]):
+        if b - a > .02:
+            s.box("UNDER FLOOR", "dark", (a, b), (-w + .10, w - .10), (zb - .01, zb + .015), 0, 0)
+    for r in low:                                                            # wheels and springs that reach higher than this floor's underside: over them it is thin, open under the boxes
+        for a, b, half in P.slabs(max(-L + .04, r[0]), min(L - .04, r[1]), w - .10):
+            s.box("UNDER FLOOR", "dark", (a, b), (-half + .012, half - .012), (P.bed - .046, P.bed - .034), 0, 0)
     a0, a1 = P.mid - P.a, P.mid + P.a
     if zb - P.foot > .05:                                                    # the low part's belly and its two ends
         s.box("LOW BELLY", "dark", (a0 + .32, a1 - .32), (-w + .07, w - .07), (P.foot + .004, P.foot + .03), 0, 0)
@@ -632,7 +646,7 @@ def locker(s, v, kind, x, half, top, w, k):
             s.put(revolve("AIR TANK", "blackpaint", [(0, -half), (r * .6, -half + .02), (r * .93, -half + .07), (r, -half + .13), (r, half - .13), (r * .93, half - .07), (r * .6, half - .02), (0, half)], v.pick(28, 14, 7), "x").moved(t=(x, y, top - .26 * low)))
             for q in (-half * .6, half * .6):
                 s.put(tube("TANK STRAP", "galv", [(x + q, y + (r + .004) * math.cos(t), top - .26 * low + (r + .004) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, v.pick(20, 10, 5))[:-1]], .007, 5, closed=True),
-                      rbox("TANK HANGER", "chassis", (.05, .05, .16), (x + q, y, top - .05), 0, 0))
+                      rbox("TANK HANGER", "chassis", (.05, .05, .235), (x + q, y, top - .0125), 0, 0))
         return
     h = (.52, .46, .40)[k % 3] * low
     s.box("UNDERFLOOR BOX", "chassis", (x - half, x + half), (-w + .16, w - .16), (top - h, top), .02, 2)

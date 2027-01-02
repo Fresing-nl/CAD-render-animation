@@ -2657,6 +2657,27 @@
   },
   {
    "number": 50,
+   "id": "vehicle_inside",
+   "group": "Look",
+   "set": "road_vehicles",
+   "title": "Vehicles: camera inside a tram",
+   "see": "Try it: press Add vehicle…, then Trains, pick a tram and Place it. Click the tram, then choose Camera inside > From a seat; the first time takes 10 seconds to 3 minutes. Press 0 on the number pad: you sit in it, with seats, posts, doors and lamps round you and the street outside. For people in it press Change… and choose them under Inside. Only this tram has its inside; Automatic beside Quality takes it away. The check asks four cars for their places, without the scene.",
+   "where": "5 Scene & Render > Vehicles > Camera inside",
+   "since": "next",
+   "changed": "",
+   "shot": "Vehicles: pick, change, many",
+   "animation": "",
+   "at": 0.0,
+   "play": false,
+   "select": [],
+   "check": "_check_inside",
+   "auto": "still",
+   "setup": null,
+   "live": false,
+   "makes": false
+  },
+  {
+   "number": 51,
    "id": "close_up",
    "group": "Look",
    "set": "props",
@@ -2677,7 +2698,7 @@
    "makes": false
   },
   {
-   "number": 51,
+   "number": 52,
    "id": "maker_plan",
    "group": "Look",
    "set": "maker",
@@ -2698,7 +2719,7 @@
    "makes": false
   },
   {
-   "number": 52,
+   "number": 53,
    "id": "maker_workshop",
    "group": "Look",
    "set": "maker",
@@ -2719,7 +2740,7 @@
    "makes": false
   },
   {
-   "number": 53,
+   "number": 54,
    "id": "outdoor_terrain",
    "group": "Look",
    "set": "outdoor",
@@ -2740,7 +2761,7 @@
    "makes": false
   },
   {
-   "number": 54,
+   "number": 55,
    "id": "outdoor_edges",
    "group": "Look",
    "set": "outdoor",
@@ -2761,7 +2782,7 @@
    "makes": false
   },
   {
-   "number": 55,
+   "number": 56,
    "id": "outdoor_photo",
    "group": "Look",
    "set": "outdoor",
@@ -2782,7 +2803,7 @@
    "makes": false
   },
   {
-   "number": 56,
+   "number": 57,
    "id": "outdoor_plants",
    "group": "Look",
    "set": "outdoor",
@@ -2803,7 +2824,7 @@
    "makes": false
   },
   {
-   "number": 57,
+   "number": 58,
    "id": "outdoor_plants_tab",
    "group": "Look",
    "set": "outdoor",
@@ -2824,7 +2845,7 @@
    "makes": false
   },
   {
-   "number": 58,
+   "number": 59,
    "id": "outdoor_region",
    "group": "Look",
    "set": "outdoor",
@@ -2845,7 +2866,7 @@
    "makes": false
   },
   {
-   "number": 59,
+   "number": 60,
    "id": "roads",
    "group": "Look",
    "set": "outdoor",
@@ -2866,7 +2887,7 @@
    "makes": false
   },
   {
-   "number": 60,
+   "number": 61,
    "id": "road_junctions",
    "group": "Look",
    "set": "road_junctions",
@@ -2887,7 +2908,7 @@
    "makes": false
   },
   {
-   "number": 61,
+   "number": 62,
    "id": "water_bodies",
    "group": "Look",
    "set": "water",
@@ -2908,7 +2929,7 @@
    "makes": false
   },
   {
-   "number": 62,
+   "number": 63,
    "id": "outdoor_buildings",
    "group": "Look",
    "set": "outdoor_buildings",
@@ -2929,7 +2950,7 @@
    "makes": false
   },
   {
-   "number": 63,
+   "number": 64,
    "id": "road_interchange",
    "group": "Look",
    "set": "road_interchange",
@@ -2950,7 +2971,7 @@
    "makes": false
   },
   {
-   "number": 64,
+   "number": 65,
    "id": "water_edge",
    "group": "Look",
    "set": "water",
@@ -2971,7 +2992,7 @@
    "makes": false
   },
   {
-   "number": 65,
+   "number": 66,
    "id": "falling_water",
    "group": "Look",
    "set": "falls",
@@ -2992,7 +3013,7 @@
    "makes": false
   },
   {
-   "number": 66,
+   "number": 67,
    "id": "moving_water",
    "group": "Look",
    "set": "moving_water",
@@ -3013,7 +3034,7 @@
    "makes": false
   },
   {
-   "number": 67,
+   "number": 68,
    "id": "outdoor_beach",
    "group": "Look",
    "set": "outdoor_beach",
@@ -3034,7 +3055,7 @@
    "makes": false
   },
   {
-   "number": 68,
+   "number": 69,
    "id": "real_place",
    "group": "Look",
    "set": "real_place",
@@ -3055,7 +3076,7 @@
    "makes": false
   },
   {
-   "number": 69,
+   "number": 70,
    "id": "road_shapes",
    "group": "Look",
    "set": "road_shapes",
@@ -3076,7 +3097,7 @@
    "makes": false
   },
   {
-   "number": 70,
+   "number": 71,
    "id": "moving_water_harbour",
    "group": "Look",
    "set": "moving_water_harbour",
@@ -3097,7 +3118,7 @@
    "makes": false
   },
   {
-   "number": 71,
+   "number": 72,
    "id": "real_place_far",
    "group": "Look",
    "set": "real_place",
@@ -3118,7 +3139,7 @@
    "makes": false
   },
   {
-   "number": 72,
+   "number": 73,
    "id": "beach_waves",
    "group": "Look",
    "set": "beach_waves",
@@ -3139,7 +3160,7 @@
    "makes": false
   },
   {
-   "number": 73,
+   "number": 74,
    "id": "car_parks",
    "group": "Look",
    "set": "car_parks",
@@ -3160,7 +3181,7 @@
    "makes": false
   },
   {
-   "number": 74,
+   "number": 75,
    "id": "real_place_pieces",
    "group": "Look",
    "set": "real_place",
@@ -3181,7 +3202,7 @@
    "makes": false
   },
   {
-   "number": 75,
+   "number": 76,
    "id": "rail_tracks",
    "group": "Look",
    "set": "rail_tracks",
@@ -3202,7 +3223,7 @@
    "makes": false
   },
   {
-   "number": 76,
+   "number": 77,
    "id": "world_ai",
    "group": "Look",
    "set": "real_place",
@@ -3223,7 +3244,7 @@
    "makes": false
   },
   {
-   "number": 77,
+   "number": 78,
    "id": "rail_works",
    "group": "Look",
    "set": "rail_works",
@@ -3244,7 +3265,28 @@
    "makes": false
   },
   {
-   "number": 78,
+   "number": 79,
+   "id": "rail_work_kinds",
+   "group": "Look",
+   "set": "rail_works",
+   "title": "Which railway bridge fits here?",
+   "see": "There are 17 kinds of bridge and 8 kinds of tunnel mouth. Open Fresing > Surroundings maker…, Outdoor, step 10 Railway tracks. Under Bridges, tunnels, walls and more leave The one that fits, press Put it on a track and click on the track: the app looks at what lies there and says why it chose that bridge. Click the concrete bridge in the view and click its picture on the page: pick another kind. One that cannot carry the distance is not taken, and the page says why. Then try Few, Usual and Many, and the age beside it. Click the tunnel: the two lists beside each other change its two mouths. Ctrl+Z takes every change back.",
+   "where": "Fresing > Surroundings maker… (Outdoor > 10 Railway tracks)",
+   "since": "next",
+   "changed": "",
+   "shot": "A railway bridge and a tunnel",
+   "animation": "",
+   "at": 0.0,
+   "play": false,
+   "select": [],
+   "check": "_check",
+   "auto": "still",
+   "setup": null,
+   "live": false,
+   "makes": false
+  },
+  {
+   "number": 80,
    "id": "world_handoff",
    "group": "Look",
    "set": "real_place",
@@ -3265,7 +3307,7 @@
    "makes": false
   },
   {
-   "number": 79,
+   "number": 81,
    "id": "maker_workshop_inside",
    "group": "Look",
    "set": "maker",
@@ -3286,7 +3328,7 @@
    "makes": false
   },
   {
-   "number": 80,
+   "number": 82,
    "id": "maker_workshop_looks",
    "group": "Look",
    "set": "maker",
@@ -3307,7 +3349,7 @@
    "makes": false
   },
   {
-   "number": 81,
+   "number": 83,
    "id": "maker_sawtooth",
    "group": "Look",
    "set": "maker",
@@ -3328,7 +3370,7 @@
    "makes": false
   },
   {
-   "number": 82,
+   "number": 84,
    "id": "maker_steel",
    "group": "Look",
    "set": "maker",
@@ -3349,7 +3391,7 @@
    "makes": false
   },
   {
-   "number": 83,
+   "number": 85,
    "id": "maker_hall",
    "group": "Look",
    "set": "maker_presets",
@@ -3370,7 +3412,7 @@
    "makes": false
   },
   {
-   "number": 84,
+   "number": 86,
    "id": "maker_mezzanine",
    "group": "Look",
    "set": "maker",
@@ -3391,7 +3433,7 @@
    "makes": false
   },
   {
-   "number": 85,
+   "number": 87,
    "id": "bg_workshop",
    "group": "Look",
    "set": "bg_workshop",
@@ -3412,7 +3454,7 @@
    "makes": false
   },
   {
-   "number": 86,
+   "number": 88,
    "id": "maker_generate",
    "group": "Look",
    "set": "maker_generate",
@@ -3433,7 +3475,7 @@
    "makes": false
   },
   {
-   "number": 87,
+   "number": 89,
    "id": "maker_markings",
    "group": "Look",
    "set": "maker",
@@ -3454,7 +3496,7 @@
    "makes": false
   },
   {
-   "number": 88,
+   "number": 90,
    "id": "maker_area",
    "group": "Look",
    "set": "maker_area",
@@ -3475,7 +3517,7 @@
    "makes": false
   },
   {
-   "number": 89,
+   "number": 91,
    "id": "showroom",
    "group": "Look",
    "set": "stand",
@@ -3496,7 +3538,7 @@
    "makes": false
   },
   {
-   "number": 90,
+   "number": 92,
    "id": "looks",
    "group": "Look",
    "set": "crane",
@@ -3517,7 +3559,7 @@
    "makes": false
   },
   {
-   "number": 91,
+   "number": 93,
    "id": "own_material",
    "group": "Look",
    "set": "crane",
@@ -3538,7 +3580,7 @@
    "makes": false
   },
   {
-   "number": 92,
+   "number": 94,
    "id": "import_again",
    "group": "Look",
    "set": "import",
@@ -3559,7 +3601,7 @@
    "makes": false
   },
   {
-   "number": 93,
+   "number": 95,
    "id": "model_name",
    "group": "Look",
    "set": "import",
@@ -3580,7 +3622,7 @@
    "makes": false
   },
   {
-   "number": 94,
+   "number": 96,
    "id": "painted",
    "group": "Look",
    "set": "painted",
@@ -3601,7 +3643,7 @@
    "makes": false
   },
   {
-   "number": 95,
+   "number": 97,
    "id": "leave_out",
    "group": "Look",
    "set": "leave_out",
@@ -3622,7 +3664,7 @@
    "makes": false
   },
   {
-   "number": 96,
+   "number": 98,
    "id": "ralscheme",
    "group": "Look",
    "set": "crane",
@@ -3643,7 +3685,7 @@
    "makes": false
   },
   {
-   "number": 97,
+   "number": 99,
    "id": "usebox",
    "group": "Look",
    "set": "crane",
@@ -3664,7 +3706,7 @@
    "makes": false
   },
   {
-   "number": 98,
+   "number": 100,
    "id": "hall_floor",
    "group": "Look",
    "set": "cables",
@@ -3685,7 +3727,7 @@
    "makes": false
   },
   {
-   "number": 99,
+   "number": 101,
    "id": "travel_check",
    "group": "Look",
    "set": "libraries",
@@ -3706,7 +3748,7 @@
    "makes": false
   },
   {
-   "number": 100,
+   "number": 102,
    "id": "ambientcg",
    "group": "Look",
    "set": "libraries",
@@ -3727,7 +3769,7 @@
    "makes": false
   },
   {
-   "number": 101,
+   "number": 103,
    "id": "blendkit",
    "group": "Look",
    "set": "libraries",
@@ -3748,7 +3790,7 @@
    "makes": false
   },
   {
-   "number": 102,
+   "number": 104,
    "id": "joint",
    "group": "Motion",
    "set": "crane",
@@ -3771,7 +3813,7 @@
    "makes": false
   },
   {
-   "number": 103,
+   "number": 105,
    "id": "stack",
    "group": "Motion",
    "set": "crane",
@@ -3794,7 +3836,7 @@
    "makes": false
   },
   {
-   "number": 104,
+   "number": 106,
    "id": "fade",
    "group": "Motion",
    "set": "crane",
@@ -3815,7 +3857,7 @@
    "makes": false
   },
   {
-   "number": 105,
+   "number": 107,
    "id": "camera",
    "group": "Motion",
    "set": "crane",
@@ -3836,7 +3878,7 @@
    "makes": false
   },
   {
-   "number": 106,
+   "number": 108,
    "id": "ride_whole",
    "group": "Motion",
    "set": "crane",
@@ -3857,7 +3899,7 @@
    "makes": false
   },
   {
-   "number": 107,
+   "number": 109,
    "id": "real_speed",
    "group": "Motion",
    "set": "crane",
@@ -3878,7 +3920,7 @@
    "makes": false
   },
   {
-   "number": 108,
+   "number": 110,
    "id": "step_bars",
    "group": "Motion",
    "set": "crane",
@@ -3899,7 +3941,7 @@
    "makes": false
   },
   {
-   "number": 109,
+   "number": 111,
    "id": "key_bars",
    "group": "Motion",
    "set": "crane",
@@ -3920,7 +3962,7 @@
    "makes": false
   },
   {
-   "number": 110,
+   "number": 112,
    "id": "add_list",
    "group": "Motion",
    "set": "crane",
@@ -3941,7 +3983,7 @@
    "makes": false
   },
   {
-   "number": 111,
+   "number": 113,
    "id": "film_things",
    "group": "Motion",
    "set": "crane",
@@ -3962,7 +4004,7 @@
    "makes": false
   },
   {
-   "number": 112,
+   "number": 114,
    "id": "add_drag",
    "group": "Motion",
    "set": "crane",
@@ -3983,7 +4025,7 @@
    "makes": false
   },
   {
-   "number": 113,
+   "number": 115,
    "id": "hand_key",
    "group": "Motion",
    "set": "crane",
@@ -4006,7 +4048,7 @@
    "makes": false
   },
   {
-   "number": 114,
+   "number": 116,
    "id": "camera_curve",
    "group": "Motion",
    "set": "crane",
@@ -4027,7 +4069,7 @@
    "makes": false
   },
   {
-   "number": 115,
+   "number": 117,
    "id": "camera_moves",
    "group": "Motion",
    "set": "crane",
@@ -4048,7 +4090,7 @@
    "makes": false
   },
   {
-   "number": 116,
+   "number": 118,
    "id": "camera_more_moves",
    "group": "Motion",
    "set": "crane",
@@ -4069,7 +4111,7 @@
    "makes": false
   },
   {
-   "number": 117,
+   "number": 119,
    "id": "lead_motions",
    "group": "Motion",
    "set": "crane",
@@ -4090,7 +4132,7 @@
    "makes": false
   },
   {
-   "number": 118,
+   "number": 120,
    "id": "review",
    "group": "Motion",
    "set": "crane",
@@ -4111,7 +4153,7 @@
    "makes": false
   },
   {
-   "number": 119,
+   "number": 121,
    "id": "proposals",
    "group": "Motion",
    "set": "crane",
@@ -4132,7 +4174,7 @@
    "makes": false
   },
   {
-   "number": 120,
+   "number": 122,
    "id": "film_notes",
    "group": "Motion",
    "set": "crane",
@@ -4155,7 +4197,7 @@
    "makes": false
   },
   {
-   "number": 121,
+   "number": 123,
    "id": "film_remarks",
    "group": "Motion",
    "set": "crane",
@@ -4178,7 +4220,7 @@
    "makes": false
   },
   {
-   "number": 122,
+   "number": 124,
    "id": "review_changes",
    "group": "Motion",
    "set": "crane",
@@ -4199,7 +4241,7 @@
    "makes": false
   },
   {
-   "number": 123,
+   "number": 125,
    "id": "lead_bars",
    "group": "Motion",
    "set": "crane",
@@ -4220,7 +4262,7 @@
    "makes": false
   },
   {
-   "number": 124,
+   "number": 126,
    "id": "explode",
    "group": "Motion",
    "set": "crane",
@@ -4241,7 +4283,7 @@
    "makes": false
   },
   {
-   "number": 125,
+   "number": 127,
    "id": "exploded_views",
    "group": "Motion",
    "set": "crane",
@@ -4262,7 +4304,7 @@
    "makes": false
   },
   {
-   "number": 126,
+   "number": 128,
    "id": "cylinder",
    "group": "Motion",
    "set": "cylinder",
@@ -4283,7 +4325,7 @@
    "makes": false
   },
   {
-   "number": 127,
+   "number": 129,
    "id": "ball_ends",
    "group": "Motion",
    "set": "ball_ends",
@@ -4304,7 +4346,7 @@
    "makes": false
   },
   {
-   "number": 128,
+   "number": 130,
    "id": "cams",
    "group": "Motion",
    "set": "cams",
@@ -4325,7 +4367,7 @@
    "makes": false
   },
   {
-   "number": 129,
+   "number": 131,
    "id": "track_make",
    "group": "Motion",
    "set": "made_chains",
@@ -4346,7 +4388,7 @@
    "makes": false
   },
   {
-   "number": 130,
+   "number": 132,
    "id": "platform",
    "group": "Motion",
    "set": "platforms",
@@ -4367,7 +4409,7 @@
    "makes": false
   },
   {
-   "number": 131,
+   "number": 133,
    "id": "ready_joints",
    "group": "Motion",
    "set": "ready_joints",
@@ -4388,7 +4430,7 @@
    "makes": false
   },
   {
-   "number": 132,
+   "number": 134,
    "id": "digging_chain_make",
    "group": "Motion",
    "set": "made_chains",
@@ -4409,7 +4451,7 @@
    "makes": false
   },
   {
-   "number": 133,
+   "number": 135,
    "id": "mechanism",
    "group": "Motion",
    "set": "linkage",
@@ -4430,7 +4472,7 @@
    "makes": false
   },
   {
-   "number": 134,
+   "number": 136,
    "id": "lift_apart",
    "group": "Motion",
    "set": "linkage",
@@ -4451,7 +4493,7 @@
    "makes": false
   },
   {
-   "number": 135,
+   "number": 137,
    "id": "ring_lift",
    "group": "Motion",
    "set": "ring_lift",
@@ -4472,7 +4514,7 @@
    "makes": false
   },
   {
-   "number": 136,
+   "number": 138,
    "id": "swashplate",
    "group": "Motion",
    "set": "swashplate",
@@ -4493,7 +4535,7 @@
    "makes": false
   },
   {
-   "number": 137,
+   "number": 139,
    "id": "waycover",
    "group": "Motion",
    "set": "waycover",
@@ -4514,7 +4556,7 @@
    "makes": false
   },
   {
-   "number": 138,
+   "number": 140,
    "id": "waycover2",
    "group": "Motion",
    "set": "waycover2",
@@ -4535,7 +4577,7 @@
    "makes": false
   },
   {
-   "number": 139,
+   "number": 141,
    "id": "hoses",
    "group": "Motion",
    "set": "hoses",
@@ -4556,7 +4598,7 @@
    "makes": false
   },
   {
-   "number": 140,
+   "number": 142,
    "id": "chains",
    "group": "Motion",
    "set": "chains",
@@ -4577,7 +4619,7 @@
    "makes": false
   },
   {
-   "number": 141,
+   "number": 143,
    "id": "cables",
    "group": "Motion",
    "set": "cables",
@@ -4598,7 +4640,7 @@
    "makes": false
   },
   {
-   "number": 142,
+   "number": 144,
    "id": "flex_avoid",
    "group": "Motion",
    "set": "flex_avoid",
@@ -4619,7 +4661,7 @@
    "makes": false
   },
   {
-   "number": 143,
+   "number": 145,
    "id": "flex_route",
    "group": "Motion",
    "set": "flex_avoid",
@@ -4640,7 +4682,7 @@
    "makes": false
   },
   {
-   "number": 144,
+   "number": 146,
    "id": "hose_clash",
    "group": "Motion",
    "set": "flex_avoid",
@@ -4661,7 +4703,7 @@
    "makes": false
   },
   {
-   "number": 145,
+   "number": 147,
    "id": "drawn_hose",
    "group": "Motion",
    "set": "flex_drawn",
@@ -4682,7 +4724,7 @@
    "makes": false
   },
   {
-   "number": 146,
+   "number": 148,
    "id": "drawn_chain",
    "group": "Motion",
    "set": "flex_drawn",
@@ -4703,7 +4745,7 @@
    "makes": false
   },
   {
-   "number": 147,
+   "number": 149,
    "id": "drawn_cable",
    "group": "Motion",
    "set": "flex_drawn",
@@ -4724,7 +4766,7 @@
    "makes": false
   },
   {
-   "number": 148,
+   "number": 150,
    "id": "drawn_replace",
    "group": "Motion",
    "set": "flex_drawn",
@@ -4745,7 +4787,7 @@
    "makes": false
   },
   {
-   "number": 149,
+   "number": 151,
    "id": "flex_kinds",
    "group": "Motion",
    "set": "flex_drawn",
@@ -4766,7 +4808,7 @@
    "makes": false
   },
   {
-   "number": 150,
+   "number": 152,
    "id": "chain_types",
    "group": "Motion",
    "set": "flex_drawn",
@@ -4787,7 +4829,7 @@
    "makes": false
   },
   {
-   "number": 151,
+   "number": 153,
    "id": "spool",
    "group": "Motion",
    "set": "spool",
@@ -4808,7 +4850,7 @@
    "makes": false
   },
   {
-   "number": 152,
+   "number": 154,
    "id": "drum_turns",
    "group": "Motion",
    "set": "spool",
@@ -4829,7 +4871,7 @@
    "makes": false
   },
   {
-   "number": 153,
+   "number": 155,
    "id": "tracks",
    "group": "Motion",
    "set": "tracks",
@@ -4850,7 +4892,7 @@
    "makes": false
   },
   {
-   "number": 154,
+   "number": 156,
    "id": "track_drive",
    "group": "Motion",
    "set": "tracks",
@@ -4871,7 +4913,7 @@
    "makes": false
   },
   {
-   "number": 155,
+   "number": 157,
    "id": "vehicle_car",
    "group": "Motion",
    "set": "vehicles",
@@ -4892,7 +4934,7 @@
    "makes": false
   },
   {
-   "number": 156,
+   "number": 158,
    "id": "vehicle_truck",
    "group": "Motion",
    "set": "vehicles",
@@ -4913,7 +4955,7 @@
    "makes": false
   },
   {
-   "number": 157,
+   "number": 159,
    "id": "vehicle_ride_car",
    "group": "Motion",
    "set": "vehicle_ride",
@@ -4934,7 +4976,7 @@
    "makes": false
   },
   {
-   "number": 158,
+   "number": 160,
    "id": "wheel_pairs",
    "group": "Motion",
    "set": "wheel_pairs",
@@ -4955,7 +4997,7 @@
    "makes": false
   },
   {
-   "number": 159,
+   "number": 161,
    "id": "track_sets",
    "group": "Motion",
    "set": "tracksets",
@@ -4976,7 +5018,7 @@
    "makes": false
   },
   {
-   "number": 160,
+   "number": 162,
    "id": "ground_cables",
    "group": "Motion",
    "set": "groundcables",
@@ -4997,7 +5039,7 @@
    "makes": false
   },
   {
-   "number": 161,
+   "number": 163,
    "id": "track_stones",
    "group": "Motion",
    "set": "trackstones",
@@ -5018,7 +5060,7 @@
    "makes": false
   },
   {
-   "number": 162,
+   "number": 164,
    "id": "vehicle_preset",
    "group": "Motion",
    "set": "vehicle_presets",
@@ -5039,7 +5081,7 @@
    "makes": false
   },
   {
-   "number": 163,
+   "number": 165,
    "id": "cable_lift",
    "group": "Motion",
    "set": "cablelift",
@@ -5060,7 +5102,7 @@
    "makes": false
   },
   {
-   "number": 164,
+   "number": 166,
    "id": "track_tension",
    "group": "Motion",
    "set": "tracktension",
@@ -5081,7 +5123,7 @@
    "makes": false
   },
   {
-   "number": 165,
+   "number": 167,
    "id": "vehicle_ride_truck",
    "group": "Motion",
    "set": "vehicle_ride",
@@ -5102,7 +5144,7 @@
    "makes": false
   },
   {
-   "number": 166,
+   "number": 168,
    "id": "into_the_sea",
    "group": "Motion",
    "set": "wading",
@@ -5123,7 +5165,7 @@
    "makes": false
   },
   {
-   "number": 167,
+   "number": 169,
    "id": "cable_run",
    "group": "Motion",
    "set": "cable_run",
@@ -5144,7 +5186,7 @@
    "makes": false
   },
   {
-   "number": 168,
+   "number": 170,
    "id": "crane_road",
    "group": "Motion",
    "set": "vehicle_presets",
@@ -5165,7 +5207,7 @@
    "makes": false
   },
   {
-   "number": 169,
+   "number": 171,
    "id": "vehicle_road_street",
    "group": "Motion",
    "set": "vehicle_road",
@@ -5186,7 +5228,7 @@
    "makes": false
   },
   {
-   "number": 170,
+   "number": 172,
    "id": "vehicle_tyres",
    "group": "Motion",
    "set": "vehicle_tyres",
@@ -5207,7 +5249,7 @@
    "makes": false
   },
   {
-   "number": 171,
+   "number": 173,
    "id": "vehicle_road_yard",
    "group": "Motion",
    "set": "vehicle_road",
@@ -5228,7 +5270,7 @@
    "makes": false
   },
   {
-   "number": 172,
+   "number": 174,
    "id": "crane_arrival",
    "group": "Motion",
    "set": "crane_arrival",
@@ -5249,7 +5291,7 @@
    "makes": false
   },
   {
-   "number": 173,
+   "number": 175,
    "id": "vehicle_road_track",
    "group": "Motion",
    "set": "vehicle_road",
@@ -5270,7 +5312,7 @@
    "makes": false
   },
   {
-   "number": 174,
+   "number": 176,
    "id": "sea_cable",
    "group": "Motion",
    "set": "sea_cable",
@@ -5291,7 +5333,7 @@
    "makes": false
   },
   {
-   "number": 175,
+   "number": 177,
    "id": "along",
    "group": "Motion",
    "set": "sea_cable",
@@ -5312,7 +5354,7 @@
    "makes": false
   },
   {
-   "number": 176,
+   "number": 178,
    "id": "vehicle_drive_car",
    "group": "Motion",
    "set": "vehicle_drive",
@@ -5333,7 +5375,7 @@
    "makes": false
   },
   {
-   "number": 177,
+   "number": 179,
    "id": "lay_line",
    "group": "Motion",
    "set": "lay",
@@ -5354,7 +5396,7 @@
    "makes": false
   },
   {
-   "number": 178,
+   "number": 180,
    "id": "sea_floor",
    "group": "Motion",
    "set": "sea_cable",
@@ -5375,7 +5417,7 @@
    "makes": false
   },
   {
-   "number": 179,
+   "number": 181,
    "id": "vehicle_drive_live",
    "group": "Motion",
    "set": "vehicle_drive",
@@ -5396,7 +5438,7 @@
    "makes": false
   },
   {
-   "number": 180,
+   "number": 182,
    "id": "lay_window",
    "group": "Motion",
    "set": "lay",
@@ -5417,7 +5459,7 @@
    "makes": false
   },
   {
-   "number": 181,
+   "number": 183,
    "id": "lay_touchdown",
    "group": "Motion",
    "set": "lay",
@@ -5438,7 +5480,7 @@
    "makes": false
   },
   {
-   "number": 182,
+   "number": 184,
    "id": "vehicle_cab",
    "group": "Motion",
    "set": "vehicle_cab",
@@ -5459,7 +5501,7 @@
    "makes": false
   },
   {
-   "number": 183,
+   "number": 185,
    "id": "vehicle_drive_truck",
    "group": "Motion",
    "set": "vehicle_drive",
@@ -5480,7 +5522,7 @@
    "makes": false
   },
   {
-   "number": 184,
+   "number": 186,
    "id": "transporter_corner",
    "group": "Motion",
    "set": "transporters",
@@ -5501,7 +5543,7 @@
    "makes": false
   },
   {
-   "number": 185,
+   "number": 187,
    "id": "lay_whole",
    "group": "Motion",
    "set": "lay",
@@ -5522,7 +5564,7 @@
    "makes": false
   },
   {
-   "number": 186,
+   "number": 188,
    "id": "trailers_corner",
    "group": "Motion",
    "set": "trailers",
@@ -5543,7 +5585,7 @@
    "makes": false
   },
   {
-   "number": 187,
+   "number": 189,
    "id": "transporter_barge",
    "group": "Motion",
    "set": "transporters",
@@ -5564,7 +5606,7 @@
    "makes": false
   },
   {
-   "number": 188,
+   "number": 190,
    "id": "trailers_dock",
    "group": "Motion",
    "set": "trailers",
@@ -5585,7 +5627,7 @@
    "makes": false
   },
   {
-   "number": 189,
+   "number": 191,
    "id": "transporter_long",
    "group": "Motion",
    "set": "transporters",
@@ -5606,7 +5648,7 @@
    "makes": false
   },
   {
-   "number": 190,
+   "number": 192,
    "id": "trailers_fetch",
    "group": "Motion",
    "set": "trailers",
@@ -5627,7 +5669,7 @@
    "makes": false
   },
   {
-   "number": 191,
+   "number": 193,
    "id": "ship_float_on",
    "group": "Motion",
    "set": "big_ships",
@@ -5648,7 +5690,7 @@
    "makes": false
   },
   {
-   "number": 192,
+   "number": 194,
    "id": "vessel_work",
    "group": "Motion",
    "set": "vessel_work",
@@ -5669,7 +5711,7 @@
    "makes": false
   },
   {
-   "number": 193,
+   "number": 195,
    "id": "ship_roll_on",
    "group": "Motion",
    "set": "big_ships",
@@ -5690,7 +5732,7 @@
    "makes": false
   },
   {
-   "number": 194,
+   "number": 196,
    "id": "ship_legs",
    "group": "Motion",
    "set": "big_ships",
@@ -5711,7 +5753,7 @@
    "makes": false
   },
   {
-   "number": 195,
+   "number": 197,
    "id": "float_let_go",
    "group": "Motion",
    "set": "float",
@@ -5732,7 +5774,7 @@
    "makes": false
   },
   {
-   "number": 196,
+   "number": 198,
    "id": "float_bumps",
    "group": "Motion",
    "set": "float_hits",
@@ -5753,7 +5795,7 @@
    "makes": false
   },
   {
-   "number": 197,
+   "number": 199,
    "id": "sea_edge",
    "group": "Motion",
    "set": "sea_edge",
@@ -5774,7 +5816,7 @@
    "makes": false
   },
   {
-   "number": 198,
+   "number": 200,
    "id": "moving_cable",
    "group": "Motion",
    "set": "moving_cable",
@@ -5795,7 +5837,7 @@
    "makes": false
   },
   {
-   "number": 199,
+   "number": 201,
    "id": "sea_bends",
    "group": "Motion",
    "set": "moving_cable",
@@ -5816,7 +5858,7 @@
    "makes": false
   },
   {
-   "number": 200,
+   "number": 202,
    "id": "swivel",
    "group": "Motion",
    "set": "swivel",
@@ -5837,7 +5879,7 @@
    "makes": false
   },
   {
-   "number": 201,
+   "number": 203,
    "id": "winch",
    "group": "Motion",
    "set": "winch",
@@ -5858,7 +5900,7 @@
    "makes": false
   },
   {
-   "number": 202,
+   "number": 204,
    "id": "drums",
    "group": "Motion",
    "set": "drums",
@@ -5879,7 +5921,7 @@
    "makes": false
   },
   {
-   "number": 203,
+   "number": 205,
    "id": "tensioner",
    "group": "Motion",
    "set": "tensioner",
@@ -5900,7 +5942,7 @@
    "makes": false
   },
   {
-   "number": 204,
+   "number": 206,
    "id": "into_sea",
    "group": "Motion",
    "set": "into_sea",
@@ -5921,7 +5963,7 @@
    "makes": false
   },
   {
-   "number": 205,
+   "number": 207,
    "id": "ship_at_sea",
    "group": "Motion",
    "set": "ship_at_sea",
@@ -5942,7 +5984,7 @@
    "makes": false
   },
   {
-   "number": 206,
+   "number": 208,
    "id": "copies",
    "group": "Motion",
    "set": "copies",
@@ -5963,7 +6005,7 @@
    "makes": false
   },
   {
-   "number": 207,
+   "number": 209,
    "id": "second_end",
    "group": "Motion",
    "set": "second_end",
@@ -5984,7 +6026,7 @@
    "makes": false
   },
   {
-   "number": 208,
+   "number": 210,
    "id": "lay_film",
    "group": "Motion",
    "set": "lay_film",
@@ -6005,7 +6047,7 @@
    "makes": false
   },
   {
-   "number": 209,
+   "number": 211,
    "id": "update",
    "group": "Motion",
    "set": "update",
@@ -6028,7 +6070,7 @@
    "makes": false
   },
   {
-   "number": 210,
+   "number": 212,
    "id": "mesh_import",
    "group": "Motion",
    "set": "mesh",
@@ -6049,7 +6091,7 @@
    "makes": false
   },
   {
-   "number": 211,
+   "number": 213,
    "id": "lifting_place",
    "group": "Motion",
    "set": "lifting",
@@ -6070,7 +6112,7 @@
    "makes": false
   },
   {
-   "number": 212,
+   "number": 214,
    "id": "lifting_cog",
    "group": "Motion",
    "set": "lifting",
@@ -6091,7 +6133,7 @@
    "makes": false
   },
   {
-   "number": 213,
+   "number": 215,
    "id": "lifting_hook",
    "group": "Motion",
    "set": "lifting",
@@ -6112,7 +6154,7 @@
    "makes": false
   },
   {
-   "number": 214,
+   "number": 216,
    "id": "lifting_rig",
    "group": "Motion",
    "set": "lifting",
@@ -6133,7 +6175,7 @@
    "makes": false
   },
   {
-   "number": 215,
+   "number": 217,
    "id": "lifting_spreader",
    "group": "Motion",
    "set": "lifting",
@@ -6154,7 +6196,7 @@
    "makes": false
   },
   {
-   "number": 216,
+   "number": 218,
    "id": "lifting_gear",
    "group": "Motion",
    "set": "lifting",
@@ -6175,7 +6217,7 @@
    "makes": false
   },
   {
-   "number": 217,
+   "number": 219,
    "id": "lifting_heave",
    "group": "Motion",
    "set": "lifting",
@@ -6196,7 +6238,7 @@
    "makes": false
   },
   {
-   "number": 218,
+   "number": 220,
    "id": "lifting_wrap",
    "group": "Motion",
    "set": "lifting_wrap",
@@ -6217,7 +6259,7 @@
    "makes": false
   },
   {
-   "number": 219,
+   "number": 221,
    "id": "lifting_sling_table",
    "group": "Motion",
    "set": "lifting_wrap",
@@ -6238,7 +6280,7 @@
    "makes": false
   },
   {
-   "number": 220,
+   "number": 222,
    "id": "lifting_steel",
    "group": "Motion",
    "set": "lifting_steel",
@@ -6259,7 +6301,7 @@
    "makes": false
   },
   {
-   "number": 221,
+   "number": 223,
    "id": "lifting_wrap_spreader",
    "group": "Motion",
    "set": "lifting_wrap_spreader",
@@ -6280,7 +6322,7 @@
    "makes": false
   },
   {
-   "number": 222,
+   "number": 224,
    "id": "multi_lift_page",
    "group": "Motion",
    "set": "multi_lift",
@@ -6301,7 +6343,7 @@
    "makes": false
   },
   {
-   "number": 223,
+   "number": 225,
    "id": "lifting_page",
    "group": "Motion",
    "set": "lifting_wrap_spreader",
@@ -6322,7 +6364,7 @@
    "makes": false
   },
   {
-   "number": 224,
+   "number": 226,
    "id": "lifting_mixed",
    "group": "Motion",
    "set": "lifting_mixed",
@@ -6343,7 +6385,7 @@
    "makes": false
   },
   {
-   "number": 225,
+   "number": 227,
    "id": "lifting_mixed_beam",
    "group": "Motion",
    "set": "lifting_mixed_beam",
@@ -6364,7 +6406,7 @@
    "makes": false
   },
   {
-   "number": 226,
+   "number": 228,
    "id": "multi_lift_film",
    "group": "Motion",
    "set": "multi_lift",
@@ -6385,7 +6427,7 @@
    "makes": false
   },
   {
-   "number": 227,
+   "number": 229,
    "id": "lifting_two_hooks",
    "group": "Motion",
    "set": "lifting_two_hooks",
@@ -6406,7 +6448,7 @@
    "makes": false
   },
   {
-   "number": 228,
+   "number": 230,
    "id": "lifting_wrap_across",
    "group": "Motion",
    "set": "lifting_wrap_across",
@@ -6427,7 +6469,7 @@
    "makes": false
   },
   {
-   "number": 229,
+   "number": 231,
    "id": "lifting_multi_window",
    "group": "Motion",
    "set": "multi_window",
@@ -6448,7 +6490,7 @@
    "makes": false
   },
   {
-   "number": 230,
+   "number": 232,
    "id": "deck_cranes",
    "group": "Motion",
    "set": "deck_cranes",
@@ -6469,7 +6511,7 @@
    "makes": false
   },
   {
-   "number": 231,
+   "number": 233,
    "id": "lifting_own_gear",
    "group": "Motion",
    "set": "lifting",
@@ -6490,7 +6532,7 @@
    "makes": false
   },
   {
-   "number": 232,
+   "number": 234,
    "id": "deck_crane_areas",
    "group": "Motion",
    "set": "deck_cranes",
@@ -6511,7 +6553,7 @@
    "makes": false
   },
   {
-   "number": 233,
+   "number": 235,
    "id": "winch_sea",
    "group": "Motion",
    "set": "winch_sea",
@@ -6532,7 +6574,7 @@
    "makes": false
   },
   {
-   "number": 234,
+   "number": 236,
    "id": "multi_sea",
    "group": "Motion",
    "set": "multi_sea",
@@ -6553,7 +6595,7 @@
    "makes": false
   },
   {
-   "number": 235,
+   "number": 237,
    "id": "ship_checks",
    "group": "Motion",
    "set": "winch_sea",
@@ -6574,7 +6616,7 @@
    "makes": false
   },
   {
-   "number": 236,
+   "number": 238,
    "id": "lifting_path",
    "group": "Motion",
    "set": "lifting",
@@ -6595,7 +6637,7 @@
    "makes": false
   },
   {
-   "number": 237,
+   "number": 239,
    "id": "lifting_ground",
    "group": "Motion",
    "set": "lifting",
@@ -6616,7 +6658,7 @@
    "makes": false
   },
   {
-   "number": 238,
+   "number": 240,
    "id": "lifting_zones",
    "group": "Motion",
    "set": "lifting",
@@ -6637,7 +6679,7 @@
    "makes": false
   },
   {
-   "number": 239,
+   "number": 241,
    "id": "lifting_plan",
    "group": "Motion",
    "set": "lifting",
@@ -6658,7 +6700,7 @@
    "makes": false
   },
   {
-   "number": 240,
+   "number": 242,
    "id": "crane_setup",
    "group": "Motion",
    "set": "crane_setup",
@@ -6679,7 +6721,7 @@
    "makes": false
   },
   {
-   "number": 241,
+   "number": 243,
    "id": "ship_own_cranes",
    "group": "Motion",
    "set": "ship_own_cranes",
@@ -6700,7 +6742,7 @@
    "makes": false
   },
   {
-   "number": 242,
+   "number": 244,
    "id": "lifting_make",
    "group": "Motion",
    "set": "lifting_make",
@@ -6721,7 +6763,7 @@
    "makes": false
   },
   {
-   "number": 243,
+   "number": 245,
    "id": "condition",
    "group": "Motion",
    "set": "lifting_make",
@@ -6742,7 +6784,7 @@
    "makes": false
   },
   {
-   "number": 244,
+   "number": 246,
    "id": "clash",
    "group": "Motion",
    "set": "clash",
@@ -6766,7 +6808,7 @@
    "makes": false
   },
   {
-   "number": 245,
+   "number": 247,
    "id": "film_check",
    "group": "Motion",
    "set": "clash",
@@ -6790,7 +6832,7 @@
    "makes": false
   },
   {
-   "number": 246,
+   "number": 248,
    "id": "sequence",
    "group": "Motion",
    "set": "sequence",
@@ -6811,7 +6853,7 @@
    "makes": false
   },
   {
-   "number": 247,
+   "number": 249,
    "id": "exploded_stack",
    "group": "Motion",
    "set": "sequence",
@@ -6832,7 +6874,7 @@
    "makes": false
   },
   {
-   "number": 248,
+   "number": 250,
    "id": "exploded_realistic",
    "group": "Motion",
    "set": "sequence",
@@ -6853,7 +6895,7 @@
    "makes": false
   },
   {
-   "number": 249,
+   "number": 251,
    "id": "bolts_unscrew",
    "group": "Motion",
    "set": "sequence",
@@ -6874,7 +6916,7 @@
    "makes": false
   },
   {
-   "number": 250,
+   "number": 252,
    "id": "xview_trails",
    "group": "Motion",
    "set": "sequence",
@@ -6895,7 +6937,7 @@
    "makes": false
   },
   {
-   "number": 251,
+   "number": 253,
    "id": "productvideo",
    "group": "Motion",
    "set": "productvideo",
@@ -6916,7 +6958,7 @@
    "makes": false
   },
   {
-   "number": 252,
+   "number": 254,
    "id": "assembly_instructions",
    "group": "Motion",
    "set": "sequence",
@@ -6937,7 +6979,7 @@
    "makes": false
   },
   {
-   "number": 253,
+   "number": 255,
    "id": "play_view",
    "group": "Motion",
    "set": "productvideo",
@@ -6958,7 +7000,7 @@
    "makes": false
   },
   {
-   "number": 254,
+   "number": 256,
    "id": "ready_made",
    "group": "Motion",
    "set": "productvideo",
@@ -6979,7 +7021,7 @@
    "makes": false
   },
   {
-   "number": 255,
+   "number": 257,
    "id": "sequenceframe",
    "group": "Motion",
    "set": "sequenceframe",
@@ -7000,7 +7042,7 @@
    "makes": false
   },
   {
-   "number": 256,
+   "number": 258,
    "id": "backtocad",
    "group": "Motion",
    "set": "sequenceframe",
@@ -7021,7 +7063,7 @@
    "makes": false
   },
   {
-   "number": 257,
+   "number": 259,
    "id": "people",
    "group": "Motion",
    "set": "people",
@@ -7042,7 +7084,7 @@
    "makes": false
   },
   {
-   "number": 258,
+   "number": 260,
    "id": "place",
    "group": "Motion",
    "set": "place",
@@ -7065,7 +7107,7 @@
    "makes": false
   },
   {
-   "number": 259,
+   "number": 261,
    "id": "ground_lean",
    "group": "Motion",
    "set": "ground_drag",
@@ -7088,7 +7130,7 @@
    "makes": false
   },
   {
-   "number": 260,
+   "number": 262,
    "id": "ground_upright",
    "group": "Motion",
    "set": "ground_drag",
@@ -7109,7 +7151,7 @@
    "makes": false
   },
   {
-   "number": 261,
+   "number": 263,
    "id": "drive",
    "group": "Motion",
    "set": "drive",
@@ -7130,7 +7172,7 @@
    "makes": false
   },
   {
-   "number": 262,
+   "number": 264,
    "id": "drive_dots",
    "group": "Motion",
    "set": "drive",
@@ -7151,7 +7193,7 @@
    "makes": false
   },
   {
-   "number": 263,
+   "number": 265,
    "id": "parts_library",
    "group": "Motion",
    "set": "parts",
@@ -7172,7 +7214,7 @@
    "makes": false
   },
   {
-   "number": 264,
+   "number": 266,
    "id": "parts_fasteners",
    "group": "Motion",
    "set": "parts",
@@ -7193,7 +7235,7 @@
    "makes": false
   },
   {
-   "number": 265,
+   "number": 267,
    "id": "parts_steel",
    "group": "Motion",
    "set": "parts",
@@ -7214,7 +7256,7 @@
    "makes": false
   },
   {
-   "number": 266,
+   "number": 268,
    "id": "parts_pipes",
    "group": "Motion",
    "set": "parts",
@@ -7235,7 +7277,7 @@
    "makes": false
   },
   {
-   "number": 267,
+   "number": 269,
    "id": "parts_drives",
    "group": "Motion",
    "set": "parts",
@@ -7256,7 +7298,7 @@
    "makes": false
   },
   {
-   "number": 268,
+   "number": 270,
    "id": "parts_controls",
    "group": "Motion",
    "set": "parts",
@@ -7277,7 +7319,7 @@
    "makes": false
   },
   {
-   "number": 269,
+   "number": 271,
    "id": "parts_ship",
    "group": "Motion",
    "set": "parts",
@@ -7298,7 +7340,7 @@
    "makes": false
   },
   {
-   "number": 270,
+   "number": 272,
    "id": "parts_own",
    "group": "Motion",
    "set": "parts",
@@ -7319,7 +7361,7 @@
    "makes": false
   },
   {
-   "number": 271,
+   "number": 273,
    "id": "drive_live",
    "group": "Motion",
    "set": "drive",
@@ -7340,7 +7382,7 @@
    "makes": false
   },
   {
-   "number": 272,
+   "number": 274,
    "id": "soil",
    "group": "Motion",
    "set": "soil",
@@ -7361,7 +7403,7 @@
    "makes": false
   },
   {
-   "number": 273,
+   "number": 275,
    "id": "drive_device",
    "group": "Motion",
    "set": "drive",
@@ -7382,7 +7424,7 @@
    "makes": false
   },
   {
-   "number": 274,
+   "number": 276,
    "id": "soil_hand",
    "group": "Motion",
    "set": "soil",
@@ -7403,7 +7445,7 @@
    "makes": false
   },
   {
-   "number": 275,
+   "number": 277,
    "id": "drive_ship",
    "group": "Motion",
    "set": "drive_sea",
@@ -7424,7 +7466,7 @@
    "makes": false
   },
   {
-   "number": 276,
+   "number": 278,
    "id": "ground_cut",
    "group": "Motion",
    "set": "ground_cut",
@@ -7445,7 +7487,7 @@
    "makes": false
   },
   {
-   "number": 277,
+   "number": 279,
    "id": "soil_look",
    "group": "Motion",
    "set": "soil_look",
@@ -7466,7 +7508,7 @@
    "makes": false
   },
   {
-   "number": 278,
+   "number": 280,
    "id": "test_drive",
    "group": "Motion",
    "set": "test_drive",
@@ -7487,7 +7529,7 @@
    "makes": false
   },
   {
-   "number": 279,
+   "number": 281,
    "id": "train",
    "group": "Motion",
    "set": "rail_drive",
@@ -7508,7 +7550,7 @@
    "makes": false
   },
   {
-   "number": 280,
+   "number": 282,
    "id": "train_way",
    "group": "Motion",
    "set": "rail_drive",
@@ -7529,7 +7571,7 @@
    "makes": false
   },
   {
-   "number": 281,
+   "number": 283,
    "id": "train_live",
    "group": "Motion",
    "set": "rail_drive",
@@ -7550,7 +7592,28 @@
    "makes": false
   },
   {
-   "number": 282,
+   "number": 284,
+   "id": "train_work",
+   "group": "Motion",
+   "set": "rail_drive",
+   "title": "Leave the wagons and come back",
+   "see": "Watch the coupling behind the locomotive. It leaves the wagons where they stand, moves six metres, then backs up slowly. In 6 Animation there is a separate bar for each of the three jobs.",
+   "where": "4 Motion > Drive along a path",
+   "since": "next",
+   "changed": "",
+   "shot": "",
+   "animation": "Fetch the wagons",
+   "at": 0.0,
+   "play": true,
+   "select": [],
+   "check": "_check_work",
+   "auto": "still",
+   "setup": null,
+   "live": false,
+   "makes": false
+  },
+  {
+   "number": 285,
    "id": "drive_ship_live",
    "group": "Motion",
    "set": "drive_sea",
@@ -7571,7 +7634,7 @@
    "makes": false
   },
   {
-   "number": 283,
+   "number": 286,
    "id": "deep_slot",
    "group": "Motion",
    "set": "slot",
@@ -7592,7 +7655,7 @@
    "makes": false
   },
   {
-   "number": 284,
+   "number": 287,
    "id": "ready_manoeuvres",
    "group": "Motion",
    "set": "manoeuvres",
@@ -7613,7 +7676,7 @@
    "makes": false
   },
   {
-   "number": 285,
+   "number": 288,
    "id": "remove",
    "group": "Motion",
    "set": "place",
@@ -7636,7 +7699,7 @@
    "makes": false
   },
   {
-   "number": 286,
+   "number": 289,
    "id": "copy",
    "group": "Motion",
    "set": "copy",
@@ -7659,7 +7722,7 @@
    "makes": false
   },
   {
-   "number": 287,
+   "number": 290,
    "id": "pattern",
    "group": "Motion",
    "set": "pattern",
@@ -7682,7 +7745,7 @@
    "makes": false
   },
   {
-   "number": 288,
+   "number": 291,
    "id": "from_project",
    "group": "Motion",
    "set": "from_project",
@@ -7705,7 +7768,7 @@
    "makes": false
   },
   {
-   "number": 289,
+   "number": 292,
    "id": "paste_across",
    "group": "Motion",
    "set": "paste_across",
@@ -7728,7 +7791,7 @@
    "makes": false
   },
   {
-   "number": 290,
+   "number": 293,
    "id": "basics_place",
    "group": "Motion",
    "set": "basics",
@@ -7751,7 +7814,7 @@
    "makes": false
   },
   {
-   "number": 291,
+   "number": 294,
    "id": "basics_flight",
    "group": "Motion",
    "set": "basics",
@@ -7772,7 +7835,7 @@
    "makes": false
   },
   {
-   "number": 292,
+   "number": 295,
    "id": "film",
    "group": "Motion",
    "set": "film",
@@ -7793,7 +7856,7 @@
    "makes": false
   },
   {
-   "number": 293,
+   "number": 296,
    "id": "there_and_back",
    "group": "Motion",
    "set": "film_shots",
@@ -7814,7 +7877,7 @@
    "makes": false
   },
   {
-   "number": 294,
+   "number": 297,
    "id": "shots_in_film",
    "group": "Motion",
    "set": "film_shots",
@@ -7835,7 +7898,7 @@
    "makes": false
   },
   {
-   "number": 295,
+   "number": 298,
    "id": "sits_on",
    "group": "Motion",
    "set": "sits_on",
@@ -7858,7 +7921,7 @@
    "makes": false
   },
   {
-   "number": 296,
+   "number": 299,
    "id": "overhead_crane",
    "group": "Motion",
    "set": "workshop_crane",
@@ -7879,7 +7942,7 @@
    "makes": false
   },
   {
-   "number": 297,
+   "number": 300,
    "id": "maker_crane",
    "group": "Motion",
    "set": "maker",
@@ -7900,7 +7963,7 @@
    "makes": false
   },
   {
-   "number": 298,
+   "number": 301,
    "id": "maker_jibs",
    "group": "Motion",
    "set": "workshop_jibs",
@@ -7921,7 +7984,7 @@
    "makes": false
   },
   {
-   "number": 299,
+   "number": 302,
    "id": "maker_garage",
    "group": "Motion",
    "set": "workshop_garage",
@@ -7942,7 +8005,7 @@
    "makes": false
   },
   {
-   "number": 300,
+   "number": 303,
    "id": "maker_doors",
    "group": "Motion",
    "set": "maker_doors",
@@ -7963,7 +8026,7 @@
    "makes": false
   },
   {
-   "number": 301,
+   "number": 304,
    "id": "load_swings",
    "group": "Motion",
    "set": "workshop_crane",
@@ -7984,7 +8047,7 @@
    "makes": false
   },
   {
-   "number": 302,
+   "number": 305,
    "id": "doors_page",
    "group": "Motion",
    "set": "maker_doors",
@@ -8005,7 +8068,7 @@
    "makes": false
   },
   {
-   "number": 303,
+   "number": 306,
    "id": "find_joints",
    "group": "Motion",
    "set": "findjoints",
@@ -8026,7 +8089,7 @@
    "makes": false
   },
   {
-   "number": 304,
+   "number": 307,
    "id": "find_joints_left",
    "group": "Motion",
    "set": "free_way",
@@ -8047,7 +8110,7 @@
    "makes": false
   },
   {
-   "number": 305,
+   "number": 308,
    "id": "joint_limits",
    "group": "Motion",
    "set": "free_way",
@@ -8068,7 +8131,7 @@
    "makes": false
   },
   {
-   "number": 306,
+   "number": 309,
    "id": "operator",
    "group": "Machining",
    "set": "operator",
@@ -8089,7 +8152,7 @@
    "makes": false
   },
   {
-   "number": 307,
+   "number": 310,
    "id": "screen",
    "group": "Machining",
    "set": "operator",
@@ -8110,7 +8173,7 @@
    "makes": false
   },
   {
-   "number": 308,
+   "number": 311,
    "id": "screen_pause",
    "group": "Machining",
    "set": "operator",
@@ -8131,7 +8194,7 @@
    "makes": false
   },
   {
-   "number": 309,
+   "number": 312,
    "id": "screen_step",
    "group": "Machining",
    "set": "operator",
@@ -8152,7 +8215,7 @@
    "makes": false
   },
   {
-   "number": 310,
+   "number": 313,
    "id": "screen_shape",
    "group": "Machining",
    "set": "operator",
@@ -8173,7 +8236,7 @@
    "makes": false
   },
   {
-   "number": 311,
+   "number": 314,
    "id": "screen_ready",
    "group": "Machining",
    "set": "operator",
@@ -8194,7 +8257,7 @@
    "makes": false
   },
   {
-   "number": 312,
+   "number": 315,
    "id": "gcode",
    "group": "Machining",
    "set": "gantry",
@@ -8215,7 +8278,7 @@
    "makes": false
   },
   {
-   "number": 313,
+   "number": 316,
    "id": "accel",
    "group": "Machining",
    "set": "gantry",
@@ -8236,7 +8299,7 @@
    "makes": false
   },
   {
-   "number": 314,
+   "number": 317,
    "id": "tools",
    "group": "Machining",
    "set": "tools",
@@ -8257,7 +8320,7 @@
    "makes": false
   },
   {
-   "number": 315,
+   "number": 318,
    "id": "hand",
    "group": "Machining",
    "set": "tools",
@@ -8278,7 +8341,7 @@
    "makes": false
   },
   {
-   "number": 316,
+   "number": 319,
    "id": "cnc_round",
    "group": "Machining",
    "set": "tools",
@@ -8299,7 +8362,7 @@
    "makes": false
   },
   {
-   "number": 317,
+   "number": 320,
    "id": "marks",
    "group": "Machining",
    "set": "marks",
@@ -8320,7 +8383,7 @@
    "makes": false
   },
   {
-   "number": 318,
+   "number": 321,
    "id": "atc",
    "group": "Machining",
    "set": "atc",
@@ -8341,7 +8404,7 @@
    "makes": false
   },
   {
-   "number": 319,
+   "number": 322,
    "id": "doublearm",
    "group": "Machining",
    "set": "doublearm",
@@ -8362,7 +8425,7 @@
    "makes": false
   },
   {
-   "number": 320,
+   "number": 323,
    "id": "rotary4",
    "group": "Machining",
    "set": "rotary4",
@@ -8383,7 +8446,7 @@
    "makes": false
   },
   {
-   "number": 321,
+   "number": 324,
    "id": "rotary5",
    "group": "Machining",
    "set": "rotary5",
@@ -8404,7 +8467,7 @@
    "makes": false
   },
   {
-   "number": 322,
+   "number": 325,
    "id": "toolpath",
    "group": "Machining",
    "set": "toolpath",
@@ -8425,7 +8488,7 @@
    "makes": false
   },
   {
-   "number": 323,
+   "number": 326,
    "id": "chips",
    "group": "Machining",
    "set": "mill",
@@ -8446,7 +8509,7 @@
    "makes": false
   },
   {
-   "number": 324,
+   "number": 327,
    "id": "realistic_mill",
    "group": "Machining",
    "set": "mill",
@@ -8467,7 +8530,7 @@
    "makes": false
   },
   {
-   "number": 325,
+   "number": 328,
    "id": "air",
    "group": "Machining",
    "set": "air",
@@ -8488,7 +8551,7 @@
    "makes": false
   },
   {
-   "number": 326,
+   "number": 329,
    "id": "coolant",
    "group": "Machining",
    "set": "coolant",
@@ -8509,7 +8572,7 @@
    "makes": false
   },
   {
-   "number": 327,
+   "number": 330,
    "id": "liquid4",
    "group": "Machining",
    "set": "liquid4",
@@ -8530,7 +8593,7 @@
    "makes": false
   },
   {
-   "number": 328,
+   "number": 331,
    "id": "liquid5",
    "group": "Machining",
    "set": "liquid5",
@@ -8551,7 +8614,7 @@
    "makes": false
   },
   {
-   "number": 329,
+   "number": 332,
    "id": "liquid",
    "group": "Machining",
    "set": "liquid",
@@ -8572,7 +8635,7 @@
    "makes": false
   },
   {
-   "number": 330,
+   "number": 333,
    "id": "liquid_pocket",
    "group": "Machining",
    "set": "liquid_lab",
@@ -8593,7 +8656,7 @@
    "makes": false
   },
   {
-   "number": 331,
+   "number": 334,
    "id": "liquid_slot",
    "group": "Machining",
    "set": "liquid_lab",
@@ -8614,7 +8677,7 @@
    "makes": false
   },
   {
-   "number": 332,
+   "number": 335,
    "id": "liquid_tilt",
    "group": "Machining",
    "set": "liquid_lab",
@@ -8635,7 +8698,7 @@
    "makes": false
   },
   {
-   "number": 333,
+   "number": 336,
    "id": "liquid_tray",
    "group": "Machining",
    "set": "liquid_lab",
@@ -8656,7 +8719,7 @@
    "makes": false
   },
   {
-   "number": 334,
+   "number": 337,
    "id": "liquid_slosh",
    "group": "Machining",
    "set": "liquid_lab",
@@ -8677,7 +8740,7 @@
    "makes": false
   },
   {
-   "number": 335,
+   "number": 338,
    "id": "liquid_wall",
    "group": "Machining",
    "set": "liquid_lab",
@@ -8698,7 +8761,7 @@
    "makes": false
   },
   {
-   "number": 336,
+   "number": 339,
    "id": "setup",
    "group": "Machining",
    "set": "gantry",
@@ -8719,7 +8782,7 @@
    "makes": false
   },
   {
-   "number": 337,
+   "number": 340,
    "id": "still",
    "group": "Output",
    "set": "crane",
@@ -8740,7 +8803,7 @@
    "makes": false
   },
   {
-   "number": 338,
+   "number": 341,
    "id": "blur",
    "group": "Output",
    "set": "crane",
@@ -8761,7 +8824,7 @@
    "makes": false
   },
   {
-   "number": 339,
+   "number": 342,
    "id": "shots",
    "group": "Output",
    "set": "shots",
@@ -8782,7 +8845,7 @@
    "makes": false
   },
   {
-   "number": 340,
+   "number": 343,
    "id": "turntable",
    "group": "Output",
    "set": "crane",
@@ -8803,7 +8866,7 @@
    "makes": false
   },
   {
-   "number": 341,
+   "number": 344,
    "id": "finishing",
    "group": "Output",
    "set": "crane",
@@ -8824,7 +8887,7 @@
    "makes": false
   },
   {
-   "number": 342,
+   "number": 345,
    "id": "labels",
    "group": "Output",
    "set": "crane",
@@ -8845,7 +8908,7 @@
    "makes": false
   },
   {
-   "number": 343,
+   "number": 346,
    "id": "queue",
    "group": "Output",
    "set": "crane",
@@ -8866,7 +8929,7 @@
    "makes": false
   },
   {
-   "number": 344,
+   "number": 347,
    "id": "startlater",
    "group": "Output",
    "set": "crane",
@@ -8887,7 +8950,7 @@
    "makes": false
   },
   {
-   "number": 345,
+   "number": 348,
    "id": "render_pace",
    "group": "Output",
    "set": "crane",
@@ -8908,7 +8971,7 @@
    "makes": false
   },
   {
-   "number": 346,
+   "number": 349,
    "id": "renderserver",
    "group": "Output",
    "set": "crane",
@@ -8929,7 +8992,7 @@
    "makes": false
   },
   {
-   "number": 347,
+   "number": 350,
    "id": "schemes",
    "group": "Output",
    "set": "crane",
@@ -8950,7 +9013,7 @@
    "makes": false
   },
   {
-   "number": 348,
+   "number": 351,
    "id": "shapes",
    "group": "Output",
    "set": "crane",
@@ -8971,7 +9034,7 @@
    "makes": false
   },
   {
-   "number": 349,
+   "number": 352,
    "id": "quicklook",
    "group": "Output",
    "set": "crane",
@@ -8992,7 +9055,7 @@
    "makes": false
   },
   {
-   "number": 350,
+   "number": 353,
    "id": "finishview",
    "group": "Output",
    "set": "crane",
@@ -9013,7 +9076,7 @@
    "makes": false
   },
   {
-   "number": 351,
+   "number": 354,
    "id": "emailclip",
    "group": "Output",
    "set": "crane",
@@ -9034,7 +9097,7 @@
    "makes": false
   },
   {
-   "number": 352,
+   "number": 355,
    "id": "brochure",
    "group": "Output",
    "set": "crane",
@@ -9055,7 +9118,7 @@
    "makes": false
   },
   {
-   "number": 353,
+   "number": 356,
    "id": "eachweather",
    "group": "Output",
    "set": "crane",
@@ -9076,7 +9139,7 @@
    "makes": false
   },
   {
-   "number": 354,
+   "number": 357,
    "id": "jobcards",
    "group": "Output",
    "set": "crane",
@@ -9097,7 +9160,7 @@
    "makes": false
   },
   {
-   "number": 355,
+   "number": 358,
    "id": "web3d",
    "group": "Output",
    "set": "crane",
@@ -9118,7 +9181,7 @@
    "makes": true
   },
   {
-   "number": 356,
+   "number": 359,
    "id": "web3d_env",
    "group": "Output",
    "set": "vessel",
@@ -9139,7 +9202,7 @@
    "makes": true
   },
   {
-   "number": 357,
+   "number": 360,
    "id": "web3d_sea",
    "group": "Output",
    "set": "vessel",
@@ -9160,7 +9223,7 @@
    "makes": false
   },
   {
-   "number": 358,
+   "number": 361,
    "id": "web3d_wake",
    "group": "Output",
    "set": "vessel_work",
@@ -9181,7 +9244,7 @@
    "makes": false
   },
   {
-   "number": 359,
+   "number": 362,
    "id": "web3d_quay",
    "group": "Output",
    "set": "vessel",
@@ -9202,7 +9265,7 @@
    "makes": false
   },
   {
-   "number": 360,
+   "number": 363,
    "id": "web3d_sail",
    "group": "Output",
    "set": "float_hits",
@@ -9223,7 +9286,7 @@
    "makes": false
   },
   {
-   "number": 361,
+   "number": 364,
    "id": "web3d_light",
    "group": "Output",
    "set": "crane",
@@ -9244,7 +9307,7 @@
    "makes": true
   },
   {
-   "number": 362,
+   "number": 365,
    "id": "house",
    "group": "Output",
    "set": "house",
@@ -9265,7 +9328,7 @@
    "makes": false
   },
   {
-   "number": 363,
+   "number": 366,
    "id": "house_toolbox",
    "group": "Output",
    "set": "house",
@@ -9286,7 +9349,7 @@
    "makes": false
   },
   {
-   "number": 364,
+   "number": 367,
    "id": "workspace",
    "group": "Output",
    "set": "crane",
@@ -9307,7 +9370,7 @@
    "makes": false
   },
   {
-   "number": 365,
+   "number": 368,
    "id": "make",
    "group": "Output",
    "set": "crane",
@@ -9328,7 +9391,7 @@
    "makes": false
   },
   {
-   "number": 366,
+   "number": 369,
    "id": "render_view",
    "group": "Output",
    "set": "crane",
@@ -9349,7 +9412,7 @@
    "makes": false
   },
   {
-   "number": 367,
+   "number": 370,
    "id": "print_model",
    "group": "Output",
    "set": "print_model",
@@ -9370,7 +9433,7 @@
    "makes": false
   },
   {
-   "number": 368,
+   "number": 371,
    "id": "crawler_hook",
    "group": "Output",
    "set": "print_model",
@@ -9391,7 +9454,7 @@
    "makes": false
   },
   {
-   "number": 369,
+   "number": 372,
    "id": "parts_list",
    "group": "Output",
    "set": "crane",
@@ -9412,7 +9475,7 @@
    "makes": false
   },
   {
-   "number": 370,
+   "number": 373,
    "id": "demo",
    "group": "Output",
    "set": "crane",
@@ -9433,7 +9496,7 @@
    "makes": false
   },
   {
-   "number": 371,
+   "number": 374,
    "id": "panel_back",
    "group": "Output",
    "set": "crane",
@@ -9454,7 +9517,7 @@
    "makes": false
   },
   {
-   "number": 372,
+   "number": 375,
    "id": "whole_model",
    "group": "Output",
    "set": "crane",
@@ -9475,7 +9538,7 @@
    "makes": false
   },
   {
-   "number": 373,
+   "number": 376,
    "id": "blender_switch",
    "group": "Output",
    "set": "crane",
@@ -9496,7 +9559,7 @@
    "makes": false
   },
   {
-   "number": 374,
+   "number": 377,
    "id": "start_here",
    "group": "Output",
    "set": "crane",
@@ -9517,7 +9580,7 @@
    "makes": false
   },
   {
-   "number": 375,
+   "number": 378,
    "id": "keys",
    "group": "Output",
    "set": "crane",
@@ -9538,7 +9601,7 @@
    "makes": false
   },
   {
-   "number": 376,
+   "number": 379,
    "id": "find_in",
    "group": "Output",
    "set": "crane",
@@ -9559,7 +9622,7 @@
    "makes": false
   },
   {
-   "number": 377,
+   "number": 380,
    "id": "click_pick",
    "group": "Output",
    "set": "crane",
@@ -9580,7 +9643,7 @@
    "makes": false
   },
   {
-   "number": 378,
+   "number": 381,
    "id": "pick_row",
    "group": "Output",
    "set": "crane",
@@ -9601,7 +9664,7 @@
    "makes": false
   },
   {
-   "number": 379,
+   "number": 382,
    "id": "pick_list",
    "group": "Output",
    "set": "crane",
@@ -9622,7 +9685,7 @@
    "makes": false
   },
   {
-   "number": 380,
+   "number": 383,
    "id": "usage",
    "group": "Output",
    "set": "crane",
@@ -9643,7 +9706,7 @@
    "makes": false
   },
   {
-   "number": 381,
+   "number": 384,
    "id": "settings",
    "group": "Output",
    "set": "crane",
@@ -9664,7 +9727,7 @@
    "makes": false
   },
   {
-   "number": 382,
+   "number": 385,
    "id": "keys_tab",
    "group": "Output",
    "set": "crane",
@@ -9685,7 +9748,7 @@
    "makes": false
   },
   {
-   "number": 383,
+   "number": 386,
    "id": "units_tab",
    "group": "Output",
    "set": "crane",
@@ -9706,7 +9769,7 @@
    "makes": false
   },
   {
-   "number": 384,
+   "number": 387,
    "id": "search",
    "group": "Output",
    "set": "crane",
@@ -9727,7 +9790,7 @@
    "makes": false
   },
   {
-   "number": 385,
+   "number": 388,
    "id": "colours",
    "group": "Output",
    "set": "crane",
@@ -9748,7 +9811,7 @@
    "makes": false
   },
   {
-   "number": 386,
+   "number": 389,
    "id": "look",
    "group": "Output",
    "set": "crane",
@@ -9769,7 +9832,7 @@
    "makes": false
   },
   {
-   "number": 387,
+   "number": 390,
    "id": "side_look",
    "group": "Output",
    "set": "crane",
@@ -9790,7 +9853,7 @@
    "makes": false
   },
   {
-   "number": 388,
+   "number": 391,
    "id": "assets_update",
    "group": "Output",
    "set": "crane",
@@ -9811,7 +9874,7 @@
    "makes": false
   },
   {
-   "number": 389,
+   "number": 392,
    "id": "update_window",
    "group": "Output",
    "set": "crane",
@@ -9832,7 +9895,7 @@
    "makes": false
   },
   {
-   "number": 390,
+   "number": 393,
    "id": "assets_tab",
    "group": "Output",
    "set": "crane",
@@ -9853,7 +9916,7 @@
    "makes": false
   },
   {
-   "number": 391,
+   "number": 394,
    "id": "libraries_tab",
    "group": "Output",
    "set": "crane",
@@ -9874,7 +9937,7 @@
    "makes": false
   },
   {
-   "number": 392,
+   "number": 395,
    "id": "add_own",
    "group": "Output",
    "set": "crane",
@@ -9895,7 +9958,7 @@
    "makes": false
   },
   {
-   "number": 393,
+   "number": 396,
    "id": "asset_picker",
    "group": "Output",
    "set": "crane",
@@ -9916,7 +9979,7 @@
    "makes": false
   },
   {
-   "number": 394,
+   "number": 397,
    "id": "poly_haven",
    "group": "Output",
    "set": "crane",
@@ -9937,7 +10000,7 @@
    "makes": false
   },
   {
-   "number": 395,
+   "number": 398,
    "id": "assets_use_new",
    "group": "Output",
    "set": "crane",
@@ -9958,7 +10021,7 @@
    "makes": false
   },
   {
-   "number": 396,
+   "number": 399,
    "id": "locations",
    "group": "Output",
    "set": "crane",
@@ -9979,7 +10042,7 @@
    "makes": false
   },
   {
-   "number": 397,
+   "number": 400,
    "id": "fr_mark",
    "group": "Output",
    "set": "crane",
@@ -10000,7 +10063,7 @@
    "makes": false
   },
   {
-   "number": 398,
+   "number": 401,
    "id": "learn",
    "group": "Output",
    "set": "crane",
@@ -10021,7 +10084,7 @@
    "makes": false
   },
   {
-   "number": 399,
+   "number": 402,
    "id": "lessons",
    "group": "Output",
    "set": "crane",
@@ -10042,7 +10105,7 @@
    "makes": false
   },
   {
-   "number": 400,
+   "number": 403,
    "id": "backups",
    "group": "Output",
    "set": "faces",
@@ -12650,13 +12713,14 @@
    }
   },
   "road_vehicles": {
-   "fp": "cff466645cc6521c",
+   "fp": "a47e75bd8ccf9710",
    "added": "0.2.705",
    "changed": "0.2.757",
    "models": [],
    "helpers": [
     "_check_bus",
     "_check_full",
+    "_check_inside",
     "_check_row",
     "_check_vehicles"
    ],
@@ -12689,6 +12753,11 @@
     "vehicle_bus": {
      "fp": "0c20c5ef94b33700",
      "since": "0.2.757",
+     "changed": ""
+    },
+    "vehicle_inside": {
+     "fp": "cd68145d4d0deb2e",
+     "since": "next",
      "changed": ""
     }
    }
@@ -13128,7 +13197,7 @@
    }
   },
   "rail_works": {
-   "fp": "78f019816ecd3b88",
+   "fp": "d93e22a8632c0fc4",
    "added": "0.2.741",
    "changed": "",
    "models": [
@@ -13139,6 +13208,11 @@
     "rail_works": {
      "fp": "80ae348df2178aa1",
      "since": "0.2.741",
+     "changed": ""
+    },
+    "rail_work_kinds": {
+     "fp": "0fa8103edace4c22",
+     "since": "next",
      "changed": ""
     }
    }
@@ -14029,12 +14103,13 @@
    }
   },
   "rail_drive": {
-   "fp": "39d231859bf66d29",
+   "fp": "d92b60f4d8f5e27f",
    "added": "0.2.757",
    "changed": "",
    "models": [],
    "helpers": [
-    "_check_way"
+    "_check_way",
+    "_check_work"
    ],
    "stops": {
     "train": {
@@ -14050,6 +14125,11 @@
     "train_live": {
      "fp": "08588070ef3ef103",
      "since": "0.2.757",
+     "changed": ""
+    },
+    "train_work": {
+     "fp": "d7579ef14614423f",
+     "since": "next",
      "changed": ""
     }
    }
@@ -14730,6 +14810,10 @@
     "road_vehicles"
    ],
    [
+    "tour.vehicle_inside",
+    "road_vehicles"
+   ],
+   [
     "tour.close_up",
     "props"
    ],
@@ -14839,6 +14923,10 @@
    ],
    [
     "tour.rail_works",
+    "rail_works"
+   ],
+   [
+    "tour.rail_work_kinds",
     "rail_works"
    ],
    [
@@ -15658,6 +15746,10 @@
     "rail_drive"
    ],
    [
+    "tour.train_work",
+    "rail_drive"
+   ],
+   [
     "tour.drive_ship_live",
     "drive_sea"
    ],
@@ -16185,6 +16277,7 @@
    "tour.vehicle_full",
    "tour.vehicle_train",
    "tour.vehicle_bus",
+   "tour.vehicle_inside",
    "tour.close_up",
    "tour.maker_plan",
    "tour.maker_workshop",
@@ -16213,6 +16306,7 @@
    "tour.rail_tracks",
    "tour.world_ai",
    "tour.rail_works",
+   "tour.rail_work_kinds",
    "tour.world_handoff",
    "tour.maker_workshop_inside",
    "tour.maker_workshop_looks",
@@ -16417,6 +16511,7 @@
    "tour.train",
    "tour.train_way",
    "tour.train_live",
+   "tour.train_work",
    "tour.drive_ship_live",
    "tour.deep_slot",
    "tour.ready_manoeuvres",
@@ -16587,6 +16682,7 @@
    "vehicle_full",
    "vehicle_train",
    "vehicle_bus",
+   "vehicle_inside",
    "close_up",
    "maker_plan",
    "maker_workshop",
@@ -16615,6 +16711,7 @@
    "rail_tracks",
    "world_ai",
    "rail_works",
+   "rail_work_kinds",
    "world_handoff",
    "maker_workshop_inside",
    "maker_workshop_looks",
@@ -16819,6 +16916,7 @@
    "train",
    "train_way",
    "train_live",
+   "train_work",
    "drive_ship_live",
    "deep_slot",
    "ready_manoeuvres",

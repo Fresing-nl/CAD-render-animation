@@ -7,6 +7,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from .. import interior_fittings as fittings
 from ..kit import rect
 from ..truck_frame import Body, Field, Number, Option
 from . import _places as S, _rooms as R
@@ -201,6 +202,8 @@ def show(b, v, a, e, z0, m, z1, out):
         for k, d in enumerate(np.linspace(a + .55, e - .55, max(3, round((e - a) / .8)))):
             b.rod("STAGE LAMP", "black", [(d, edge[0] + .12, under - .10), (d, edge[0] + .10, under - .25)], .010, b.v.pick(6, 4, 3), both=True)
             b.rod("STAGE LAMP", "black", [(d, edge[0] + .11, under - .24), (d, edge[0] - .10, under - .36)], (.060, .095), b.v.pick(18, 6, 4), both=True)
+            if b.v.close:
+                fittings.spotlight(b, d, edge[0], under)
             b.rod("STAGE LAMP LENS", ("white_lamp", "lens_red", "lens_amber")[k % 3], [(d, edge[0] - .098, under - .359), (d, edge[0] - .108, under - .365)], .086, b.v.pick(18, 6, 4), both=True)
     for d in np.linspace(a + .40, e - .40, 4) if b.v.close else ():                                # clamped under the roof
         b.rod("TRUSS CLAMP", "steel", [(d, edge[0], under + .16), (d, edge[0], under + .275)], .012, b.v.pick(8, 4, 3), both=True)

@@ -605,7 +605,9 @@
 "motion.train_live",
 "motion.train_own",
 "motion.train_put",
+"motion.train_shunt",
 "motion.train_step",
+"motion.train_work",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -1010,7 +1012,9 @@
 "motion.train_live",
 "motion.train_own",
 "motion.train_put",
+"motion.train_shunt",
 "motion.train_step",
+"motion.train_work",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -1176,7 +1180,9 @@
 "motion.train_live",
 "motion.train_own",
 "motion.train_put",
+"motion.train_shunt",
 "motion.train_step",
+"motion.train_work",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -1459,6 +1465,9 @@
 "setup-units",
 "start",
 "tips",
+"train-doors",
+"train-load",
+"train-pantograph",
 "troubleshooting",
 "updates-not-arriving",
 "usage",
@@ -7070,6 +7079,35 @@
 "short": "Trains"
 },
 {
+"id": "scene.vehicles_inside",
+"title": "A camera inside a metro car or a tram: on a seat, at a door, along the whole car",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_inside",
+"text": "",
+"prop": "",
+"guide": "inside-a-train",
+"tour": [
+"vehicle_inside"
+],
+"pccheck": [
+"scene.vehicles_inside"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Inside a train"
+},
+{
 "id": "scene.vehicles_bus",
 "title": "Buses and coaches: put together, at random by work and place, ready ones, your own destination sign",
 "family": "scene",
@@ -9140,6 +9178,40 @@
 ],
 "headline": false,
 "short": "Railway bridges"
+},
+{
+"id": "scene.rail_work_kinds",
+"title": "Railway bridges of 17 kinds and tunnel mouths of 8: the app proposes the one that fits, what stands round it, its age",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.rail_work_put",
+"text": "",
+"prop": "",
+"guide": "railway-bridge-kinds",
+"tour": [
+"rail_work_kinds"
+],
+"pccheck": [
+"scene.rail_work_kinds"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+28800,
+"look up which bridge stands over such a road, model it with its bearings, stairs and plants, and paint its rust and moss"
+],
+"headline": false,
+"short": "Kinds of bridge"
 },
 {
 "id": "scene.rail_hall",
@@ -13798,6 +13870,54 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Ground look"
+},
+{
+"id": "motion.train_work",
+"title": "Couple, uncouple and move, load or empty a wagon, open doors on one side and raise the pantograph",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "trains",
+"button": "fresing.train_work",
+"text": "",
+"prop": "",
+"guide": "train-work",
+"tour": [
+"train_work"
+],
+"pccheck": [
+"motion.train_work"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Train jobs"
+},
+{
+"id": "motion.train_shunt",
+"title": "Pick a wagon and a siding to plan the moves, stops and turnouts",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "trains",
+"button": "fresing.train_shunt",
+"text": "",
+"prop": "",
+"guide": "train-work",
+"tour": [
+"train_work"
+],
+"pccheck": [
+"motion.train_work"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Shunt a wagon"
 },
 {
 "id": "motion.drive_device",

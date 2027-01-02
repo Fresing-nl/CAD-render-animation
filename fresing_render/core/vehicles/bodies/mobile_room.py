@@ -8,6 +8,7 @@ import math
 
 import numpy as np
 
+from .. import interior_fittings as fittings
 from ..truck_frame import Body, Field, Number, Option
 from . import _places as S, _rooms as R
 from ._closed import FLOOR, SUB, W, Closed, bearing, height
@@ -137,6 +138,8 @@ def clinic(b, v, holes, gone, ready):
         b.box("COUCH", "plate_white", (p + .15, q - .15), (y - .62, y - .10), (f_, f_ + .56), .010, both=True, node=node)
         b.box("COUCH CUSHION", "seat", (p, q), (y - .70, y - .03), (f_ + .555, f_ + .63), .030, both=True, node=node, seg=2)
         b.across("COUCH CUSHION", "seat", [(p, f_ + .62), (p + .55, f_ + .62), (p + .10, f_ + .91), (p + .01, f_ + .88)], y - .69, y - .04, both=True, node=node)
+        if b.v.close:
+            fittings.couch(b, p, q, y, f_, node)
         for p_, q_ in _split(_free(b, holes, "left", gone), m):
             if q_ < m:
                 R.sofa(b, p_, q_, .50)
@@ -210,12 +213,14 @@ def library(b, v, holes, gone, ready):
                 b.run("BOOKCASE", "wood", [(y - .295, z - .011 + lean * .27), (y - .0225, z - .011), (y - .0225, z + .011), (y - .295, z + .011 + lean * .27)], a, e, both=True, node=node)
                 if j == rows:
                     continue
+                if b.v.close:
+                    fittings.book_rail(b, a, e, y - .27, z + .08 + lean * .27, node)
                 b.box("SHELF LABEL", "plate_white", (a + .04, a + .16), (y - .2985, y - .2945), (z - .009 + lean * .27, z + .009 + lean * .27), 0, both=True, node=node, seg=0) if b.v.close else None
                 at, i = a + .006, j * 5 + k * 3 + (7 if low else 0)
                 end = e - (.05 if (i % 3) else .20)                          # some are not full: a bookend, one leans
                 while at < end - (.0 if b.v.close else .30):
                     t = (.022 + .013 * ((i * 7) % 4)) if b.v.close else end - at
-                    h, g = .205 + .021 * ((i * 5) % 5), .150 + .016 * (i % 4)
+                    h, g = .205 + .021 * ((i * 3) % 5 if b.v.close else 0), .150 + .016 * (i % 4)
                     if at + t > e - .012:
                         break
                     z_ = z + .011 + lean * .16

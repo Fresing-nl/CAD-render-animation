@@ -9,6 +9,7 @@ import numpy as np
 
 from .. import body_places as P
 
+from .. import interior_fittings as fittings
 from ..kit import rect
 from ..truck_frame import Body, Field, Number, Option
 from . import _places as S
@@ -88,6 +89,7 @@ def make(v):
                     b.rod("GATE", "galv", [(d, y, z + .02), (d, y, t)], .016, b.v.pick(6, 4, 3), both=True)
                 b.box("GATE PANEL", "alu", (d - .004, d + .004), (.030, w - .010), (z + .05, z + min(.52, (up - z) * .40)), 0, both=True, seg=0)
                 if b.v.close:
+                    fittings.gate(b, d, w, z, up-z, t)
                     b.box("GATE LATCH", "red_hose", (d - .024, d + .024), (-.045, .045), (t - .10, t - .07), .003)
                     for q in (.12, .80):
                         b.box("GATE HINGE", "galv", (d - .02, d + .02), (w - .02, h - .046), (z + (up - z) * q - .02, z + (up - z) * q + .02), .003, both=True)

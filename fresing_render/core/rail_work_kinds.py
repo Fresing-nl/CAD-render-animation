@@ -1,41 +1,29 @@
-"""What a railway track can lie on, in or between (task 0904g): a bridge, a tunnel, walls, a bank with drains and stairs, a pit, stands for wheelsets,
-the rails of a port crane. One row per kind: a plain name, one sentence, its looks. No Blender, no numbers of a design: usual sizes that look right.
+"""What a railway track can lie on, in or between (tasks 0904g, 0904i): bridges, a tunnel, walls, a bank with drains and stairs, a pit, stands for wheelsets,
+the rails of a port crane. One row per kind: a plain name, one sentence, its looks. The bridges' rows stand in ``rail_bridge_kinds``, a tunnel's mouths in
+``rail_tunnel_kinds``. No Blender, no numbers of a design: usual sizes that look right.
 
 Sizes marked as in ``tasks/0904/REF-track.md``: estimates [E] unless a source is named there."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from .rail_work_row import Kind, Mouth  # noqa: F401 - others ask for them here
 
 SIDES = {"both": "Both sides", "left": "Left", "right": "Right"}
 STEEL = {"green": "Green", "grey": "Grey", "blue": "Blue-grey", "red": "Dark red", "rust": "Bare, rusty"}
 DECKS = {"timber": "Open, on timbers", "ballast": "Stones in a trough"}
-
-
-@dataclass(frozen=True)
-class Kind:
-    id: str
-    name: str
-    words: str
-    group: str                  # bridge | tunnel | bank | hall | port
-    looks: tuple = ()           # ((id, name), …), the first is the usual one
-    span: float = 0.0           # m: usual (piers, stairs, stands, a crane's rails); 0: it has none
-    span_words: str = ""
-    span_range: tuple = (0.0, 0.0)
-    sides: bool = False         # it can stand on one side only
-    decks: tuple = ()           # what the track lies on there, the first is the usual one
-    least: float = 4.0          # m it is long at least
-
-
+STUFF = {"few": "Few", "usual": "Usual", "many": "Many"}
+CARE = {"": "As the track", "fresh": "Freshly done up", "used": "Used", "old": "Old, not cared for"}
 CONCRETE = (("weathered", "Weathered concrete"), ("new", "New concrete"))
 WALLS = (("concrete", "Concrete"), ("stone", "Natural stone"), ("brick", "Brick"))
+
+from . import rail_bridge_kinds as _B  # noqa: E402 - they use what stands above
+from . import rail_tunnel_kinds as _T  # noqa: E402
+
+BRIDGE = _B.load()              # id -> its module
+MOUTH = _T.load()
+MOUTHS = {i: m.MOUTH for i, m in MOUTH.items()}
 KINDS = {k.id: k for k in (
-    Kind("concrete", "Concrete bridge", "A smooth concrete beam on piers. The usual bridge over a road, a dip or another track, as long as you like.", "bridge", CONCRETE,
-         28.0, "Between piers", (8.0, 60.0), least=6.0),
-    Kind("girder", "Steel beam bridge", "Two steel beams under the rails. Short and light, seen on older lines, yards and works.", "bridge", tuple(STEEL.items()),
-         20.0, "Between piers", (6.0, 40.0), decks=("timber", "ballast"), least=5.0),
-    Kind("truss", "Steel lattice bridge", "The train drives through a steel frame. For wide water, one span of 30 to 110 m.", "bridge", tuple(STEEL.items()),
-         60.0, "Between piers", (24.0, 110.0), decks=("timber", "ballast"), least=24.0),
+    *(m.KIND for m in BRIDGE.values()),
     Kind("tunnel", "Tunnel", "The track goes into the hill through a portal and comes out at the other end.", "tunnel", WALLS, least=15.0),
     Kind("wall", "Retaining walls", "Upright walls in place of the slopes of a dam or a cutting, where there is little room.", "bank", WALLS, sides=True),
     Kind("bank", "Drains and stairs", "What a dam or a cutting really has: a ditch or a gutter at its foot and stairs down the slope.", "bank", CONCRETE,
@@ -47,7 +35,7 @@ KINDS = {k.id: k for k in (
          18.0, "Between the rails", (6.0, 60.0), least=10.0),
 )}
 BRIDGES = tuple(k.id for k in KINDS.values() if k.group == "bridge")
-OPEN = (*BRIDGES, "tunnel")     # the track touches no ground there
+OPEN = tuple(i for i in (*BRIDGES, "tunnel") if i != "culvert")     # the track touches no ground there (over a box or a pipe the dam goes on)
 NEED_GROUND = ("tunnel", "wall", "bank")
 
 
@@ -64,3 +52,8 @@ def deck(kind: str, chosen: str) -> str:
 def span(kind: str, chosen: float) -> float:
     k = KINDS[kind]
     return min(max(chosen, k.span_range[0]), k.span_range[1]) if chosen > 0 else k.span
+
+
+def mouth(chosen: str, look_: str) -> str:
+    """The way a tunnel begins: the chosen one, else what goes with its walls."""
+    return chosen if chosen in MOUTHS else {"stone": "stone", "brick": "brick"}.get(look_, "wings")

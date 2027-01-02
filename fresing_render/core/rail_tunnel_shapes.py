@@ -1,6 +1,7 @@
-"""The shapes of a railway's tunnels, retaining walls, and of a bank's gutters and stairs (task 0904g). No Blender.
+"""The shapes of a railway's tunnels, retaining walls, and of a bank's gutters and stairs (tasks 0904g, 0904i). No Blender.
 
-A tunnel: its lining from mouth to mouth and at each mouth a wall across the cutting whose shoulders fall with the slopes. The ground round them is
+A tunnel: its lining from face to face; what stands at each of them is its mouth's own file (``rail_tunnel_kinds``), made of what is here: ``face`` = a wall across the
+cutting whose shoulders fall with the slopes, ``flank`` = upright walls beside the track before it, ``shell`` = the bore going on out of the hill. The ground round them is
 ``rail_works.Site.ground``'s."""
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ import math
 
 import numpy as np
 
+from . import rail_work_kinds as WK
 from . import rail_works as RW
 from .rail_bridge_shapes import RAIL_HIGH, Z, along, flat
 from .rail_work_mesh import Mesh, i_beam, rect, tube, unit
@@ -55,49 +57,168 @@ def fence(m, P, high=RAIL_HIGH, bars=2, most=1.9, start=True):
 def bore(s, l: float, r: float, more: float = 0.0, n: int = 24) -> np.ndarray:
     """The tunnel's inside from its right foot over the crown to its left foot: (metres left, metres over the rails)."""
     a, b = l + s.beside + more, r - s.beside - more
-    c, w, h = 0.5 * (a + b), 0.5 * (a - b), s.crown + more - SPRING
-    q = np.linspace(0.0, math.pi, n + 1)
-    arch = np.stack([c + w * np.cos(q)[::-1], SPRING + h * np.sin(q)], 1)
+    sp = spring(s)
+    c, w, h = 0.5 * (a + b), 0.5 * (a - b), s.crown + more - sp
+    if boxy(s):                                            # flat roof, its corners broken
+        y = np.concatenate([[-w], np.linspace(-w + 0.55, w - 0.55, n - 1), [w]])
+        arch = np.stack([c + y, np.where(np.abs(y) > w - 1e-9, sp, sp + h)], 1)
+    else:
+        q = np.linspace(0.0, math.pi, n + 1)
+        arch = np.stack([c + w * np.cos(q)[::-1], sp + h * np.sin(q)], 1)
     low = -s.sec.down
-    return np.concatenate([[(b, low), (b, 0.5 * (low + SPRING))], arch, [(a, 0.5 * (low + SPRING)), (a, low)]])
+    return np.concatenate([[(b, low), (b, 0.5 * (low + sp))], arch, [(a, 0.5 * (low + sp)), (a, low)]])
+
+
+def boxy(s) -> bool:
+    """Whether it is a box under a flat roof: its beginning says so."""
+    return bool(s.mouths) and s.mouths[0] in ("cover", "ramp")
+
+
+def spring(s) -> float:
+    return s.crown - 0.45 if boxy(s) else SPRING
 
 
 def _tunnel(m, s, ground):
+    f0, f1 = s.faces
     mat = "wall" if s.look != "concrete" else "concrete"
-    u = along(s, 0.0, s.length, 4.0, 0.01)
+    u = along(s, f0, f1, 4.0, 0.01)
     p, _d, n = s.at(u)
     l, r = s.edges(u)
     prof = np.stack([bore(s, a, b) for a, b in zip(l, r)])
     m.sweep(p, n, np.stack([prof[:, 0], prof[:, -1]], 1), "concrete", caps=False, along=u, closed=False, low=np.full(2, 9.0))
-    into = min(0.5 * RW.thick(s.step), 0.2 * s.length)       # (the portals have the first bit themselves: two faces in one place render black)
-    u = along(s, into, s.length - into, 4.0, 0.01)
+    into = min(0.5 * RW.thick(s.step), 0.2 * (f1 - f0))      # (the portals have the first bit themselves: two faces in one place render black)
+    lining(m, s, f0 + into, f1 - into, mat)
+    ends = [End(s, 0, ground), End(s, 1, ground)]
+    _along_walls(m, s, f0 + 0.8, f1 - 0.8)
+    for e in ends:
+        WK.MOUTH[e.kind].build(m, e)
+
+
+def lining(m, s, a, b, mat, outside=True, smooth=True):
+    """The bore between two metres: its inside, and the shell round it."""
+    u = along(s, a, b, 4.0, 0.01)
     p, _d, n = s.at(u)
     l, r = s.edges(u)
-    prof = np.stack([bore(s, a, b) for a, b in zip(l, r)])
+    prof = np.stack([bore(s, x, y) for x, y in zip(l, r)])
     k = prof.shape[1]
-    m.sweep(p, n, prof, mat, caps=False, along=u, smooth=True, closed=False, own=0.3, low=np.full(k, 9.0))
-    outer = np.stack([bore(s, a, b, s.wall) for a, b in zip(l, r)])
-    m.sweep(p, n, outer, "concrete", caps=False, along=u, smooth=True, closed=False, low=np.full(k, 9.0))
+    m.sweep(p, n, prof, mat, caps=False, along=u, smooth=smooth and not boxy(s), closed=False, own=0.3, low=np.full(k, 9.0))
+    if outside:
+        outer = np.stack([bore(s, x, y, s.wall) for x, y in zip(l, r)])
+        m.sweep(p, n, outer, "concrete", caps=False, along=u, smooth=smooth and not boxy(s), closed=False, low=np.full(k, 9.0))
+
+
+def _along_walls(m, s, a, b):
+    """Cables, a handrail, lamps and signs to the way out along both walls; the cables go into a box at the mouth, the handrail turns back into the wall."""
+    if b - a < 3.0:
+        return
+    u = along(s, a, b, 4.0, 0.01)
+    p, _d, n = s.at(u)
+    l, r = s.edges(u)
     t, left = flat(p, n)
-    for e, sg in ((l + s.beside, 1.0), (r - s.beside, -1.0)):                  # cables and a handrail along the walls
+    lane = [(l + s.beside, 1.0), (r - s.beside, -1.0)]
+    for e, sg in lane:
         w = p + left * (e - sg * 0.07)[:, None]
         for h, rad in ((1.95, 0.030), (2.06, 0.022), (2.16, 0.030)):
             m.bars((w + Z * h)[:-1], (w + Z * h)[1:], tube(rad, 6), Z, "rubber", smooth=True)
         m.bars((w + Z * 0.75)[:-1], (w + Z * 0.75)[1:], tube(0.022, 6), Z, "zinc", smooth=True)
-    v = np.arange(0.8, s.length - 0.5, 1.6)
-    if len(v):
-        q, _d, nn = s.at(v)
-        _t, left = flat(q, nn)
-        a, b = s.edges(v)
-        for e, sg in ((a + s.beside, 1.0), (b - s.beside, -1.0)):
-            w = q + left * (e - sg * 0.044)[:, None]          # (their backs just inside the wall)
-            m.bars(w + Z * 1.88, w + Z * 2.24, rect(0.05, 0.10), left, "zinc")
-            m.bars(w + Z * 0.70, w + Z * 0.80, rect(0.04, 0.10), left, "zinc")
-    for u, way in ((0.0, -1.0), (s.length, 1.0)):
-        _portal(m, s, u, way, ground)
+        for i, way in ((0, -1.0), (-1, 1.0)):
+            q = w[i] + t[i] * way * 0.16 + left[i] * (0.02 * sg)
+            m.boxes([q + Z * 2.05], t[i] * 0.17, left[i] * 0.085, Z * 0.24, "zinc", 0.01)
+            m.bars([w[i] + Z * 0.75], [w[i] + Z * 0.75 + left[i] * sg * 0.10], tube(0.022, 6), Z, "zinc", smooth=True)
+    v = np.arange(a + 0.4, b - 0.2, 1.6)
+    q, _d, nn = s.at(v)
+    tv, left = flat(q, nn)
+    la, lb = s.edges(v)
+    for e, sg in ((la + s.beside, 1.0), (lb - s.beside, -1.0)):
+        w = q + left * (e - sg * 0.044)[:, None]              # (their backs just inside the wall)
+        m.bars(w + Z * 1.88, w + Z * 2.24, rect(0.05, 0.10), left, "zinc")
+        m.bars(w + Z * 0.70, w + Z * 0.80, rect(0.04, 0.10), left, "zinc")
+    if b - a > 40.0:                                          # long enough to need light and a way out
+        i = np.arange(4, len(v) - 3, 9)
+        for (e, sg), j in (((la + s.beside, 1.0), i), ((lb - s.beside, -1.0), i[1::2])):
+            if not len(j):
+                continue
+            w = q[j] + left[j] * (e[j] - sg * 0.10)[:, None] + Z * 2.62
+            m.boxes(w, tv[j] * 0.60, left[j] * 0.055, Z * 0.05, "zinc")
+            m.boxes(w - left[j] * (sg * 0.03) - Z * 0.055, tv[j] * 0.56, left[j] * 0.05, Z * 0.012, "lamp")
+        j = np.arange(9, len(v) - 6, 27)
+        if len(j):
+            for e, sg in ((la + s.beside, 1.0), (lb - s.beside, -1.0)):
+                w = q[j] + left[j] * (e[j] - sg * 0.035)[:, None] + Z * 1.42
+                m.boxes(w, tv[j] * 0.30, left[j] * 0.012, Z * 0.15, "sign")
 
 
-def _portal(m, s, u, way, ground):
+class End:
+    """One end of a tunnel: ``u`` where its face stands, ``way`` -1 | 1, ``out`` looking out of the hill, ``front`` m of its own work before the face."""
+
+    def __init__(self, s, i, ground):
+        self.s, self.i, self.ground = s, i, ground
+        self.kind, self.front, self.u, self.way = s.mouths[i], s.fronts[i], s.faces[i], (1.0 if i else -1.0)
+        p, _d, n = s.at(np.array([self.u]))
+        t, left = flat(p, n)
+        self.t, self.left, self.o = t[0] * self.way, left[0], p[0]
+        self.l, self.r = (float(v[0]) for v in s.edges(np.array([self.u])))
+        self.E, self.W = self.l + s.beside, self.r - s.beside
+        self.f = -s.sec.down
+        self.th = RW.thick(s.step)
+        self.T = s.crown + s.wall + RW.HEAD                  # its face's upper edge over the rails
+
+    def put(self, y, z, d):
+        """``y`` left, ``z`` over the rails' tops, ``d`` out of the hill."""
+        return self.o + self.left * y + Z * z + self.t * d
+
+    def along(self, d):
+        """Metres of the work ``d`` m before the face."""
+        return self.u + self.way * np.asarray(d, float)
+
+
+def face(m, e: End, ring="stones", pillars=False, band=True, rail=True):
+    _portal(m, e.s, e.u, e.way, e.ground, ring, pillars, band, rail)
+
+
+def side_top(e: End, d, sg, most, room=0.0):
+    """How high (over the rails' tops) an upright wall beside the track stands ``d`` m before the face: over the ground behind it, ``most`` at most."""
+    u = e.along(d)
+    z = e.s.at(u)[0][:, 2]
+    g = np.max([beyond(e.s, e.ground, u, sg, e.s.beside + e.th + room + w) for w in (0.15, 0.6)], 0)
+    return np.clip(np.minimum(g - z + 0.35, most), e.f + 0.9, None)
+
+
+def flank(m, e: End, most, mat, cope="concrete", joint=0.0, rail=False, start=None, front=None, sides=(1.0, -1.0)):
+    """Upright walls on both sides of the track from the face out to ``front`` m, as high as the ground behind them (``most``: per ``d``, at most)."""
+    front = e.front if front is None else front
+    if front < 1.0:
+        return
+    d = np.linspace(0.5 * e.th - 0.03 if start is None else start, front, max(3, int(front / 1.5) + 1))
+    u = e.along(d)
+    p, _q, n = e.s.at(u)
+    l, r = e.s.edges(u)
+    for sg in sides:
+        b = (l + e.s.beside) if sg > 0 else (r - e.s.beside)
+        top = side_top(e, d, sg, np.broadcast_to(most(d) if callable(most) else most, d.shape))
+        q = np.pad(top, 1, "edge")
+        top = np.maximum(top, 0.25 * (q[:-2] + q[2:]) + 0.5 * top)
+        low = np.full(len(d), e.f - 1.1)
+        y0, y1 = b, b + sg * e.th
+        prof = np.stack([np.stack([y0, low], 1), np.stack([y0, top], 1), np.stack([y1, top], 1), np.stack([y1, low], 1)], 1)
+        m.sweep(p, n, prof, mat, along=u, own=0.5, low=top[:, None] - prof[..., 1], up=p[:, 2:] + prof[..., 1])
+        c0, c1 = b - sg * 0.07, y1 + sg * 0.07
+        cop = np.stack([np.stack([c0, top - 0.02], 1), np.stack([c0, top + 0.16], 1), np.stack([c1, top + 0.16], 1), np.stack([c1, top - 0.02], 1)], 1)
+        m.sweep(p, n, cop, cope, along=u)
+        if joint:
+            v = np.arange(joint, front - 0.5, joint)
+            if len(v):
+                q, _x, nn = e.s.at(e.along(v))
+                t, left = flat(q, nn)
+                yb, zt = np.interp(v, d, b), np.interp(v, d, top)
+                hz = 0.5 * (zt - e.f)
+                m.boxes(q + left * (yb - sg * 0.03)[:, None] + Z * (e.f + hz)[:, None], t * 0.20, left * 0.06, Z * (hz - 0.03)[:, None], mat, 0.02)
+        if rail:
+            q, left = p, flat(p, n)[1]
+            fence(m, q + left * (b + sg * 0.55 * e.th)[:, None] + Z * (top + 0.16)[:, None], bars=2)
+
+
+def _portal(m, s, u, way, ground, ringed="stones", pillars=False, band=True, rail=True):
     th = RW.thick(s.step)
     p, _d, n = s.at(np.array([u]))
     t, left = flat(p, n)
@@ -129,7 +250,7 @@ def _portal(m, s, u, way, ground):
         open_ = W < c < E
         z0, z1 = float(np.interp(y0, arch[:, 0], arch[:, 1])), float(np.interp(y1, arch[:, 0], arch[:, 1]))
         if open_:
-            z0, z1 = (SPRING if abs(y0 - W) < 1e-4 else z0), (SPRING if abs(y1 - E) < 1e-4 else z1)
+            z0, z1 = (spring(s) if abs(y0 - W) < 1e-4 else z0), (spring(s) if abs(y1 - E) < 1e-4 else z1)
         rows = [(z0, z1, top(y0), top(y1))] if open_ else [(foot, foot, top(y0), top(y1))]
         for b0, b1, t0, t1 in rows:
             low = [t0 - b0, t1 - b1, 0.0, 0.0]
@@ -147,7 +268,8 @@ def _portal(m, s, u, way, ground):
     i = np.arange(k - 1)
     at = np.concatenate([np.stack([np.full(k, d + 20.0), ring, np.full(k, 0.5)], 1) for d in (fr, bk)])
     m.add(V, [np.stack([i, i + 1, i + 1 + k, i + k], 1)], mat, at, np.full(2 * k, 9.0), smooth=True, closed=False)
-    _arch_ring(m, s, a, put, fr, mat)
+    if ringed:
+        _arch_ring(m, s, a, put, fr, mat)
     # its coping, and what stops people from falling off it
     line = np.array([(W - flat_to - x, end), (W - flat_to, T), (E + flat_to, T), (E + flat_to + x, end)])
     c = np.array([put(y, z + 0.10, 0.03) for y, z in line])
@@ -155,12 +277,14 @@ def _portal(m, s, u, way, ground):
         d = unit(c[i + 1] - c[i])
         e0, big = (0.0, 0.0) if i != 1 else (0.11, 0.012)     # (the middle stone laps over the sloping ones, a hair larger: no two faces in one place)
         m.bars([c[i] - d * e0], [c[i + 1] + d * e0], rect(th + 0.20 + big, 0.22 + big), Z, "concrete")
-    m.bars([put(W - flat_to, T - 0.42, fr + 0.03)], [put(E + flat_to, T - 0.42, fr + 0.03)], rect(0.10, 0.16), Z, "concrete" if s.look == "concrete" else "wall")
-    fence(m, c + Z * 0.11 + t * -0.05, bars=2)
-    if s.look != "concrete":                                 # pillars beside the opening
+    if band:
+        m.bars([put(W - flat_to, T - 0.42, fr + 0.03)], [put(E + flat_to, T - 0.42, fr + 0.03)], rect(0.10, 0.16), Z, "concrete" if s.look == "concrete" else "wall")
+    if rail:
+        fence(m, c + Z * 0.11 + t * -0.05, bars=2)
+    if pillars:                                              # pillars beside the opening
         for y in (W - s.wall - 0.75, E + s.wall + 0.75):
             z0, z1 = foot, T - 0.50
-            m.boxes([put(y, 0.5 * (z0 + z1), fr + 0.07)], left * 0.45, t * 0.09, Z * 0.5 * (z1 - z0), "wall", 0.015)
+            m.boxes([put(y, 0.5 * (z0 + z1) - 0.02, fr + 0.07)], left * 0.45, t * 0.09, Z * 0.5 * (z1 - z0), "wall", 0.015)
             m.boxes([put(y, f + 0.55, fr + 0.10)], left * 0.53, t * 0.14, Z * 0.55, "concrete", 0.03)
             m.boxes([put(y, z1 - 0.10, fr + 0.10)], left * 0.52, t * 0.13, Z * 0.10, "concrete", 0.03)
 

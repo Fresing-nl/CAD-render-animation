@@ -1,0 +1,6 @@
+Drawing the masts and wires the first time (before this task: 1.7 s and 2.8 s) | 2.1 s | 4.1 s
+Drawing everything else beside the track (1 km: 20 things, 25 km: 457, both with a station and a fence) | 2.2 s | 5.1 s
+Moving one signal | 0.3 s | 1.8 s
+One change in the 3D view (tracks alone: 54 ms and 57 ms) | 59 ms | 62 ms
+One picture of a film in the view, with a signal that changes | 62 ms | 62 ms
+Memory on top, all together | 87 MB | 156 MB

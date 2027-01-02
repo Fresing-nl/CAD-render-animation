@@ -50,7 +50,9 @@ class Site:
 
     def __init__(self, w: N.Worked, work: N.Work, ground_step: float = 0.5):
         from . import rail_bed as RB
-        self.work, self.id, self.kind = work, work.id, WK.KINDS[work.kind]
+        self.w, self.work, self.id, self.kind = w, work, work.id, WK.KINDS[work.kind]
+        self.make = WK.BRIDGE.get(work.kind)               # task 0904i: the kind's own file
+        self.bay = 0.0                                     # its widest opening, once it is known where it rests (``settle``)
         t = self.track = w.tracks[work.on]
         a, b = float(work.a), float(work.b)
         if t.closed:
@@ -115,9 +117,27 @@ class Site:
         self.sec = max((RB.section(o) for o in self.tracks.values()), key=lambda s: s.down)
         self.foot = max(RB.section(o).foot for o in self.tracks.values())
         self.half = max(RB.section(o).half for o in self.tracks.values())
-        self.stones = self.deck == "timber" and self._turnout(w)      # task 0904d: a turnout lies in stones, so its deck is one with stones
-        if self.stones:
-            self.deck = "ballast"
+        self.stones = ""                                   # why a deck of open timbers got one with stones
+        if self.deck == "timber" and "ballast" in self.kind.decks:
+            if self._turnout(w):                           # task 0904d: a turnout lies in stones
+                self.stones = "A turnout lies on it: it gets a deck with stones, open timbers do not carry one"
+            elif rows and any(np.abs(np.where(k, h - z, 0.0)).max() > 0.04 for (_i, _o, _q, _y, h, _on), k in zip(rows, use)):
+                self.stones = "Its tracks do not lie at one height: it gets a deck with stones, open timbers cannot be level under both"
+            if self.stones:
+                self.deck = "ballast"
+        self.stuff = work.stuff or "usual"
+        if work.kind == "tunnel":
+            a_ = WK.mouth(work.mouth, self.look)
+            self.mouths = (a_, WK.mouth(work.mouth2, self.look) if work.mouth2 else a_)
+            most = 0.32 * self.length
+            self.fronts = tuple(min(WK.MOUTHS[k].front, most) for k in self.mouths)
+        else:
+            self.mouths, self.fronts = (), (0.0, 0.0)
+
+    @property
+    def faces(self) -> tuple:
+        """Where a tunnel's two portals stand (what lies before them is a hood, a gallery, a ramp)."""
+        return self.fronts[0], self.length - self.fronts[1]
 
     def _turnout(self, w: N.Worked) -> bool:
         """Whether a turnout or crossing lies on it, or reaches onto it."""
@@ -189,29 +209,31 @@ class Site:
         """How far under the rails' tops the deck's upper side lies (under stones) or the timbers' underside."""
         if self.deck == "timber":
             t = self.track
-            return t.rail.height + 0.01 + TIMBER
+            return t.rail.height + 0.01 + PLATE + TIMBER
         return self.sec.down
+
+    @property
+    def opening(self) -> float:
+        """The span its beams are made for: its widest opening once that is known, else the chosen one."""
+        return self.bay or self.span or self.length
 
     def beam(self, span: float | None = None) -> float:
         """How high a bridge's beams are."""
-        s = self.span if span is None else span
-        if self.kind.id == "concrete":
-            return min(max(1.0, s / 16.0), 4.0)
-        if self.kind.id == "girder":
-            return min(max(0.9, s / 11.0), 3.2)
-        return 1.35                                        # truss: its floor
+        return self.make.beam(self, self.opening if span is None else span)
 
     def under(self, span: float | None = None) -> float:
         """How far a bridge's lowest edge lies under the rails' tops."""
-        return self.base + (0.0 if self.kind.id == "concrete" or self.deck == "timber" else 0.18) + self.beam(span)
+        if hasattr(self.make, "under"):
+            return self.make.under(self, self.opening if span is None else span)
+        return self.base + (0.0 if not self.kind.decks or self.deck == "timber" else 0.18) + self.beam(span)
 
     @property
     def beside(self) -> float:
         """From the outermost track's middle to the outer edge: of the deck, of the tunnel's inside, to the wall's face."""
         k = self.kind.id
         if self.kind.group == "bridge":
-            if k == "truss":
-                return max(self.foot + 0.25, 3.0) if self.deck == "ballast" else 2.75
+            if hasattr(self.make, "beside"):
+                return self.make.beside(self)
             return (self.foot + 0.12 + UPSTAND + WAY) if self.deck != "timber" else 2.35
         if k == "tunnel":
             return max(self.foot + 0.10, 2.9)
@@ -229,7 +251,7 @@ class Site:
 
     @property
     def shapes(self) -> bool:
-        return self.kind.id in WK.OPEN or self.kind.id in WK.NEED_GROUND
+        return self.kind.id in WK.OPEN or self.kind.id in WK.NEED_GROUND or self.kind.id == "culvert"
 
     @property
     def wide(self) -> float:
@@ -239,7 +261,7 @@ class Site:
 
     def key(self) -> tuple:
         """Changes when the ground does."""
-        return (self.kind.id, self.a, self.b, self.sides, self.under() if self.kind.group == "bridge" else 0.0, self.beside, self.left.tobytes(),
+        return (self.kind.id, self.a, self.b, self.sides, self.under(self.span or self.length) if self.kind.group == "bridge" else 0.0, self.beside, self.mouths, self.left.tobytes(),
                 self.right.tobytes(), self.z.tobytes(), self.look if self.kind.id == "none" else "")
 
     def ground(self, m, o, past, reach, H, out, taken, fill, cut):
@@ -258,14 +280,27 @@ class Site:
         into = np.minimum(q, self.length - q)
         off = np.maximum(y - left, right - y)              # beyond the outermost track's middle
         d = np.maximum(off - self.half, 0.0)
+        if k == "culvert":
+            return self.make.ground(self, q, y, off, on, z, H, out, cut)
         if self.kind.group == "bridge":
-            s = z - self.under() - FREE
+            s = z - self.under(self.span or self.length) - FREE
             rise = np.maximum(off - self.beside - 0.6, 0.0) / cut
-            new = np.minimum(out, np.maximum(s - into / fill, np.minimum(H, s)) + rise)
+            new = np.minimum(H, s + rise)                  # the land as it was, dug away where the train or the beams need it: nothing of the dam stays beside the bridge
+            if not upright(self.kind.id):                  # (else its end is a wall down to the ground)
+                new = np.maximum(new, s - into / fill)
+            new = np.minimum(out, new)
             return np.where(on, new, out)
         from . import terrain as T
         fade = T.smoothstep(reach, reach - 3.0, d)
         if k == "tunnel":
+            f0, f1 = self.faces
+            for i, (front, u_) in enumerate(zip(self.fronts, (f0 - q, q - f1))):
+                g = getattr(WK.MOUTH[self.mouths[i]], "ground", None)
+                if front > 0.0 and g is not None and (on & (u_ >= 0.0)).any():
+                    way = 1.0 if i else -1.0                       # looking out of the hill, the left is the track's left at its end
+                    out = np.where(on & (u_ >= 0.0) & ~taken, g(self, way, u_, y, left, right, z, H, out, fill, cut, fade), out)
+            on = on & (q > f0) & (q < f1)
+            into = np.minimum(q - f0, f1 - q)
             half = self.beside + self.wall
             c = z + self.crown + self.wall
             top = c + HEAD
@@ -293,6 +328,7 @@ class Site:
 
 
 TIMBER = 0.26                    # m: a bridge timber's height
+PLATE = 0.016                    # m of steel between it and the rail
 
 
 def level(t: N.Laid, m):
@@ -312,7 +348,29 @@ def sites(w: N.Worked, ground_step: float = 0.5) -> list:
 
 def gaps(w: N.Worked) -> list:
     """(track, from, to) without a dam or cutting of their own."""
-    return [(i, a, b) for s in sites(w) if s.opens for i, a, b, _y in s.lanes]
+    out = []
+    for s in sites(w):
+        if not s.opens:
+            continue
+        for i, a, b, _y in s.lanes:
+            if any(s.fronts):                              # task 0904i: before a tunnel's portal the track has its cutting still
+                f0, f1 = _metres(s, i, a, b)
+                if f1 - f0 > 0.5:
+                    out.append((i, f0, f1))
+            else:
+                out.append((i, a, b))
+    return out
+
+
+def _metres(s, i, a, b) -> tuple:
+    """The metres of a tunnel's lane between its two portals."""
+    if i == s.track.id:
+        return a + s.fronts[0], b - s.fronts[1]
+    P, d, _n = s.at(np.array(s.faces))
+    t = s.tracks[i]
+    m, _o, _p = t.line.locate(P[:, 0], P[:, 1], far=45.0)
+    m = [v + t.length if t.closed and v < a - 0.5 else v for v in m]
+    return max(a, min(m)), min(b, max(m))
 
 
 def bare(w: N.Worked) -> dict:
@@ -331,11 +389,28 @@ def mouth_faces(t, tx: int, ty: int):
     """The faces of a terrain's tile that stand like a curtain in a tunnel's mouth, between the cutting's floor and the hill over the roof: a mask
     (row = y, column = x), None when there are none. The portal's wall is thick enough to hide the ground's edge round them."""
     st = t.stamp("rails")
-    tunnels = [s for s in sites(st.worked(), t.step) if s.kind.id == "tunnel"] if '"tunnel"' in st.net else []
+    all_ = sites(st.worked(), t.step) if '"tunnel"' in st.net or '"culvert"' in st.net else []
+    tunnels = [s for s in all_ if s.kind.id == "tunnel"]
     out = None
+    for s in all_:
+        if s.kind.id != "culvert":
+            continue
+        p, d, n = (v[0] for v in s.at(np.array([0.5 * s.length])))
+        far, size = s.wide, t.step * TILE
+        if not (tx * size - far <= p[0] <= (tx + 1) * size + far and ty * size - far <= p[1] <= (ty + 1) * size + far):
+            continue
+        X, Y = t.grid(t.tile_window(tx, ty))
+        u, y = (X - p[0]) * d[0] + (Y - p[1]) * d[1], (X - p[0]) * n[0] + (Y - p[1]) * n[1]
+        left, right = (float(v[0]) for v in s.edges(np.array([0.5 * s.length])))
+        near = np.abs(np.maximum(y - left, right - y) - s.make.out_to(s))      # from its headwalls
+        c = lambda v, f: f([v[:-1, :-1], v[1:, :-1], v[:-1, 1:], v[1:, 1:]], axis=0)      # noqa: E731
+        side = np.maximum(y - left, right - y) - s.make.out_to(s)
+        on = (c(np.abs(u), np.min) < 0.5 * s.make.wide(s) + 0.10) & (c(side, np.min) <= 1e-6) & (c(side, np.max) >= -1e-6) & (c(near, np.min) < 2.0 * t.step)
+        if on.any():
+            out = on if out is None else out | on
     for s in tunnels:
         X = None
-        for u0 in (0.0, s.length):
+        for u0 in s.faces:
             p = s.at(np.array([u0]))[0][0]
             far = s.wide
             size = t.step * TILE
@@ -408,31 +483,86 @@ def crossed(site: Site, things) -> list:
 
 
 def supports(site: Site, busy=()) -> np.ndarray:
-    """Where a bridge rests: its two ends and the piers between, as even as what is under it allows. ``busy``: [(from, to)] where none may stand."""
-    n = max(1, int(round(site.length / site.span)))
-    if site.kind.id == "truss":
-        n = max(1, int(math.ceil(site.length / site.kind.span_range[1] - 1e-6)), n)
-    u = np.linspace(0.0, site.length, n + 1)
+    """Where a bridge rests: its two ends and the piers between, as even as what is under it allows. ``busy``: [(from, to)] where none may stand. The widest opening
+    that comes out is ``site.bay``: its beams are as high as that asks for, not as the wished distance (task 0904i)."""
+    if hasattr(site.make, "supports"):
+        out = np.asarray(site.make.supports(site), float)
+        site.bay = float(np.diff(out).max())
+        return out
+    most = site.kind.span_range[1] or site.length
     own = 1.6
     rows = [(a - own, b + own) for a, b, *_ in busy]
-    keep = [0.0]
-    for v in u[1:-1]:
-        for _k in range(6):
-            hit = next(((a, b) for a, b in rows if a < v < b), None)
-            if hit is None:
-                break
-            v = hit[0] - 1e-3 if v - hit[0] <= hit[1] - v else hit[1] + 1e-3
-        free = not any(a < v < b for a, b in rows)
-        if free and v - keep[-1] > 0.25 * site.span and site.length - v > 0.25 * site.span:
-            keep.append(float(v))
-    return np.array([*keep, site.length])
+    best = None
+    for more in range(4):                                  # an opening came out too wide for the kind: more piers
+        n = max(1, int(round(site.length / site.span)), int(math.ceil(site.length / most - 1e-6))) + more
+        u = np.linspace(0.0, site.length, n + 1)
+        least = 0.25 * min(site.span, site.length / n)
+        keep = [0.0]
+        for v in u[1:-1]:
+            for _k in range(6):
+                hit = next(((a, b) for a, b in rows if a < v < b), None)
+                if hit is None:
+                    break
+                v = hit[0] - 1e-3 if v - hit[0] <= hit[1] - v else hit[1] + 1e-3
+            free = not any(a < v < b for a, b in rows)
+            if free and v - keep[-1] > least and site.length - v > least:
+                keep.append(float(v))
+        got = np.array([*keep, site.length])
+        if best is None or np.diff(got).max() < np.diff(best).max() - 0.5:
+            best = got
+        if np.diff(best).max() <= most * 1.02:
+            break
+    site.bay = float(np.diff(best).max())
+    return best
+
+
+def soffit(site: Site, u, at) -> np.ndarray:
+    """How far its lowest edge lies under the rails' tops at ``u`` (an arch: far more at its feet)."""
+    u = np.asarray(u, float)
+    f = getattr(site.make, "soffit", None)
+    return f(site, u, at) if f is not None else np.full(u.shape, site.under())
+
+
+def upright(kind: str) -> bool:
+    """A bridge that ends in walls down to the ground, not on the dam's slope."""
+    k = WK.BRIDGE.get(kind)
+    return getattr(k, "STEEP", False) or getattr(k, "UPRIGHT", False)
+
+
+def cannot(site: Site, busy=(), hard: bool = False) -> str:
+    """Why this kind cannot stand here, in a sentence ("" = it can). ``hard``: only what no such bridge can carry, which is refused."""
+    k = site.kind
+    if k.group != "bridge":
+        return ""
+    if k.most and site.length > k.most + 0.5:
+        return f"{k.name}: {k.most:.0f} m is the most one can be long, this is {site.length:.0f} m"
+    at = supports(site, busy)
+    most = k.span_range[1]
+    if most and k.span_words == "Between piers" and site.bay > 1.05 * most:
+        return f"{k.name}: it carries {most:.0f} m from pier to pier, and here {site.bay:.0f} m have to stay free. Take a lattice bridge or an arch, or make it shorter"
+    if hasattr(site.make, "soffit") and not hard:          # an arch: what passes under it must fit between its feet
+        for a, b, _z, what, _free in busy:
+            u = np.linspace(a, b, 9)
+            if what != "water" and (soffit(site, u, at) > BLOCKED).any():
+                return f"{k.name}: the {what} runs into its piers. Make it longer, or its arches wider"
+    return ""
+
+
+BLOCKED = 50.0                   # ``soffit``: m that mean "solid down to the ground"
 
 
 def headroom(site: Site, things) -> tuple:
     """(how many metres higher the track must lie to pass over what is under it, over what, at which u) – (0, "", 0) when it does."""
     best = (0.0, "", 0.0)
-    for a, b, z, what, free in crossed(site, things):
-        need = z + free + site.under() - float(site.height(np.array([a, 0.5 * (a + b), b])).min())
+    rows = crossed(site, things)
+    if not rows or site.kind.id == "culvert":
+        return best
+    at = supports(site, rows)
+    for a, b, z, what, free in rows:
+        u = np.array([a, 0.5 * (a + b), b]) if what != "water" else np.array([0.5 * (a + b)])
+        under = soffit(site, u, at)
+        under = np.where(under > BLOCKED, site.under(), under)                     # (a pier stands there: ``cannot`` says so)
+        need = float((z + free + under - site.height(u)).max())
         if need > best[0]:
             best = (need, what, 0.5 * (a + b))
     return best
@@ -444,6 +574,8 @@ def headroom(site: Site, things) -> tuple:
 BRIDGE_HIGH = 3.0                # m of dam from which a bridge stands in its place
 MOST = {"bridge": 250.0, "tunnel": 1500.0, "bank": 200.0}
 USUAL = {"bridge": 30.0, "tunnel": 60.0, "bank": 50.0, "hall": 25.0, "port": 80.0}
+LONG = {"truss": 60.0, "warren": 60.0, "bow": 72.0, "steel_arch": 110.0, "concrete_arch": 70.0, "viaduct": 98.0, "stayed": 220.0, "lift": 80.0, "swing": 54.0, "culvert": 3.8,
+        "half_through": 24.0}            # m a bridge is long where nothing asks for a length
 
 
 def extent(w: N.Worked, kind: str, tid: str, m: float, ground=None, busy=None) -> tuple:
@@ -459,6 +591,9 @@ def extent(w: N.Worked, kind: str, tid: str, m: float, ground=None, busy=None) -
     q = np.mod(s, t.length) if round_ else s
     p, _d, _k = t.line.at(q)
     z, f = level(t, q), RB.section(t).down
+    if kind == "culvert":                                  # (it is as wide as the brook, not as the dam is long)
+        a, b = m - 0.5 * LONG[kind], m + 0.5 * LONG[kind]
+        return _inside(t, a, b)
     want = np.zeros(len(s), bool)
     join = 12.0
     if ground is not None:
@@ -471,7 +606,7 @@ def extent(w: N.Worked, kind: str, tid: str, m: float, ground=None, busy=None) -
                 near = [r for r in parts if s[r[0]] - 20.0 <= m <= s[r[-1]] + 20.0]
                 if near:                                   # over what lies there, with room for the slopes at both ends
                     r = min(near, key=lambda r: abs(0.5 * (s[r[0]] + s[r[-1]]) - m))
-                    pad = [2.0 + SLOPE * max(float(z[j] - f - g[j]) - 1.2, 0.0) for j in (r[0], r[-1])]
+                    pad = [2.0 + SLOPE * max(float(z[j] - f - g[j]) - 1.2, 0.0) if not hasattr(WK.BRIDGE[k.id], "UPRIGHT") else 4.0 for j in (r[0], r[-1])]
                     a, b = float(s[r[0]]) - pad[0], float(s[r[-1]]) + pad[1]
                     more = 0.5 * max(k.least - (b - a), 0.0)
                     return _inside(t, a - more, b + more)
@@ -499,7 +634,7 @@ def extent(w: N.Worked, kind: str, tid: str, m: float, ground=None, busy=None) -
         over = float((g - z)[near].max()) if ground is not None and near.any() else 0.0
         need = float((c - z).max()) + 0.4 + COVER if ground is not None else 8.0
         raise RailError(f"A tunnel needs a hill of {need:.0f} m over the rails. The most near here is {max(over, 0.0):.0f} m: raise a hill over the track, or lay the track lower")
-    half = 0.5 * max(k.least, USUAL[k.group] if k.id != "truss" else k.span)
+    half = 0.5 * max(k.least, LONG.get(k.id, USUAL[k.group]))
     a, b = m - half, m + half
     if not round_:
         a, b = (0.0, min(2 * half, t.length)) if a < 0.0 else (max(0.0, t.length - 2 * half), t.length) if b > t.length else (a, b)
@@ -559,7 +694,31 @@ def carry(old: N.Worked, net: N.Net) -> N.Net:
         if best is None or best[3] - best[2] < 1.0:
             continue
         works.append(N.replace(k, on=best[1], a=round(best[2], 2), b=round(best[3], 2)))
+        rest_ = _other_half(now, k, best, ends)            # task 0904i: the track was cut in two on it: the other half keeps its part of the bridge
+        if rest_ is not None:
+            i = now.net.free_id("w")
+            while any(q.id == i for q in works):
+                i += "b"
+            works.append(N.replace(k, id=i, name="", on=rest_[0], a=rest_[1], b=rest_[2]))
     return N.replace(net, works=tuple(works))
+
+
+def _other_half(now: N.Worked, k: N.Work, best, ends):
+    """(track, from, to) of a work's stretch that lies on another track than most of it does since its own was cut; None when there is none."""
+    if (best[3] - best[2]) > abs(k.b - k.a) - 1.0:
+        return None
+    for i, t in now.tracks.items():
+        if "/" in i or i == best[1]:
+            continue
+        m, o, past = t.line.locate(ends[:, 0], ends[:, 1])
+        on = (past <= 0.0) & (np.abs(o) < 0.05)
+        if on[0] == on[2]:
+            continue
+        end = float(m[0] if on[0] else m[2])
+        cut = 0.0 if end < 0.5 * t.length else t.length
+        if abs(end - cut) > 1.0 and abs(end - cut) < abs(k.b - k.a):
+            return i, round(min(end, cut), 2), round(max(end, cut), 2)
+    return None
 
 
 def problems(w: N.Worked, site: Site, ground=None, things=()) -> list:
@@ -569,11 +728,14 @@ def problems(w: N.Worked, site: Site, ground=None, things=()) -> list:
         out.append(f"Only {site.length:.0f} m long: {site.kind.least:.0f} m is the least that looks right")
     if site.kind.group == "bridge":
         if site.stones:
-            out.append("A turnout lies on it: it gets a deck with stones, open timbers do not carry one")
+            out.append(site.stones)
+        why = cannot(site, crossed(site, things))
+        if why:
+            out.append(why)
         need, what, u = headroom(site, things)
         if need > 0.05:
             out.append(f"{need:.1f} m too low over the {what} at {site.a + u:.0f} m")
-        if site.kind.id == "truss" and site.length > 2.0:
+        if site.kind.posts == "roof" and site.length > 2.0:
             k = np.abs(site.track.line.at(site.m(site.u))[2]).max()
             if k > 1.0 / 400.0:
                 out.append("A lattice bridge is straight: in this bend the train touches its sides")

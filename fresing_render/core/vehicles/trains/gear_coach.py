@@ -22,8 +22,8 @@ def corners(s, q):
         s.put(p, p.mirrored(), p.moved(np.diag([-1., -1, 1])), p.mirrored().moved(np.diag([-1., -1, 1])))
 
 
-def draw(v, more=None):
-    """``more(s, v, y, X, r, top)`` = what another sort of bogie carries besides."""
+def draw(v, more=None, city=None):
+    """``more(s, v, y, X, r, top)`` = what another sort of bogie carries besides; ``city(s, v, X, r)`` draws a metro's own motors, gear cases, discs and calipers in place of these."""
     s, r, X, top = Look(v, LIMITS["bogie"], drop=("FLANGE",)), v.wheel_r, v.axles_x[0], v.gear_high
     g = (v.gauge - 1.435) / 2
     y, q = 1.0 + g, []
@@ -73,7 +73,7 @@ def draw(v, more=None):
         q.append(M.slab("MAGNET SHOE", "worn", [(0, .085), (magnet - .06, .085), (magnet - .03, .115), (0, .115)], SIDE, w - .035, w + .035, .002, seg=1))
         q.append(tube("MAGNET HANGER", "zinc", [(magnet - .16, w, .23), (magnet - .16, w, lo - .10)], .022, v.pick(12, 7, 4)))
     # ---- brake discs on the axle, their calipers from the middle beam
-    for yy in ((.22, .46) if not driven(v) else (.50,)):
+    for yy in () if city else (.22, .46) if not driven(v) else (.50,):
         R = r * .74
         ring = [(.10, yy - .035), (.13, yy - .055), (R - .01, yy - .055), (R, yy - .050), (R, yy + .050), (R - .01, yy + .055), (.13, yy + .055), (.10, yy + .035)]
         d = M._revolved("AXLE DISC", "discrust", ring, v.pick(36, 18, 8), 34).moved(t=(X, 0, r))
@@ -82,7 +82,7 @@ def draw(v, more=None):
         if v.close:
             q.append(M.slab("BRAKE CALIPER", B, rounded([(X - R * .98, r - .05), (X - R * .45, r + .02), (X - R * .45, r + .16), (X - R * .98, r + .15)], .03, 2), SIDE, yy - .095, yy - .060, .004, seg=1))
     corners(s, q)
-    middle(s, v, y, top, lo - dip, hi - dip + .03, X, r)
+    middle(s, v, y, top, lo - dip, hi - dip + .03, X, r, city)
     if more:
         more(s, v, y, X, r, top)
     return s.ready()
@@ -97,32 +97,40 @@ def driven(v):
     return bool(getattr(v, "motor", "no") == "yes")
 
 
-def middle(s, v, y, top, z0, z1, X, r):
+def middle(s, v, y, top, z0, z1, X, r, city=None):
     """The cross beam, the air springs, the dampers that hold the car's swing, the long one against hunting, the roll bar, motors."""
     s.put(M.slab("BOGIE MIDDLE", B, rounded([(-.24, z0 + .01), (.24, z0 + .01), (.24, z1 - .01), (-.24, z1 - .01)], .03, 3), SIDE, -y + .07, y - .07, .006, seg=1))
     h = top - z1
     bag = [(0, z1 + .012), (.21, z1 + .012), (.225, z1 + .03), (.215, z1 + .05), (.262, z1 + .05 + h * .20), (.272, z1 + .05 + h * .35), (.255, z1 + .05 + h * .52), (.225, top - .03), (.245, top - .022), (.245, top), (0, top)]
     s.both(revolve("AIR SPRING", "bellows", bag, v.pick(36, 18, 8), "z").moved(t=(0, y, 0)), revolve("AIR SPRING PLATE", "bogiegrey", [(0, z1), (.25, z1), (.25, z1 + .016), (0, z1 + .016)], v.pick(28, 14, 8), "z").moved(t=(0, y, 0)))
-    o = y + .175
-    s.both(damper("LIFT DAMPER", (.36, o - .06, z0 + .10), (.36, o - .06, top - .01), .036, .60))
-    s.both(M.slab("DAMPER FOOT", B, rounded([(.29, z0 + .05), (.43, z0 + .05), (.40, z0 + .15), (.32, z0 + .15)], .02, 2), SIDE, y + .06, o - .10, .003, seg=1))
+    o, d = y + .175, .36 if not city else .285                                        # (a metro's shorter arms have their bush at .42)
+    s.both(damper("LIFT DAMPER", (d, o - (.06 if not city else .046), z0 + .10), (d, o - (.06 if not city else .046), top - .01), .036, .60))
+    s.both(M.slab("DAMPER FOOT", B, rounded([(d - .07, z0 + .05), (d + .07, z0 + .05), (d + .04, z0 + .15), (d - .04, z0 + .15)], .02, 2), SIDE, y + .06, o - .10, .003, seg=1))
     if v.gear_high > .92:                                                            # fast ones: a long damper lies along the side
         s.both(damper("YAW DAMPER", (-.34, o, top - .10), (-.34 - .62, o, top - .13), .048, .60))
         s.both(M.slab("DAMPER BRACKET", B, rounded([(-1.03, top - .24), (-.90, top - .24), (-.88, top - .06), (-1.04, top - .06)], .02, 2), SIDE, y + .06, o - .035, .004, seg=1),
                M.slab("DAMPER ARM", "chassis", rounded([(-.42, top - .17), (-.28, top - .17), (-.22, top + .02), (-.46, top + .02)], .02, 2), SIDE, o - .045, o - .030, .003, seg=1),
                M.slab("DAMPER ARM", "chassis", rounded([(-.42, top - .17), (-.28, top - .17), (-.22, top + .02), (-.46, top + .02)], .02, 2), SIDE, o + .030, o + .045, .003, seg=1))
-    s.put(tube("ROLL BAR", "castiron", [(-.33, -y + .02, z0 + .06), (-.33, y - .02, z0 + .06)], .030, v.pick(12, 7, 4)))
-    # The upper seat spans the spring and carries the roll link clevis.
-    s.box("SPRING CAP", "chassis", (-.36, .14), (y - .18, y + .10), (top - .01, top - .001), 0, 0, both=True)
-    s.box("ROLL LINK MOUNT", "chassis", (-.37, -.25), (y - .18, y - .08), (top - .035, top - .005), .005, 1, both=True)
-    s.both(tube("ROLL BAR ROD", "zinc", [(-.33, y - .13, z0 + .06), (-.31, y - .13, top - .01)], .016, v.pick(10, 6, 4)))
+    if city:  # The motors hang beside the cross beam.
+        x, w, z, up = -.185, y - .28, z1 + .045, -.115
+        s.put(tube("ROLL BAR", "castiron", [(x, -w, z), (x, w, z)], .030, v.pick(12, 7, 4)))
+        w -= .03
+        s.both(tube("ROLL BAR ROD", "zinc", [(x, w, z), (up, w, top + .02)], .016, v.pick(10, 6, 4)))
+    else:
+        s.put(tube("ROLL BAR", "castiron", [(-.33, -y + .02, z0 + .06), (-.33, y - .02, z0 + .06)], .030, v.pick(12, 7, 4)))
+        # The upper seat spans the spring and carries the roll link clevis.
+        s.box("SPRING CAP", "chassis", (-.36, .14), (y - .18, y + .10), (top - .01, top - .001), 0, 0, both=True)
+        s.box("ROLL LINK MOUNT", "chassis", (-.37, -.25), (y - .18, y - .08), (top - .035, top - .005), .005, 1, both=True)
+        s.both(tube("ROLL BAR ROD", "zinc", [(-.33, y - .13, z0 + .06), (-.31, y - .13, top - .01)], .016, v.pick(10, 6, 4)))
     s.put(revolve("PIVOT", "castiron", [(0, z0 + .02), (.12, z0 + .02), (.12, top - .02), (0, top - .02)], v.pick(20, 10, 6), "z"))
     s.both(tube("BRAKE PIPE", "galv", [(-X * .95, y + .083, z1 + .13), (-X * .6, y + .083, z1 + .12), (-X * .40, y + .083, z1 - .05), (X * .40, y + .083, z1 - .05), (X * .6, y + .083, z1 + .12), (X * .95, y + .083, z1 + .13)], .008, v.pick(8, 5, 4)))
     if v.close:
         for x, k in ((.10, 1), (-.10, -1)):
             s.both(M.hose([(x, y + .08, z0 + .12), (x + k * .05, y + .15, z0 + .02), (x + k * .12, y + .15, z0 + .10), (x + k * .10, y + .10, z1 - .03)], .012))
         s.both(M.slab("BOGIE PLATE", "alu", M.rect(-.10, z0 + .115, .04, z0 + .20, .006, 1), SIDE, y + .0755, y + .078, 0))
-    if driven(v):
+    if city:
+        city(s, v, X, r)
+    elif driven(v):
         for k in (1, -1):
             m = k * X * .52
             s.put(M.turned("MOTOR", "chassis", [(0, -.36), (.21, -.36), (.235, -.33), (.235, .33), (.21, .36), (0, .36)], v.pick(26, 12, 6)).moved(t=(m, 0, r + .03)),

@@ -5142,8 +5142,8 @@ def scene_rail_tracks(ctx):
     bpy.ops.wm.open_mainfile(filepath=blend)
     scene = bpy.context.scene
     _check(M.check_example(scene) == note, "the tracks are other ones after opening the project again")
+    _small_output(scene.fresing)                                        # (first: a new shape of the picture fits the camera to the model again)
     scene.camera = cameras.add_camera(scene, "HIGH", 35.0, "PC check tracks", points=M.example_view(scene))
-    _small_output(scene.fresing)
     info = _cpu_still(ctx, scene, "rail_tracks", "A main line, a yard, a street across (processor, draft)", model_check=False)
     t = M.worked(scene).tracks["t6"]                                    # (the yard's outermost: its far end pulled 6 m aside)
     h = next(h for h in reversed(D.handles(M.worked(scene), "t6")) if h.what in ("point", "end"))
@@ -5176,8 +5176,8 @@ def scene_rail_works(ctx):
     bpy.ops.wm.open_mainfile(filepath=blend)
     scene = bpy.context.scene
     _check(K.check_example(scene) == note, "the bridges are other ones after opening the project again")
+    _small_output(scene.fresing)                                        # (first: a new shape of the picture fits the camera to the model again)
     scene.camera = cameras.add_camera(scene, "HIGH", 35.0, "PC check bridges", points=K.example_view(scene))
-    _small_output(scene.fresing)
     info = _cpu_still(ctx, scene, "rail_works", "A tunnel and a bridge over a street (processor, draft)", model_check=False)
     before, wid = M.snapshot(scene), M.kept(scene).works[-1].id
     t0 = time.perf_counter()
@@ -5188,6 +5188,64 @@ def scene_rail_works(ctx):
     M.put_back(scene, before)
     _check(K.check_example(scene) == note, "the steel bridge did not come back")
     return f"{note}; another kind in {took:.2f} s; render {info['seconds']} s"
+
+
+@line("scene.rail_work_kinds", "Railway bridges and tunnels: every kind of bridge and tunnel mouth, the one that fits, amount and age", "next",
+      what="Fresing > Surroundings maker…, Outdoor > 10 Railway tracks, on the bridges' example: the bridge over the street taken away and put again with The one "
+           "that fits; the steel one made every kind that can stand there (the slowest one's time), the others refused with a sentence; the tunnel with all eight "
+           "mouths; Few and Many; Old; saved and opened again; rendered small (processor, draft): judge the bridge that was proposed and what stands round it",
+      order=2600)
+def scene_rail_work_kinds(ctx):
+    import bpy
+
+    from ...blender import cameras, maker_rail_works as K, maker_rails as M, rail_works as RWB, rails
+    from ...core import rail_work_fits as FT, rail_work_kinds as WK
+    from ...core.rail_line import RailError
+    scene = ctx.fresh(CRANE_A)
+    made = K.example(scene)
+    tunnel, _over, steel = made["works"]
+    tid = made["line"][0]
+    M.remove(scene, made["works"][1])
+    wid, said = K.add(scene, FT.FITS, tid, 255.0)
+    kind = K.get(scene, wid).kind
+    _check(said.startswith("it fits "), "the app did not say why its bridge fits")
+    _check(kind in WK.BRIDGES and not K.problems(scene, wid), "the bridge the app proposed over a street does not fit there")
+
+    def faces(i):
+        return len(RWB.objects(rails.collection(scene))[i].data.polygons)
+    before, slow, stands, refused = M.snapshot(scene), 0.0, 0, 0
+    for k in WK.BRIDGES:
+        t0 = time.perf_counter()
+        try:
+            K.change(scene, steel, kind=k)
+        except RailError as err:
+            _check(len(str(err)) > 20, f"{k} was refused without a reason")
+            refused += 1
+            continue
+        slow, stands = max(slow, time.perf_counter() - t0), stands + 1
+        _check(faces(steel) > 100, f"{k} is not drawn")
+    _check(stands >= 10, f"only {stands} kinds of bridge could stand over the hollow")
+    ctx.metric("rail_work_kinds.slowest", slow, "s")
+    M.put_back(scene, before)
+    for m in WK.MOUTHS:
+        K.change(scene, tunnel, mouth=m)
+        _check(faces(tunnel) > 100, f"the tunnel mouth {m} is not drawn")
+    K.change(scene, tunnel, mouth="stone", mouth2="rock", care="old")
+    K.change(scene, wid, stuff="few")
+    few = faces(wid)
+    K.change(scene, wid, stuff="many")
+    _check(faces(wid) > few, "Many puts no more round the bridge than Few")
+    _update()
+    text = rails.text(scene)
+    blend = os.path.join(ctx.work, "bridge_kinds.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(rails.text(scene) == text, "the bridges are other ones after opening the project again")
+    _small_output(scene.fresing)                                        # (first: a new shape of the picture fits the camera to the model again)
+    scene.camera = cameras.add_camera(scene, "HIGH", 35.0, "PC check kinds of bridge", points=K.example_view(scene))
+    info = _cpu_still(ctx, scene, "rail_work_kinds", "The bridge the app proposed over a street, and an old tunnel (processor, draft)", model_check=False)
+    return f"proposed: {WK.KINDS[kind].name.lower()}; {stands} kinds stand, {refused} refused with a reason, slowest {slow:.2f} s; render {info['seconds']} s"
 
 
 @line("scene.vehicles_own", "Own vehicles: one of every type saved as a file, read back and put down; the page's picture timed", "0.2.713",
@@ -5306,6 +5364,21 @@ def scene_vehicles_bus(ctx):
     _update()
     _cpu_still(ctx, scene, "vehicles_bus", "City bus and coach (processor, draft)", False)
     return f"two put down, {len(U.uses())} sorts of work and {len(U.PLACES)} places at random"
+
+
+@line("scene.vehicles_inside", "A camera inside a tram: its inside made, back to Automatic, the tram beside it unchanged", "next",
+      what="One of two equal trams gets its inside, goes back to Automatic and gets it again with a camera on a seat, with the time; floor, ceiling and both walls are round the "
+           "camera; rendered small (processor, draft): judge the seats' cloth, the posts, the doors and the lamps, no hole to the outside", order=2650.81)
+def scene_vehicles_inside(ctx):                                          # task 0905h
+    from ...blender import vehicle_inside as VI
+    scene = ctx.fresh(CRANE_A)
+    for o in [o for o in scene.objects if o.parent is None]:
+        o.location.x += 60.0                                             # the test crane out of the picture
+    note = VI.trial(scene, lambda name, s: ctx.metric(f"vehicles.{name}", s, "s"))
+    _small_output(scene.fresing)
+    _update()
+    _cpu_still(ctx, scene, "vehicles_inside", "Inside a tram, from a seat (processor, draft)", False)
+    return note
 
 
 @line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "0.2.686",

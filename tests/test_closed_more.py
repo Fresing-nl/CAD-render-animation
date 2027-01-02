@@ -191,3 +191,133 @@ def test_the_race_teams_tyres_stay_round_at_normal():
     for p in parts:
         r = np.linalg.norm((p.V - (p.V.min(0) + p.V.max(0)) / 2)[:, 1:], axis=1)
         assert len(np.unique(p.V.round(4), axis=0)) >= 16 and r[r > .1].min() > .28
+
+
+def test_workshop_wheels_are_seated_and_have_open_centres():
+    from fresing_render.core.vehicles.bodies._closed import FLOOR
+    parts = body(truck("race_team", open="set", length=9.), "close").parts
+    names = {p.name for p in parts}
+    assert {"VALVE STEM", "BALANCE WEIGHT", "WHEEL NUT", "RATCHET PIN",
+            "TOOL OUTLINE", "DRAWER RUNNER", "JACK ARM", "FUEL CAN"} <= names
+    tyres = [p for p in parts if p.name == "RACK TYRE"]
+    assert len(tyres) == 6
+    for p in tyres:
+        centre = (p.V.min(0) + p.V.max(0)) / 2
+        radii = np.linalg.norm((p.V - centre)[:, 1:], axis=1)
+        assert .19 < min(radii) < .25 and abs(max(radii) - .33) < .005
+        assert np.ptp(p.V[:, 0]) == pytest.approx(.25, abs=.003)
+        assert np.any((radii > .320) & (radii < .328))
+        rails = [q for q in parts if q.name == "TYRE RACK" and np.ptp(q.V[:, 0]) > 1]
+        assert len(rails) == 2
+        for rail in rails:
+            mid = (rail.V.min(0) + rail.V.max(0)) / 2
+            assert np.linalg.norm((mid - centre)[1:]) == pytest.approx(.348, abs=.003)
+    assert min(p.V[:, 2].min() for p in parts if p.name == "JACK WHEEL") == pytest.approx(FLOOR, abs=.001)
+
+
+def test_side_doors_leave_room_for_loading():
+    opening = [["door", {"wall": "left", "at": 4.05, "wide": .90, "high": 1.95}]]
+    for name, state, goods in (("race_team", "set", {"CUPBOARD DOOR", "TOOL WALL", "VICE"}),
+                               ("box", "rear", {"CAGE BASE", "CARGO BAR"})):
+        opts = {"cargo": "cages"} if name == "box" else {}
+        sp = truck(name, open=state, length=9., places=opening, **opts)
+        pieces = [p for p in body(sp, "close").parts if p.name in goods and p.V[:, 1].max() > .3]
+        assert pieces
+        for p in pieces:
+            assert -p.V[:, 0].min() <= 4.05 or -p.V[:, 0].max() >= 4.95, p.name
+
+
+def test_pallets_carry_the_lowest_course_of_cartons():
+    from fresing_render.core.vehicles.bodies._closed import FLOOR
+    parts = body(truck("curtain", open="all", cargo="pallets"), "close").parts
+    boards = [p for p in parts if p.name == "PALLET BOARD"]
+    blocks = [p for p in parts if p.name == "PALLET BLOCK"]
+    assert len(boards) * 9 == len(blocks) * 11 > 0
+    assert min(p.V[:, 2].min() for p in boards) == pytest.approx(FLOOR)
+    deck = max(p.V[:, 2].max() for p in boards)
+    assert deck == pytest.approx(FLOOR + .144)
+    assert min(p.V[:, 2].min() for p in parts if p.name == "CARTONS") == pytest.approx(deck)
+
+
+def test_rail_fitting_goes_through_a_slot():
+    from fresing_render.core.vehicles.interior_cargo import SLOT_PITCH
+    parts = body(truck("box", open="rear", rails="one"), "close").parts
+    plates = [p for p in parts if p.name == "LASHING RAIL" and np.ptp(p.V[:, 2]) > .07]
+    assert len(plates) == 2
+    for p in plates:
+        # Project both sides onto the wall. The missing area must equal the punched rectangles.
+        a, c = -p.V[:, 0].max(), -p.V[:, 0].min()
+        us = np.arange(a + .07, c - .05, SLOT_PITCH)
+        u, v, w = p.V[p.T].transpose(1, 0, 2)
+        projected = abs(np.cross(v - u, w - u)[:, 1]).sum() / 4
+        assert projected == pytest.approx((c-a) * .080 - len(us) * .020 * .052, abs=.00001)
+        tab, = [q for q in parts if q.name == "TRACK FITTING" and q.V[:, 1].mean() * p.V[:, 1].mean() > 0]
+        assert abs(-tab.V[:, 0] - us[-2]).max() < .010
+        assert tab.V[:, 1].min() < p.V[:, 1].min() < p.V[:, 1].max() < tab.V[:, 1].max()
+
+
+def test_tread_blocks_are_closed_with_outward_faces():
+    from fresing_render.core.vehicles.interior_wheels import PITCHES
+    parts = body(truck("car_box", open="rear", hold="straps", cargo="cars"), "close").parts
+    tread = [p for p in parts if p.name == "TREAD BLOCK"]
+    assert len(tread) == 4
+    for p in tread:
+        vertices, faces = kit.weld(p.V, p.T)
+        edges = np.vstack([faces[:, [j, (j+1) % 3]] for j in range(3)])
+        assert sorted(map(tuple, edges)) == sorted(map(tuple, edges[:, ::-1]))
+        components = kit.together(len(vertices), faces)
+        assert len(np.unique(components)) == PITCHES * 2
+        a, c, d = vertices[faces].transpose(1, 0, 2)
+        volume = np.einsum("ij,ij->i", a, np.cross(c, d))
+        assert all(volume[components == k].sum() > 0 for k in np.unique(components))
+
+
+@pytest.mark.parametrize("name, own", [
+    ("parcel", dict(open="all", shelves=6, cargo="parcels")),
+    ("catering", dict(open="all", cargo="trolleys")),
+    ("money", dict(open="all", length=6.4)),
+    ("reefer", dict(open="rear", length=9., meat="yes")),
+])
+def test_close_fittings_reach_their_supports(name, own):
+    parts = body(truck(name, **own), "close").parts
+    assert kit.triangles(parts) <= F.BUDGET["body"][0]
+    assert loose(parts) == []
+
+
+def test_stall_brackets_and_feet_clear_the_ramps():
+    from fresing_render.core.vehicles.bodies import horse_box
+    for ramp in ("side", "rear"):
+        sp = truck("horse_box", open="all", length=7., ramp_at=ramp)
+        v = values(sp)
+        parts = body(sp, "close").parts
+        feet = [p for p in parts if p.name == "STALL FOOT"]
+        assert feet and max(-p.V[:, 0].min() for p in feet) <= v.length - .12 + 1e-6
+        if ramp == "side":
+            brackets = [p for p in parts if p.name == "PIVOT BRACKET"]
+            assert min(-p.V[:, 0].max() for p in brackets) > horse_box.cabin(v) + .16 + horse_box.RAMP
+
+
+def test_separate_bottle_inlets_and_bar_bearings():
+    from fresing_render.core.vehicles.bodies._closed import HARD, W
+    parts = body(truck("food_truck", open="all", gas="yes"), "close").parts
+    inlets = [p for p in parts if p.name == "GAS INLET"]
+    assert len(inlets) == 2 and np.ptp([p.V[:, 0].mean() for p in inlets]) > .10
+    assert not [item for item in loose(parts) if item[0].startswith(("GAS", "BOTTLE", "SELECTOR"))]
+    for look, lining in (("smooth", .047), ("ribbed", .056)):
+        parts = body(truck("box", open="rear", look=look, cargo="cages"), "close").parts
+        pads = [p for p in parts if p.name == "BAR PAD"]
+        assert pads
+        for pad in pads:
+            assert abs(pad.V[:, 1]).max() == pytest.approx(W / 2 - HARD - lining)
+
+
+def test_both_lift_leaves_have_grip_and_fold_clear():
+    parts = body(truck("car_box", open="closed", way="lift"), "close").parts
+    marks = [p for p in parts if p.name == "PLATFORM EDGE"]
+    assert len(marks) == 4 and min(np.ptp(p.V[:, 2]) for p in marks) > .65
+    grip = [p for p in parts if p.name == "PLATFORM GRIP"]
+    opposite = [p for p in parts if p.name == "WAY GRIP" and p.node == "way_tip"]
+    assert grip and opposite
+    # In the folded lift opposite faces approach each other along the body axis.
+    gap = min(p.V[:, 0].min() for p in opposite) - max(p.V[:, 0].max() for p in grip)
+    assert gap == pytest.approx(.0015, abs=.00001)

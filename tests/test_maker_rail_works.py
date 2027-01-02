@@ -165,6 +165,67 @@ def test_the_page_is_drawn_for_every_kind(scene):  # noqa: F811
         W.put_back(scene, snap)
 
 
+def test_the_one_that_fits_is_found_by_the_app(scene):  # noqa: F811
+    """A hill gets a tunnel, a street a bridge that carries what is asked, a brook under a dam a culvert as wide as the brook."""
+    from fresing_render.blender import ops_maker_water as WA
+    from fresing_render.core import rail_work_fits as FT
+    ground(scene, lambda X, Y: 17.0 * np.exp(-((X + 120.0) / 40.0) ** 4), 420.0, 130.0)
+    RO.draw(scene, "street", [(20.0, -60.0), (20.0, 0.0), (20.0, 60.0)])
+    WA.draw_river(scene, [(120.0, -60.0), (120.0, 0.0), (120.0, 60.0)], 2.4, 0.6)
+    level(scene, 3.8, 205.0)
+    made = {}
+    for m in (85.0, 225.0, 325.0):
+        wid, said = K.add(scene, FT.FITS, "t1", m)
+        made[m] = K.get(scene, wid)
+        assert said.startswith("it fits "), said
+    assert made[85.0].kind == "tunnel" and made[85.0].mouth in WK.MOUTHS
+    assert made[225.0].kind in WK.BRIDGES and made[225.0].kind != "culvert" and made[225.0].a < 221.0 and made[225.0].b > 229.0
+    assert made[325.0].kind == "culvert" and abs(0.5 * (made[325.0].a + made[325.0].b) - 325.0) < 2.5
+    assert not [p.words for p in K.problems(scene, made[225.0].id)]
+
+
+def test_the_new_fields_on_the_page(scene):  # noqa: F811
+    ground(scene, lambda X, Y: 16.0 * np.exp(-(X / 45.0) ** 4))
+    level(scene, 0.7)
+    wid, _s = K.add(scene, "tunnel", "t1", 115.0)
+    OR.pick(scene, wid, 0)
+    mk = scene.fresing.maker
+    assert (mk.rail_work_mouth, mk.rail_work_mouth2, mk.rail_work_stuff, mk.rail_work_care, mk.rail_work_paint) == ("walls", "same", "usual", "track", True)
+    before = len(obj(scene, wid).data.polygons)
+    mk.rail_work_mouth, mk.rail_work_mouth2, mk.rail_work_stuff, mk.rail_work_care, mk.rail_work_paint = "hood", "rock", "many", "old", False
+    k = K.get(scene, wid)
+    assert (k.mouth, k.mouth2, k.stuff, k.care, k.clean) == ("hood", "rock", "many", "old", True)
+    assert len(obj(scene, wid).data.polygons) != before
+    assert (mk.rail_work_mouth, mk.rail_work_mouth2, mk.rail_work_stuff, mk.rail_work_care, mk.rail_work_paint) == ("hood", "rock", "many", "old", False)
+    mk.rail_work_stuff, mk.rail_work_mouth = "usual", "walls"
+    assert (K.get(scene, wid).stuff, K.get(scene, wid).mouth) == ("", "")
+
+
+def test_a_bridge_that_cannot_carry_it_is_refused(scene):  # noqa: F811
+    ground(scene, lambda X, Y: -8.0 * np.exp(-(X / 50.0) ** 4), 300.0)
+    level(scene, 1.5, 145.0)
+    snap = W.snapshot(scene)
+    with pytest.raises(RailError, match="90 m is the most"):
+        K.add(scene, "swing", "t1", 145.0, stretch=(85.0, 205.0))
+    assert W.snapshot(scene) == snap
+    wid, _s = K.add(scene, "swing", "t1", 145.0, stretch=(110.0, 180.0))
+    OR.pick(scene, wid, 0)
+    scene.fresing.maker.rail_work_to = 240.0
+    assert OR.SAID["bad"] and "90 m is the most" in OR.SAID["text"] and K.get(scene, wid).b == 180.0
+
+
+def test_nothing_of_the_dam_stays_beside_a_bridge(scene):  # noqa: F811
+    """A ridge of earth stood on the street on both sides of every bridge (task 0904g's slope of the dam, cut off at the deck's edge)."""
+    t = ground(scene, lambda X, Y: 0.0 * X, 240.0, 120.0)
+    level(scene, 7.5)
+    for kind, long in (("half_through", 26.0), ("brick_arch", 34.0), ("concrete", 60.0)):
+        snap = W.snapshot(scene)
+        wid, _s = K.add(scene, kind, "t1", 115.0, stretch=(115.0 - 0.5 * long, 115.0 + 0.5 * long))
+        y = np.linspace(-30.0, 30.0, 121)
+        assert float(t.height(np.zeros(121), y).max()) < 0.4, kind
+        W.put_back(scene, snap)
+
+
 def test_a_track_moved_keeps_its_bridge_in_its_place(scene):  # noqa: F811
     ground(scene, lambda X, Y: -8.0 * np.exp(-(X / 40.0) ** 4))
     level(scene, 1.5, count=1)

@@ -76,6 +76,9 @@ fn(id="scene.vehicles_train", order=1478, title="Trains: put together, at random
 fn(id="scene.vehicles_bus", order=1479, title="Buses and coaches: put together, at random by work and place, ready ones, your own destination sign", short="Buses",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_wish", guide="buses", tour=("vehicle_bus",),
    pccheck=("scene.vehicles_bus",), since="0.2.757", workspaces=("offshore", "product", "education", "lifting"))   # task 0888g
+fn(id="scene.vehicles_inside", order=1478.5, title="A camera inside a metro car or a tram: on a seat, at a door, along the whole car", short="Inside a train",
+   family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_inside", guide="inside-a-train", tour=("vehicle_inside",),
+   pccheck=("scene.vehicles_inside",), since="next", workspaces=("offshore", "product", "education", "lifting"))   # task 0905h
 fn(id="scene.vehicles_paint", order=1475, title="Vehicle paint: ready paints, a drum's or a tail's own colour, your logo or name", short="Vehicle paint",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_paint", guide="vehicle-paint", tour=("road_vehicles",),
    pccheck=("scene.vehicles",), since="0.2.711", workspaces=("offshore", "product", "education", "lifting"))             # task 0894b
@@ -366,6 +369,11 @@ fn(id="scene.rail_works", order=1518.362, title="Railway bridges, tunnels, retai
    tour=("rail_works",), pccheck=("scene.rail_works",), since="0.2.741", short="Railway bridges",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 14400, "model the bridge with its piers and railings, or the portal and the tube, and fit the ground to it"))  # task 0904g
+fn(id="scene.rail_work_kinds", order=1518.363, title="Railway bridges of 17 kinds and tunnel mouths of 8: the app proposes the one that fits, what stands round it, its age", family="scene",
+   panel="FRESING_PT_maker_window", button="fresing.rail_work_put", guide="railway-bridge-kinds",
+   tour=("rail_work_kinds",), pccheck=("scene.rail_work_kinds",), since="next", short="Kinds of bridge",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 28800, "look up which bridge stands over such a road, model it with its bearings, stairs and plants, and paint its rust and moss"))  # task 0904i
 fn(id="scene.rail_hall", order=1518.364, title="Railway track in a hall or on a quay: inspection pit, wheelset stands, doors, a port crane's rails", family="scene",
    panel="FRESING_PT_maker_window", button="fresing.rail_doors", guide="railway-hall",
    tour=("rail_works",), pccheck=("scene.rail_works",), since="0.2.741", short="Track in a hall",

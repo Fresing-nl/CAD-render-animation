@@ -20,7 +20,7 @@ from . import rail_work_looks as WL
 
 TAG = "fr_rail_work"             # on an object: the work's id
 KEY = "fr_rail_work_key"
-VERSION = 1
+VERSION = 2
 AGES = {"NEW": 0.05, "SLIGHT": 0.55, "WORN": 1.0}
 WET = ("pond", "lake", "river")
 TIMES: dict = {}
@@ -74,6 +74,15 @@ def things(scene, s, w=None) -> list:
     if wet.any():
         X, Y = _grid(s)
         out.append(RW.Under(np.stack([X[wet], Y[wet]], 1), z[wet], "water", RW.WATER_FREE))
+    return out
+
+
+def rests(scene) -> dict:
+    """{a bridge's id: its metres where it rests} of the bridges an overhead line hangs from (task 0904i)."""
+    out = {}
+    for s in sites(scene):
+        if s.kind.group == "bridge" and s.kind.posts == "roof":
+            out[s.id] = tuple(round(float(u), 3) for u in RW.supports(s, RW.crossed(s, things(scene, s))))
     return out
 
 
@@ -167,18 +176,31 @@ def _look_values(scene, s) -> dict:
         age = min(age, 0.4)
     if s.look == "new":
         age = 0.05
-    return {WL.AGE: float(age), WL.RUST: 1.0 if s.look == "rust" else 0.12 + 0.35 * age, WL.PAINT: paint}
+    age = CARES.get(s.work.care, age)
+    if s.kind.group == "bridge" and s.look not in WL.PAINTS:       # (what is steel on a bridge of stone, concrete or timber)
+        paint = WL.PAINTS["grey"]
+    old = s.kind.wall or (s.kind.id == "tunnel" and s.look != "concrete")
+    return {WL.AGE: float(age), WL.RUST: 1.0 if s.look == "rust" else 0.12 + 0.35 * age, WL.PAINT: paint, WL.TINT: tint_of(s), WL.SOOT: 0.75 * max(age - 0.3, 0.0) if old else 0.0}
+
+
+CARES = {"fresh": 0.05, "used": 0.55, "old": 1.0}
+
+
+def tint_of(s) -> tuple:
+    if s.kind.wall or s.kind.id == "trestle":
+        return WL.TINTS.get(s.look, (1.0, 1.0, 1.0))
+    return (1.0, 1.0, 1.0)
 
 
 def wall_of(s) -> str:
     if s.look in WL.WALLS:
         return s.look
-    return "stone" if s.kind.id == "truss" else "concrete"
+    return s.kind.wall or {"girder": "stone", "truss": "stone", "bow": "stone", "half_through": "brick", "lift": "stone", "swing": "stone"}.get(s.kind.id, "concrete")
 
 
-def _dress(me, s) -> None:
+def _dress(me, s, d: dict) -> None:
     """The mesh's materials – before it is filled: taking them out sets every face to the first one."""
-    want = WL.slots(wall_of(s))
+    want = WL.slots(wall_of(s), {int(i) for i in np.unique(d["mat"])})
     if list(me.materials) != want:
         me.materials.clear()
         for m in want:
@@ -187,7 +209,7 @@ def _dress(me, s) -> None:
 
 def _digest(scene, s, under, over) -> str:
     h = hashlib.blake2b(digest_size=12)
-    h.update(repr((VERSION, SH.VERSION, s.work.kind, s.a, s.b, s.sides, s.look, s.deck, s.span, s.step, sorted((i, t.type.id, round(a, 3), round(b, 3)) for (i, a, b, _y), t in
+    h.update(repr((VERSION, SH.VERSION, s.work.kind, s.a, s.b, s.sides, s.look, s.deck, s.span, s.step, s.mouths, s.stuff, s.work.care, s.work.clean, sorted((i, t.type.id, round(a, 3), round(b, 3)) for (i, a, b, _y), t in
                                                                                                  ((q, s.tracks[q[0]]) for q in s.lanes)))).encode())
     P, _d, n = s.at(s.u)
     for a in (P, s.left, s.right, s.z):
@@ -244,7 +266,7 @@ def update(scene, coll, new: bool = True, force: bool = False) -> int:
             d["co"] = d["co"] - at
             if tuple(ob.location) != tuple(at):
                 ob.location = at
-            _dress(ob.data, s)
+            _dress(ob.data, s, d)
             fill(ob.data, d)
             ob[KEY] = key
             n += 1

@@ -26,9 +26,14 @@ GROUPS = ("Body", "Lettering", "Running gear", "Ends", "On it", "Load", "Driving
 GAUGES = ((1.435, "Normal, 1435 mm"), (1.0, "Metre, 1000 mm"), (1.067, "Cape, 1067 mm"), (1.52, "Russian, 1520 mm"), (1.668, "Iberian, 1668 mm"), (.75, "Narrow, 750 mm"), (.6, "Field railway, 600 mm"))
 
 # triangles: close, near, light. More is thinned out. The whole vehicle: 300,000, 60,000, 6,000, far 300 (tasks/0885-simple-and-detailed-vehicles.md)
-BUDGET = {"body": (90000, 16000, 1700), "head": (50000, 9000, 900), "bogie": (24000, 5000, 320), "set": (5000, 900, 110), "bogies": (9000, 1300, 100), "sets": (2000, 260, 40),
+class Most(dict):
+    """The limits of every kind of piece; ``full`` = those of the level "Full" (task 0905h): a car one can stand in, a bogie from the pit."""
+    full = {"body": 1500000, "head": 420000, "bogie": 200000, "set": 45000, "end": 30000, "thing": 60000}
+
+
+BUDGET = Most({"body": (90000, 16000, 1700), "head": (50000, 9000, 900), "bogie": (24000, 5000, 320), "set": (5000, 900, 110), "bogies": (9000, 1300, 100), "sets": (2000, 260, 40),
           "beam": (5000, 900, 60), "end": (9000, 1300, 120), "thing": (12000, 1800, 120), "load": (24000, 3200, 260), "stand": (3000, 500, 40),
-          "whole": (300000, 60000, 6000)}            # all of it together: a car with two cabs on four bogies came over it with every piece inside its own (``modular.fair``)
+          "whole": (300000, 60000, 6000)})            # all of it together: a car with two cabs on four bogies came over it with every piece inside its own (``modular.fair``)
 FAR = {"body": 60, "head": 48, "bogie": 24, "bogies": 24, "set": 12, "sets": 12, "beam": 0, "end": 24, "thing": 12, "load": 12, "stand": 0}
 MANY = 4                                # with more bogies than this they take the plainer limits ``bogies`` and ``sets``
 
@@ -416,6 +421,10 @@ class TrainFrame(Frame):
     order = ("front_on", "rear_on", "roof", "below", "load", "loads", "speed", "power", "pull", "shift", "pivots", "length", "under", "tail", "head", "rear", "front", "gear", "gauge", "body")
     lead = ("body", "gear", "head", "tail", "front", "rear")
     prefixes = ("body", "head", "tail", "gear")
+
+    def full(self, sp) -> bool:
+        """The cars one can stand in: their body has an inside of its own at "Full" (task 0905h)."""
+        return body_of(sp).full
 
     def fields(self, sp) -> tuple:
         return fields(sp)

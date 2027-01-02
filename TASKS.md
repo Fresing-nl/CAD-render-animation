@@ -818,12 +818,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0903c | **The parts for the large van** – pictures for his OK (owner 25 Dec) | worker | Opus · High | **his answer 1 Jan: more detail, more real → 1042b** | tasks/0903-change-any-part.md |
 | 0903d | **Presets, and random over all parts, trucks and vans** (owner 25 Dec) | worker | Opus · Medium | open – after 0903b, c and 0883f | tasks/0903-change-any-part.md |
 | 0904e | **Level crossings that close for a train** – clip for his OK (owner 25 Dec) | worker | Opus · Medium | open – after 0904c, d, and 0629e on `main` | tasks/0904-railway-tracks.md |
-| 0904f2 | **Masts in more detail (his words 30 Dec); beside the track: signals, platforms, buffer stops, fences** – pictures for his OK (owner 25 Dec; 0904f's part 2) | worker | Opus · High | **his OK (1 Jan): goes in with 1041b**; more types later: 1045 | tasks/0904-railway-tracks.md |
-| 0904i | **Railway bridges and tunnels of many kinds, with what stands on and round them** (owner 30 Dec) – pictures for his OK | worker | Opus · High | **his OK (1 Jan): goes in with 1041b**; more types later: 1045 | tasks/0904-railway-tracks.md |
 | 0905c | **Locomotives and wagons, all kinds** (owner 25 Dec) | worker | Opus · High | split into **0905c1, 0905c2** (lead 28 Dec) | tasks/0905-trains-you-put-together.md |
 | 0905d | **Passenger trains, metro, trams** (owner 25 Dec) | worker | Opus · High | split into **0905d1, 0905d2** (lead 28 Dec) | tasks/0905-trains-you-put-together.md |
-| 0905f | **Couple, shunt, load and unload, doors, pantograph** – clip for his OK (owner 25 Dec) | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041b**; more types later: 1045 | tasks/1039-new-year-next.md |
-| 0905h | **Metro and trams: an inside to render in, and what drives them** (owner 30 Dec) – pictures for his OK | worker | Opus · High | **his OK (1 Jan): goes in with 1041b**; more types later: 1045 | tasks/0905-trains-you-put-together.md |
 | 0906b | **"Railways" in Real place** – pictures for his OK (owner 25 Dec) | worker | Opus · Medium | **built, read: good; goes in with 1031b** (31 Dec) – his OK on the pictures is still open – `claude/happy-carson-hpsg2t` | tasks/0906-real-railways-from-the-map.md |
 | 0906d | **Sleeper and rail kind from an aerial photo: a try-out** (findings only) (owner 25 Dec) | worker | Opus · Medium | later – after 0906c, only if 0904p finds a photo that may be used | tasks/0906-real-railways-from-the-map.md |
 | 0907a | **Service vehicles for road and rail: truck, van, excavator, platform** – clip for his OK (owner 25 Dec) | worker | Opus · High | **built, waits for his OK (29 Dec)** on the second round of the clip, `0907a/clip.mp4` in the private clips repository – `claude/serene-newton-wn1uzk`; 0905e2 and 0908d: `tasks/0907/ROADRAIL-API.md` | tasks/0907-work-on-the-track.md |
@@ -933,8 +929,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1037a | **The wake when a ship slows down; a faster wake** (owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
 | 1037b | **The wet at the hull, round 3** (0864a; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
 | 1037c | **Loaders and dumpers, round 3: engineering and hydraulics, the 20 t loader first** (0891f; owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: engine covers and all round the engine → 1042e** | tasks/1037-his-remarks-of-31-december.md |
-| 1037d | **Fire and rescue trucks: the outside in detail, engineering checked** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041b**; more types later: 1045 | tasks/1037-his-remarks-of-31-december.md |
-| 1037e | **Inside the truck bodies: wheels, shelves, tools, lashing** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041b**; more types later: 1045 | tasks/1037-his-remarks-of-31-december.md |
 | 1037f | **Yards, quays and fields by kind of work** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: looks ok, many more types → 1043h** | tasks/1037-his-remarks-of-31-december.md |
 | 1037g | **Fences, walls, hedges: winter, untrimmed, sizes, and which stands where** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: looks ok, many more types → 1043h** | tasks/1037-his-remarks-of-31-december.md |
 | 1037h | **Things for quays, ports and yards that hold up close by** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | waits: 1031c green, his pick 1034a or b (31 Dec) | tasks/1037-his-remarks-of-31-december.md |
@@ -945,7 +939,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1037m | **Jets and sprays, round 2** (0898c; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
 | 1044c | **The cable run and the cut: picks, warnings and depths that are right** (dry run) | second AI | GPT-6.3 Astra · High | built, read: good; third run going (2 Jan 02:15) | tasks/1044-what-a-dry-run-found.md |
 | 1041a | **His yes, joined: water, sea, lifting tools** (1037a, 1037b, 1037m, 0862d, 0858h) | second AI | GPT-6.3 Astra · High | built, read: good; its run is red in the joints: **round 2 can start** (tasks/answers/2027-01-02.md) | tasks/1041-his-yes-of-1-january.md |
-| 1041b | **His yes, joined: rescue trucks, insides of bodies, railways** (1037d, 1037e, 0905f, 0904i, 0904f2, 0905h) | second AI | GPT-6.3 Astra · High | built, read: good; second run going (2 Jan) | tasks/1041-his-yes-of-1-january.md |
 | 1041c | **His yes, joined: older ones** (0885a, 0887b2, 0908b, 0639d, 0927, 0894g, 0897b with the hook’s rope reeled, 0889d) | second AI | GPT-6.3 Astra · Medium | built, read: good; second run going (2 Jan) | tasks/1041-his-yes-of-1-january.md |
 | 1041d | **One truck: 1017q, o, n1, n2 joined, and the suspension that clashes** (1019a; his word 1 Jan) – film and pictures | second AI | GPT-6.3 Astra · High | built, read: good; its run is red in the joints: **round 2 can start** (tasks/answers/2027-01-02.md) | tasks/1041-his-yes-of-1-january.md |
 | 1041f | **The world goes in** (1035z with 1020e, h, i, 1035a – l; rivers, ways and the moor brook off as standard) | second AI | GPT-6.3 Astra · High | built, read: good; its run is red in the joints: **round 2 can start** (tasks/answers/2027-01-02.md) | tasks/1041-his-yes-of-1-january.md |
@@ -1061,6 +1054,13 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1041b | **His yes, joined: rescue trucks, insides of bodies, railways** · tasks/1041/b/REPORT.md | train |
+| 0904f2 | **Masts in more detail (his words 30 Dec); beside the track: signals, platforms, buffer stops, fences** · tasks/0904-railway-tracks.md | train |
+| 0905h | **Metro and trams: an inside to render in, and what drives them** · tasks/0905-trains-you-put-together.md | train |
+| 0904i | **Railway bridges and tunnels of many kinds, with what stands on and round them** · tasks/0904-railway-tracks.md | train |
+| 0905f | **Couple, shunt, load and unload, doors, pantograph** · tasks/1039-new-year-next.md | train |
+| 1037e | **Inside the truck bodies: wheels, shelves, tools, lashing** · tasks/1037-his-remarks-of-31-december.md | train |
+| 1037d | **Fire and rescue trucks: the outside in detail, engineering checked** · tasks/1037-his-remarks-of-31-december.md | train |
 | 1041e | **Speed, review and AI on the place, joined** · tasks/1041/e/REPORT.md | train |
 | 1021c | **… the workbench, and the proof with a real model on five places** – page for his OK · tasks/1040-his-priorities-of-1-january.md | train |
 | 1021b | **Improve a made place in Blender** – linked tools, private views, Review cards on the map and undo by run · tasks/1039-new-year-next.md | train |

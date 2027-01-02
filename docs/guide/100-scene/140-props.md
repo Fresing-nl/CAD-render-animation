@@ -166,6 +166,10 @@ its boom at work and turned to 0°, then **Stands** to emptying. When the hook h
 - **Shutters**, **Footboards**, **Rear shutter** open on what a real one carries: hoses, breathing sets, a generator, cones, tools, the pump with its panel.
 - **At work:** the ladder's legs come out, the ladder turns, rises and draws out, its last piece bends down; water cannons turn and rise; the light mast goes
   up; the command vehicle has a door with steps and an awning. What cannot be is refused, and the line under the picture says why.
+- To see the pump, open the **Rear shutter** and look in from behind. In Close-up you can follow the red hose through the rollers to its nozzle.
+- On the **Turntable ladder**, choose **At work** to extend the feet. Draw the ladder out until the top joint clears the section below it before bending
+  the tip. If the cage goes too far, draw the ladder in or raise it. These limits are estimates for the picture. They cannot tell you where a real ladder is safe.
+- A full **Tank engine** needs room for its crew and equipment as well as water. A larger tank can change which chassis fits.
 - **Blue lights** – a bar on the cab, two beacons, lamps in the grille, along the roof and at the rear – exist on these trucks only. They light when you set the
   **Working** lamps on, never by themselves.
 - **Ready paints** under **Paint**: German, Dutch and British ways of marking, and plain ones. The word on it (FEUERWEHR, BRANDWEER, FIRE, RESCUE) and the made-up
@@ -180,7 +184,7 @@ a few minutes. The pictures of a van's choices also take a while the first time.
 <a id="full-detail"></a>
 **A truck in full detail.** **Quality** on the page is at **Automatic**: each vehicle is drawn as finely as its size in the picture asks for. For the one truck the
 film is about press **Full detail**. Then everything stands inside the cab – floor, seats, dashboard, bunk –, the panels have both their sides, and an open door shows the real cab
-behind it. What it costs stands beside the button. Vehicles that share parts share that cost, and **Automatic** takes it away again. So far only trucks have it. Under **Condition**, **Driver's door open** opens the door; under **Cab**, **Steering wheel** puts it on the right.
+behind it. What it costs stands beside the button. Vehicles that share parts share that cost, and **Automatic** takes it away again. Trucks, metro cars and trams have it. Under **Condition**, **Driver's door open** opens the door; under **Cab**, **Steering wheel** puts it on the right.
 
 **Inside the cab.** Choose **Full detail**. In **Whole cab** pick **Work truck**, **Comfort** or **Show truck**.
 The choice covers the driver's place, seats and belts, floor and roof, sleeping area and the fittings behind the panels.
@@ -214,6 +218,8 @@ its **Wall**, how far **From the front** it stands (in the rear and front wall: 
 under the picture says why. For things in the rear choose **Closed wall** at **Rear** first; for a window above the cab the body must be higher than the cab. **More of the body** has the lashing
 rails, lamps inside, a partition, a second floor and a roof that lets light in. Inside lamps move clear of roof openings.
 With **Sheets between posts**, posts move clear of work lamps. If there is too little room, move a fitting or choose fewer posts.
+
+**Inside a truck.** Choose **Race team truck**, then under **Body** set **Stands** to **Fully set up**. Look in from the rear to see the spare wheels and tool drawers. The jack and fuel can fit beside the rack when there is enough free wall. For a close view of the straps over a car’s tyres, choose **Closed car box** and **Open at the rear**. In a box or refrigerated truck, a side door leaves an aisle through the load. A short stretch of floor beside the door may no longer fit a pallet or roll cage.
 
 **Paint.** The button beside **Scheme** shows your vehicle in every scheme: one colour, stripes, a swoosh to the rear, two colours that fade … Each
 colour can be typed as a RAL number or picked. Give it a **company name** that exists nowhere, or **your logo**: the logo of a brand kit, or a picture file,
@@ -267,6 +273,17 @@ coupled on your PC its shapes are made first, up to a minute; the bar at the bot
 - **Change all alike** gives your choice to every vehicle of that kind, and a paint to the whole train in one piece. **Only this one** and the arrows beside it step from wagon to wagon.
 - The words under the list say how long and heavy it is, how fast it may go and whether the locomotive can pull it.
 - **Save as mine…** keeps the whole train as one.
+
+<a id="inside-a-train"></a>
+**A camera inside a metro car or a tram.** Click the car in the 3D view, press **Camera inside** in the panel **Vehicles** and choose a place:
+
+- **From a seat** looks across the car, **At the door** along it past the posts, **Along the whole car** from one end to the other, **Behind the driver** over the desk at the way ahead
+  (in a car that has a cab).
+- The car then gets **Full detail**: seats with their cloth, posts and straps, doors with their buttons, lamps, signs, the driver's cab. The first time takes 10 seconds to 3 minutes; the bar at the
+  bottom shows how far it is. The other cars of the train stay light.
+- Press **0** on the number pad to look through the camera. It rides along when the train drives. Move it as any other camera.
+- People: press **Change…** and choose how many under **Inside**. For the evening set the lamps of the car with **Lamps**.
+- **Automatic** beside **Quality** on the page takes the inside away again; the camera stays.
 
 **Place it** puts the whole train down with one click; the first vehicle hangs on the mouse. Near a [railway track](#railway-tracks) of the project it stands on the rails, also in a bend; **R** turns it round
 there. When the track is too short the line at the mouse says by how much. All of it is selected afterwards. To come back to it later, click one vehicle and press **Select the whole train**;

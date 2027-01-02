@@ -37,7 +37,7 @@ CHOICES = (Field("lamps", "Its lamps", (Option("slim", "Lines of light"), Option
 
 def one(id_, label, mass, weight, fields=CHOICES):
     return Head(id_, label, head, version=2, weight=weight, kinds=("rail_metro",), long=lambda v, L=SHEETS[id_].long: L, mass=mass,
-                asks=("wide", "floor", "high", "end", "reach", "front_x", "rear_x", "length", "gear_half"), says=("number",), fields=fields, close=True)
+                asks=("wide", "floor", "high", "end", "reach", "front_x", "rear_x", "length", "gear_half"), says=("number",), fields=fields, close=True, full=True)
 
 
 TUBES = tuple(Field(f.id, f.label, f.options[::-1]) if f.id in ("lamps", "way_out") else f for f in CHOICES)

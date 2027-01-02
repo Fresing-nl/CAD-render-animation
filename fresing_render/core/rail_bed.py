@@ -125,8 +125,9 @@ def tables(w: N.Worked) -> list:
 class _Bed:
     """One track as the stamp uses it: its section, boxes, their reach, the stretches without ground."""
 
-    def __init__(self, track: N.Laid, gaps):
+    def __init__(self, track: N.Laid, gaps, wide=()):
         self.track, self.id = track, track.id
+        self.wide = tuple(wide)                            # task 0904f2: ((from, to, side, m beside the middle), …) level ground for a platform
         self.sec = section(track)
         self.gaps = tuple(gaps)
         self.sites = ()                                    # task 0904g: bridges, tunnels, walls … that lie on this track
@@ -140,13 +141,33 @@ class _Bed:
         self.plain = np.array([[*p[i:j + 1].min(0), *p[i:j + 1].max(0)] for i, j in zip(a, a[1:])]) + \
             np.array([-0.3, -0.3, 0.3, 0.3])
 
+    @property
+    def most(self) -> float:
+        """The widest half of its formation."""
+        return max([self.sec.half, *(q[3] for q in self.wide)])
+
+    def half(self, m, o):
+        """Half the formation at places ``m`` along, ``o`` beside: wider under a platform, over 4 m of track into the usual."""
+        h = self.sec.half
+        if not self.wide:
+            return h
+        m, o = np.asarray(m, float), np.asarray(o, float)
+        out = np.full(np.broadcast_shapes(m.shape, o.shape), h)
+        for a, b, side, far in self.wide:
+            u = np.where(np.isfinite(m), m, -1e9)
+            if self.track.closed:
+                u = a - 5.0 + np.mod(u - a + 5.0, self.track.length)
+            on = np.clip(np.minimum(u - a, b - u) / 4.0 + 1.0, 0.0, 1.0) * (o * side > 0.0)
+            out = np.maximum(out, h + max(far - h, 0.0) * on)
+        return out
+
     def boxes(self):
-        r = (self.sec.half + self.reach + 1.0)[:, None]
+        r = (self.most + self.reach + 1.0)[:, None]
         return self.plain + r * np.array([[-1.0, -1.0, 1.0, 1.0]])
 
     def key(self) -> tuple:
         t = self.track
-        return (t.type.id, t.gauge, self.gaps, *(s.key() for s in self.sites), *(a.tobytes() for a in (
+        return (t.type.id, t.gauge, self.gaps, self.wide, *(s.key() for s in self.sites), *(a.tobytes() for a in (
             t.line.x, t.line.y, t.line.h, t.line.s, t.line.k0, t.line.k1, *t.rise, *t.cant_at)))
 
     def level(self, m) -> tuple:
@@ -173,7 +194,8 @@ class _Bed:
 @dataclass
 class Rails(T.Stamp):
     """Every field is a saved setting. ``net``: the net's text (``rail_net.to_text``) – the one place it is kept.
-    ``open``: ((track, from metre, to metre), …) without ground of their own. ``sink``: how much lower the ballast is made
+    ``open``: ((track, from metre, to metre), …) without ground of their own. ``wide``: ((track, from, to, side, metres beside its middle), …)
+    where the level ground reaches further: under a platform (task 0904f2 puts it there). ``sink``: how much lower the ballast is made
     (m) where a finer mesh lies on it."""
     net: str = ""
     open: tuple = ()
@@ -182,6 +204,7 @@ class Rails(T.Stamp):
     cut: float = 1.5
     slot: int = 1                    # gravel
     slab_slot: int = 4               # concrete
+    wide: tuple = ()
     id: str = "rails"
     order = 36                       # after the roads and their junctions, before bumps, yards, water and the pad
     keep_near = True
@@ -197,7 +220,7 @@ class Rails(T.Stamp):
         return self._worked
 
     def _ready(self, worked=None):
-        key = (self.net, self.open)
+        key = (self.net, self.open, self.wide)
         if self._text == key:
             return
         w = worked if worked is not None else N.work(N.from_text(self.net) if self.net else N.Net(""))
@@ -212,7 +235,7 @@ class Rails(T.Stamp):
         for i, t in w.tracks.items():                       # task 0904c: on a floor
             if t.track.floor:
                 gaps[i] = [(-1.0, t.length + 1.0)]
-        self._beds = [_Bed(t, sorted(gaps.get(i, ()))) for i, t in w.tracks.items() if "/" not in i]
+        self._beds = [_Bed(t, sorted(gaps.get(i, ())), sorted(q[1:] for q in self.wide if q[0] == i)) for i, t in w.tracks.items() if "/" not in i]
         self._tables = tables(w)
         for b in self._beds:
             b.sites = tuple(s for s in sites if s.track.id == b.id)
@@ -232,7 +255,7 @@ class Rails(T.Stamp):
         o = np.arange(0.0, REACH_MAX + 0.5 * REACH_STEP, REACH_STEP)
         far = np.zeros(len(m))
         for side in (1.0, -1.0):
-            q = side * (sec.half + o)
+            q = side * (np.reshape(bed.half(m, np.full(len(m), side)), (-1, 1)) + o)
             x, y = p[:, 0, None] - q * d[:, 1, None], p[:, 1, None] + q * d[:, 0, None]
             h = t._bilinear(t.base, x, y)
             far = np.maximum(far, self._meets(h, z[:, None], o))
@@ -280,6 +303,10 @@ class Rails(T.Stamp):
                 isinstance(v, (tuple, list)) and len(v) == 3 and isinstance(v[0], str) for v in self.open):
             raise T.TerrainError("An open stretch needs a track, and the metres from and to")
         self.open = tuple((a, T._number(b, "An open stretch"), T._number(c, "An open stretch")) for a, b, c in self.open)
+        try:
+            self.wide = tuple((str(q[0]), *(T._number(v, "The ground under a platform") for v in q[1:5])) for q in self.wide)
+        except (TypeError, IndexError):
+            raise T.TerrainError("The ground under a platform needs a track, metres from and to, a side and a width") from None
 
     def check(self):
         self._tidy()
@@ -328,7 +355,7 @@ class Rails(T.Stamp):
             k = (r[:, 0] <= x1) & (r[:, 2] >= x0) & (r[:, 1] <= y1) & (r[:, 3] >= y0)
             if not k.any():
                 continue
-            m, o, past = b.track.line.locate(X, Y, far=b.sec.half + float(b.reach[k].max()) + 1.0 + more)
+            m, o, past = b.track.line.locate(X, Y, far=b.most + float(b.reach[k].max()) + 1.0 + more)
             i = np.clip(np.searchsorted(b.cuts, m, "right") - 1, 0, len(b.reach) - 1)
             yield b, m, o, past, b.reach[i]
 
@@ -342,7 +369,7 @@ class Rails(T.Stamp):
             s = b.sec
             z, fall = b.level(m)
             gap = b.off_gap(m) if b.gaps else 0.0
-            d = np.maximum(np.abs(o) - s.half, 0.0)
+            d = np.maximum(np.abs(o) - b.half(m, o), 0.0)
             end = np.maximum(past, gap)
             out = np.where(np.isfinite(end), np.sqrt(d * d + end * end), np.inf)
             f = z - s.down
@@ -408,7 +435,7 @@ class Rails(T.Stamp):
         X, Y = np.broadcast_arrays(np.asarray(X, float), np.asarray(Y, float))
         out = np.ones(X.shape)
         for b, m, o, past, _r in self._near(X, Y, reach):
-            d = np.maximum(np.abs(o) - b.sec.half, 0.0)
+            d = np.maximum(np.abs(o) - b.half(m, o), 0.0)
             end = np.maximum(past, b.off_gap(m)) if b.gaps else past
             far = np.sqrt(np.where(np.isfinite(end), d * d + end * end, 1e12))
             out = np.minimum(out, T.smoothstep(CLEAR + reach, CLEAR + reach + 1.0, far))
@@ -420,7 +447,7 @@ class Rails(T.Stamp):
             return None
         grown = []                                         # (also where the banks reach less far now: what lay beyond)
         for b in self._beds:
-            r = b.plain + (b.sec.half + REACH_MAX) * np.array([-1.0, -1.0, 1.0, 1.0])
+            r = b.plain + (b.most + REACH_MAX) * np.array([-1.0, -1.0, 1.0, 1.0])
             k = np.nonzero((r[:, 0] <= rect[2]) & (r[:, 2] >= rect[0]) & (r[:, 1] <= rect[3]) & (r[:, 3] >= rect[1]))[0]
             was = b.boxes()[k]
             if len(k) and self._measure(t, b, k):
@@ -468,7 +495,7 @@ def put(t: T.Terrain, net, **settings) -> Rails:
     if old is None:
         return t.add_stamp(new)
     was, now = {b.id: b for b in old._beds}, {b.id: b for b in new._beds}
-    same = all(getattr(old, k) == getattr(new, k) for k in old.settings() if k not in ("net", "open"))
+    same = all(getattr(old, k) == getattr(new, k) for k in old.settings() if k not in ("net", "open", "wide"))
     rects = []
     for i in {**was, **now}:
         a, b = was.get(i), now.get(i)

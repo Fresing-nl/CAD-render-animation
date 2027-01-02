@@ -4,6 +4,9 @@
 x = 0 its middle, z from the rail. The plain one of ``trains_plain/cars.py`` gives the choices and the names; the heads are ``cab_metro``'s."""
 from __future__ import annotations
 
+import math
+
+from ..kit import rbox
 from ..train_frame import Body, Field, Number, Option
 from ..trains_plain.cars import IN, METRO, carriage
 from .body_tram import band
@@ -22,6 +25,26 @@ class Metro(City):
         self.glass = (.50, .13, .36, .36) if not self.tube else (.70, .17, .33, .33)
         a, b = max(side_city.bays(self, .10), key=lambda q: (round(q[1] - q[0], 1), -q[0]), default=(-1, 1))
         self.number = ((a + b) / 2, self.bed + (.36 if not self.tube else .30) - .0375)           # in the middle of its longest wall, over the sill
+
+    def housings(self):
+        """A low floor in a small tunnel: the wheels reach higher than it, each has its box, room to turn and to spring in it (task 0905h)."""
+        v = self.v
+        r = v.wheel_r + .030 + .035                                              # with its flange, and what the springs give
+        if v.wheel_r + r < self.bed - .06:
+            return []
+        half = math.sqrt(max(.01, r * r - (self.bed - .06 - v.wheel_r) ** 2)) + .045
+        near = lambda x, k: min([x + k * half] + [d - k * (h + .02) for d, h in self.doors if (d - x) * k > 0], key=lambda e: e * k)          # noqa: E731  never into a doorway
+        return sorted((near(x + q, -1), near(x + q, 1), v.gauge / 2 - .145, round(v.wheel_r + r + .025, 3)) for x in {v.front_x, v.rear_x} for q in v.axles_x if abs(x + q) < self.L - .1)
+
+    def slabs(self, x0, x1, half):
+        out, x = [], x0
+        for a, b, y, _z in self.housings():
+            a, b = max(a, x0), min(b, x1)                                                   # only what lies in the stretch asked for
+            if b - a < .02:
+                continue
+            out += [(x, a, half)] * (a - x > .02) + [(a, b, y)]
+            x = b
+        return out + [(x, x1, half)] * (x1 - x > .02)
 
     sill = property(lambda self: .74)
     head = property(lambda self: min(1.92, self.v.high - .30 - self.v.floor - .22 * (self.v.high < 3.2)))
@@ -57,7 +80,7 @@ def metro(v):
         band(A, P, w)
     C.ends(s, A, P, w)
     if v.near:
-        C.inside(s, A, P, w, seating, screens)
+        C.inside(s, A, P, w, inside, screens)
         C.roof(s, A, P, w)
     C.under(s, A, P, w)
     C.writing(s, A, P, w)
@@ -65,6 +88,15 @@ def metro(v):
     if v.close:
         signs(s, A, P)
     return s.ready()
+
+
+def inside(P, v, out):
+    seating(P, v, out)
+    for x0, x1, y0, z in P.housings():
+        y1, f = P.S.half(P.bed + .4) - C.WALL, P.bed
+        for k in (1, -1):
+            out += [rbox("WHEEL BOX", "rail_shell", size, at, .006, 0) for size, at in (((x1 - x0, y1 - y0, .016), ((x0 + x1) / 2, k * (y0 + y1) / 2, z - .008)), ((x1 - x0, .012, z - f + .05), ((x0 + x1) / 2, k * (y0 + .006), (z + f - .05) / 2)),
+                    ((.012, y1 - y0, z - f + .05), (x0 + .006, k * (y0 + y1) / 2, (z + f - .05) / 2)), ((.012, y1 - y0, z - f + .05), (x1 - .006, k * (y0 + y1) / 2, (z + f - .05) / 2)))]
 
 
 def signs(s, A, P):
@@ -91,7 +123,7 @@ LOOK = (
 
 
 def made(own):
-    return {**own, "asks": (*own["asks"], "gear_half"), "fields": (*own["fields"], *LOOK), "doors": C.doors, "close": True, "says": ("number", "name", "mark"), "version": 2}
+    return {**own, "asks": (*own["asks"], *(q for q in ("gear_half", "gauge", "wheel_r", "axles_x") if q not in own["asks"])), "fields": (*own["fields"], *LOOK), "doors": C.doors, "close": True, "full": True, "says": ("number", "name", "mark"), "version": 2}
 
 
 MODULE = Body("metro_car", "Metro car", metro, weight=5, mass=lambda v: .85 * v.length,

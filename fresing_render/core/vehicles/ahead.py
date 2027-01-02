@@ -26,7 +26,7 @@ def _groups(sp: dict, levels, parts: bool = False) -> list:
     more = []
     if spec.is_full(sp):                                              # full detail besides (task 1017a): the cab again, and whatever else draws more there
         rich = modular.pieces_at(lay, modular.FULL)
-        more = [([p for p in rich if p.kind == "cab"], (modular.FULL,))] + [([p], (modular.level_of(p.module, modular.FULL),)) for p in rich if p.kind in ("part", "inside", "behind")]
+        more = [([p for p in rich if p.kind == "cab"], (modular.FULL,))] + [([p], (modular.level_of(p.module, modular.FULL),)) for p in rich if p.kind in ("part", "inside", "behind", "body", "head", "bogie", "set") and (p.kind in ("part", "inside", "behind") or p.module.full)]
     return more + [(cab, lv) for lv in ([LEVELS] if parts else [(level,) for level in levels]) if cab] + [([p], LEVELS) for p in got if p.kind == "part"]
 
 

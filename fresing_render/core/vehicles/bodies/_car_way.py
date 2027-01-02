@@ -7,6 +7,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from .. import interior_fittings as fittings
 from ..kit import Door, rect
 from . import _fittings as H, _rooms as R
 from ._closed import FLOOR, SUB, rear_frame, tape
@@ -70,6 +71,8 @@ def rear(b, v, is_open: bool, at="floor", up=0.0):
     b.box("WAY TIP", "alu", (L - .098, L - .062), (-y1 + .06, y1 - .06), (hi - t, hi - .012), .004, **tip)
     if b.near:
         f, g = H.Face(b, node, rear=True), H.Face(b, "way_tip", rear=True)
+        if lift and b.v.close:
+            fittings.platform(b, L, y1, z0, hi, t)
         for y in (-y1 + .012, y1 - .052):
             b.box("WAY EDGE", "alu", (L - .060, L + .002), (y, y + .040), (z0 + .004, hi), .005, **put)
         for z in np.arange(z0 + .16, hi - t - .05, .16 if b.v.close else .64):   # the grip

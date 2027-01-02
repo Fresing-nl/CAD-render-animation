@@ -2802,6 +2802,22 @@
    "code": "625985004fc59837"
   },
   {
+   "id": "motion.train_work",
+   "title": "Leave two wagons, draw clear and couple again",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Check that the wagons stay put, the locomotive comes back to the buffers and Stop removes the moving parts",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_train_work",
+   "code": "d8e7d2cedb690b7b"
+  },
+  {
    "id": "animation.hand_keys",
    "title": "Your own key with I, kept by Build; Show its keys",
    "since": "0.2.385",
@@ -7323,7 +7339,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "scene_rail_tracks",
-   "code": "8ddc7b56eeb0baeb"
+   "code": "60219c96073ab789"
   },
   {
    "id": "scene.rail_works",
@@ -7339,7 +7355,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "scene_rail_works",
-   "code": "d29fdc86827a845b"
+   "code": "a2132ddb71b0416c"
   },
   {
    "id": "maker.area",
@@ -7388,6 +7404,22 @@
    "limit": 0.0,
    "fn": "lifting_sling_table",
    "code": "5d01e96aff4e4b9f"
+  },
+  {
+   "id": "scene.rail_work_kinds",
+   "title": "Railway bridges and tunnels: every kind of bridge and tunnel mouth, the one that fits, amount and age",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > 10 Railway tracks, on the bridges' example: the bridge over the street taken away and put again with The one that fits; the steel one made every kind that can stand there (the slowest one's time), the others refused with a sentence; the tunnel with all eight mouths; Few and Many; Old; saved and opened again; rendered small (processor, draft): judge the bridge that was proposed and what stands round it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_rail_work_kinds",
+   "code": "91accf37f850c687"
   },
   {
    "id": "lifting.steel_table",
@@ -7836,6 +7868,22 @@
    "limit": 0.0,
    "fn": "scene_vehicles_bus",
    "code": "6f7f761e0bfddd77"
+  },
+  {
+   "id": "scene.vehicles_inside",
+   "title": "A camera inside a tram: its inside made, back to Automatic, the tram beside it unchanged",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "One of two equal trams gets its inside, goes back to Automatic and gets it again with a camera on a seat, with the time; floor, ceiling and both walls are round the camera; rendered small (processor, draft): judge the seats' cloth, the posts, the doors and the lamps, no hole to the outside",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vehicles_inside",
+   "code": "7db37c6248ec9d89"
   },
   {
    "id": "heavy.scene",
@@ -9741,6 +9789,7 @@
   "motion_tracks",
   "motion_trailers",
   "motion_train",
+  "motion_train_work",
   "motion_transporters",
   "motion_vehicle_cab",
   "motion_vehicle_drive",
@@ -9829,6 +9878,7 @@
   "scene_outdoor_look",
   "scene_props",
   "scene_rail_tracks",
+  "scene_rail_work_kinds",
   "scene_rail_works",
   "scene_ready_manoeuvres",
   "scene_render_view",
@@ -9851,6 +9901,7 @@
   "scene_vehicles",
   "scene_vehicles_bus",
   "scene_vehicles_full",
+  "scene_vehicles_inside",
   "scene_vehicles_own",
   "scene_vehicles_row",
   "scene_vehicles_train",
@@ -10111,6 +10162,7 @@
    "motion.slot",
    "motion.cable_run",
    "motion.cable_list",
+   "motion.train_work",
    "animation.hand_keys",
    "animation.together",
    "animation.real_speed",
@@ -10391,6 +10443,7 @@
    "maker.area",
    "app.client_pin",
    "lifting.sling_table",
+   "scene.rail_work_kinds",
    "lifting.steel_table",
    "looks.words",
    "lifting.hooks",
@@ -10418,7 +10471,8 @@
    "scene.vehicles_row",
    "scene.vehicles_full",
    "scene.vehicles_train",
-   "scene.vehicles_bus"
+   "scene.vehicles_bus",
+   "scene.vehicles_inside"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -10834,6 +10888,7 @@
     "motion.slot",
     "motion.cable_run",
     "motion.cable_list",
+    "motion.train_work",
     "animation.hand_keys",
     "animation.together",
     "animation.real_speed",
@@ -11114,6 +11169,7 @@
     "maker.area",
     "app.client_pin",
     "lifting.sling_table",
+    "scene.rail_work_kinds",
     "lifting.steel_table",
     "looks.words",
     "lifting.hooks",
@@ -11141,7 +11197,8 @@
     "scene.vehicles_row",
     "scene.vehicles_full",
     "scene.vehicles_train",
-    "scene.vehicles_bus"
+    "scene.vehicles_bus",
+    "scene.vehicles_inside"
    ],
    "heavy": [
     "heavy.scene",
@@ -11244,6 +11301,7 @@
     "tour.vehicle_full",
     "tour.vehicle_train",
     "tour.vehicle_bus",
+    "tour.vehicle_inside",
     "tour.close_up",
     "tour.maker_plan",
     "tour.maker_workshop",
@@ -11272,6 +11330,7 @@
     "tour.rail_tracks",
     "tour.world_ai",
     "tour.rail_works",
+    "tour.rail_work_kinds",
     "tour.world_handoff",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
@@ -11476,6 +11535,7 @@
     "tour.train",
     "tour.train_way",
     "tour.train_live",
+    "tour.train_work",
     "tour.drive_ship_live",
     "tour.deep_slot",
     "tour.ready_manoeuvres",
@@ -11772,6 +11832,7 @@
    "motion.slot",
    "motion.cable_run",
    "motion.cable_list",
+   "motion.train_work",
    "animation.hand_keys",
    "animation.together",
    "animation.real_speed",
@@ -12052,6 +12113,7 @@
    "maker.area",
    "app.client_pin",
    "lifting.sling_table",
+   "scene.rail_work_kinds",
    "lifting.steel_table",
    "looks.words",
    "lifting.hooks",
@@ -12079,7 +12141,8 @@
    "scene.vehicles_row",
    "scene.vehicles_full",
    "scene.vehicles_train",
-   "scene.vehicles_bus"
+   "scene.vehicles_bus",
+   "scene.vehicles_inside"
   ]
  }
 }

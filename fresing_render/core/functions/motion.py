@@ -300,3 +300,9 @@ fn(id="motion.drive_device", order=2329.8, task_ws=('animator', 'builder', 'vide
    title="Drive with a game controller: sticks, triggers and buttons beside the arrow keys; which does what in Fresing Settings > "
    "Controllers", family="motion", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="drive-controller",
    tour=("drive_device",), pccheck=("motion.drive_device",), since="0.2.682")
+fn(id="motion.train_work", order=2329.71, task_ws=('animator', 'builder', 'video'), short="Train jobs",
+   title="Couple, uncouple and move, load or empty a wagon, open doors on one side and raise the pantograph", family="motion",
+   panel="FRESING_PT_drive", fold="trains", button="fresing.train_work", guide="train-work", tour=("train_work",), pccheck=("motion.train_work",), since="next")
+fn(id="motion.train_shunt", order=2329.72, task_ws=('animator', 'builder', 'video'), short="Shunt a wagon",
+   title="Pick a wagon and a siding to plan the moves, stops and turnouts", family="motion",
+   panel="FRESING_PT_drive", fold="trains", button="fresing.train_shunt", guide="train-work", tour=("train_work",), pccheck=("motion.train_work",), since="next")

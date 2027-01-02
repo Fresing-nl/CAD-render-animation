@@ -6,6 +6,7 @@ import math
 
 import numpy as np
 
+from .. import interior_fittings as fittings
 from ..truck_frame import Body, Field, Number, Option
 from . import _places as S, _rooms as R
 from ._closed import FLOOR, SUB, W, Closed, bearing, height
@@ -140,6 +141,10 @@ def kitchen(b, v, holes, s):
             b.rod("POT", "stainless", [(q + .20, y - .20, z + .189), (q + .20, y - .20, z + .200)], (.114, .050), b.v.pick(24, 12, 5), both=True)
             b.rod("PAN", "black", [(q + .54, y - .48, z + .011), (q + .54, y - .48, z + .050)], (.095, .125), b.v.pick(24, 12, 5), both=True)
             b.rod("PAN", "black", [(q + .54, y - .59, z + .040), (q + .54, y - .78, z + .075)], .011, 8, both=True)
+            if b.v.close:
+                for x in (q+.075, q+.325):
+                    b.rod("POT EAR", "black", [(x, y-.24, z+.154),(x,y-.16,z+.154)], .019, 8, both=True)
+                b.rod("LID KNOB", "black", [(q+.20,y-.20,z+.197),(q+.20,y-.20,z+.231)], .022, 10, both=True)
             g = q + .80
             if g + .62 < e:
                 b.box("GRILL", "castiron", (g, g + .60), (y - .56, y - .06), (z - .001, z + .06), .010, both=True)
@@ -167,17 +172,20 @@ def kitchen(b, v, holes, s):
             b.box("FRIDGE DOOR", "stainless", (p + .004, q - .004), (y - .690, y - .641), (FLOOR + .085, min(b.top - .20, FLOOR + 1.95) - .10), .008, both=True)
             b.box("FRIDGE GRIP", "black", (p + .06, p + .085), (y - .730, y - .689), (z + .10, z + .55), .004, both=True)
             b.box("FRIDGE PANEL", "gloss", (p + .22, p + .44), (y - .643, y - .639), (min(b.top - .20, FLOOR + 1.95) - .075, min(b.top - .20, FLOOR + 1.95) - .030), 0, both=True, seg=0)
-        if v.gas == "yes" and b.near:                                        # two bottles in a bay of their own by the front wall, chained, with regulator and hose
+        if v.gas == "yes" and b.near and (run or not any(h[0] < .86 and h[2] < z for h in holes["left" if s < 0 else "right"])):                                        # two bottles in a bay of their own by the front wall, chained, with regulator and hose
             c = (run[0] - .74 if run else .10) + .02
             b.box("GAS TRAY", "galv", (c, c + .68), (y - .36, y - .002), (FLOOR, FLOOR + .030), .004, both=True)
             for k in range(2):
                 d, w = c + .175 + .33 * k, y - .185
-                b.rod("GAS BOTTLE", "red_hose", [(d, w, FLOOR + .029), (d, w, FLOOR + .52)], .15, b.v.pick(28, 14, 6), both=True)
-                b.rod("GAS BOTTLE", "red_hose", [(d, w, FLOOR + .519), (d, w, FLOOR + .60)], (.15, .05), b.v.pick(28, 14, 6), both=True)
+                if b.v.close:
+                    fittings.cylinder(b, d, w, FLOOR)
+                else:
+                    b.rod("GAS BOTTLE", "red_hose", [(d, w, FLOOR + .029), (d, w, FLOOR + .52)], .15, b.v.pick(28, 14, 6), both=True)
+                    b.rod("GAS BOTTLE", "red_hose", [(d, w, FLOOR + .519), (d, w, FLOOR + .60)], (.15, .05), b.v.pick(28, 14, 6), both=True)
                 b.rod("GAS BOTTLE", "brass", [(d, w, FLOOR + .59), (d, w, FLOOR + .67)], .020, 10, both=True)
                 b.rod("GAS REGULATOR", "grey", [(d, w - .02, FLOOR + .645), (d, w - .075, FLOOR + .645)], .030, 14, both=True)
-                b.rod("GAS HOSE", "yellow_hose", [(d, w - .070, FLOOR + .645), (d + .03, w - .09, FLOOR + .72), (c + .60, w + .06, FLOOR + .76), (c + .64, y - .02, FLOOR + .80)], .008, 8, both=True, spline=5 if b.v.close else 0)
-            R.strap(b, c + .01, c + .67, FLOOR + .38, .345)
+                fittings.gas_feed(b, c, d, w, y, k, FLOOR)
+            R.strap(b, c + .025, c + .655, FLOOR + .38, .335)
             b.box("GAS SCREEN", "stainless", (c + .688, c + .700), (y - .66, y - .002), (FLOOR, z), 0, both=True, seg=0) if run else None
         R.extinguisher(b, b.L - .34, FLOOR + .60) if not any(h[1] > b.L - .5 for h in holes["left" if s < 0 else "right"]) and not fridge and not (run and run[1] > b.L - .5) else None
     with b.only(s):

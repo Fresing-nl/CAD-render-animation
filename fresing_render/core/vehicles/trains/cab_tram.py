@@ -108,7 +108,7 @@ MASK = Field("mask", "Round the screen", (Option("slim", "Only the screen and it
 
 def one(id_, label, mass, weight, fields, **kw):
     return Head(id_, label, head, version=2, weight=weight, kinds=("rail_tram",), long=lambda v, L=SHEETS[id_].long: L, mass=mass,
-                asks=("wide", "floor", "high", "end", "reach", "front_x", "rear_x", "length", "gear_half"), says=("number",), fields=fields, close=True, **kw)
+                asks=("wide", "floor", "high", "end", "reach", "front_x", "rear_x", "length", "gear_half"), says=("number",), fields=fields, close=True, full=True, **kw)
 
 
 MODULES = (one("cab_tram", "Cab, tram", .7, 5, (LAMPS, MASK, EYES, SIGN)), one("cab_round", "Round end, old tram", .6, 1, (FACE, EYES, SIGN)))

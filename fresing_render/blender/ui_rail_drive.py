@@ -63,6 +63,8 @@ def draw(layout, context) -> None:
     gap(body)
     body.operator("fresing.train_turn", icon="FILE_REFRESH")
     body.operator("fresing.train_add_step", icon="RENDER_ANIMATION")
+    from . import rail_work
+    rail_work.panel(body, context)
     line = T.SAID[0] or (notes[0] if notes else "")
     if line:
         wrap(body, context, line, icon="INFO")
