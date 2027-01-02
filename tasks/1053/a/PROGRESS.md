@@ -1,5 +1,8 @@
 # 1053a – The map tasks in one branch
 
+2 Jan 21:03 UTC · The [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53353562659) passed. 1041f landed separately. The [report](REPORT.md) gives the lead the four numbers and the task-list step before queuing.
+![Joined house after Make](clear.jpg) ![The town from 1050b](../../1050/b/town.jpg)
+
 2 Jan 20:26 UTC · All nine final app checks passed, including the five old failures. The precheck passed. The van shape file gets eleven pieces in this plan. Next I’ll check the full run.
 ![Joined plot after the second Make](clear.jpg)
 

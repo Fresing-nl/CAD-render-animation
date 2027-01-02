@@ -15,17 +15,13 @@ Started on 1041f round 3 at `3272e3df3` with 0.2.759. Brought the brief and task
 
 1050e was still measuring the 100,000-part farm at `e37f182a2` and had no READY. Left it out as instructed.
 
-**For the lead after 1041f lands and main is brought into this branch**
+## Handoff for the lead
 
-`--also 1050a,1021f,1046e,1050b`
+**Use `--also 1050a,1021f,1046e,1050b` after bringing main into this branch.**
 
-1041f is on the separate train 0.2.760 at `6df94d007`. A local merge preview against that tree left exactly the four changes above and 1053a. Only TASKS.md conflicted. The train’s rider check accepted those four with the preview’s changes and our Done rows. Run the settlement tool when bringing landed main into this branch.
+1041f and its sixteen tasks landed separately in 0.2.760 at `8c17eaf4d` while the full run was in progress. This branch’s green commit still has their old changes files. The train refuses those extra files if queued directly. Bring landed main into this branch, run `python3 tools/merge_train.py --settle` for TASKS.md and let the catch-up run finish before queuing. Keep the four map tasks and 1053a under Done with version `train`.
 
-**Only if the world is taken off its own train and must ride here instead**, the complete list for the branch based on 0.2.759 is
-
-`--also 1020e,1020h,1020i,1035a,1035b,1035c,1035d,1035e,1035f,1035g,1035h,1035i,1035j,1035k,1035l,1035z,1041f,1050a,1021f,1046e,1050b`
-
-All 21 have a changes file and a single train row. The only objection from the rider check was that 1041f was already on the train.
+A local merge preview against landed main produced only the task-list conflict and left exactly the five expected changes files. The train’s rider check accepted the four numbers with that preview and the branch’s Done rows. No queue, release or merge into main here.
 
 ## Where the parts met
 
@@ -40,10 +36,14 @@ All 21 have a changes file and a single train row. The only objection from the r
 This Cloud machine has a four-core CPU quota and 16 GiB of memory. Blender Python 5.2.3. Only invented maps and the app’s public examples. Counts overlap.
 
 - Five earlier failures passed on 1041f before joining. The same five passed again on the joined branch alongside the four plot and street app tests. This covers the removed room, brown brick, both wall reversions and the bridge remake.
-- 465 map, forecourt, seam, street-item, extras and real-place checks passed on the first join. The plot group passed 79. The street group passed 83. The planting change passed 28, including all 24 of the first join’s new checks. The town passed 11, and all 18 saved-field tests passed.
+- 465 map, forecourt, seam, street-item, extras and real-place checks passed on the first join. The plot group passed 79. The street group passed 83 before the planting change. The planting change passed 28, including all 24 of the first join’s new checks. The town passed 11, and all 18 saved-field tests passed.
 - The combined example uses the plot in `test_world_plots_app`. Move the house back 2 m, add a concrete path, set a yellow brick front with a door and two ground-floor and three upper windows, add one parked car and Make again. The address stayed at (0, 19) m, the six openings and car remained, and no edits were waiting or set aside.
 - The guide built. Four index, link and search checks passed. The pinned MiniSearch comparison passed after directing its cache to a writable folder. The five function, PC check and tour reader tests passed.
 - The four test planning checks passed. The local precheck passed with 177 planned jobs. At its 10.8-minute target the van shape file splits into eleven pieces instead of three. All new tests supply timings. The train owns the changed tour stamp.
 - Codex GPT-6. The brief specifies GPT-6.3 Astra · High. I cannot verify the picker label or effort here. High suited the interactions between the plot, street and ground passes. No subagents.
 
-No queue or merge into main.
+## GitHub
+
+One [full run, 53353562659](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53353562659), on [54c17173e](https://github.com/Fresing-nl/CAD-render-animation/commit/54c17173ea6e9e2bdc2c8cc61ab7f29af7932961). **Passed** in 35.9 minutes. GitHub reported 184 successful jobs and 8 skipped. Both remaining Linux test groups and all three remaining real-app groups passed. The verdict passed. Only the task list, progress and report changed afterwards.
+
+READY FOR THE LEAD: 1053a
