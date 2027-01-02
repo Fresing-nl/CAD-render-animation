@@ -92,7 +92,7 @@ class Job:
     """The making of shapes beside the app, for a button that waits for them."""
 
     def __init__(self, specs, do, what: str, parts: bool = False):
-        self.do, self.what, self.scene, self.parts = do, what, bpy.context.scene.name, parts
+        self.do, self.what, self.scene, self.parts = do, what, bpy.context.scene.session_uid, parts
         self.share, self.stopped, self.over, self.error = 0.0, False, False, ""
         self.base = folder()
         self.specs = [dict(s) for s in specs]
@@ -157,7 +157,7 @@ class FRESING_OT_veh_shapes(bpy.types.Operator):
         j = self.job
         if longjob.swallow_undo(self, context, event, "making of the vehicles"):
             return {"RUNNING_MODAL"}
-        if event.type == "ESC" and event.value == "PRESS" or context.scene is None or context.scene.name != j.scene:
+        if event.type == "ESC" and event.value == "PRESS" or context.scene is None or context.scene.session_uid != j.scene:
             self.cancel(context)
             self.report({"INFO"}, "Stopped: nothing was changed")
             return {"CANCELLED"}
@@ -168,6 +168,11 @@ class FRESING_OT_veh_shapes(bpy.types.Operator):
             context.workspace.status_text_set(f"Making the shapes of the {j.what}, once on this PC: {100 * j.share:.0f} % · Esc stops")
             return {"PASS_THROUGH"}
         self.cancel(context)
+        from .ops_parts import _quiet_scene
+        why = _quiet_scene(context)
+        if why:
+            self.report({"WARNING"}, why)
+            return {"CANCELLED"}
         try:
             return j.do(self, context)
         except Exception as exc:  # noqa: BLE001

@@ -352,12 +352,27 @@ def _not_told(lines: list) -> list:
     return lines
 
 
+def _targets(op, context, ids):
+    """Blender session IDs survive undo and renaming. Never keep an RNA wrapper across the wait."""
+    why = _quiet_scene(context)
+    if not why:
+        found = {r.session_uid: r for r in B.vehicles(context.scene)}
+        if all(uid in found for uid in ids):
+            return [found[uid] for uid in ids]
+    op.report({"WARNING"}, why or "A vehicle is gone. Nothing changed")
+    return None
+
+
 def _changed(op, context, jobs, words, after=None) -> set:
     """``after(context)``: what else belongs to it, in the same undo step, once they are changed."""
-    names = [(r.name, sp) for r, sp in jobs]                              # (time may go by before ``now``)
+    ids = [r.session_uid for r, _ in jobs]
+    specs = [sp for _, sp in jobs]
 
     def now(op, context) -> set:
-        jobs = [(r, sp) for r, sp in ((context.scene.objects.get(n), sp) for n, sp in names) if r is not None and B.is_vehicle(r)]
+        roots = _targets(op, context, ids)
+        if roots is None:
+            return {"CANCELLED"}
+        jobs = list(zip(roots, specs))
         with wait_cursor(context):
             gone = _not_told(B.lost(jobs))
             if gone:                                                     # said before, not after: the second press does it
@@ -378,18 +393,21 @@ def _changed(op, context, jobs, words, after=None) -> set:
         op.report({"WARNING"} if said else {"INFO"}, f"{plural(n, 'vehicle')} changed" + (f". {said[0]}" if said else ""))
         return {"FINISHED"}
 
-    return vehicle_ahead.when_ready(op, context, [sp for _n, sp in names], now, plural(len(names), "vehicle"))
+    return vehicle_ahead.when_ready(op, context, specs, now, plural(len(ids), "vehicle"))
 
 
 def _train_changed(op, context, names: list, whole: dict) -> set:
     """A placed truck with its trailers becomes the one on the page (also: a truck gets one, or loses it)."""
     from . import vehicle_trains as VT
 
+    ids = [context.scene.objects[n].session_uid for n in names]
+
     def now(op, context) -> set:
         scene = context.scene
-        if any(n not in scene.objects or not B.is_vehicle(scene.objects[n]) for n in names):
-            op.report({"WARNING"}, "The vehicles are not there any more")
+        roots = _targets(op, context, ids)
+        if roots is None:
             return {"CANCELLED"}
+        names = [r.name for r in roots]
         why = VT.why_not(scene, names, whole)
         gone = [] if why else _not_told(VT.lost(scene, names, whole))
         if why or gone:

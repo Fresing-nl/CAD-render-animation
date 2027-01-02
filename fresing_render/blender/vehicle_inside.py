@@ -62,7 +62,7 @@ class FRESING_OT_veh_inside(O._Selected, bpy.types.Operator):
         if eye is None:
             self.report({"WARNING"}, "This car has no driver's cab" if self.place == "cab" else "This car has no such place")
             return {"CANCELLED"}
-        sp, name, says = B.spec(root), root.name, "The camera is inside the car. Press 0 on the number pad to look through it"
+        sp, uid, says = B.spec(root), root.session_uid, "The camera is inside the car. Press 0 on the number pad to look through it"
         if SP.is_full(sp):
             add_camera(scene, root, eye)
             from .ops_panels import undo_step
@@ -71,8 +71,9 @@ class FRESING_OT_veh_inside(O._Selected, bpy.types.Operator):
             return {"FINISHED"}
 
         def then(context) -> None:                                        # time may have gone by while the inside was made
-            if name in context.scene.objects:
-                add_camera(context.scene, context.scene.objects[name], eye)
+            car = next((r for r in B.vehicles(context.scene) if r.session_uid == uid), None)
+            if car is not None:
+                add_camera(context.scene, car, eye)
         return O._changed(self, context, [(root, SP.change(sp, quality=SP.FULL))], [], then)
 
 
