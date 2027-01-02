@@ -1,5 +1,8 @@
 # 1041f – The world goes in
 
+2 Jan 16:29 UTC · Main at 0459f359c merged cleanly here. It still lists 0.2.758. All three generated lists match. The village rebuild and 107 checks passed. Next I’ll finish the combined checks and look for the release again.
+![Canal after making it twice](cards-canal.jpg)
+
 2 Jan 16:27 UTC · The park and chapel also kept all three changes, with 218 and 240 objects respectively. The new hand-drawn front test failed on six extra openings, then passed with the blank spaces kept. Next I’ll merge main into this branch and repeat the checks.
 ![Park street after the second Make](cards-park.jpg) ![Houses by the chapel after the second Make](cards-chapel.jpg)
 
