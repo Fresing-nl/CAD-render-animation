@@ -972,7 +972,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1052c | **The graphics card always, a PC at rest, less memory** | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1052-his-evening-of-2-january.md |
 | 1052d | **The Fresing and Help menus sorted**, Surroundings in the top bar | second AI | GPT-6.3 Astra · Medium | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
 | 1052e | **A steep town by the sea: what gives it away** – pictures for his OK | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1052-his-evening-of-2-january.md |
-| 1052f | **Everything open before a model is there:** set the scene first, test something, import later | second AI | GPT-6.3 Astra · Medium | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
+| 1052f | **Everything open before a model is there:** set the scene first, test something, import later | second AI | GPT-6.3 Astra · Medium | running (second AI) | tasks/1052-his-evening-of-2-january.md |
 | 1053a | **The map tasks joined:** 1050a, 1021f, 1046e, 1050b, 1050e | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
 | 1053b | **Film, trucks, boats joined:** 1040f, 1040g, 1050d, 1048a, 1048b, 1042c, 1050z | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
 | 1054a | **The speed recorder:** he records, we read | second AI | GPT-6.3 Astra · High | **can start** – first of all (brief complete, 2 Jan) | tasks/1054-smooth-in-the-hand.md |
