@@ -12684,11 +12684,15 @@
    "default": "STANDING",
    "file": "blender/props.py",
    "items": {
+    "BUS_SEAT": 6,
+    "BUS_WHEEL": 8,
     "KNEELING": 4,
+    "METRO_SEAT": 7,
     "OPERATOR": 5,
     "PANEL": 3,
     "POINTING": 2,
     "STANDING": 0,
+    "TRUCK_WHEEL": 9,
     "WALKING": 1
    },
    "kind": "choice",

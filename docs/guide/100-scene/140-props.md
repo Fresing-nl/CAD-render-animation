@@ -24,17 +24,22 @@ brand names or logos anywhere.
 **A person** is a figure in work clothes, safety shoes and (if you like) a helmet and gloves – a face without
 anybody's likeness. Click the person in the view and choose under **Selected person**:
 
-- **Pose**: Standing, Walking, Pointing, Hands on a panel, Kneeling, Operator at a machine. The feet stay on the
-  floor (kneeling: the knee), and the person keeps its place and turn.
-- **Height**: 1.65, 1.75 or 1.85 m (top of the head, without a helmet).
-- **Clothes**: Workshop (navy overalls), Offshore (orange coverall with reflective bands), Office / visitor (shirt,
-  trousers and a yellow high-visibility vest).
-- **Helmet**, **Gloves**, and **Look** (0–3: another skin tone and hair, so two people side by side differ).
+- **Pose** includes Standing, Walking, Pointing, Hands on a panel, Kneeling and Operator at a machine.
+  To sit someone down, turn the person to face the way the seat faces. Place the person’s origin on the floor
+  under the centre of the cushion for **Bus passenger** or **Bus driver**, under the bottom of the seat back
+  for **Metro passenger**, or at the seat mounting point for **Truck driver**. Passengers rest their hands on
+  their thighs. Drivers reach for the standard wheel. These are fixed poses. Check the fit if you move the
+  wheel or use a raised seat.
+- **Height** sets the height without a helmet to 1.65, 1.75 or 1.85 m.
+- **Clothes** offers Workshop, Offshore, Office / visitor, Quay, Building site, Driver, Passenger and Street.
+- **Helmet** and **Gloves** can be switched on separately. **Look** (0–19) varies the face, age, build,
+  skin and hair. Try a different look to change the colour of a passenger’s jacket too.
 
 <img class="shot" src="img/props_people.jpg" alt="The people's poses and clothes">
 
 <a id="props-detail"></a>
-**Detail** (fold): each prop has a detailed and a light version in one object. **Auto (by distance)** shows the
+**Detail** (fold): each prop has a detailed and a light version in one object.
+People also have a middle level that **Auto** uses beyond 7 m until they reach the light level. **Auto (by distance)** shows the
 light one for props further than **Light beyond** (30 m) from the camera, so a quay full of props stays quick, and
 the detailed one close up. **Always detailed** or **Always light** overrides it for every prop. The row below it is the prop you
 clicked: its own choice wins. A tool trolley close to the camera gets an even finer shape in pictures: [From near](#close-up).

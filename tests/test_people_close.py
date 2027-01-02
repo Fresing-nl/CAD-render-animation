@@ -35,3 +35,26 @@ def test_distance_keeps_body_and_clothing(outfit):
     sizes = [np.ptp([p for sh in ss for p in P._points(sh)], axis=0) for ss in levels]
     assert np.max(np.ptp(sizes, axis=0)) < .07
     assert len(levels[2]) < len(levels[1]) < len(levels[0])
+
+
+@pytest.mark.parametrize("seat", P.SEATED)
+@pytest.mark.parametrize("height", P.HEIGHTS)
+def test_feet_and_both_hands(seat, height):
+    from fresing_render.core.person_rig import Figure
+    fig = Figure(height)
+    pose = fig.from_angles(seat)
+    for s in ("l", "r"):
+        assert abs(min(q[2] for q in fig.sole_points(pose, s).values())) < 1e-6
+        hand = fig.palm(pose, s)[0]
+        if seat.endswith("WHEEL"):
+            bus = seat == "BUS_WHEEL"
+            centre = np.array([0., -.69, .88] if bus else [0., -.46, .70])
+            axis = np.radians(0 if bus else 52)
+            offset = hand - centre
+            assert np.linalg.norm(offset) == pytest.approx(.23 if bus else .202, abs=.001)
+            assert abs(offset @ [0, -np.cos(axis), -np.sin(axis)]) < .001
+        else:
+            thigh = fig.fk(pose)[s+"_thigh"]
+            assert np.linalg.norm(hand-(.32*thigh[0]+.68*thigh[2])) == pytest.approx(.096*fig.k, abs=.002)
+    ss = P.person(height=height, pose=seat, outfit="DRIVER", helmet=False)
+    assert abs(min(p[2] for sh in ss for p in P._points(sh))) < .002

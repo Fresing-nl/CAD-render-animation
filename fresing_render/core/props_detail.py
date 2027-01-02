@@ -42,6 +42,14 @@ POSE_ITEMS = (
     ("KNEELING", "Kneeling", "On the right knee, the left foot flat in front"),
     ("OPERATOR", "Operator at a machine", "Stands at a machine, the right hand on a button at chest height"),
 )
+# Sitting is solved at the chosen height, unlike the fixed joint angles below.
+SEAT_ITEMS = (
+    ("BUS_SEAT", "Bus passenger", "Place at floor height under the middle of the bus cushion"),
+    ("METRO_SEAT", "Metro passenger", "Place at floor height under the foot of the metro seat back"),
+    ("BUS_WHEEL", "Bus driver", "Place at floor height under the middle of the bus driver's seat"),
+    ("TRUCK_WHEEL", "Truck driver", "Place at floor height at the front cab seat's mounting origin"),
+)
+SEATED = tuple(row[0] for row in SEAT_ITEMS)
 POSES_IDS = tuple(p[0] for p in POSE_ITEMS)
 
 OUTFIT_ITEMS = (
@@ -401,7 +409,7 @@ def _shoe(b: _Body, side: str, upper: str):
     # (s along the foot, half-width, sole level, top): heel to toe; the sole at -ANKLE_H
     st = ((-0.07, 0.03, -0.075, -0.035), (-0.06, 0.04, -0.082, 0.03), (-0.02, 0.045, -0.082, 0.07),
           (0.03, 0.048, -0.082, 0.035), (0.09, 0.052, -0.082, .004), (0.15, 0.052, -0.082, -0.012),
-          (0.19, 0.048, -0.082, -0.017), (0.215, 0.034, -0.08, -0.026), (0.225, 0.012, -0.075, -0.06))
+          (0.19, 0.048, -0.082, -0.017), (0.212, 0.034, -0.08, -0.026), (0.222, 0.012, -0.067, -0.06))
     rings = []
     for s, w, z0, z1 in st:
         c = head + F * s + U * ((z0 + z1) / 2)
@@ -430,8 +438,17 @@ def person(height: float = DEFAULT_HEIGHT, pose: str | dict = "STANDING", outfit
            gloves: bool = False, look: int = 0, lod: str = DETAILED) -> list:
     """The person's shapes: posed, scaled to ``height`` (top of the head, without a helmet) and standing on z = 0.
     ``pose``: a ``POSES`` id or an angle dict as ``POSES`` holds them (task 0157: the rig's hand shapes)."""
-    shapes, _sk, lift = _raw_person(pose, outfit, helmet, gloves, look, lod)
     k = float(height) / REST_HEIGHT
+    if isinstance(pose, str) and pose in SEATED:
+        from .person_rig import Figure
+        from .people_close import clothes
+        fig = Figure(height)
+        seated = fig.from_angles(pose)
+        sk = {name: (h/k, R, t/k) for name, (h, R, t) in fig.fk(seated).items()}
+        body = _Body(sk, lod)
+        clothes(body, outfit, helmet, gloves, int(look), {s+"_fingers": v for s, v in seated.fingers.items()})
+        return [_scaled(sh, k, 0) for sh in body.shapes]
+    shapes, _sk, lift = _raw_person(pose, outfit, helmet, gloves, look, lod)
     return [_scaled(sh, k, lift) for sh in shapes]
 
 

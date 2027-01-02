@@ -215,8 +215,57 @@ class Figure:
 
     def from_angles(self, angles) -> Pose:
         """Any ``props_detail`` pose (an id of ``POSES`` or an angle dict), standing on the floor as ``person()``."""
+        if isinstance(angles, str) and angles in P.SEATED:
+            return self.seated(angles)
         d = P.POSES.get(angles, P.POSES[REST_POSE]) if isinstance(angles, str) else angles
         return self._pose_of(d, _lift_of(angles if isinstance(angles, str) else d))
+
+    def seated(self, place, turn=0.0):
+        """Sit on the standard cushion. Floor origin and wheel are in seat coordinates,
+        +x forwards in the vehicle = -y here. Turn is the rim rotation in radians.
+        The floor and rim stay fixed when the operator changes height.
+        """
+        # bus_inside/plain.bench and driver, saloon/seats.metro, cab_room.DRIVER
+        # and cab_inside/{_upholstery,plain_wheel}. Values refer to the unadjusted seat.
+        forward, seat, lean, wheel = {
+            "BUS_SEAT": (-.015, .469, -6, None),
+            "METRO_SEAT": (.19, .438, -6, None),
+            "BUS_WHEEL": (.050, .432, 16, (.69, .88, .230, 0)),
+            "TRUCK_WHEEL": (.120, .334, -5, (.46, .70, .202, 52)),
+        }[place]
+        pose = self.rest()
+        pose.pelvis = np.array([0., -forward, seat + .136*self.k])
+        pose.local["spine"] = rx(math.radians(lean))
+        pose.local["head"] = rx(math.radians(4-lean))
+        for side, sign in (("l", 1), ("r", -1)):
+            hip = self.hip(pose, side)
+            # A high cushion would cut through the thigh of a shorter passenger
+            # with both heels planted. Rest the ball of the foot on the floor.
+            rise = max(P.ANKLE_H, seat/self.k + .111 - self.SHIN)
+            toe = .212
+            reach = math.hypot(toe, P.ANKLE_H)
+            rise = min(rise, reach)
+            pitch = math.asin(rise / reach) - math.atan2(P.ANKLE_H, toe)
+            ankle = np.array([sign*.128, -forward-.46*self.k, rise*self.k])
+            self.leg_ik(pose, side, ankle, rx(pitch), (.06*sign, -1, 0))
+            if wheel:
+                x, z, radius, rake = wheel
+                # A tangent to the tilted rim lies across the fingers. Palms face in.
+                a = math.radians(rake)
+                theta = math.radians(20) + sign*turn
+                radial = np.array([sign*math.cos(theta), -math.sin(theta)*math.sin(a),
+                                   math.sin(theta)*math.cos(a)])
+                target = np.array([0., -x, z]) + radius*radial
+                hand = rx(-math.pi/2 + a) @ rz(-sign*theta)
+                pose.fingers[side] = .86
+            else:
+                knee = self.fk(pose)[side+"_shin"][0]
+                target = hip*.32 + knee*.68 + np.array([0., 0., .096*self.k])
+                hand = rx(-math.pi/2) @ rz(-sign*math.pi/2)
+                pose.fingers[side] = .12
+            wrist = target + self.k*(.075*hand[:, 2] + sign*.018*hand[:, 0])
+            self.arm_ik(pose, side, wrist, (.45*sign, .25, -1), hand)
+        return pose
 
     # -- where things are -----------------------------------------------------------------------------------------
     def fk(self, pose: Pose) -> dict:

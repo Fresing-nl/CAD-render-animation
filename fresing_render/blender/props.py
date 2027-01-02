@@ -570,7 +570,7 @@ class FRPersonSettings(bpy.types.PropertyGroup):
     pose: EnumProperty(name="Pose", default="STANDING", update=_person_changed,
                        description="How the person stands: pick one and the figure takes that pose where it stands",
                        items=[(i, n, d, k) for k, (i, n, d) in enumerate(
-                           _pd.POSE_ITEMS)])
+                           _pd.POSE_ITEMS + _pd.SEAT_ITEMS)])
     height_choice: EnumProperty(name="Height", default="1.75", update=_person_changed, items=_HEIGHT_ITEMS,
                                 description="How tall the person is (top of the head, without a helmet). A known "
                                             "height is what makes the machine's size readable")

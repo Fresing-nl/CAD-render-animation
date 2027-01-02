@@ -1,9 +1,12 @@
 # 1050c · People close by
 
 **Meant to reach** — Workers who look convincing from two metres and still move with the machine.
-**Reached** — Twenty people in work clothes, everyday jackets and uniforms. The first movement and seat tests are running.
+**Reached** — Four seated poses, a walk to the controls and a driver turning the wheel. The foot checks now pass at all three heights.
 **Not part of it** — These are invented people. The references show real workwear.
-**Next** — Measure the four seat fits and check the films.
+**Next** — Keep more of the face and hands at ten metres, then check the cost of a crowd.
+
+**16:50 UTC** · Measured the seats and corrected the boot tip. Watch [the walk and controls](walk.mp4) and [the driver](wheel.mp4).
+![Bus and metro passengers, bus and truck drivers](seats.jpg) ![Approach](walking.jpg) ![At the controls](controls.jpg) ![Turning the wheel](driving.jpg)
 
 **16:45 UTC** · All twenty looks together at close detail. Two rows make the faces and hands visible.
 ![Twenty different people](group.jpg)

@@ -8,7 +8,8 @@ machine, work at a panel. **Build** turns it into keys like the rest of the anim
 
 1. Open **6 Animation > People**. Click **Add person** (tick [Keep open](#keep-open) to place several), then click on the floor (or the deck) where the person stands (when the person would be cut off in the
    camera's picture, the camera moves back – the person keeps its real size). Its **name**, height, clothes,
-   helmet, gloves and look are in the box below the list. **Example: two people meet** sets up a ready example
+   helmet, gloves and look are in the box below the list. Choose from the same twenty looks and eight outfits
+   as for [a person placed for scale](#props). **Example: two people meet** sets up a ready example
    beside the machine (Anna with a toolbox and Ben) – a quick way to see how it works.
 2. **Draw path**: click the points the person walks through, then **Enter** (or right-click); **Backspace** takes
    the last point back. The points are numbered in the view: **0** is where the person starts. **Edit points**
