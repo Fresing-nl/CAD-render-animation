@@ -161,8 +161,15 @@ def put(scene, t: Target, what) -> None:
 # ---------------------------------------------------------------------------------------------------------------------
 # the sliders
 
+# Only during the synchronous layout.prop calls. Never reuse a choice on
+# the next draw, in a setter, or in a different scene.
+_DRAW = []
+
+
 def _choice() -> CO.Choice:
     context = bpy.context
+    if _DRAW and _DRAW[-1][0] == context.scene:
+        return _DRAW[-1][1]
     return now(context.scene, target(context))[0]
 
 
@@ -395,14 +402,18 @@ class FRESING_PT_wear(_Panel, bpy.types.Panel):
         ready_buttons(body, c if t.kind else None, "PANEL")
         gap(body)
         col = body.column(align=True)
-        for k in CO.SLIDERS:
-            row = col.row(align=True)
-            row.prop(s, f"wear_{k}_on", text="")
-            sub = row.row(align=True)
-            sub.active = c.on[CO.SLIDERS.index(k)]
-            sub.prop(s, f"wear_{k}", slider=True)
-        gap(body)
-        body.prop(s, "wear_differ", slider=True)
+        _DRAW.append((scene, c))
+        try:
+            for k in CO.SLIDERS:
+                row = col.row(align=True)
+                row.prop(s, f"wear_{k}_on", text="")
+                sub = row.row(align=True)
+                sub.active = c.on[CO.SLIDERS.index(k)]
+                sub.prop(s, f"wear_{k}", slider=True)
+            gap(body)
+            body.prop(s, "wear_differ", slider=True)
+        finally:
+            _DRAW.pop()
         gap(layout)
         col = layout.column(align=True)
         col.operator("fresing.wear_all_alike", icon="LINKED")

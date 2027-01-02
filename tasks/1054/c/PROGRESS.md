@@ -1,5 +1,8 @@
 # 1054c – Every click and panel at once
 
+**20:24 UTC** · Share the current wear choice between sliders. A new draw checks the selection again. Next I’ll measure change handlers.
+![Share the current wear choice between sliders](05.jpg)
+
 **20:23 UTC** · Read the arrow colour once per panel draw. The next redraw reads any changed theme. Next comes the wear panel.
 ![Read the arrow colour once per panel draw](04.jpg)
 

@@ -85,3 +85,32 @@ def test_marker_shade_lives_one_draw(monkeypatch):
             assert look.arrow(False, "step") == 2
         look._draw()
         assert len(calls) == turn
+
+
+def test_wear_sliders_read_selection_once(monkeypatch):
+    from fresing_render.blender import ui_condition as wear
+    scene = NS(fresing=NS(wear_for="THING"))
+    context = NS(scene=scene)
+    calls = []
+    monkeypatch.setattr(wear, "bpy", NS(context=context))
+    monkeypatch.setattr(wear, "target", lambda _: calls.append(1) or wear.Target())
+    monkeypatch.setattr(wear, "now", lambda *_: (wear.CO.NEW, "", False))
+    monkeypatch.setattr(wear, "ready_buttons", lambda *_: None)
+    monkeypatch.setattr(wear, "gap", lambda *_: None)
+    monkeypatch.setattr(wear, "hint", lambda *_: None)
+
+    class Layout:
+        def prop(self, settings, key, **kw):
+            if key not in ("wear_show", "wear_for"):
+                assert wear._choice() is wear.CO.NEW
+
+        def __getattr__(self, _):
+            return lambda *a, **k: self
+
+    panel = NS(layout=Layout())
+    for i in (1, 2):
+        draw = wear.FRESING_PT_wear.draw
+        getattr(draw, "_fr_body", draw)(panel, context)
+        assert len(calls) == i
+    wear._choice()
+    assert len(calls) == 3
