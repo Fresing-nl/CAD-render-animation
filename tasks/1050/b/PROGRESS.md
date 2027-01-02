@@ -1,5 +1,8 @@
 # 1050b – A town stays quick
 
+**17:07 UTC** – 10,000 houses took 19.86 seconds to make and the whole project saved at 3.87 MB. All 11 town checks and 18 saved-field checks pass. Next, repeat the comparison with the crane alone.
+![Crane with 10,000 houses](town.jpg) ![Crane alone](machine.jpg)
+
 **16:57 UTC** – The 2,000-house project is down to 3.37 MB. Repeated plans now share a roof calculation, a changed garden gets its own. Two windows and a save after a lost temporary flag pass. Next, time the last version.
 ![The crane and 2,000 houses](rows.jpg)
 
