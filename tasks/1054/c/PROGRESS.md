@@ -1,5 +1,8 @@
 # 1054c – Every click and panel at once
 
+**21:04 UTC** · The median time to draw the coast’s section tabs fell from 3.18 to 0.99 ms. Some other panels took longer. Next are undo and the windows.
+![Coast section tabs at 4K](15.jpg)
+
 **21:03 UTC** · PC check now names each handler and gives its count and mean time. All 15 new checks passed. Next I’ll compare both places.
 ![The public car in PC check](14.jpg)
 
