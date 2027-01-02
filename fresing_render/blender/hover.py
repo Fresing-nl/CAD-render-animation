@@ -619,6 +619,13 @@ def warm(delay: float = 0.5) -> None:
 def _warm_pieces(scene, dg, key):
     """What the next click needs and does not have yet; yields between pieces."""
     from . import logic
+    # A click needs the structure immediately. Hover has Blender's ray until its boxes are ready.
+    if not logic.tree_kept():
+        tree = logic.Tree.__new__(logic.Tree)
+        yield from tree.grow(scene)
+        logic.keep_tree(scene, tree)
+    from . import pick, tree as tree_mod
+    yield from tree_mod.warm_rows(scene)
     got = _B.get("index")
     if (got is None or got.key != key) and _moved_on(scene, dg, key, True) is None:
         yield 0
@@ -627,12 +634,6 @@ def _warm_pieces(scene, dg, key):
         _B.update(index=idx, last=idx, base=idx, eyes=False, seen=key, builds=_B["builds"] + 1, build_s=idx.seconds,
                   warmed=_B.get("warmed", 0) + 1)
         yield 0
-    if not logic.tree_kept():
-        tree = logic.Tree.__new__(logic.Tree)
-        yield from tree.grow(scene)
-        logic.keep_tree(scene, tree)
-    from . import pick, tree as tree_mod
-    yield from tree_mod.warm_rows(scene)
     yield from pick.warm_levels(scene, logic.cached_tree(scene))
 
 

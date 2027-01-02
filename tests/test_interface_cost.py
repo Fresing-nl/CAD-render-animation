@@ -217,3 +217,23 @@ def test_plain_panel_counts_once_per_project_change(monkeypatch):
         cache.changed()
     assert len(reads) == 2
     assert cache.state_key(ctx.scene)[1] == 3
+
+
+def test_tree_reads_kind_once_and_warms_before_hover_boxes(monkeypatch):
+    from fresing_render.blender import build, hover, logic, tree
+    reads = []
+
+    def get(key):
+        if key == build.PROP_KIND:
+            reads.append(key)
+            return "part"
+        return None
+
+    sc = NS(objects=[NS(get=get, parent=None)] * 100, name="ship")
+    monkeypatch.setattr(logic, "_TREE", dict(tree=None, key=None, gen=0))
+    monkeypatch.setattr(tree, "warm_rows", lambda _: iter(["rows"]))
+    monkeypatch.setattr(hover, "_B", {})
+    monkeypatch.setattr(hover, "_moved_on", lambda *_: None)
+    work = hover._warm_pieces(sc, None, ())
+    assert next(work) == "rows"
+    assert logic.tree_kept() and len(reads) == 100

@@ -1,5 +1,8 @@
 # 1054c – Every click and panel at once
 
+**20:33 UTC** · Prepare Structure before the hover boxes. One read of each object’s kind. Next are stress counts and the second 4K run.
+![Prepare Structure before the hover boxes](11.jpg)
+
 **20:32 UTC** · Share the project count with the section tabs. The tabs and What’s next now use the same count as the other panels. Next is the first pick.
 ![Share the project count with the section tabs](10.jpg)
 
