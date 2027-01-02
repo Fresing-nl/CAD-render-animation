@@ -1,5 +1,8 @@
 # 1040f · A colleague’s notes
 
+16:43 UTC · Two writers left 24 notes on one local folder. Both could read every whole line after two interrupted writes. The crane lesson and phone guide are in place. Next, verify picking a part under the arrow.
+![Full PC check, two selected lines on Linux](pc.jpg)
+
 16:37 UTC · The Blender buttons made a 640 × 360 page and read two notes. Answers reopen at the marked frame. The independent tester reopened all 300 notes with their links intact. Next, check two desks on one folder.
 ![The five-second export opened offline with its answers](wide.jpg)
 

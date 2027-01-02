@@ -2602,6 +2602,22 @@
    "code": "17333c47718a12f0"
   },
   {
+   "id": "motion.colleague_notes",
+   "title": "Film notes in a shared folder",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Two writers add notes at the same time. Read them back, including a note after an interrupted write.",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "colleague_notes",
+   "code": "1db528fb402a73bf"
+  },
+  {
    "id": "motion.drive",
    "title": "Drive along a path: a trolley over the terrain, its stop, its lean, the Drive step",
    "since": "0.2.652",
@@ -5807,13 +5823,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself through all 19 steps, including film notes and Look through my film. Show me points, does steps 2 to 5 itself and waits for Next. A boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
+   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself through all 20 steps, including sharing a film for review. Show me points, does steps 2 to 5 itself and waits for Next. A boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_lessons",
-   "code": "90dcc534fc10c170"
+   "code": "ea67ed6e7bae6c66"
   },
   {
    "id": "app.lesson_lay",
@@ -9668,6 +9684,7 @@
   "camera_path",
   "carry_part",
   "changes",
+  "colleague_notes",
   "couplings_motor",
   "decals_add",
   "demo_cancel",
@@ -10576,6 +10593,7 @@
    "scene.moving_water_ford",
    "scene.keep_open",
    "scene.vehicles",
+   "motion.colleague_notes",
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_full",
@@ -11308,6 +11326,7 @@
     "scene.moving_water_ford",
     "scene.keep_open",
     "scene.vehicles",
+    "motion.colleague_notes",
     "scene.vehicles_own",
     "scene.vehicles_row",
     "scene.vehicles_full",
@@ -11495,6 +11514,7 @@
     "tour.film_notes",
     "tour.film_remarks",
     "tour.review_changes",
+    "tour.colleague_notes",
     "tour.lead_bars",
     "tour.explode",
     "tour.exploded_views",
@@ -12267,6 +12287,7 @@
    "scene.moving_water_ford",
    "scene.keep_open",
    "scene.vehicles",
+   "motion.colleague_notes",
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_full",

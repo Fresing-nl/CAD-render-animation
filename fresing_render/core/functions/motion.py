@@ -136,6 +136,11 @@ fn(id="motion.film_remarks", order=2326.6, task_ws=('animator', 'reviewer', 'vid
    panel="FRESING_PT_review", button="fresing.film_remarks", guide="film-remarks", tour=("film_remarks",),
    pccheck=("motion.film_remarks",), lesson="crane:19", since="next", workspaces=_WORK + ("lifting",),
    manual_estimate=("use", 60, "watch the film, check the timing and write down moments to revisit"))
+fn(id="motion.colleague_notes", order=2326.7, task_ws=('animator', 'reviewer', 'video'), short="Share a film",
+   title="A colleague’s notes on a film, by page or shared folder", family="motion",
+   panel="FRESING_PT_review", button="fresing.film_share", guide="colleague-notes", tour=("colleague_notes",),
+   pccheck=("motion.colleague_notes",), lesson="crane:20", since="next", workspaces=_WORK + ("lifting",),
+   manual_estimate=("use", 60, "send a clip, match replies to frames and copy the answers back"))
 # task 0780 (study 0749 RV-A2): what a helper proposes, on cards
 fn(id="motion.proposals", order=2327, task_ws=('animator', 'reviewer', 'builder'), short="Proposed changes",
    title="Proposed changes on cards: Accept writes one, Skip leaves the project as it is, Accept all takes the rest",

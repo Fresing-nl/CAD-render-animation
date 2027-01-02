@@ -629,4 +629,9 @@ CRANE = lesson(Lesson(
              "In Review > Film, click Look through my film. Open a note by the app and check where it takes you.",
              more="Under Film checks, set the shortest pause worth reporting. Ignore a pause you meant to keep.",
              ready=_film_tab, **read_step("crane.film_remarks")),
+        Step("motion.colleague_notes", "Ask a colleague about the lift",
+             "Save the practice project. In Review > Film click For a colleague or client… and read what goes out. "
+             "Keep part names off. Choose the full MP4 of Boom up.",
+             more="Send the HTML page. Drop the returned .frnotes on the 3D view and click the note to see the lift.",
+             ready=_film_tab, **read_step("crane.colleague_notes")),
     ]))
