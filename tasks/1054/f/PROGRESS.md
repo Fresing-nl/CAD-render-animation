@@ -1,5 +1,9 @@
 # 1054f – Pictures and films render quicker
 
+**20:57 UTC** · All three 4K pictures and all 150 frames match pixel for pixel. The coast film took 362 seconds before and 333 after. The PC check now counts nine waits for ten frames.
+All 141 local tests passed. Next I’ll add the last five truck pictures and the timing table to the report.
+![The full truck on the coast](coast.jpg)
+
 **20:51 UTC** · The new 4K coast matches the original pixel for pixel. Next I’ll compare all 50 frames and separate a camera move from a change of time.
 ![Truck, reflections and shadows before and after](coast-pair.jpg)
 

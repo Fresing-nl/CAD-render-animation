@@ -78,3 +78,32 @@ def test_tiled_picture_times_and_cleanup(monkeypatch):
     assert row.times == dict(prepare=1, update=1, scene=1, sample=1, denoise=1, write=3, finish=1)
     assert row.synced == 1 and "private name" not in repr(vars(row))
     assert before == [list(lst) for lst in (h.render_stats, h.frame_change_pre, h.frame_change_post, h.render_post, h.render_pre)]
+
+
+def test_coast_line_keeps_still_and_film_apart(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+    from fresing_render.pccheck import render_speed
+    from fresing_render.pccheck.lines.animation import render_coast
+
+    ctx = Mock(work=str(tmp_path))
+    rows = [Picture() for _ in range(11)]
+    for i, row in enumerate(rows):
+        row.times["scene"] = i if i else 15
+        row.copies = int(i < 2)
+        if i:
+            row.times["gap"] = .001 if i > 1 else 0
+    place = Mock()
+    measure = Mock(return_value=rows)
+    monkeypatch.setattr(render_speed, "place", place)
+    monkeypatch.setattr(render_speed, "measure", measure)
+    render_coast(ctx)
+
+    ctx.need_gpu.assert_called_once_with()
+    place.assert_called_once_with(ctx.fresh.return_value)
+    measure.assert_called_once_with(ctx.fresh.return_value, str(tmp_path / "coast_speed"))
+    ctx.metric.assert_any_call("4K scene", 15000, "ms")
+    ctx.metric.assert_any_call("film scene", 5500, "ms")
+    ctx.metric.assert_any_call("film gap", pytest.approx(1), "ms")
+    ctx.metric.assert_any_call("film mesh copies", 1)
+    ctx.metric.assert_any_call("film total", pytest.approx(5500.9), "ms")
+    ctx.picture.assert_called_once()

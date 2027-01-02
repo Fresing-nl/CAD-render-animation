@@ -733,8 +733,11 @@ def render_coast(ctx):
     rows = render_speed.measure(scene, folder)
     for name, group in (("4K", rows[:1]), ("film", rows[1:])):
         for key in group[0].times:
-            ms = 1000 * sum(row.times[key] for row in group) / len(group)
+            # Ten pictures have nine waits. The total below includes each wait just once.
+            timed = group[1:] if key == "gap" else group
+            ms = 1000 * sum(row.times[key] for row in timed) / len(timed)
             ctx.metric(f"{name} {key}", ms, "ms")
+        ctx.metric(f"{name} total", 1000 * sum(sum(row.times.values()) for row in group) / len(group), "ms")
         ctx.metric(f"{name} mesh copies", sum(row.copies for row in group))
         ctx.metric(f"{name} object syncs", sum(row.synced for row in group))
     ctx.picture(os.path.join(folder, "still.png"), "coast_speed", "The truck on the coast at 4K", model_check=False)
