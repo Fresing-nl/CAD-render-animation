@@ -1,5 +1,8 @@
 # 1050d – An animator’s day
 
+**16:40 UTC · [Trench film](trench.mp4)** — The cutter goes down, travels five metres and comes back up. All five views reached the video. Next I’ll check the desktop buttons and finish the yard film.  
+![The five shots from the MP4](trench.jpg)
+
 **16:38 UTC · Picking up the box** — The existing 1.5 t box now lifts and lands on the flatbed. I added a constraint in the editor for the drive away. Next I’ll verify both MP4s and list the missing controls.  
 ![Pickup, lift, set-down and departure in the container yard](box.jpg)
 
