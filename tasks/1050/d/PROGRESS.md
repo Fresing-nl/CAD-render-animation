@@ -1,5 +1,8 @@
 # 1050d – An animator’s day
 
+**16:33 UTC · Five trench shots** — The share reaches 0.80 m below zero and leaves a slot. I hid the spare excavator for the film. Carry a part missed a box created in Lifting plan. Next I’ll test that pick.  
+![Five views before hiding the spare machine](cuts.jpg)
+
 **16:31 UTC · [Spindle film](assembly.mp4)** — Both labels appear, with a pause between them. CPU copy at 320 × 180, two samples, 12 poses/s. Next I’ll check the five camera cuts.  
 ![Captions in the video](assembly.jpg)
 
