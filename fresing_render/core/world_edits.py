@@ -404,7 +404,7 @@ def read_row(d, stranger: bool = False) -> Row:
     wall = d.get("wall", "")
     if not isinstance(wall, str) or not re.fullmatch(r"([0-9]{1,3}[a-z]?)?", wall) or bool(wall) != FIELDS[field_].wall \
             or wall and int(wall.rstrip("abcdefghijklmnopqrstuvwxyz")) > 360:
-        raise EditError("Windows and shop fronts need the name of a wall (such as 174); nothing else has one")
+        raise EditError("Windows, shop fronts, gables and dormers need the name of a wall (such as 174)")
     source, sure, by = d.get("source", "usual"), d.get("sure", "guess"), d.get("by", "ai")
     if not isinstance(source, str) or source not in SOURCES or not isinstance(sure, str) or sure not in SURE or by not in ("ai", "hand"):
         raise EditError(f"A change says where it comes from ({', '.join(SOURCES)}) and how sure it is ({', '.join(SURE)})")
@@ -413,6 +413,8 @@ def read_row(d, stranger: bool = False) -> Row:
     if (by == "hand") != (source == "hand"):
         raise EditError("A change of the user's own hand says so in both places")
     if field_ in HAND_ONLY and by != "hand":
+        if field_ in ("dormers", "gable_end"):
+            raise EditError("Only the user can set dormers and gable direction in Check this street")
         raise EditError("The height up to the roof is the user's own to set: change the storeys instead")
     run = d.get("run", "run")
     if not isinstance(run, str) or not _RUN.fullmatch(run) or by == "ai" and run == "hand":

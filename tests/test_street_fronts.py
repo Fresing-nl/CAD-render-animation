@@ -1,6 +1,6 @@
 """One street, including a reported level, and the same plots made again."""
 
-SECS = 6      # until a run has recorded it (task 1022)
+SECS = 2      # until a run has recorded it (task 1022)
 import json
 import sys
 from pathlib import Path
@@ -83,3 +83,15 @@ def test_peak_and_door_positions():
     wall, = [w for w in ws.walls if w.more.get("front_gable_end")]
     assert "glass" in workshop.parts(ws, "simple")["wall " + wall.id].K
     assert F.cards(book, layer, ws)[0].values["roof"] == "peak"
+
+
+def test_outside_lists_cannot_set_roof_details():
+    pl = street()
+    book = E.catalogue(pl, pl.raw.map)
+    card = F.cards(book, E.Layer(), pl.workshop)[0]
+    rows = [dict(piece=card.piece.name, field=field, to=value, wall=card.side)
+            for field, value in (("gable_end", True), ("dormers", 2))]
+    data = {"fresing": "changes to a place", "format": 1, "place": {"lat": book.lat, "lon": book.lon}, "rows": rows}
+    got = E.read_file(json.dumps(data).encode(), book)
+    assert not got.rows and len(got.aside) == 2
+    assert all("Only the user" in reason for _, reason in got.aside)

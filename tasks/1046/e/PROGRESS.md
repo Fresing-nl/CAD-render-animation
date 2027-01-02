@@ -1,5 +1,8 @@
 # 1046e · Check this front
 
+**18:07 UTC** · All 67 edit and finish tests passed locally after the import fix. The five other named failures also occur on the starting branch. One job gave no test name. Next, check the fresh full run.<br>
+![The rebuilt fronts with their chosen finishes](built.jpg)
+
 **17:37 UTC** · The 5,000-row file test passes again locally. A new check also confirms that outside files cannot set the gable direction or dormers. Next, finish the other checks and repeat the full run.<br>
 ![The roof direction chosen by hand](peak.jpg)
 
