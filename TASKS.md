@@ -962,7 +962,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1054a | **The speed recorder:** he records, we read | second AI | GPT-6.3 Astra · High | **can start** – first of all (brief complete, 2 Jan) | tasks/1054-smooth-in-the-hand.md |
 | 1054b | **The view moves smoothly in a real place**, plain and Live | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1054-smooth-in-the-hand.md |
 | 1054c | **Every click and panel at once, in a real place** | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1054-smooth-in-the-hand.md |
-| 1054d | **What his recordings show** | second AI | GPT-6.3 Astra · High | open – after his first recording | tasks/1054-smooth-in-the-hand.md |
+| 1054d | **What his PC shows:** the overlays cost half of every picture, Show, taking hold, the sea’s failed check | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1054-smooth-in-the-hand.md |
 | 1054e | **Start, open, first click, save** | second AI | GPT-6.3 Astra · High | open – after 1053a | tasks/1054-smooth-in-the-hand.md |
 | 1054f | **Pictures and films render quicker** | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/1054-smooth-in-the-hand.md |
 | 1054g | **Playing, scrubbing and Build in a real place** | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1054-smooth-in-the-hand.md |

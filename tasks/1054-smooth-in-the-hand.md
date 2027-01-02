@@ -29,7 +29,7 @@
 | **1054a** | The speed recorder: he records, we read | now, first of all | `task/1054a-speed-recorder` |
 | **1054b** | The view moves smoothly in a real place, plain and Live | now | `task/1054b-smooth-view` |
 | **1054c** | Every click and panel at once, in a real place | now | `task/1054c-quick-interface` |
-| **1054d** | What his recordings show, worst first | after 1054a is on his PC and he has sent one | `task/1054d-from-his-pc` |
+| **1054d** | What his PC shows: a picture costs twice what it should | **now** (his Stress report of 2 January is in) | `task/1054d-from-his-pc` |
 | **1054e** | Start, open, first click, save | after 1053a (1050e's work) | `task/1054e-start-and-open` |
 | **1054f** | Pictures and films render quicker | now | `task/1054f-quicker-render` |
 | **1054g** | Playing, scrubbing and Build in a real place | now | `task/1054g-quick-play` |
@@ -75,9 +75,34 @@
 
 **Done when:** the table before and after · nothing of ours over 50 ms at a click in that project, or a row with the reason · the same counts in the PC check's Stress.
 
-## 1054d – What his recordings show, worst first
+## 1054d – What his PC shows, worst first
 
-Brief later (lead), from his files. Nothing is guessed here.
+**His Stress report, 2 January 21:40, 0.2.759, his PC** (11,229 objects, 4.14 million triangles; driver 621.47; OpenGL; 33 good, 1 failed), against 0.2.403 of 7 December:
+
+| What | His PC | Read |
+| --- | --- | --- |
+| Turning the plain view | **32.4 pictures a second**, 30.8 ms, slowest tenth 36 ms (27.3 in December) | in a window of 1,134 × 893 dots; his own view has 5.5 times as many |
+| **The same with the overlays off** | **62.3 pictures a second** | **half of each picture is the overlays.** 0415 expected under 1 ms for them on a card: wrong |
+| A still picture drawn again | 25.9 ms | |
+| Hide 300 parts · Show 300 parts | 154 ms, then 461 ms at rest · **618 ms** | Show is never quick |
+| A click on a big group | 4 ms ours, 39 ms Blender's update, 33 ms drawing, 27 ms undo | |
+| Show a row's parts | 65 to 125 ms at the click | |
+| Take hold of the machine on the ground | **1.74 s** | |
+| Playing, no drawing counted | 14.2 ms a frame | |
+| One joint dragged | 15.9 ms a step, 9.4 with the hidden parts switched off | |
+| Live preview, first picture | 5.0 s | |
+| Model update · import from STEP | 41 s · 39 s | 12 to 17 % quicker than in December |
+| Memory with this model | 1.4 to 3.5 GB, 5.4 in a render | so the 26 GB come from the place, not from a big model: 1052c, 1054i |
+| **Failed:** `stress.sea` | 145 s, "the moving sea updates parts of the model at every frame: BONNET GV-100 …" | the check, or a real fault since 0397? |
+
+Do, in this order:
+1. **The overlays.** Switch each one off by itself (outline of the selection, grid and axes, origins, relationship lines, extras, text, statistics, handles) and our own drawing functions as well: which one costs the 15 ms, and does it grow with the objects or with the dots? It cannot be seen without a card: **make it a check of ten minutes at most that he runs**, with 1054a's recorder when it is there, at 1,134 × 893 and at the size of his view. Until it is known, guess nothing; what the app never needs in its own view is switched off, and the grid, the arrows and the joint marks stay as they look.
+2. **Show as quick as Hide:** the eyes first, the rest when the mouse rests.
+3. **Take hold in under 0.2 s:** what is made in the 1.74 s, and can it be made before, in a quiet moment?
+4. **The sea:** the cause, with a test that failed before. If the check is wrong, mend the check.
+5. Live preview's first 5 s: what is our share?
+
+**Done when:** each point before and after on the web machine, with the check for his PC ready and its steps written down · green full run.
 
 ## 1054e – Start, open, first click, save
 
