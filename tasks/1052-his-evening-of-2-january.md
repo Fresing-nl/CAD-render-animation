@@ -13,6 +13,7 @@
 | **1052d** | The Fresing and Help menus sorted | Medium | `task/1052d-menus` | full run |
 | **1052e** | A steep town by the sea: what gives it away | High | `task/1052e-steep-town` | pictures for his OK |
 | **1052f** | Everything open before a model is there | Medium | `task/1052f-open-before-a-model` | full run |
+| **1052g** | The map always comes, also when the server is busy | High | `task/1052g-the-map-always-comes` | full run |
 
 **One owner a file.** 1052a: a new map view, `ui_real_place.py`, `ops_real_place.py`, `place_fetch.py` (search and map pictures), new `core/place_shape.py`. 1052b: `make_place.py` and what it calls in `core/`, `place_far.py`; it reads `core/place_shape.py` and does not change it. 1052c: `ui_header.py`, `render.py`, `quiet.py` (the shading row only), `backups.py` if it must. 1052d: `ui_topbar.py`, `quiet.py` (`_help` only) and the modules that hang a line on the Help menu.
 
@@ -102,6 +103,27 @@ His pictures, in words, since they are not for the public repository: a town of 
 6. The first time somebody opens the app, one friendly line says where to begin; it is no gate and can be put away.
 
 **Done when:** in an empty project every tab opens and every section can be used or says what it needs, tried by someone who did not build it, for half an hour, in the real app, without one error · he sets sea, evening light, camera and looks, then imports the big test machine: nothing of it is lost · undo, save and open of a project without a model · guide, lessons, tour and tests that tell of the old block follow.
+
+## 1052g – The map always comes, also when the server is busy
+
+**His words, 2 January, 22:00, with two pictures:** "Are there more reliable ways of getting it downloaded? Maybe make a task for this." A square of 2 × 2 km in Zeeland: three tries, then "The map server (overpass.private.coffee) is too busy right now". While it waited, the whole page was grey.
+
+**Why:** the app has one source for streets, water and houses. Free servers of this kind have been overloaded for most of 2026 (https://community.openstreetmap.org/t/overpass-api-performance-issues/140598); a second one of the same kind is not a cure. The heights and the land cover come from large public file stores and did not fail.
+
+**Border with 1052a (running):** 1052a has the map pictures and the search in `place_fetch.py`; this part has only the source of the square's map (`key == "map"`) and lives in new modules (`core/map_region.py`, `core/map_pbf.py`, `blender/place_sources.py`) with one call in `place_fetch.py`. No other change there.
+
+1. **First read and compare, in `REF.md` with date and link,** terms (an app that others use and pay for), what it lacks against today's answer, size, speed, how old, how long it has been there:
+   - **A region's file, kept on the PC:** Geofabrik's free extracts by country or province (https://download.geofabrik.de, list as `index-v1.json`). Once fetched, every square in it is cut out on the PC, without a server. Their rules for apps that fetch by themselves.
+   - **Overture Maps** on public file stores (Amazon, Azure): only the needed part of large files is read (https://docs.overturemaps.org/getting-data/cloud-sources/). 0636 tried it: `tasks/0636/fetch_proto.py`. What is missing there (piers, trees, fences, turn lanes, kinds of crossings) and the licence of each part.
+   - Layercake or other OpenStreetMap files that can be read in part · OpenStreetMap's own export (limits, and whether an app may call it) · other servers of today's kind, free and paid (price only, buy nothing) · a small server of our own (cost a month, no order).
+2. **Proposed way, change it with a reason:** ask in this order, and go on by itself: **(a)** a square or a region that is on the PC already · **(b)** the server of today, at most 20 s · **(c)** the part-of-a-file source, with one line that says what is less detailed · and beside it always the offer **"Get Zeeland once (… MB). Then every place in it works at once, also without internet."** Nothing large is fetched without his yes; size, free space on the disk, age and a Delete button in Settings > Files. Newer one: offered, never forced.
+3. **The region's file** is read by our own reader or a library whose licence allows it (rule 6 of the rulebook). One pass writes a small index by place; after that a square of 1 km² in under 5 s. A whole country (Norway 1.3 GB): say how long the pass takes, do it beside the work, with a bar and Cancel, under 2 GB of memory. The result has the same things as today's answer: compare five squares object by object, above all relations (water with islands), the square's edge and the Dutch roofs.
+4. **While it waits nothing else is grey:** he can change the other steps, or go on working. "Busy" counts down honestly and says what comes next. A large square is asked in parts, and what came stays when one part fails.
+5. **Kept answers:** a square inside one that was fetched before asks nobody. At most 2 GB, oldest first; the kept map of a saved project never goes.
+6. The first yes names each new server, as today. A company's own address keeps working. `docs/COMPANY-USE.md`, credits and licence lines follow.
+7. **From files…** also takes a `.pbf`, and has three steps with a picture of how to get a file by hand.
+
+**Done when:** with the map server switched off, refusing (429, 504), slow and answering half: each time a place is made, or one sentence says why not (made-up servers, no real network in tests) · one real try of each source on the worker's machine, with its time · five squares compared · someone who did not build it gets a map with the server off · guide, PC check, tour, search question. Something costs money or needs an account: "WAITING FOR YOU:" with the price.
 
 ---
 
