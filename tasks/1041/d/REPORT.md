@@ -93,3 +93,15 @@ The six fitted clearance regressions passed together. Ten electric, site and rou
 All 14 new test files passed their individual timing runs. The local precheck passed with the full plan. The environment permits Git access to this repository but does not expose the GitHub Actions API or the releases list. I cannot verify a run number or a green run here. The final push requests one full run. If the second-scene case in test_place_far_break fails there, 1041f owns that case. I did not see that failure in the truck runs.
 
 The assigned level was **GPT-6.3 Astra · High**. High was appropriate for the geometry and motion checks. The runtime identifies itself as Codex on GPT-6 and does not expose the exact picker variant or effort. No subagents were used.
+
+## Round 2 · 2 January 2027
+
+Merged main `5313e272e` first. No conflicts. The three regenerated lists match main. All five tasks above stay in. The queue numbers are unchanged.
+
+- The split floor now belongs to Full alone. The older drive keeps its original crossmember depth, mudguard stays and steering height. All six saved Normal trucks matched their reference drawings again.
+- Restoring the solid floor exposed an 11 mm fuel pipe crossing it on the closed loader. That engine only shows the lower assembly. Its line now connects the filter hose to the pump below the manifold. I checked the pipe against the neighbouring parts on four and six cylinder engines. On all six variants it touched only the pump and hose.
+- I measured 133.3 mm under the front stabiliser arm and then 113.1 mm under the steering clamp on five small-wheel sets. The drawn arm and rig share the higher pin. The steering drop now leaves room for the clamp. The lowest part on the small test truck is the link eye at 140.9 mm. All 15 axle sets passed. Four town trucks cleared both steering stops at four combinations of wheel travel.
+- I reproduced mudguard and stay contacts on 24 crane trucks. The support height now follows the wheel position, suspension travel and guard ribs. Raised beams and the removable crane’s coupling bear on the rails. The studs end inside the beams. On the rear timber crane the oil tank strap and holder move forward together to clear the folding underrun arm.
+- Both charge-air elbows on the short bonnet crossed the grille. The cores, hoses and fittings now use the same compact pack dimensions.
+
+No test, limit or reference drawing changed. The assigned level was **GPT-6.3 Astra · High**. High suited the moving clearances. The runtime identifies itself as Codex on GPT-6 and does not expose the picker variant or effort. No subagents ran.
