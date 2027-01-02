@@ -341,3 +341,13 @@ def test_deep_lowland_bend_builds_a_low_bar_not_a_bank_high_peak():
                     widths=20., reach={"DIS_AV_CMS": 23}, seed=5, detail="near")
     heights = grid(r)[:, 3:-3, 2] - r.levels[:, None]
     assert .1 < heights.max() <= .46
+
+
+def test_small_water_flow_limit_only_applies_to_class_guess():
+    guess = channel(widths=1.6, tags={"waterway": "drain"})
+    assert guess.flow.source == "width guess"
+    np.testing.assert_allclose(guess.depths, .4)
+    for kw in (dict(reach={"DIS_AV_CMS": 8}), dict(edits={"way": {"discharge": 8}})):
+        measured = channel(widths=1.6, **kw)
+        np.testing.assert_allclose(measured.discharge, 8.)
+        np.testing.assert_allclose(measured.widths*measured.depths*measured.speeds*2/3, 8.)

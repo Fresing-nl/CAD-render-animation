@@ -164,3 +164,23 @@ def test_spray_darkens_only_downwind_tree_and_wind_comes_from_weather(monkeypatc
         assert trees[1].active_material != trees[0].active_material
     finally:
         fresing_render.unregister()
+
+
+def test_detailed_ditch_stays_below_the_bank_camera():
+    """1043e's flat 60 m square. The bed used to cross a 1.65 m eye."""
+    import json
+    from fresing_render.core import mapdata, real_place
+
+    def make():
+        m = views.sample.Map(37)
+        m.way([(-2.2, -20), (-1.6, 5), (-1.9, 20)], waterway="ditch", width=1.6)
+        return real_place.make(mapdata.read(json.dumps(m.data()).encode()), views.sample.LAT,
+                               views.sample.LON, 60, step=.5, grass=False)
+
+    rd = place_fit.work_out(make, details=D.Options(frozenset({"rivers"})))
+    ditch, = rd.details.reaches.values()
+    np.testing.assert_allclose(ditch.widths, 1.6)
+    bed = ditch.meshes["bed"]["V"]
+    assert np.ptp(bed[:, 2]) < 1.6
+    assert bed[:, 2].max() < 1.65
+    assert bed[:, 0].min() > -3.75

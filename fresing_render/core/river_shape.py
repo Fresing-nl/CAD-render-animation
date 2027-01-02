@@ -142,6 +142,16 @@ def build(name, points, ground, *, tags=None, features=(), reach=None, widths=No
     grade = max(0., (z[0]-z[-1]-sum(d.height for d in drops))/free)
     if any(d.kind == "rapids" for d in drops):
         grade = max(grade, (z[0]-z[-1]-sum(d.height for d in drops if d.kind != "rapids"))/s[-1])
+    if widths is not None:
+        # A flat mapped ditch otherwise inherits an 8 m³/s river. Limit only
+        # the fallback, by inverting the same Manning depth law (d ~ Q**.6).
+        # A centre depth of a quarter of the typical width is a drawing guess.
+        unit_depth = data.sections(1., grade, typical)[1]
+        capacity = float((.25*typical/unit_depth)**(1/.6))
+        readings = [(at, data.Flow(capacity, "width guess")
+                     if v.source == "class guess" and v.q > capacity else v)
+                    for at, v in readings]
+        flow = readings[0][1]
     q = np.interp(u, [at for at, _ in readings], [v.q for _, v in readings])
     w, depth, speed = data.sections(q, grade, None if widths is None else np.interp(u, s, widths))
     tidal = tags.get("tidal") == "yes"

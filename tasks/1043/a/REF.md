@@ -134,3 +134,9 @@ Open ocean | 202 193 159 | 159 186 157
 Salt lake | 195 189 155 | 135 166 138
 Pink salt lake | 189 129 122 | 158 100 108
 Swimming pool | 202 193 159 | 159 185 157
+
+## Round 3 · 2 January
+
+Before drawing, I reopened the fall section and bend drawings at the top and the photos of Dynjandi, Ulaan Tsutgalan, Dettifoss, Brandywine, Leon Sinks, both Tahquamenon falls and the Sligachan (00–03, 30, 32, 33 and 37). I examined successive frames and views through the [High Falls in Minnesota film](https://commons.wikimedia.org/wiki/File:High_Falls_in_Minnesota.webm), especially the overhead view around 56 s and the divided front around 72 s. The river colour continues over the edge. Gaps follow rock at first, then open and close inside the falling tongues. The foot stays bright while spray spreads well past the landing.
+
+New 11 × 11 medians after sizing to 300 × 200 with Pillow, sRGB. Light and depth inferred by eye. In 30, the sunlit sand at (110,85) gives **222 165 76** and the shaded side at (218,107) gives **109 85 71**. The darker patch at (235,145) gives **75 45 33**. In 33, churn at (58,120) gives **185 167 126** and pale froth at (183,138) gives **193 190 181**. The blue patches in 37 reflect sky. These are colour targets for different light, not depth readings.

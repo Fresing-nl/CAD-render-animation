@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**2 Jan, 16:22 UTC** · The 1.6 m ditch failed the new check at 15.93 m from bottom to bank. It now measures 1.02 m and clears the camera. Next I’ll use the [photos and film](REF.md) to work on the lip.
+![Cross sections with the camera marked in red](ditch.jpg)
+
 **23:35 UTC** · [Report](REPORT.md) and [pictures](../../1043_page/a/) ready for the lead. All 179 local checks passed across seven files. Waiting for the picture decision. No full run, queue or merge.
 ![The brown brook](../../1043_page/a/peat.jpg)
 
