@@ -30,7 +30,7 @@ from ..core import terrain as T
 from . import barrier_looks as BL
 from . import maker_roads as MR
 from . import maker_terrain as MT
-from . import place_open
+from . import place_meshes, place_open
 
 COLL = "FR pieces"
 COLL_TAG = "fr_extras"
@@ -265,26 +265,15 @@ def _fill(ob, s: X.Shape, new: bool) -> bool:
     mats = [_look(k, new) for k in s.looks]
     if any(m is None for m in mats):
         return False
-    me.clear_geometry()
     if list(me.materials) != mats:
         me.materials.clear()
         for m in mats:
             me.materials.append(m)
     co = (s.co - np.array(ob.location, float)).astype(np.float32)
-    me.vertices.add(len(co))
-    me.vertices.foreach_set("co", co.ravel())
-    me.loops.add(len(s.loops))
-    me.loops.foreach_set("vertex_index", s.loops.astype(np.int32))
-    me.polygons.add(len(s.total))
-    me.polygons.foreach_set("loop_start", (np.cumsum(s.total) - s.total).astype(np.int32))
-    me.polygons.foreach_set("material_index", s.look.astype(np.int32))
-    me.polygons.foreach_set("use_smooth", np.asarray(s.smooth, bool))
-    me.update(calc_edges=True)
-    uv = me.uv_layers.get("UVMap") or me.uv_layers.new(name="UVMap")
-    uv.data.foreach_set("uv", s.uv[s.loops].astype(np.float32).ravel())
-    if s.tint is not None:                                  # task 1015f: what a fence's, wall's or hedge's look reads per point
-        a = me.attributes.get(BL.TINT) or me.attributes.new(BL.TINT, "FLOAT_VECTOR", "POINT")
-        a.data.foreach_set("vector", np.asarray(s.tint, np.float32).ravel())
+    place_meshes.put(me, BL.TINT, co.ravel(), s.loops.astype(np.int32),
+                     (np.cumsum(s.total) - s.total).astype(np.int32), s.look.astype(np.int32),
+                     np.logical_not(s.smooth), s.uv[s.loops].astype(np.float32).ravel(),
+                     None if s.tint is None else np.asarray(s.tint, np.float32).ravel())
     if s.road is not None:                                 # a bridge's own street: the asphalt draws its lines from these
         r = s.road
         for name, v in ((MR.MARK, s.mark), (MR.WEAR, s.wear)):
@@ -319,6 +308,11 @@ def _write_piece(t, st, ob, level, new, coll):
         key = _key(t, st, level)
     if ob is not None and ob.get(KEY) == key and len(ob.data.vertices):
         return False
+    if not new and ob is not None and isinstance(st, (X.Barrier, X.Garden)):
+        kept = place_meshes.take(ob.data, key)
+        if kept is not None:
+            place_meshes.put(ob.data, BL.TINT, *kept)
+            return True
     # A file with the former hedge look has none of the new leaf materials.
     # Building all the leaves just to refuse them in _fill left the piece
     # empty, so refill started over. An explicit edit can make new looks.
@@ -400,10 +394,13 @@ def on_tiles(scene, ids) -> None:
 
 @persistent
 def save_pre(*_args) -> None:
+    place_meshes.clear()
     if MT._terrains() and not MT._blocked():
         for sc, _coll in MT._terrains():
             for ob in objects(sc):
                 if ob.data is not None and len(ob.data.vertices):
+                    if "FR piece hedge" not in ob.data.materials:  # an older file needs its original sweep
+                        place_meshes.remember(ob.data, ob.get(KEY), BL.TINT)
                     ob.data.clear_geometry()
 
 
@@ -439,7 +436,9 @@ def loaded(*_args):
         place_open.loaded()
 
 
-_HANDLERS = (("save_pre", save_pre), ("save_post", refill), ("load_post", loaded), ("undo_post", refill), ("redo_post", refill))
+_HANDLERS = (("load_pre", place_meshes.clear), ("undo_pre", place_meshes.clear), ("redo_pre", place_meshes.clear),
+             ("save_post_fail", place_meshes.clear), ("save_pre", save_pre), ("save_post", refill), ("save_post", place_meshes.clear),
+             ("load_post", loaded), ("undo_post", refill), ("redo_post", refill))
 
 
 def register() -> None:
@@ -452,6 +451,7 @@ def register() -> None:
 
 
 def unregister() -> None:
+    place_meshes.clear()
     while on_tiles in MT.AFTER_UPDATE:
         MT.AFTER_UPDATE.remove(on_tiles)
     for name, fn in _HANDLERS:

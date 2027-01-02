@@ -38,3 +38,41 @@ def test_open_in_order_render_switch_and_save(tmp_path, monkeypatch):
     assert place_open.pending()
     bpy.ops.wm.open_mainfile(filepath=empty)
     assert not place_open.pending() and not counts()
+
+
+def test_save_restores_hedge_without_growing_leaves_again(tmp_path, monkeypatch):
+    from fresing_render.blender import backups
+    import numpy as np
+    scene = bpy.context.scene
+    terrain.make(scene, 40., 40., 2.)
+    extras.add(scene, pieces.Barrier(points=((-6., 0.), (5., 0.)), id="hedge"))
+
+    def signature():
+        ob, = extras.objects(bpy.context.scene)
+        me = ob.data
+        def data(items, prop, width=1, dtype="f"):
+            out = np.empty(len(items)*width, dtype)
+            items.foreach_get(prop, out)
+            return out.tobytes()
+        return (data(me.vertices, "co", 3), data(me.loops, "vertex_index", 1, "i"),
+                data(me.polygons, "loop_start", 1, "i"), data(me.polygons, "material_index", 1, "i"),
+                data(me.polygons, "use_smooth", 1, "?"), data(me.uv_layers.active.data, "uv", 2),
+                data(me.attributes[extras.BL.TINT].data, "vector", 3), [m.name for m in me.materials])
+
+    wanted = signature()
+    calls = []
+    original = pieces.shape
+
+    def counted(*args, **kw):
+        calls.append(True)
+        return original(*args, **kw)
+
+    monkeypatch.setattr(pieces, "shape", counted)
+    path = str(tmp_path / "hedge.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    assert signature() == wanted
+    scene['changed'] = True
+    copy = backups.write_copy(str(tmp_path / "backup.blend"))
+    assert not calls and signature() == wanted
+    bpy.ops.wm.open_mainfile(filepath=copy)
+    assert calls and signature() == wanted
