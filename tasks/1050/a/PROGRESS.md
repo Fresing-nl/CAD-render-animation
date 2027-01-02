@@ -1,5 +1,8 @@
 # 1050a · Twelve places
 
+**2 Jan · 17:40 UTC** · The village adds street trees and lamps. The wood has a low margin at eye height but a block outline at distance. Parking is now counted separately. Next, complete the wood pair and check all links.
+![village 1 all eye](village-1-all-eye.jpg) ![village 1 all drone](village-1-all-drone.jpg) ![wood 1 defaults eye](wood-1-defaults-eye.jpg)
+
 **2 Jan · 17:33 UTC** · Terrain hides 23 of 565 road centre samples from this drone. The road continues behind it. The 4 km² default airfield took 66 s to make. Next, inspect the wood margin.
 ![mountain 1 defaults drone](mountain-1-defaults-drone.jpg) ![after airport 2 defaults far](after-airport-2-defaults-far.jpg)
 

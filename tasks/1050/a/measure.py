@@ -32,6 +32,7 @@ def read(folder, name, side, setting, series):
                far_s=round(r["far"], 2), steps=r.get("frames", 100), steps_s=round(r["fps"], 2),
                slowest=slow[0][1], seconds=round(slow[0][0], 2), second=slow[1][1], second_s=round(slow[1][0], 2),
                solids=a["solids"], overlap=count("overlap"), floating=count("floating"), buried=count("buried"),
+               parking_hits=sum(code == "street" and "/park/" in key for code, key, *_ in a["rows"]),
                warnings=warnings, way_drive_m=levels)
 
 

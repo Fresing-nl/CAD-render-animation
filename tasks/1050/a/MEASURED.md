@@ -40,6 +40,7 @@ These are fit checks. They cannot clear individual roof triangles, every blade o
 | Place | km² | Details | Make s | Peak MiB | File MiB | Drone s | Steps/s | Two slowest timed stages in seconds |
 |---|---:|---|---:|---:|---:|---:|---:|---|
 | Village | 1 | defaults | 151.6 | 4,350 | 14.4 | 24.1 | 3.73 | plants 18.4 · Fit streets 18.1 |
+| Village | 1 | all | 164.4 | 4,410 | 15.4 | 20.4 | 4.29 | Fit streets 25.0 · plants 14.2 |
 | Town | 1 | defaults | 90.6 | 2,053 | 9.9 | 25.2 | 12.66 | Sky, sea and cameras 22.9 · ground 14.1 |
 | Town | 1 | all | 116.0 | 2,229 | 15.9 | 25.8 | 7.53 | Sky, sea and cameras 20.6 · ground 16.1 |
 | Harbour | 1 | defaults | 150.2 | 1,803 | 8.5 | 19.1 | 70.87 | ground 34.5 · Sky, sea and cameras 18.7 |
@@ -60,6 +61,7 @@ These are fit checks. They cannot clear individual roof triangles, every blade o
 | Suburb | 1 | all | 115.9 | 2,945 | 15.8 | 24.9 | 4.56 | plants 20.0 · ground 13.9 |
 | Airport | 1 | defaults | 39.0 | 1,951 | 9.0 | 10.6 | 149.07 | ground 9.2 · Sky, sea and cameras 8.3 |
 | Airport | 1 | all | 62.5 | 1,855 | 9.2 | 21.6 | 53.98 | ground 16.8 · Sky, sea and cameras 9.9 |
+| Wood | 1 | defaults | 37.5 | 2,308 | 9.2 | 15.7 | 2.47 | plants 8.1 · ground 7.6 |
 
 ## What the checker found
 
@@ -68,6 +70,7 @@ All warning kinds are in the last column, including the three totals.
 | Series | Place | km² | Details | Solids | Overlap | In air | Buried | Path and drive range m | All flags by kind |
 |---|---|---:|---|---:|---:|---:|---:|---|---|
 | survey | Village | 1 | defaults | 29,348 | 0 | 0 | 0 | +0.03 to +0.53 | — |
+| survey | Village | 1 | all | 29,971 | 0 | 0 | 0 | -0.19 to +0.53 | street/car+road × 87 |
 | survey | Town | 1 | defaults | 81 | 0 | 0 | 0 | +0.14 to +0.22 | — |
 | survey | Town | 1 | all | 1,463 | 0 | 0 | 0 | -0.32 to +0.22 | street/car+road × 325 · street/road+street × 3 |
 | survey | Harbour | 1 | defaults | 18 | 0 | 0 | 0 | +0.03 to +0.22 | — |
@@ -88,6 +91,7 @@ All warning kinds are in the last column, including the three totals.
 | survey | Suburb | 1 | all | 2,338 | 0 | 0 | 0 | -0.32 to +0.27 | street/car+road × 298 · street/road+street × 3 |
 | survey | Airport | 1 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | survey | Airport | 1 | all | 54 | 0 | 0 | 0 | +0.03 to +0.17 | — |
+| survey | Wood | 1 | defaults | 31,585 | 0 | 0 | 0 | — | — |
 | scale | Airport | 1 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | scale | Airport | 1 | all | 54 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | scale | Airport | 4 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |

@@ -14,6 +14,15 @@ Each pair shows the same invented square, 1 km², from the same three cameras. *
 
 Most pictures show the joined world before the small repairs. The town and suburb needed the split-street fix to finish the second row. Direct comparisons follow the bridge and airport.
 
+## Dutch village
+
+Compare with [Noordwijk](https://commons.wikimedia.org/wiki/File:Noordwijk%2C_straatzicht_Heilige_Geestweg-Raadhuisstraat_foto2_2014-04-13_11.59.jpg). The near gable and several white walls are almost blank. Houses ring stretches of empty grass where the photo has doors, thresholds and bollards. Beside the right walk a tall green edge rises like a wall. The red strips, give-way marks, zebra and the church windows help. All adds trees and lamps along the street. The approaches at the gables stay unusually empty.
+
+| Eye height | Drone | Far |
+|---|---|---|
+| ![Dutch village, defaults, eye](village-1-defaults-eye.jpg) | ![Dutch village, defaults, drone](village-1-defaults-drone.jpg) | ![Dutch village, defaults, far](village-1-defaults-far.jpg) |
+| ![Dutch village, all, eye](village-1-all-eye.jpg) | ![Dutch village, all, drone](village-1-all-drone.jpg) | ![Dutch village, all, far](village-1-all-far.jpg) |
+
 ## Town centre
 
 Compare with [Delft](https://commons.wikimedia.org/wiki/File:Oude_Langendijk_Delft.jpg). The flat shop walls and black roofs look repeated before the street itself gives the place away. The church has arched windows and a readable roof. Dark gaps show between the doorsteps and the walk on the right. Beyond it the paving ends in a rectangle, with very little between the rows. All adds red paths, street lights and trees. There are now twelve sections on the six sides of the three split streets. The Dutch give-way teeth were already there.
