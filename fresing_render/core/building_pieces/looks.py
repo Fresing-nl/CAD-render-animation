@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-OWN = ("cloth", "plant", "panel", "dark", "grid")
+OWN = ("cloth", "plant", "panel", "dark", "grid", "run")
 
 BRICK = {"red": "#8c4c39", "orange": "#a65f3f", "brown": "#5c3e34", "dark": "#403835", "yellow": "#b89a68", "grey": "#85817a", "white": "#cdc8bd",
          "cream": "#c9b68f", "black": "#2f2b2a"}

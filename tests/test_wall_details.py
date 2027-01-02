@@ -27,3 +27,27 @@ def test_growth():
     assert 0 < len(bare.V) < len(thick.V) and len(thin.V) < len(thick.V)
     assert min(p[2] for p in thick.V) == pytest.approx(0, abs=.02)
     assert thick.V == plant(7, 1).V
+
+
+@pytest.mark.parametrize("kind", W.KINDS)
+def test_detail(kind):
+    m = W.draw(W.Wall(6, 6), kind, (.35, 3.2), (5.7, 5.8), depth=2.)
+    p = m.pack()
+    assert p.triangles() and np.isfinite(p.V).all()
+    assert np.isfinite(p.UV).all()
+    assert p.V[:, 2].min() >= -1e-6
+    if kind in ('washing', 'ivy', 'span', 'awning', 'banner', 'tarp'):
+        assert max(m.free.values()) > .001
+
+
+def test_pavement():
+    for kind in ('washing', 'span', 'awning', 'banner'):
+        with pytest.raises(ValueError):
+            W.draw(W.Wall(5, 6), kind, (.1, 1.), (4.9, 1.8))
+    wall = W.Wall(6, 6, ((1.3, 2.6, 0, 2.31),))
+    for k in ('scaffold', 'net', 'hoarding'):
+        m = W.draw(wall, k, (.1, .2), (5.9, 5.8))
+        x, y, z = np.array(m.V).T
+        assert not ((1.3 < x) & (x < 2.6) & (z < 2.31)).any()
+    span = W.draw(wall, 'span', (3, 5), (3, 5), across=-10.)
+    assert min(p[2] for p in span.V) == pytest.approx(4.15, abs=.013)

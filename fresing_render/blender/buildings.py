@@ -54,7 +54,7 @@ def material(field: str, choice: str, age: str = "lived"):
         return mat
     mat = bpy.data.materials.new(name)
     t = T(mat)
-    {"cloth": _cloth, "plant": _plant, "panel": _panel, "dark": _dark, "grid": _grid}.get(field, _plain)(t, mat, field, choice)
+    {"run": _run, "cloth": _cloth, "plant": _plant, "panel": _panel, "dark": _dark, "grid": _grid}.get(field, _plain)(t, mat, field, choice)
     return mat
 
 
@@ -95,6 +95,16 @@ def _plant(t, mat, field, choice) -> None:
     c = t.mix(t.rng(t.noise(t.obj(), 9.0, 3.0, .7), .3, .7), dark, light)
     t.out(t.mix_shader(.3, t.bsdf(c, .6), t.n("ShaderNodeBsdfTranslucent", Color=c).outputs[0]))
     mat.diffuse_color = (*light, 1.0)
+
+
+def _run(t, mat, field, choice):
+    u, v = _uv(t)
+    width = t.m("MULTIPLY", u, t.m("SUBTRACT", 1., u))
+    grain = t.rng(t.noise(t.obj(), 65., 4.), .23, .72, .1, 1.6)
+    weight = t.m("MULTIPLY", grain, t.m("MULTIPLY", width, t.m("SUBTRACT", 1., v)))
+    colour = (.30, .078, .019) if choice == "oxide" else (.055, .045, .023)
+    t.out(t.mix_shader(weight, t.n("ShaderNodeBsdfTransparent").outputs[0], t.bsdf(colour, .87)))
+    mat.diffuse_color = (*colour, .32)
 
 
 def _dark(t, mat, field, choice) -> None:

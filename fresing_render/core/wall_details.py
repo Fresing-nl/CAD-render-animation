@@ -13,7 +13,10 @@ from random import Random
 from .building_pieces.mesh import Mesh
 
 KINDS = dict(ivy="Ivy", vine="Deciduous climber", rain="Rain pipe", water="Water pipe", gas="Gas pipe",
-             clips="Cable with clips")
+             clips="Cable with clips", span="Hanging cable", awning="Awning", banner="Banner",
+             washing="Washing line", tarp="Tarpaulin", net="Safety net", hoarding="Hoarding",
+             scaffold="Scaffolding", sill="Stain under sill", leak="Pipe leak", rust="Rust under bolt",
+             poster="Poster", notice="Notice", plate="Letter plate")
 PIPES = dict(rain=(.048, "zinc grey"), water=(.016, "steel blue"), gas=(.021, "steel #c29336"),
              clips=(.009, "steel black"))
 STEEL = "frame", "steel grey"
@@ -173,7 +176,54 @@ def draw(wall, kind, a, b, *, depth=1., month=7, density=.6, seed=0, across=0.):
             raise ValueError("Start this plant on clear ground")
         climber(m, wall, kind, path, month, density, rng)
     else:
-        raise ValueError("Choose a wall detail")
+        from .wall_shapes import fit
+        fit(m, wall, kind, a, b, depth, across, rng)
     if not m.V:
         raise ValueError("There is too little clear wall here")
     return m
+
+
+def automatic(wall, seed, amount=.45, month=7):
+    """Stable thinning. Try the same candidates at every amount. One accent per chosen front."""
+    rng = Random(seed)
+    w, h = wall.width, wall.height
+    if w < .7 or h < 1. or rng.random() >= amount or "scaffold" in wall.present:
+        return None
+    existing = wall.present
+    offers = []
+    # Keep rare site work together, with the net carried on the scaffold.
+    if rng.random() < .045:
+        offers.append((rng.choice(("net", "scaffold", "hoarding")), (.16, .15), (w-.16, h-.14)))
+    xs = [.29, w-.29, w*.5]
+    for x, u, z, v in wall.holes:
+        xs += [x-.25, u+.25]
+        if z > .7 and u-x > .44:
+            offers.append(("sill", (x+.13, z-.12), (x+.13, max(.13, z-.7))))
+        if v > 3. and u-x > 1.15 and v+.5 < h and "awning" not in existing:
+            offers.append(("awning", (x, v+.34), (u, v+.34)))
+    rng.shuffle(xs)
+    for x in xs:
+        if not .18 < x < w-.18:
+            continue
+        if "climber" not in existing:
+            offers.append((rng.choice(("ivy", "vine")), (x, .21), (x, min(h-.2, 4.65))))
+        offers.append((rng.choice(("notice", "plate", "poster")), (x-.17, 1.3), (x+.17, 1.72)))
+        if "downpipe" not in existing:
+            offers.append(("rain", (x, .19), (x, h-.19)))
+        offers.append((rng.choice(("gas", "water")), (x, .21), (x, h-.25)))
+    if h > 4 and w > 2:
+        if "washing" not in existing:
+            offers.append(("washing", (.25, h-.33), (w-.25, h-.36)))
+        offers.append(("clips", (.22, h-.3), (w-.22, h-.3)))
+    if not offers:
+        return None
+    if offers[0][0] not in ("net", "scaffold", "hoarding"):
+        rng.shuffle(offers)
+    for kind, a, b in offers:
+        if max(a[1], b[1]) > h or kind in existing:
+            continue
+        try:
+            return kind, draw(wall, kind, a, b, seed=seed, density=.48, month=month)
+        except ValueError:
+            continue
+    return None

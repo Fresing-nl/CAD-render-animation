@@ -11,6 +11,13 @@ from fresing_render.core.building_pieces import looks, Mesh
 
 OUT = Path(__file__).resolve().parents[1] / "tasks/1046_page/b"
 VIEWS = {
+    "span": ((.23, 4.65), (5.78, 4.5), (.43, 4.58)),
+    "washing": ((.23, 4.65), (5.78, 4.5), (2.13, 3.91)),
+    "net": ((.18, .24), (5.82, 5.94), (2.06, 2.21)),
+    "scaffold": ((.18, .24), (5.82, 5.94), (2.06, 2.21)),
+    "rust": ((.83, 2.1), (.83, 1.23), (.83, 1.89)),
+    "poster": ((.48, 1.35), (1.03, 2.03), (.75, 1.68)),
+    "awning": ((1.38, 3.63), (3.16, 3.63), (1.77, 3.04)),
     "ivy": ((1.85, .3), (2.1, 5), (1.19, 2.45)),
     "rain": ((2.5, .19), (2.5, 5.81), (3.156, 2.30)),
 }
@@ -69,9 +76,10 @@ def picture(kind):
     P.sky(sc)
     for distance in (1, 10):
         x, z = focus if distance == 1 else (3., 3.)
-        target = (x, 0., z)
+        y = {"scaffold": -1.22, "net": -1.32, "awning": -1.40, "washing": -.28}.get(kind, 0.)
+        target = (x, y, z)
         dx, dz = (.32, -.1) if distance == 1 else (.26, -.13)
-        P.camera(sc, (x+dx*distance, -distance*math.sqrt(1-dx**2-dz**2), z+distance*dz), target, 33)
+        P.camera(sc, (x+dx*distance, y-distance*math.sqrt(1-dx**2-dz**2), z+distance*dz), target, 33)
         P.render(sc, str(OUT / f'{kind}{distance}.jpg'))
 
 
