@@ -17,7 +17,7 @@ class FRESING_OT_film_share(bpy.types.Operator):
 
     bl_idname = "fresing.film_share"
     bl_label = "For a colleague or client…"
-    bl_options = {"INTERNAL"}
+    bl_options = {"INTERNAL", "UNDO"}
     fr_form = "popup"  # Privacy summary and two choices before picking the video.
 
     width: EnumProperty(name="Maximum width", description="Smaller pictures make a smaller file for a phone",
@@ -52,7 +52,7 @@ class FRESING_OT_film_page(bpy.types.Operator, ImportHelper):
 
     bl_idname = "fresing.film_page"
     bl_label = "Make review page"
-    bl_options = {"INTERNAL"}
+    bl_options = {"INTERNAL", "UNDO"}
     filename_ext = ".mp4"
     filter_glob: StringProperty(default="*.mp4", options=_HIDDEN)
     width: bpy.props.IntProperty(default=960, options=_HIDDEN)

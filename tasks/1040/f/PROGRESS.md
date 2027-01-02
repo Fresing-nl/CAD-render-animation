@@ -1,5 +1,8 @@
 # 1040f · A colleague’s notes
 
+18:05 UTC · Corrected the PC check order and added Undo steps for both buttons that export the film. The failed tests now pass locally. Next, check the second full run.
+![Both selected checks passed again after correcting the order](pcagain.jpg)
+
 17:37 UTC · The downloaded files survived a full round trip, including the answer and its reason. GitHub caught a different PC check order. Next, finish checking the correction.
 ![The returned answers with the original arrow and the reason for one decision](return.jpg)
 

@@ -4492,7 +4492,7 @@ def film_remarks(ctx):
 
 @line("motion.colleague_notes", "Film notes in a shared folder", "next", (F,),
       what="Two writers add notes at the same time. Read them back, including a note after an interrupted write.",
-      order=928.5)
+      order=928)
 def colleague_notes(ctx):
     import tempfile
     from concurrent.futures import ThreadPoolExecutor

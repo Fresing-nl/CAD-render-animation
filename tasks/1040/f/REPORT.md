@@ -43,4 +43,8 @@ The final independent run reopened 300 distinct notes with zero placement warnin
 
 ## GitHub Actions
 
-[First full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53328303846) on `ec09acc2b`. Linux suite 56 found a different PC check order at index 162. I used 928.5 for the new line. The three source readers take only whole numbers. Using 928 after the other film checks keeps the same position in the app. A local comparison now matches all 492 lines. The remaining jobs and the reference tests are still running.
+[First full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53328303846) on `ec09acc2b`. Linux suite 56 found a different PC check order at index 162. I used 928.5 for the new line. The three source readers take only whole numbers. Using 928 after the other film checks keeps the same position in the app. A local comparison now matches all 492 lines. I regenerated the PC check reference. Both PC check reference tests, all three function list tests and both selected in-app checks passed again.
+
+Linux suite 84 caught the Undo rule. The export adds and removes a temporary Blender scene to encode the smaller copy. I reproduced both missing Undo steps and added them to the sharing dialog and its file operator. All 13 selected Undo, Client view and review page tests then passed locally.
+
+Those two suites were the only failures in the first run (67.6 minutes). Both corrections go together into the second full run.
