@@ -7198,6 +7198,22 @@
    "code": "592023f6fd09031f"
   },
   {
+   "id": "maker.world_handoff",
+   "title": "Improve with AI · copy a village and read an answer",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Use Text only on a test village, copy the wish and list, paste a wall colour, then skip the card. Check that no picture went into the folder and no change was made. No AI app is needed.",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_world_handoff",
+   "code": "67a12ffe7ff09b5f"
+  },
+  {
    "id": "scene.beach_waves",
    "title": "Waves on a beach and the wet sand",
    "since": "0.2.709",
@@ -9659,6 +9675,7 @@
   "maker_without_model",
   "maker_workshop",
   "maker_world_ai",
+  "maker_world_handoff",
   "milling_air",
   "milling_chips",
   "milling_coolant",
@@ -10362,6 +10379,7 @@
    "maker.world_ai",
    "scene.falling_water",
    "scene.road_interchange",
+   "maker.world_handoff",
    "scene.beach_waves",
    "maker.real_place_far",
    "scene.road_shapes",
@@ -11084,6 +11102,7 @@
     "maker.world_ai",
     "scene.falling_water",
     "scene.road_interchange",
+    "maker.world_handoff",
     "scene.beach_waves",
     "maker.real_place_far",
     "scene.road_shapes",
@@ -11253,6 +11272,7 @@
     "tour.rail_tracks",
     "tour.world_ai",
     "tour.rail_works",
+    "tour.world_handoff",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.maker_sawtooth",
@@ -12020,6 +12040,7 @@
    "maker.world_ai",
    "scene.falling_water",
    "scene.road_interchange",
+   "maker.world_handoff",
    "scene.beach_waves",
    "maker.real_place_far",
    "scene.road_shapes",

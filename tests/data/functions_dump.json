@@ -9414,19 +9414,21 @@
 },
 {
 "id": "scene.world_ai",
-"title": "Improve the place with a linked AI or a .frworld list of changes",
+"title": "Improve with AI by folder, link or .frworld list",
 "family": "scene",
 "panel": "FRESING_PT_maker_window",
 "fold": "",
-"button": "fresing.world_file",
+"button": "fresing.world_page",
 "text": "",
 "prop": "",
 "guide": "world-ai",
 "tour": [
-"world_ai"
+"world_ai",
+"world_handoff"
 ],
 "pccheck": [
-"maker.world_ai"
+"maker.world_ai",
+"maker.world_handoff"
 ],
 "lesson": "",
 "since": "next",
