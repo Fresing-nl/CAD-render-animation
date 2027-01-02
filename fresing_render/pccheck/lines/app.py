@@ -1876,7 +1876,7 @@ def app_search(ctx):
 
 @line("app.lessons", "Lessons: the crane in Build it yourself to the end, Show me's first four steps", "0.2.189",
       what="Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes "
-           "on by itself through all 20 steps, including sharing a film for review. "
+           "on by itself through all 21 steps, including sharing a film and preparing an AI question. "
            "Show me points, does steps 2 to 5 itself and waits for Next. A boom joint "
            "that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs "
            "after Stop", order=2210)
@@ -1888,9 +1888,10 @@ def app_lessons(ctx):
     from ...blender import highlight, lesson, ui_topbar
     _check("fresing.learn_lessons" in ui_topbar.entries(), "Learn… is not in the Fresing menu")
     les = lesson.LESSONS.get("crane")
-    _check(les is not None and len(les.steps) == 20, "Expected 20 steps in the crane lesson")
-    _check([st.function for st in les.steps[-3:]] == ["motion.film_notes", "motion.film_remarks", "motion.colleague_notes"],
-           "Expected notes, film checks and sharing at the end of the crane lesson")
+    _check(les is not None and len(les.steps) == 21, "Expected 21 steps in the crane lesson")
+    _check([st.function for st in les.steps[-4:]] == [
+               "motion.film_notes", "motion.film_remarks", "motion.colleague_notes", "motion.film_ai"],
+           "Expected notes, film checks, sharing and an AI question at the end of the crane lesson")
     t0 = time.time()
     scene = ctx.fresh(CRANE_A)
     lesson.start(scene, "crane", "BUILD")

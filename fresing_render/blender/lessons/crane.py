@@ -634,4 +634,8 @@ CRANE = lesson(Lesson(
              "Keep part names off. Choose the full MP4 of Boom up.",
              more="Send the HTML page. Drop the returned .frnotes on the 3D view and click the note to see the lift.",
              ready=_film_tab, **read_step("crane.colleague_notes")),
+        Step("motion.film_ai", "Prepare a film question",
+             "Save the practice crane. In Review > Film, open Ask my AI to look and click Prepare question.",
+             more="Check what the AI would see. Click End request to practise without sharing anything.",
+             ready=_film_tab, **read_step("crane.film_ai")),
     ]))

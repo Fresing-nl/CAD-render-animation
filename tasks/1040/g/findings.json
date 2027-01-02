@@ -1,0 +1,7 @@
+{
+ "1": {"1":"crop","4":"frozen","5":"empty","6":"roll","10":"wrong direction","11":"upside down","12":"brief caption","14":"wrong number"},
+ "2": {"3":"brief caption","4":"rush","7":"empty","8":"wrong number","9":"upside down","12":"tiny","13":"cut early","14":"wrong direction"},
+ "3": {"3":"roll","4":"rush","6":"cut early","7":"wrong number","11":"wrong direction","12":"empty","13":"brief caption","14":"upside down"},
+ "4": {"3":"tiny","5":"empty","6":"wrong number","7":"roll","8":"frozen","9":"wrong direction","11":"upside down","14":"rush"},
+ "5": {"1":"late cut","3":"wrong direction","4":"frozen","5":"wrong number","7":"empty","9":"crop","11":"upside down","13":"rush"}
+}

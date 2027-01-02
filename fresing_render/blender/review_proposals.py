@@ -148,6 +148,18 @@ def target(scene, thing: str, field: str, new=()) -> tuple:
     for kind, items in (("joint", s.joints), ("cylinder", s.cylinders), ("lead", s.lead_motions)):
         if field in RT_CORE.FIELDS[kind] and items.get(thing) is not None and field not in ("value", "flip", "axis"):
             return kind, items[thing], None
+    if field in ("start", "duration", "cut_camera") and thing.startswith("film-step:"):
+        from . import review_things
+        found = [t for t in review_things.things(scene, "step", sure=False)
+                 if t.id and t.id == thing[10:]]
+        if len(found) != 1 or not found[0].ref.enabled:
+            raise H.Refused("The film step is missing or ambiguous")
+        b = found[0].ref
+        if field == "cut_camera" and (b.kind != "CAMERA" or b.camera_mode != "CUT" or not b.camera):
+            raise H.Refused("This step no longer cuts to a camera")
+        if field == "start" and b.start_rule != "AT" or field == "duration" and b.length_rule != "OWN":
+            raise H.Refused("This time is calculated by the film")
+        return "step", b, found[0].inside
     if field in ("start", "duration", "easing", "enabled", "to"):
         from .review_motions import _step_words
         found = [(a, b) for a in s.animations for b in a.blocks if _step_words(scene, b) == thing]
@@ -193,6 +205,9 @@ def read(scene, thing: str, field: str):
         return sorted({str(o.get(build.PROP_NAME, o.name)) for o in joints.members(ref)})
     if field in LIMITS:
         return float(getattr(ref, field)) if ref.use_limits else None
+    if field == "cut_camera":
+        from . import review_ai
+        return review_ai.camera_value(ref.camera)
     if kind == "step":
         field = _step_field(scene, ref, field)
     v = getattr(ref, field)
@@ -211,6 +226,8 @@ def words(field: str, v) -> str:
     """A value as the card shows it."""
     if v is None:
         return "none yet"
+    if field == "cut_camera":
+        return v["name"]
     if field == "material":
         if isinstance(v, dict):
             return v["material"].replace("_", " ") + (f" {v['colour']}" if v.get("colour") else "")
@@ -381,11 +398,14 @@ class Sink:
         from .helper import Bound
         self._bound = Bound(scene)
 
-    def propose(self, run: H.Run, proposals: list) -> str:
+    def propose(self, run: H.Run, proposals: list, *, film_fix=None) -> str:
         scene = self._bound.scene
         for p in proposals:
             if tuple(p) != H.PROPOSAL_KEYS:
                 raise ValueError(f"a proposal holds only {H.PROPOSAL_KEYS}: {sorted(p)}")
+            if not film_fix and (p["field"] == "cut_camera" or
+                                 p["field"] in ("start", "duration") and p["thing"].startswith("film-step:")):
+                raise H.Refused("Use the film question for this fix")
         proposals = [dict(p, title=RS.clean(p["title"]), why=RS.clean(p["why"])) for p in proposals]
         recs = _records(scene, proposals)
         checks = _pre_checks(scene, recs)
@@ -398,6 +418,8 @@ class Sink:
         step = 1 + sum(1 for c in S["cards"].values() if c["run"] == run.id)
         card = {"id": cid, "scene": scene.session_uid, "run": run.id, "step": step, "records": recs, "state": WAITING, "checks": checks,
                 "title": recs[0]["p"]["title"], "notes": [], "said": "", "why": ""}
+        if film_fix:
+            card["film_fix"] = film_fix
         if recs[0]["op"] == "make" and recs[0]["p"]["value"]["make"] in ("world_edits", "world_take_back"):
             from . import world_ai
             world_ai.prepare(scene, card)
@@ -507,7 +529,7 @@ def _users_value(scene, rec: dict, ref) -> bool:
     if f == "material":
         from . import helper
         return any(o.get("fr_group_manual") for o in helper.meshes(scene, helper.objects(scene, p["thing"])))
-    if f in ("built", "hide_render", "parts", "answer"):
+    if f in ("built", "hide_render", "parts", "answer", "cut_camera"):
         return False
     return ref is not None and hasattr(ref, "is_property_set") and f != "to" and ref.is_property_set(f)
 
@@ -530,7 +552,7 @@ def _body(scene, card: dict, rec: dict) -> dict:
     limit = p["field"] in LIMITS
     choices = []
     link = _link(scene, rec)
-    if rec["users"] and len(card["records"]) == 1 and link["id"] and p["field"] in RT_CORE.FIELDS.get(link["kind"], {}):
+    if "film_fix" not in card and rec["users"] and len(card["records"]) == 1 and link["id"] and p["field"] in RT_CORE.FIELDS.get(link["kind"], {}):
         choices = [dict(label="Yours", value=rec["before"]),
                    dict(label="Proposed", value=p["value"], checks=[_check_words(c) for c in card["checks"]])]
     return RS.record_body(card["run"], card["step"], p["title"], link, rec["op"], p["field"],
@@ -746,6 +768,11 @@ def _set(scene, rec: dict, notes: list, undo: list) -> None:
     elif f == "material":
         undo.append(_looks_back(scene, thing))
         _look(scene, thing, v, notes)
+    elif f == "cut_camera":
+        from . import review_ai
+        old = ref.camera
+        undo.append(lambda: setattr(ref, "camera", old))
+        ref.camera = review_ai.camera_for(scene, v)
     elif f == "built":
         s.animations_index = s.animations.find(thing)
         _op("anim_build")
@@ -949,6 +976,9 @@ def accept(scene, cid: str, by_itself: bool = False) -> dict:
     if card is None:
         raise No("That card is gone")
     _gates(scene, card)
+    if "film_fix" in card:
+        from . import review_ai
+        review_ai.check_trial(scene, card, by_itself)
     if "world" in card:
         from . import world_ai
         return world_ai.accept(scene, card, by_itself)
@@ -1149,6 +1179,8 @@ def accept_all(scene, run: str, *, street="", world="") -> str:
     for card in waiting(run):
         if world and card.get("world") != world or street and card.get("streets") != {street}:
             continue
+        if "film_fix" in card:
+            return "Try each film fix separately"
         if card.get("measured"):
             held += 1
             continue

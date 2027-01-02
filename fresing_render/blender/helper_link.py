@@ -95,8 +95,8 @@ def _windows() -> list:
 
 
 def _tool(name):
-    from ..core import world_tools
-    return H.BY_NAME.get(name) or world_tools.BY_NAME.get(name)
+    from ..core import review_ai, world_tools
+    return H.BY_NAME.get(name) or world_tools.BY_NAME.get(name) or review_ai.TOOLS.get(name)
 
 
 class Link(core.App):
@@ -127,6 +127,11 @@ class Link(core.App):
         there = H.offered(level, locked)
         world = world_tools.offered(level, locked, level != H.NO_AI and world_ai.available(scene))
         instructions = H.SYSTEM
+        from ..core import review_ai as film
+        from . import review_ai
+        if review_ai.CURRENT.get("linked") and review_ai.available(scene):
+            there = [*there, *(t for t in film.TOOLS.values() if H.allowed(t, level, locked).ok)]
+            instructions += "\nFor a prepared film use review_film, review_frame and review_reply only."
         if world:
             there = [*there, *world]
             instructions += "\n" + world_tools.SYSTEM + "\n" + world_ai.UNTRUSTED
@@ -248,6 +253,8 @@ class Link(core.App):
         for who in [w for w, k in self.sessions.items() if less or k["t"] < old]:
             del self.sessions[who]
         if less:
+            from . import review_ai
+            review_ai.CURRENT.clear()
             _forget_parts()
         return less
 
@@ -304,6 +311,9 @@ def stop() -> None:
     from . import addon_guard
     door, S["door"] = S["door"], None
     if door is not None:
+        from . import review_ai
+        if review_ai.CURRENT.get("linked"):
+            review_ai.CURRENT.clear()
         port = door.port
         door.stop()
         addon_guard.own_port(port, False)

@@ -584,6 +584,7 @@
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
+"motion.film_ai",
 "motion.film_notes",
 "motion.film_remarks",
 "motion.ground_cut",
@@ -725,6 +726,7 @@
 "make.parts_list",
 "motion.changes",
 "motion.colleague_notes",
+"motion.film_ai",
 "motion.film_notes",
 "motion.film_remarks",
 "motion.lead_motions",
@@ -1166,6 +1168,7 @@
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
+"motion.film_ai",
 "motion.film_notes",
 "motion.film_remarks",
 "motion.ground_cut",
@@ -13470,6 +13473,40 @@
 ],
 "headline": false,
 "short": "Share a film"
+},
+{
+"id": "motion.film_ai",
+"title": "Ask my AI to look at the film and propose fixes",
+"family": "motion",
+"panel": "FRESING_PT_review",
+"fold": "",
+"button": "fresing.film_ai",
+"text": "",
+"prop": "",
+"guide": "film-ai",
+"tour": [
+"film_ai"
+],
+"pccheck": [
+"motion.film_ai"
+],
+"lesson": "crane:21",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+60,
+"collect camera pictures, describe the steps and match remarks to frames"
+],
+"headline": false,
+"short": "Ask my AI"
 },
 {
 "id": "motion.proposals",

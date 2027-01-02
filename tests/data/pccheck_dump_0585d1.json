@@ -2490,6 +2490,22 @@
    "code": "b69c21e7acac5150"
   },
   {
+   "id": "motion.film_ai",
+   "title": "Ask my AI to look",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Read a local answer twice on the practice crane and keep one film note",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "film_ai",
+   "code": "347f2a7d9a4862c0"
+  },
+  {
    "id": "motion.there_and_back",
    "title": "And back again: a film's way back in one click",
    "since": "0.2.649",
@@ -5823,13 +5839,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself through all 20 steps, including sharing a film for review. Show me points, does steps 2 to 5 itself and waits for Next. A boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
+   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself through all 21 steps, including sharing a film and preparing an AI question. Show me points, does steps 2 to 5 itself and waits for Next. A boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_lessons",
-   "code": "ea67ed6e7bae6c66"
+   "code": "bd234087f4cea7cc"
   },
   {
    "id": "app.lesson_lay",
@@ -9695,6 +9711,7 @@
   "falling_water_line",
   "files_model_name",
   "files_name",
+  "film_ai",
   "film_notes",
   "film_remarks",
   "find_in",
@@ -10263,6 +10280,7 @@
    "view.size_export",
    "view.print_model",
    "motion.lead_motion",
+   "motion.film_ai",
    "motion.there_and_back",
    "motion.lead_bars",
    "motion.review",
@@ -10996,6 +11014,7 @@
     "view.size_export",
     "view.print_model",
     "motion.lead_motion",
+    "motion.film_ai",
     "motion.there_and_back",
     "motion.lead_bars",
     "motion.review",
@@ -11514,6 +11533,7 @@
     "tour.film_notes",
     "tour.film_remarks",
     "tour.review_changes",
+    "tour.film_ai",
     "tour.colleague_notes",
     "tour.lead_bars",
     "tour.explode",
@@ -11957,6 +11977,7 @@
    "view.size_export",
    "view.print_model",
    "motion.lead_motion",
+   "motion.film_ai",
    "motion.there_and_back",
    "motion.lead_bars",
    "motion.review",

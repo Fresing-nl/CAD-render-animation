@@ -548,7 +548,10 @@ def call(ses: H.Session, name: str, args: dict | None = None) -> dict:
     from . import workspaces
     try:
         ses.client_view = bool(workspaces.locked(ses.project.scene))
-        from ..core import world_tools
+        from ..core import review_ai, world_tools
+        if name in review_ai.TOOLS:
+            from . import review_ai as film
+            return film.call(ses, name, args or {})
         if name in world_tools.BY_NAME:
             from . import world_ai
             return world_ai.call(ses, name, args)

@@ -1,0 +1,65 @@
+{
+  "seed": 1535025739,
+  "truth": {
+    "1": {
+      "1": "crop",
+      "3": "post through boom",
+      "4": "frozen",
+      "5": "empty",
+      "6": "roll",
+      "9": "wall flash",
+      "10": "wrong direction",
+      "11": "upside down",
+      "12": "brief caption",
+      "14": "wrong number"
+    },
+    "2": {
+      "2": "post through boom",
+      "3": "brief caption",
+      "4": "rush",
+      "7": "tiny",
+      "8": "wrong number",
+      "9": "upside down",
+      "11": "wall flash",
+      "12": "empty",
+      "13": "cut early",
+      "14": "wrong direction"
+    },
+    "3": {
+      "2": "wall flash",
+      "3": "roll",
+      "4": "rush",
+      "6": "cut early",
+      "7": "wrong number",
+      "9": "post through boom",
+      "11": "wrong direction",
+      "12": "empty",
+      "13": "brief caption",
+      "14": "upside down"
+    },
+    "4": {
+      "1": "post through boom",
+      "2": "wall flash",
+      "3": "tiny",
+      "5": "empty",
+      "6": "wrong number",
+      "7": "roll",
+      "8": "frozen",
+      "9": "wrong direction",
+      "11": "upside down",
+      "14": "rush"
+    },
+    "5": {
+      "1": "late cut",
+      "2": "wall flash",
+      "3": "wrong direction",
+      "4": "frozen",
+      "5": "wrong number",
+      "7": "tiny",
+      "9": "crop",
+      "11": "upside down",
+      "12": "post through boom",
+      "13": "rush"
+    }
+  }
+}

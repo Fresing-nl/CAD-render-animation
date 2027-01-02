@@ -289,6 +289,18 @@ def _check_proposals(scene):
     return f"3 cards wait; the trolley's furthest position is {P.words('slide_max', trolley['before'])} now"
 
 
+def _check_film_ai(scene):
+    from .. import animation, review_notes
+    from ...core import review_ai
+    a = scene.fresing.animations["Boom up"]
+    windows, _ = review_notes._windows(scene, a)
+    spans = [(animation.frame_of(a, w.start), animation.frame_of(a, w.end)) for w in windows]
+    last = animation.frame_of(a, animation.length_seconds(a))
+    frames = review_ai.frames(last, [], spans, [])
+    _check(spans and frames[0] == 1 and frames[-1] == last and len(frames) >= 2, "Missing boom pictures")
+    return f"The film question covers frames 1 to {last}"
+
+
 def _check_film_remarks(scene):
     from .. import animation, review_remarks
     from ...core.review_remarks import Report
@@ -1775,6 +1787,11 @@ stop("colleague_notes", MOTION, HUB_SET, "A colleague’s notes",
      "Part names start off. On the page pause at the boom, draw an arrow and save the notes.",
      where="Left panel > Review > Film", since="next", animation="Boom up", at=0.5, play=True, select=("BOOM",),
      check=_check_colleague_notes, order=464.75)
+stop("film_ai", MOTION, HUB_SET, "Ask my AI to look",
+     "Save the practice crane. In Review > Film, open Ask my AI to look and click Prepare question. "
+     "Read the size and the list. End request clears the question without sharing it.",
+     where="Left panel > Review > Film", since="next", animation="Boom up", at=0.5, play=True, select=("BOOM",),
+     check=_check_film_ai, order=464.6)
 
 stop("proposals", MOTION, HUB_SET, "Proposed changes on cards",
      "In the left panel open Review > Changes and look at Proposed: three changes wait, and nothing is changed yet. "
