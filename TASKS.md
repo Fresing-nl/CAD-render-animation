@@ -940,7 +940,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1050b | **A town of thousands of houses stays quick** (1018d) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1050-the-week-to-9-january.md |
 | 1046e | **Check this front: a real street, house by house** (1046d’s advice) – page for him | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1050c | **People who hold up at two metres** – pictures and clips for his OK | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
-| 1050d | **An animator’s day: three films made by hand, what hurts, and the small mends** | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/1050-the-week-to-9-january.md |
 | 1050e | **The joined app measured against 0.2.750, what got slower mended** | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/1050-the-week-to-9-january.md |
 | 1050z | **Libraries: a reported weakness, and the STEP reader’s licence note** | second AI | GPT-6.3 Astra · Medium | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1051a | **The train waits for the run, not the lead** – queue while the full run still goes | second AI | GPT-6.3 Astra · High | **running (second AI)** (brief complete, 2 Jan; lead review before merge) | tasks/1051-shorter-lead-turns.md |
@@ -1039,6 +1038,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1050d | **An animator’s day: three films made by hand, what hurts, and the small mends**; tasks/1050-the-week-to-9-january.md | train |
 | 1040g | **The AI looks at the film and proposes a fix** (0749 RV8); tasks/1050-the-week-to-9-january.md | train |
 | 1040f | **A colleague’s notes** (0749 RV5); tasks/1050-the-week-to-9-january.md | train |
 | 1041c | **His yes, joined: older ones** (0887b2, 0908b, 0639d, 0927, 0894g, 0889d); tasks/1041-his-yes-of-1-january.md | 0.2.759 |

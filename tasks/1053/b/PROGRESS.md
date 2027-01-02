@@ -2,6 +2,9 @@
 
 Pictures come from the public examples on each incoming branch. Counts below are from this join.
 
+02 Jan 20:08 UTC · **1050d** All 102 animation, lifting and selection checks passed. All 1,668 frames decoded in the three example films. Next I’ll check vehicle detail at a distance.
+![The box stays on the flatbed across the cut](../../1050/d/handover.jpg)
+
 02 Jan 20:05 UTC · **1040g** Both links pointed to step 20. Sharing stays there and the AI question now opens at 21. All 57 tests and three PC checks passed. Next come the animation fixes.
 ![Preparing a film question in the practice panel](../../1040/g/panel.jpg)
 

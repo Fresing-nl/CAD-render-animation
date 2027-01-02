@@ -1358,6 +1358,9 @@ def load_parts(load, tree=None) -> list:
 
 def load_of_object(scene, ob, tree=None):
     """The load a part (or sub-assembly) is in, or None."""
+    if ob.get("fr_load_box"):
+        # A box has no CAD parts. Its name can change, so match the object itself.
+        return next((ld for ld in plan(scene).loads if ld.kind == "BOX" and ld.box == ob), None)
     tree = _tree(tree)
     names = {o.name for o in [ob] + list(tree.descendants(ob))}
     up = ob

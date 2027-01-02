@@ -417,6 +417,9 @@ class FRESING_OT_crane_carry(_Quick, bpy.types.Operator):
     place: FloatVectorProperty(size=3, options={"HIDDEN", "SKIP_SAVE"}, description="Where the part must stand")
     prompts = ("Click the crane hook", "Click the lift point on the part to carry", "Click where to set it down")
 
+    def _also_point(self, ob):
+        return len(self._clicks) == 1 and bool(ob.get("fr_load_box"))
+
     def _take_back(self):
         if getattr(self, "_pending", None):
             self._pending = None
