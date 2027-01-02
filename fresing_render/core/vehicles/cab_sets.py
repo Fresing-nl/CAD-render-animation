@@ -143,7 +143,8 @@ def _recipe(key, step):
             out.setdefault("in_curtains", "curtain_pair")
     if built:
         out.update(in_wheel_column="lift", in_driver_seat_arm="short", in_passenger_seat_arm="short")
-        out.setdefault("in_cold", "cold_drawer")
+        if out.get("in_table") != "table_dinette":
+            out.setdefault("in_cold", "cold_drawer")
         if step == 5:
             out.update(in_lamps="show_lamps", in_back_wall="back_wall_show")
             if s.step < 4:
@@ -152,8 +153,9 @@ def _recipe(key, step):
         out.update(in_wheel_material="cab_smooth", in_tunnel_material="cab_cut_pile" if step == 5 else "cab_loop",
                    in_curtains_material="cab_plush", in_roof_material="cab_suede")
         out["in_dashboard_fascia"] = "cab_walnut_lacquered" if key == "bonnet" else "cab_painted" if step == 5 else "cab_fine"
+    cover = ("grained" if retrim else "twill") if stock or retrim and s.step < 3 else s.cover
     for slot in ("in_driver_seat", "in_passenger_seat", "in_linings"):
-        out[slot+"_material"] = "cab_"+(s.cover if not stock and s.step >= 3 or not retrim and not stock else "grained" if retrim else "twill")
+        out[slot+"_material"] = "cab_"+cover
         out[slot+"_sewing"] = s.seam if retrim and s.step >= 3 else "double" if retrim else "plain"
     return out
 
@@ -170,7 +172,15 @@ NEAR = {"sport_seat": "head_seat", "high_seat": "head_seat", "double_seat": "hea
         "roof_audio": "roof_felt", "upper_shelf": "upper_fold"}
 
 
-def _fit(sp, order, pins):
+def _belongs(key, slot):
+    return key == slot or key.startswith(slot+"_")
+
+
+def _hand(key, pins):
+    return any(_belongs(key, slot) for slot in pins)
+
+
+def _fit(sp, order, pins, transfer=False):
     """Consult the same front and rear clearance checks as individual edits.
     Retry one rejected field at a time so another fitting can become legal again.
     """
@@ -186,18 +196,45 @@ def _fit(sp, order, pins):
                 candidate.pop(k, None)
         new = frame.read(candidate)
         lay = frame.layout(new)
-        if not lay.inner[1]:
+        bad = list(lay.inner[1])
+        bad.extend((c.fields[0], c.text) for c in lay.clashes if c.fields and c.fields[0] in ACCESSORIES)
+        if not bad:
             break
-        k, why = next(((k, reason) for k, reason in lay.inner[1] if k not in pins), lay.inner[1][0])
-        if k in pins:
-            # Remove the new piece in its way before sacrificing a manual order.
-            for other in ("in_tunnel", "in_levers", "in_linings", "in_dashboard", "in_table", "in_cold", "in_curtains", "in_bunk_low"):
+        k, why = next(((k, reason) for k, reason in bad if not _hand(k, pins) and k not in ACCESSORIES), bad[0])
+        if _hand(k, pins) or k in ACCESSORIES:
+            # Restore just the interfering automatic choice. A console or arm
+            # belongs to its parent even when the refusal names only the child.
+            restored = False
+            for other in room.INSIDE:
                 if other in pins or other not in order:
                     continue
-                trial = {n: v for n, v in new.items() if n != other and not n.startswith(other+"_")}
-                if k not in dict(frame.layout(frame.read(trial)).inner[1]):
-                    k = other
+                trial = {n: v for n, v in new.items() if not _belongs(n, other)}
+                trial.update({n: v for n, v in sp.items() if _belongs(n, other)})
+                tested = frame.layout(frame.read(trial))
+                if not any(k in c.fields for c in tested.clashes):
+                    said.setdefault(other, (next(o.label for o in fs[other].options if o.id == order[other]), why))
+                    order = {n: v for n, v in order.items() if not _belongs(n, other)}
+                    order.update({n: v for n, v in sp.items() if _belongs(n, other)})
+                    restored = True
+                    pins = pins | {other}
                     break
+            else:
+                if not transfer:
+                    return _keep_compatible(sp, order, pins, why)
+                if k in ACCESSORIES:
+                    # An item may have no mount in a shorter cab. Keep the others.
+                    items = list(order.get(k) or ())
+                    if not items:
+                        raise ValueError(why)
+                    for i in range(len(items)):
+                        trial = {**new, k: items[:i]+items[i+1:]}
+                        if len(frame.layout(trial).clashes) < len(lay.clashes):
+                            break
+                    order[k] = items[:i]+items[i+1:]
+                    said[k] = (fs[k].label, why)
+                    continue
+            if restored:
+                continue
         if k not in order:
             raise ValueError(why)
         old = order.pop(k)
@@ -211,6 +248,9 @@ def _fit(sp, order, pins):
     notes = []
     for k, (label, reason) in said.items():
         f = fs.get(k)
+        if k in ACCESSORIES:
+            notes.append(f"{label} changed. {reason}")
+            continue
         alt = next((o for o in f.options if o.id == new.get(k)), None) if f else None
         name = alt.label if alt and alt.id != "standard" else "cab standard" if k in room.places(lay.room) else "left out"
         notes.append(f"{label} → {name}. {reason}")
@@ -219,17 +259,51 @@ def _fit(sp, order, pins):
     return new, notes
 
 
-def apply(sp, key="", step=None, *, seed=None, saved=None):
+def _keep_compatible(sp, order, pins, why):
+    """Several simultaneous conflicts. Start with the known working cab."""
+    frame = spec.design_of(sp).frame
+    new = {**sp, **{k: v for k, v in order.items() if not is_piece(k)}}
+    notes = []
+    for slot, title in room.INSIDE.items():
+        if slot in pins:
+            continue
+        trial = {k: v for k, v in new.items() if not _belongs(k, slot)}
+        trial.update({k: v for k, v in order.items() if _belongs(k, slot)})
+        trial = frame.read(trial)
+        if frame.layout(trial).clashes:
+            notes.append(f"{title} kept to fit your choices. {why}")
+        else:
+            new = trial
+    return new, notes
+
+
+def _transfer(sp, saved):
+    if saved.get("kind") != "truck":
+        raise ValueError("Choose a saved truck.")
+    if saved.get("cab_plates"):
+        saved = cab_things.without_names(saved)
+    order = {k: v for k, v in saved.items() if (is_piece(k) or k in (*COLOURS, *META, *ACCESSORIES))
+             and v is not None and v != "standard"}
+    # A saved truck with nothing on the dash also clears a previous load.
+    sp = {k: v for k, v in sp.items() if k not in ACCESSORIES}
+    return _fit(sp, order, manual(saved), transfer=True)
+
+
+def apply(sp, key="", step=None, *, seed=None, saved=None, reset=False):
     if sp.get("kind") != "truck" or not spec.is_full(sp):
         raise ValueError("Choose Full detail on a truck first.")
+    if saved is not None:
+        return _transfer(sp, saved)
     key = key or sp.get("cab_interior") or "town"
     if key not in SETS:
         raise ValueError("Choose an interior from the list.")
+    if seed is not None and step is None:
+        step = current_step(sp)
     step = step or SETS[key].step
     if step not in range(1, 6):
         raise ValueError("Choose a step from 1 to 5.")
     order = _recipe(key, step)
-    pins = manual(sp)
+    pins = set() if reset else manual(sp)
     if sp.get("cab_items") or sp.get("cab_plates") or sp.get("cab_load") not in (None, "standard"):
         order.pop("in_things", None)
     for k in pins:
@@ -313,3 +387,22 @@ def dress_mesh(data, parts, dyes):
         i += len(part.T)
         j += len(part.V)
     data.update(cab_cut=cuts, cab_touch=touched)
+
+
+def current_step(sp):
+    step = sp.get("cab_step")
+    return int(step) if step in ("1", "2", "3", "4", "5") else 1
+
+
+def finishes(sp, kind):
+    """Offer one material or seam to every fitting that declares it compatible."""
+    out = {}
+    for f in room.fields(sp):
+        if not is_piece(f.id) or f.sort != "one":
+            continue
+        if kind == "sewing" and not f.id.endswith("_sewing"):
+            continue
+        for opt in f.options:
+            if kind == "sewing" or opt.id.startswith("cab_"):
+                out.setdefault(opt.id, (opt.label, {}))[1][f.id] = opt.id
+    return out

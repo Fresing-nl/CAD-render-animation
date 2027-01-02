@@ -619,6 +619,15 @@ class Page:
         except ValueError as exc:
             self.said = [str(exc)]
             return False
+        if self.sp.get("cab_interior"):
+            from . import cab_sets
+            if "cab_set" in choices:
+                # The older Whole cab button explicitly starts over.
+                new = {k: v for k, v in new.items() if k not in (*cab_sets.COLOURS, *cab_sets.META)}
+            elif any(cab_sets.is_piece(k) or k in cab_sets.ACCESSORIES for k in choices):
+                if new.get("cab_interior") != self.sp["cab_interior"] or new.get("cab") != self.sp["cab"]:
+                    self.said = said or ["That would replace your cab. Change the fitting in its way first."]
+                    return False
         if isinstance(self.sp.get("trailer"), dict) and "trailer" not in new:       # it went: does it stay when only its legs stand elsewhere, or a little shorter?
             back = combo.again(new, self.sp["trailer"])
             if back is not None:

@@ -4,9 +4,13 @@
 
 **Reached:** The ten orders fit all 19 cab sizes on both sides, with changes for shorter cabs. All five steps below use one high sleeper and the same camera.
 
-**Not part of it:** Repairs to the frame, suspension and crane belong to 1041d. The page controls are still to come.
+**Not part of it:** Repairs to the frame, suspension and crane belong to 1041d. The wider views are still to come.
 
-**Next:** Finish the vehicle page and compare all ten interiors.
+**Next:** Compare all ten interiors and check their pictures on the vehicle page.
+
+### 2 Jan · 13:41 UTC
+The open door shows the bed and gathered curtain together. The driver and bunk views show what stays in sight. A hand-picked armrest or cup holder now wins over new furniture.
+![Door](../../1017_page/r/door.jpg) ![Driver](../../1017_page/r/eye.jpg) ![Bunk](../../1017_page/r/bunk.jpg)
 
 ### 2 Jan · 13:34 UTC
 Cups and curtains, then retrim, fitted furniture and the new fascia. Steps four and five are close from here. I’ll check another angle.

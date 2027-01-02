@@ -5,6 +5,9 @@ import pytest
 from fresing_render.core.vehicles import cab_kit, cab_sets as C, page, spec, truck_frame
 
 
+SECS = 105
+
+
 def truck(kind="long_round", size="high", drive="standard"):
     return spec.new("truck", design="truck_"+kind, cab=size, quality="full", drive=drive, seed=3)
 
@@ -37,3 +40,44 @@ def test_orders(kind):
                 assert spec.write(spec.read(spec.write(new))) == spec.write(new)
                 if key == "pearl" and not truck_frame.FRAME.layout(sp).room.bunk:
                     assert said
+
+
+@pytest.mark.parametrize("key,slot,value", [("bonnet", "in_driver_seat_arm", "pod"),
+                                            ("crew", "in_levers_console", "cups"),
+                                            ("quarry", "in_levers_console", "stack")])
+def test_keep_a_manual_subchoice(key, slot, value):
+    p = page.Page(truck())
+    assert p.interior(key, step=1)
+    if "seat" in slot:
+        assert p.choose("in_driver_seat", "low_seat")
+    assert p.choose(slot, value), p.said
+    assert p.interior(step=4), p.said
+    assert p.sp[slot] == value and not spec.problems(p.sp)
+
+
+def test_save_transfer_and_random(tmp_path):
+    from fresing_render.core.vehicles import own
+    p = page.Page(truck("long_square"))
+    assert p.interior("pearl")
+    assert p.choose("in_wheel_dye", "#AB2300")
+    assert p.choose("cab_plates", [["driver", {"name": "TEST NAME"}]])
+    assert p.choose("cab_load", "few")
+    path = own.save(p.sp, str(tmp_path), "Custom")
+    assert "TEST NAME" not in open(path, encoding="utf8").read()
+    assert p.interior(step=5, seed=7)
+    assert "TEST NAME" not in spec.write(p.sp)
+    assert p.sp["in_wheel_dye"] == "#AB2300"
+    assert p.back() and "TEST NAME" in spec.write(p.sp)
+    q = page.Page(truck("electric", "day", "right"))
+    assert q.interior(saved=own.load(path)), q.said
+    assert q.sp["in_wheel_dye"] == "#AB2300" and q.sp["cab_load"] == "few"
+    assert q.sp["drive"] == "right" and q.sp["cab"] == "day" and q.said
+    assert "TEST NAME" not in spec.write(q.sp)
+
+
+def test_accessory_cannot_silently_replace_a_cab():
+    p = page.Page(truck("long_square"))
+    assert p.interior("pearl", step=1)
+    before = spec.write(p.sp)
+    assert not p.choose("cab_items", [["atlas", {"place": "bunk"}]])
+    assert p.said and spec.write(p.sp) == before
