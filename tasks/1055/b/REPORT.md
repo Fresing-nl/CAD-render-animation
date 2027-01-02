@@ -33,7 +33,7 @@ Linux, AMD EPYC 9V74, container quota four CPU cores and 16 GiB, CPU only, Blend
 
 The short line in PC check > Full ran 19 actions in 3.2 s, slowest import 1.85 s, change −57.2 MiB. The new guide section built. The PC check comparison passed after recording just the added row. Ten focused tests pass including the async reader, mismatched snapshots, replay, crash and bounded action trace.
 
-1. [First trial](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53360895160) returned no shift records. The collector now downloads uniquely named files and has a fallback for shift zero. A local check recovered all 20 synthetic records with one missing artifact.
+1. [First trial](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53360895160) returned no shift records. The collector now downloads uniquely named files and has a separate fallback summary per shift. A local check recovered all 20 synthetic records with zero, ten and twenty missing artifacts. The fallback includes the headline numbers and omits the detailed trace. [Collector checks](collector.jpg).
 2. [Second trial](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53361272923) stopped after two actions. The window returned `RUNNING_MODAL` on import. The robot now waits for the app to finish and checks for the boom. A test covers waiting, failure and timeout.
 3. Trial requested at `bd412fb81` after the import fix. This workspace can fetch the results branch over Git. It cannot read the Actions log directly.
 

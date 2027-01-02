@@ -24,7 +24,27 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     outputs:
-      trial: ${{ steps.record.outputs.trial }}
+      # A matrix job must publish a distinct key for each shift.
+      shift0: ${{ steps.record.outputs.shift0 }}
+      shift1: ${{ steps.record.outputs.shift1 }}
+      shift2: ${{ steps.record.outputs.shift2 }}
+      shift3: ${{ steps.record.outputs.shift3 }}
+      shift4: ${{ steps.record.outputs.shift4 }}
+      shift5: ${{ steps.record.outputs.shift5 }}
+      shift6: ${{ steps.record.outputs.shift6 }}
+      shift7: ${{ steps.record.outputs.shift7 }}
+      shift8: ${{ steps.record.outputs.shift8 }}
+      shift9: ${{ steps.record.outputs.shift9 }}
+      shift10: ${{ steps.record.outputs.shift10 }}
+      shift11: ${{ steps.record.outputs.shift11 }}
+      shift12: ${{ steps.record.outputs.shift12 }}
+      shift13: ${{ steps.record.outputs.shift13 }}
+      shift14: ${{ steps.record.outputs.shift14 }}
+      shift15: ${{ steps.record.outputs.shift15 }}
+      shift16: ${{ steps.record.outputs.shift16 }}
+      shift17: ${{ steps.record.outputs.shift17 }}
+      shift18: ${{ steps.record.outputs.shift18 }}
+      shift19: ${{ steps.record.outputs.shift19 }}
     strategy:
       fail-fast: false
       max-parallel: 10
@@ -109,9 +129,19 @@ jobs:
                           data[log] = h.read().decode(errors="replace")
           text = json.dumps(data, ensure_ascii=True)
           pathlib.Path("shift-" + os.environ["NUMBER"] + ".json").write_text(text)
-          if os.environ["NUMBER"] == "0":
-              with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-                  print("trial=" + text, file=out)
+          # Preserve the headline numbers even when artifact storage is unavailable.
+          # All twenty summaries together must fit in one environment variable.
+          if os.environ["MINUTES"] == "60" or len(text) > 95000:
+              brief = {k: v for k, v in data.items() if k not in
+                       ("trace", "examples", "worst", "console", "launcher.log", "result/console.log")}
+              brief["summary_only"] = True
+              brief["examples"] = data.get("examples", [])[:1]
+              brief["worst"] = data.get("worst", [])[:1]
+              text = json.dumps(brief)
+              if len(text) > 3500:
+                  text = json.dumps({k: v for k, v in brief.items() if not isinstance(v, (list, dict))})
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print("shift" + os.environ["NUMBER"] + "=" + text, file=out)
           PY
       - uses: actions/upload-artifact@v7
         if: always()
@@ -134,13 +164,14 @@ jobs:
             README.md
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v8
+        continue-on-error: true
         with:
           pattern: shift-*
           path: incoming
           merge-multiple: true
       - name: Publish only bounded JSON on the results branch
         env:
-          TRIAL: ${{ needs.shift.outputs.trial }}
+          FALLBACK: ${{ toJSON(needs.shift.outputs) }}
           REF: refs/heads/task/1055b-long-day-results
           OUTCOME: ${{ needs.shift.result }}
         run: |
@@ -148,11 +179,14 @@ jobs:
           import json, os, pathlib
           dest = pathlib.Path("results")
           dest.mkdir()
-          records = {0: json.loads(os.environ["TRIAL"])} if os.environ.get("TRIAL") else {}
+          fallback = json.loads(os.environ["FALLBACK"])
+          records = {}
           for n in range(20):
               path = pathlib.Path(f"incoming/shift-{n}.json")
               if path.is_file() and not path.is_symlink() and path.stat().st_size <= 200000:
                   records[n] = json.loads(path.read_text())
+              elif fallback.get(f"shift{n}"):
+                  records[n] = json.loads(fallback[f"shift{n}"])
           doc = json.dumps(dict(commit=os.environ["GITHUB_SHA"], run=os.environ["GITHUB_RUN_ID"],
                                 outcome=os.environ["OUTCOME"], shifts=records), indent=2)
           if len(doc) > 4500000:

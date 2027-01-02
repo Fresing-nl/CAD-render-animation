@@ -1,5 +1,8 @@
 # 1055b – A whole working day without a fault
 
+**2 Jan, 22:44 Amsterdam** · If downloads fail, each shift now sends a separate summary. All twenty records survived three local tests with invented data. The real trial is still unconfirmed.
+![Testing missing result files](collector.jpg)
+
 **2 Jan, 22:39 Amsterdam** · Six switches alone left 564 MiB extra. Linux could release 552 MiB of that. The [report](REPORT.md) has the details. New runs keep a compact action log.
 ![Six switches without edits](switches.jpg)
 
