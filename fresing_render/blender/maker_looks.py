@@ -434,17 +434,39 @@ def _face_materials(part_name, slots, ctx, age):
     return [material(r, r.age or age) if r is not None else None for r in faces]     # task 0820b: a building's own age
 
 
-def shell_mesh(copies, name, part, ctx, age):
-    """Same slots in the order write_mesh and apply would add them, even for a room with its own age."""
+def put_shell(coll, copies, repeats, name, part, ctx, age):
+    """Reuse an identical wall or roof only inside the private builder. Each copy stays independently editable."""
     from . import maker_workshop as MW
     if name.startswith("yard "):
-        return None
+        ob = MW._new_object(coll, name, part)
+        apply(ob, name, part, ctx, age)
+        return
     base = [MW._kept_look(k, "") for k in MW.W.KIND_IDS]
     slots = list(dict.fromkeys(zip(part.K, part.M)))
     want = [MW._look_of_part(part.name, k, c) or MW._kept_look(k, c) for k, c in slots]
     want.extend(_face_materials(name, slots, ctx, age))
+    key = None
+    if 0 < len(part.V) <= 512 and type(part) is MW.W.Part:
+        co = np.asarray(part.V, np.float32)
+        if part.group == "floor":
+            co = co + np.array((0., 0., MW.FLOOR_LIFT), np.float32)
+        # Compare actual mesh positions up to translation, with no rounding tolerance.
+        local = co.astype(float) - co[0]
+        key = (part.group, tuple(part.N), tuple(part.K), tuple(part.M), tuple(want),
+               local.tobytes(), np.asarray(part.UV, np.float32).tobytes())
+        if key in repeats:
+            me = repeats[key].copy()
+            me.name = MW.PREFIX + name
+            me.vertices.foreach_set("co", co.ravel())
+            me.update()
+            MW._link_part(coll, name, me)
+            return
     extra = [m for m in dict.fromkeys(want) if m is not None and m not in base]
-    return copies.mesh(MW.PREFIX + name, base + extra)
+    mesh = copies.mesh(MW.PREFIX + name, base + extra)
+    ob = MW._new_object(coll, name, part, mesh=mesh)
+    apply(ob, name, part, ctx, age)
+    if key is not None and len(repeats) < 512 and len(mesh.vertices) == len(part.V) and len(mesh.polygons) == len(part.N):
+        repeats[key] = mesh
 
 
 def apply(ob, part_name: str, part: "W.Part", ctx: "WL.Context", age: str = "used") -> bool:

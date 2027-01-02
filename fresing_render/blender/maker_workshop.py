@@ -510,9 +510,13 @@ MADE_OR_DROPPED = [0]               # task 0700: goes up whenever a part's objec
 
 
 def _new_object(coll, name: str, part: W.Part, *, mesh=None):
-    MADE_OR_DROPPED[0] += 1
     me = mesh if mesh is not None else _new_mesh(PREFIX + name)
     write_mesh(me, part)
+    return _link_part(coll, name, me)
+
+
+def _link_part(coll, name, me):
+    MADE_OR_DROPPED[0] += 1
     ob = bpy.data.objects.new(PREFIX + name, me)
     ob[TAG] = name
     coll.objects.link(ob)

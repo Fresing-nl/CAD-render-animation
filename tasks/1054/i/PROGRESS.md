@@ -1,5 +1,8 @@
 # 1054i · A quicker Make
 
+**21:27 UTC** · For 200 repeated walls the writing fell from 455 to 88 ms among 5,350 objects. Each wall can still be edited on its own. The 657 meshes match again. Next I am checking the town runs.
+![Repeated walls in an isolated test](repeat.jpg)
+
 **21:25 UTC** · In Blender 5.2.3 the backup went from 8.15 to 1.53 s on two streets. Both copies reopened with matching meshes. The quicker backup is larger, so the disk check matters. Next I am testing repeated walls.
 ![Backup and reopening times](recovery.jpg)
 

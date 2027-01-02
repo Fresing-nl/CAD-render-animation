@@ -60,7 +60,7 @@ def run():
     maker = scene.fresing.maker
     maker.place_street, maker.place_gardens, maker.place_land, maker.place_far = 'MANY', True, True, True
     sq = place_store.Square.of(tc.LAT, tc.LON, km*1000. or 220.)
-    far = far_world.World(tc.LAT, tc.LON, lambda x, y: np.zeros_like(x)).kept(sq)
+    far = far_world.World(tc.LAT, tc.LON, lambda x, y: np.zeros_like(x)).kept(sq) if km else None
     print('start', mb(), flush=True)
     job = mp.start(scene, lambda: tc.town(km), sq, 'NL', on_done=ops_real_place._made, far=(far, False) if km else None)
     last = ''

@@ -50,8 +50,12 @@ def material(key, kind):
     return mat
 
 
-def _mesh(piece, water):
-    me = bpy.data.meshes.new("FR place "+piece.name)
+def _mesh(piece, water, copies=None):
+    looks = [piece.finishes] if isinstance(piece.finishes, str) else piece.finishes
+    keys = {k: i for i, k in enumerate(dict.fromkeys(looks))}
+    mats = [water if k == "water" and water else material(k, piece.kind) for k in keys]
+    name = "FR place " + piece.name
+    me = copies.mesh(name, mats) if copies else bpy.data.meshes.new(name)
     co = np.asarray(piece.vertices, np.float32)
     faces = piece.faces
     counts = np.fromiter(map(len,faces),np.int32)
@@ -62,11 +66,8 @@ def _mesh(piece, water):
     me.loops.foreach_set("vertex_index",loops)
     me.polygons.add(len(faces))
     me.polygons.foreach_set("loop_start",(np.cumsum(counts)-counts).astype(np.int32))
-    looks = [piece.finishes] if isinstance(piece.finishes,str) else piece.finishes
-    keys = dict.fromkeys(looks)
-    for i,k in enumerate(keys):
-        keys[k] = i
-        me.materials.append(water if k == "water" and water else material(k,piece.kind))
+    for mat in mats[len(me.materials):]:
+        me.materials.append(mat)
     if len(keys) > 1:
         me.polygons.foreach_set("material_index",np.fromiter((keys[k] for k in looks),np.int32))
     for k,v in piece.attrs.items():
@@ -121,7 +122,7 @@ def _plants(col, rows):
     MS.set_input(mod,"Shapes",shapes)
 
 
-def draw(tmp, parent, d):
+def draw(tmp, parent, d, copies=None):
     from . import bridge_pieces, buildings, mountain_pieces as MP, maker_water, maker_falls
     from ..core.building_kinds import worship
     col = bpy.data.collections.new("FR Real place details")
@@ -152,7 +153,7 @@ def draw(tmp, parent, d):
                     maker_falls._write(points.data,buf)
                     maker_falls._look(points,"mist" if label == "mist" else "drops",None)
         else:
-            me = _mesh(p,surfaces.get(p.body))
+            me = _mesh(p, surfaces.get(p.body), copies)
             _object(col,p.name,me)
         yield
     for key, (pack, z, drawing) in d.houses.items():

@@ -497,17 +497,17 @@ def _put(scene, j: Job):
                 for kind in MW.W.KIND_IDS:
                     MW._kept_look(kind, "")
                     yield W4, clock.now
+            repeats = {}
             for name in shells:
-                part = rd.parts[name]
-                mesh = ML.shell_mesh(copies, name, part, ctx, age)
-                ob = MW._new_object(hc, name, part, mesh=mesh)
+                ML.put_shell(hc, copies, repeats, name, rd.parts[name], ctx, age)
                 rd.parts[name] = None  # the switch needs only the presence of the workshop
-                ML.apply(ob, name, part, ctx, age)
                 yield W4, clock.up("parts")
+            repeats.clear()
     if rd.details:
         from . import maker_world_parts
-        for _ in maker_world_parts.draw(tmp, coll, rd.details):
-            yield "The details of the place", clock.now
+        with MT.SlotCopies() as copies:
+            for _ in maker_world_parts.draw(tmp, coll, rd.details, copies):
+                yield "The details of the place", clock.now
     # ---- lamps, signs, cars, single trees (task 1031b)
     from . import maker_things
     for _ in maker_things.put_steps(tmp, rd.things):

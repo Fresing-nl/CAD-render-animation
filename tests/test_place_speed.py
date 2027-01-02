@@ -100,3 +100,32 @@ def test_road_key_matches_full_search_after_an_edit():
     assert updated != old
     with t.still():
         assert maker_roads._key(t, road) == updated
+
+
+def test_repeated_walls_keep_separate_editable_shapes(monkeypatch):
+    import bpy
+    from fresing_render.blender import maker_workshop as mw, maker_looks as ml, maker_terrain as mt
+
+    kind = mw.W.KIND_IDS[0]
+    mat = bpy.data.materials.new("test town wall")
+    coll = bpy.data.collections.new("test town")
+    monkeypatch.setattr(mw, "_kept_look", lambda *args: mat)
+    monkeypatch.setattr(mw, "_look_of_part", lambda *args: None)
+    monkeypatch.setattr(ml, "_face_materials", lambda *args: [None])
+    repeats = {}
+    try:
+        with mt.SlotCopies() as copies:
+            for i, width in enumerate((1., 1., 1.1)):
+                x = 10. * i
+                p = mw.W.Part(f"wall {i}", "walls")
+                p.poly([(x, 0, 0), (x+width, 0, 0), (x+width, 0, 1), (x, 0, 1)],
+                       [(0, 0), (1, 0), (1, 1), (0, 1)], kind)
+                ml.put_shell(coll, copies, repeats, p.name, p, None, "used")
+            assert len(repeats) == 2
+            a, b, c = (ob.data for ob in coll.objects)
+            assert len({a, b, c}) == 3 and b.vertices[0].co.x == 10.
+            b.vertices[0].co.x = 50.
+            assert a.vertices[0].co.x == 0. and c.vertices[0].co.x == 20.
+    finally:
+        meshes = [ob.data for ob in coll.objects]
+        bpy.data.batch_remove([*coll.objects, *meshes, coll, mat])
