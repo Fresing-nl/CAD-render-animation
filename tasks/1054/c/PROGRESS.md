@@ -1,5 +1,8 @@
 # 1054c – Every click and panel at once
 
+**20:22 UTC** · Limit pick list motion to its own region. The list still refreshes Measure on close. Next I’ll check the cost of the panel titles.
+![Limit pick list motion to its own region](03.jpg)
+
 **20:21 UTC** · Keep hover in the pointed view. Crossing windows clears the old hit. Next comes the pick list. ![First 4K trial](first.jpg)
 ![Keep hover in the pointed view](02.jpg)
 
