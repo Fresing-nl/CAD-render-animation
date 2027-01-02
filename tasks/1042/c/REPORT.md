@@ -14,3 +14,13 @@ Join 0892c, d, e, f and 0890e1 in that order. Keep current ship limits, frame te
 - 0890e1 · 3fb97871a · 31 checks passed in groups of 21, 3, 4 and 3. The first ten layout and room checks also passed after repair. Reviewed the three ships from above, bow and stern and compared them to the assembled models. Kept current hull openings and bulb clearance, bridge overhang, placement defaults, paint, skin, named picture output, and Close-up limits. Added the original work-ship setback and tunnel queries, mirrored leg numbers, pose and lift. Translated the older numeric 'close' multiplier to 'fine'. Kept both reports. A folding crane used the newer transport ship's roof as a floor and failed its space check. It now stands on deck with a reserved footprint for the boom rest. Three ladder rail checks failed before the returns to the stringers were fitted. The original owner’s crane-to-leg case passed at all three tested levels.
 - The unfiltered static checker on the large ships initially flagged 73 / 71 / 40 candidate contacts on the installation, construction and service ships. They include pivot connections and the ends of same-material rail sections. These counts are not counts of confirmed defects. The earlier service crane with the three disconnected hoses is replaced. Triage of the remaining contacts and the mixed reference dimensions belongs on the list after the two boats. No checker exceptions added.
 - Split small craft passed again, 34 + 44 + 25. The final time for the first group is included here. Kept the original crane reference dump on this merge too. The regenerated differences were in other machines.
+
+## JOINED
+
+Brought in main 725f08528 after all five joins. The five groups account for 511 passing cases including the corrections above. Also passed 39 boat kit tests and 18 ship note, shared shape and frame checks. This is the single requested full run. The lead can take this commit with 0892c, 0892d, 0892e, 0892f and 0890e1 after GitHub confirms green. No queue or merge to main by this worker.
+
+The brief requests GPT-6.3 Astra High. The session identifies itself as GPT-6 and does not expose the exact variant or effort. Two attempts to start the independent reviewer failed at environment selection. The review below is the builder's own. Git transport is available here, the Actions API is not.
+
+Precheck passed with 178 jobs. It could not list releases through the API. The large-ship budget and equipment checks passed again after the rail changes.
+
+READY FOR THE LEAD: 1042c, joined

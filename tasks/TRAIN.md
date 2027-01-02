@@ -9,13 +9,16 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 1040e · task/1040e-long-pieces · ab9066bd97b53c7f2597cd53f256f2fc49d7a95f · run 53208348452 · no version · queued 2 Jan 00:02
+task 1041e · task/1041e-speed-and-review · cda38c8a1a3364979b7ea85539650b08802939f2 · run 53223524500 · queued 2 Jan 02:15
+
+## On the train
+
+train 0.2.758 · train/0.2.758 · e7e8de9db7c81988b9f5c621ccb4e79dbe17008d · tasks 1044b, 1044a · started 2 Jan 02:19
+task 1044b · task/1044b-joints-and-built-in-crane · b8ee50f183952029e47f2480afc1eb271b6ae690 · run 53221528016 · queued 2 Jan 01:58
+task 1044a · task/1044a-model-update-holds · 59942f449c975ee97ff0007008ff8832ddf8c027 · run 53220339537 · queued 2 Jan 02:10
 
 ## Left the train
 
-- 31 Dec 05:11 task 1013f sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/licenses/COMPANY-USE.md – merge main into your branch, push, queue again
-- 31 Dec 05:46 task 1012 sent back: train 0.2.744 (tasks 1018i, 1018q, 1012, 1013e) red in run 52899763131 (tests/test_rail_net.py::test_ten_kilometres_with_sixty_turnouts_within_two_seconds, tests/test_tour.py::test_the_pieces_take_every_set, tests/test_tour.py::test_the_recorded_seconds_name_real_sets, tests/test_tour_go_1.py, tests/test_tour_go_10.py, 8 more failing tests) – fix, push, wait for green, queue again
-- 31 Dec 05:48 task 1018j sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 31 Dec 05:48 task 1018k sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 31 Dec 06:08 train 0.2.744 landed on main: tasks 1018i, 1018q, 1013e, 1029 (4c8ed59)
 - 31 Dec 06:10 task 1018l sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
@@ -43,3 +46,6 @@ task 1040e · task/1040e-long-pieces · ab9066bd97b53c7f2597cd53f256f2fc49d7a95f
 - 1 Jan 14:58 train 0.2.755 landed on main: tasks 1036e (2a9496d)
 - 1 Jan 16:22 train 0.2.756 landed on main: tasks 1038b (7c21b41)
 - 1 Jan 23:17 train 0.2.757 landed on main: tasks 1038c (414728e)
+- 2 Jan 00:33 train no version landed on main: tasks 1040e (b879c14)
+- 2 Jan 02:17 train no version landed on main: tasks 1036g (74d349a)
+- 2 Jan 02:19 task 1041e waits for the next train: a conflict with task(s) 1044b, 1044a in fresing_render/pccheck/lines/motion.py, which are not on main yet

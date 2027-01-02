@@ -1474,6 +1474,24 @@ def _a(word: str) -> str:
     return f"{'an' if word[:1] in 'aeio' else 'a'} {word}"
 
 
+def varied(b: Building) -> Building:
+    """Give a new, sited house all five numbered sets before planning the street.
+
+    Keep the returned copy. Loading or drawing a house never opts it in.
+    """
+    from .building_pieces import life, roof_parts, shell, windows
+    if "growth" in b.more:
+        from . import building_grow
+        base, options = building_grow._source(b)
+        return building_grow._regrow(varied(base), options)
+    if not b.made:
+        raise BuildingError("Only a numbered building can take the new sets.")
+    b = shell.new_front(roof_parts.varied(windows.for_number(b)))
+    b = life.numbered(b, B.number_of(b))
+    b.made = {**b.made, "varied": True, "divisions": {}}
+    return b
+
+
 def make(kind: str = "detached", number: int = 1, style: str = "", outline=None, yards=(), fronts=None, neighbours=(),
          fixed: dict | None = None, design: int | None = None, avoid=(), walls_near=None, rules: int = RULES,
          style_version: int = 0, mirror: bool = False) -> Building:
@@ -1687,6 +1705,8 @@ def _made(b: Building) -> dict:
 
     def whole_number(v) -> bool:
         return isinstance(v, int) and not isinstance(v, bool)
+    if m.get("varied") and not isinstance(m.get("divisions"), dict):
+        raise bad
     g = m.get("ground")
     if not all(whole_number(m.get(k)) for k in ("number", "rules", "style_version")) or "design" in m and not whole_number(m["design"]) \
             or not isinstance(m.get("fixed", {}), dict) or not isinstance(m.get("avoid", []), list) or "outline" in m and not points(m["outline"]) \
@@ -1726,7 +1746,7 @@ def _of(b: Building, number: int, design, style: str, kind: str, fixed: dict, ve
                 m.get("avoid", ()), stand, rules, version, m.get("mirror", False), ground)
     # Settling another party wall must not repaint the street's chosen front.
     # An old house with no plan follows the original generation path.
-    same_plan = (m.get("planned") and number == m["number"] and design == m.get("design")
+    same_plan = ((m.get("planned") or m.get("varied")) and number == m["number"] and design == m.get("design")
                  and (style, kind, version) == (b.style, b.kind, m["style_version"]) and fixed == m.get("fixed", {}))
     if same_plan:
         for ch, opening in new.openings.items():
@@ -1736,7 +1756,10 @@ def _of(b: Building, number: int, design, style: str, kind: str, fixed: dict, ve
         if m.get("shop_end") and shop_ends(new):
             new.parts[0].walls[0].rows[0] = b.parts[0].walls[0].rows[0]
             new.made["shop_end"] = True
-        new.made["planned"] = True
+        if m.get("planned"):
+            new.made["planned"] = True
+        if m.get("varied"):
+            new.made.update(varied=True, divisions=dict(m["divisions"]))
     if m.get("pair") and K.spec(kind, style, version)["chimneys"]["at"] == "shared":
         shared_stack(new)
     for k in ("stay", "beside"):
@@ -1747,7 +1770,7 @@ def _of(b: Building, number: int, design, style: str, kind: str, fixed: dict, ve
     if m.get("stay") or same_plan:
         new.plot = dict(b.plot)
     new.more = dict(b.more)
-    return new
+    return varied(new) if m.get("varied") and not same_plan else new
 
 
 def again(b: Building, number: int | None = None, design: int | None = None) -> Building:
