@@ -182,11 +182,19 @@ a few minutes. The pictures of a van's choices also take a while the first time.
 film is about press **Full detail**. Then everything stands inside the cab – floor, seats, dashboard, bunk –, the panels have both their sides, and an open door shows the real cab
 behind it. What it costs stands beside the button. Vehicles that share parts share that cost, and **Automatic** takes it away again. So far only trucks have it. Under **Condition**, **Driver's door open** opens the door; under **Cab**, **Steering wheel** puts it on the right.
 
-**Inside the cab.** Choose **Full detail**. In **Whole cab** pick **Work truck**, **Comfort** or **Show truck**.
-The choice covers the driver's place, seats and belts, floor and roof, sleeping area and the fittings behind the panels.
-To mix them, pick a set for one part. For example, choose **Comfort** for the cab and **Show truck** for the driver's seat,
-then choose its upholstery and belt colour. Choosing another whole set clears these individual changes.
-**Automatic** keeps the choices for the next time you press **Full detail**.
+<a id="cab-interiors"></a>
+**Whole truck interiors, upholstery and stitch patterns.** Choose **Full detail** and open **Inside the cab**. Pick a picture such as **Pearl room**.
+Read the line below it to see which pieces had to change. A day cab may have room for a shorter locker and no bunk.
+Move the slider through **As delivered**, **Set up for work**, **Retrimmed**, **Built in** and **Fully redone**.
+Try **Main**, **Second** and **Accent**. Move the slider again and your colours stay.
+
+Open **More** for the material, stitch pattern and thread. The number beside a material tells how many fittings can take it.
+Pick the driver's seat cover separately or use the colour beside that seat. **Reset hand picks** returns to the pictured interior.
+**Random in this style** varies the upholstery and the arrangement. Set the amount of personal things, wear and dirt separately.
+**Save as mine…** keeps the truck in your library. On another Full truck choose **Use saved interior** to bring over just
+the inside, even in a different project. Typed names stay behind.
+
+The earlier **Whole cab** choices under **More** still start afresh. **Automatic** keeps your choices for the next time you press **Full detail**.
 
 To build up the front one part at a time, try **Slotted metal** under **Steering wheel**, then choose the **Column**.
 Pick a **Dashboard** and **Instruments** separately. Choose **Twin-post head pad** under **Driver's seat** to change the base,

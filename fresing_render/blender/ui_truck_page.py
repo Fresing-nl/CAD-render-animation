@@ -366,7 +366,15 @@ def _cells(p, s) -> tuple:
 def draw_groups(layout, context, p) -> None:
     sp, by = p.sp, dict(PG.groups_of(p.sp))
     first = next(iter(by), "")
+    from ..core.vehicles import cab_room
+    from . import ops_cab_sets
     for heading in T.headings(sp):
+        if heading == cab_room.GROUP:
+            if SP.is_full(sp):
+                body = fold(layout, "fr_vehicle_"+heading, heading, closed=False)
+                if body is not None:
+                    ops_cab_sets.draw(body, context, p, by[heading])
+            continue
         fs = by.get(heading, ())
         state = PG.scheme_label(sp, sp["paint"].get("scheme", "white")) if heading == PG.PAINT else f"dirt {100 * sp.get('dirt', 0):.0f} %" if heading == PG.DIRT else _short(sp, fs)
         body = fold(layout, f"fr_vehicle_{heading}", heading, closed=heading not in ("Choices", first, PG.PAINT), state=state)

@@ -40,6 +40,10 @@ def view(name, sp, mode="wide", night=False, grey=False):
     x, y, z = r.hip
     fl, d = r.floor, r.dash
     eye, target, lens = (x-.24, -.18, fl+1.32), (x+.36,.30,fl+.57), 13
+    if mode == "front":
+        eye, target, lens = (x-.065, -.12*r.hand, fl+1.12), (x+.41, .32*r.hand, fl+.58), 13
+    if mode == "crew":
+        eye, target, lens = (x-.045, .12, fl+1.15), (x+.31, -.34, fl+.51), 12
     if mode == "eye":
         eye, target, lens = r.eye, (d+.32,.23,r.dash_top+.05), 16
     if mode == "bunk":
@@ -47,7 +51,7 @@ def view(name, sp, mode="wide", night=False, grey=False):
     if mode == "door":
         eye, target, lens = (x+.26, 2.45, fl+1.15), (x+.24, -.25, fl+.68), 25
     if mode == "rear":
-        eye, target, lens = (d-.03, 0, fl+1.36), (r.back+.15, 0, fl+1.05), 12
+        eye, target, lens = (x+.36, 0, fl+1.08), (r.back+.15, 0, fl+.99), 12
     if mode in ("seat", "wheel"):
         target = (x-.02,y,z+.27) if mode == "seat" else r.wheel
         eye = Vector(target)+Vector((1,.47,.12) if mode == "seat" else (-.72,-.38,.67)).normalized()*.30
@@ -104,15 +108,35 @@ def view(name, sp, mode="wide", night=False, grey=False):
     bpy.ops.render.render(write_still=True)
 
 
-if __name__ == "__main__":
+def thumbnails():
+    folder = HERE.parents[2]/"fresing_render"/"data"/"cab_sets"
+    folder.mkdir(exist_ok=True, parents=True)
+    for key in C.SETS:
+        icon = bpy.data.images.load(str(HERE/(key+".jpg")))
+        icon.scale(320, 209)
+        icon.file_format = "JPEG"
+        icon.filepath_raw = str(folder/(key+".jpg"))
+        icon.save()
+        bpy.data.images.remove(icon)
+
+
+if __name__ == "__main__" and "--icons" in sys.argv:
+    thumbnails()
+elif __name__ == "__main__":
     truck = spec.new("truck", design="truck_long_square", cab="high", quality="full", seed=3)
     for step in range(1,6):
         order, said = C.apply(truck, "pearl", step)
         view("step"+str(step), order)
     for key in C.SETS:
-        sp, notes = C.apply(truck, key)
+        model, size, hand = {"town": ("long_square", "day", "right"), "quarry": ("site", "day", "standard"),
+                             "crew": ("electric", "day", "right"), "channel": ("long_square", "high", "right")}.get(
+                                 key, ("long_square", "high", "standard"))
+        sp, notes = C.apply(spec.new("truck", design="truck_"+model, cab=size, quality="full", seed=3, drive=hand), key)
         print(key, notes, flush=True)
-        view(key, sp)
+        mode = "crew" if key == "crew" else "front" if key in ("night", "town", "quarry", "bonnet", "channel") else "wide"
+        view(key, sp, mode)
+        if key == "saloon":
+            view("lounge", sp, "rear")
     for name in ("eye", "door", "bunk", "rear", "seat", "wheel", "close"):
         view(name, order, name)
     view("night-eye", order, "eye", night=True)

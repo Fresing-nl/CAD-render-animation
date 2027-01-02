@@ -4,9 +4,13 @@
 
 **Reached:** The ten orders fit all 19 cab sizes on both sides, with changes for shorter cabs. All five steps below use one high sleeper and the same camera.
 
-**Not part of it:** Repairs to the frame, suspension and crane belong to 1041d. The wider views are still to come.
+**Not part of it:** Repairs to the frame, suspension and crane belong to 1041d. The cab pictures use inspection lighting.
 
-**Next:** Compare all ten interiors and check their pictures on the vehicle page.
+**Next:** Check the rear upholstery, the lesson and the tour truck.
+
+### 2 Jan · 13:45 UTC
+The ten pictured choices, slider and colours work on the vehicle page. Next I’ll check the rear wall against the seat trim.
+![Town](../../1017_page/r/town.jpg) ![Night](../../1017_page/r/night.jpg) ![Quarry](../../1017_page/r/quarry.jpg) ![Crew](../../1017_page/r/crew.jpg) ![Winter](../../1017_page/r/winter.jpg) ![Market](../../1017_page/r/market.jpg) ![Channel](../../1017_page/r/channel.jpg) ![Bonnet](../../1017_page/r/bonnet.jpg) ![Pearl](../../1017_page/r/pearl.jpg) ![Saloon](../../1017_page/r/saloon.jpg)
 
 ### 2 Jan · 13:41 UTC
 The open door shows the bed and gathered curtain together. The driver and bunk views show what stays in sight. A hand-picked armrest or cup holder now wins over new furniture.

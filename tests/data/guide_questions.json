@@ -514,6 +514,7 @@
  ["let the car follow the road", ["drive-road"]],
  ["choose which way at a roundabout", ["drive-road", "roads-roundabouts"]],
  ["show a truck in full detail with the inside of the cab", ["full-detail"]],
+ ["how do i change the upholstery and stitch pattern of a truck interior", ["cab-interiors"]],
  ["uninstall my project in the install folder", ["remove"]],
  ["fire engine", ["fire-trucks"]],
  ["turntable ladder", ["fire-trucks"]],

@@ -16,6 +16,8 @@ def measure(sp, cache):
     lay = truck_frame.FRAME.layout(sp)
     assert not lay.inner[1] and not lay.clashes
     for p in modular.pieces_at(lay, "full"):
+        if "--inside" in sys.argv and p.kind != "inside":
+            continue
         # The dye layer only adds material attributes after triangulation.
         key = replace(p, v=modular.Values(p.module, {k: v for k, v in p.v._got.items() if k != "cab_dyes"})).key
         if key not in cache:

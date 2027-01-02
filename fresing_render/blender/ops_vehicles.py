@@ -134,8 +134,17 @@ def _declare_text(name: str, path: str, f) -> None:
 
 
 def declare_numbers(sp: dict) -> None:
+    from ..core.vehicles import cab_sets
+    from . import ops_cab_sets
     for f in core.fields(sp):
-        if f.sort in ("number", "text"):
+        if f.id in cab_sets.META:
+            continue
+        if f.id in cab_sets.COLOURS or f.id.endswith("_dye") and cab_sets.is_piece(f.id):
+            name = prop_of(f.id)
+            if name not in NUMBERS:
+                setattr(bpy.types.WindowManager, name, ops_cab_sets.colour(f.id))
+                NUMBERS[name] = True
+        elif f.sort in ("number", "text"):
             _declare(f.id, f)
         elif f.sort == "several":
             for i, (_id, _own, o) in enumerate(PG.entries(sp, f.id)):
@@ -991,13 +1000,14 @@ def own_test(folder: str = "") -> str:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def set_up_test(scene) -> dict:
+def set_up_test(scene, alone=None) -> dict:
     """The tour's and the PC check's vehicles: a queue on a level floor, one of them made another by hand, and one put down alone."""
     d = SP.design("truck_town")                                          # (one cab for all of them: it is there after about 15 s, once per PC)
     sid, n, _w = S.make(scene, M.ask(way="QUEUE", seed=7, number=4, design=d.id, line=((-60.0, -14.0), (6.0, -14.0))))
     one = S.members(scene, sid)[0]
     S.change_all(scene, [(one, PG.another(B.spec(one), 11, {"design"}))])
-    alone = S.put(scene, {**PG.sample(d), "state": "HAZARD"}, 4.0, 14.0, 0.4)
+    if alone is None:
+        alone = S.put(scene, {**PG.sample(d), "state": "HAZARD"}, 4.0, 14.0, 0.4)
     return {"set": sid, "n": n, "changed": one.name, "alone": alone.name}
 
 
@@ -1044,6 +1054,8 @@ CLASSES = (FRESING_OT_veh_page, FRESING_OT_veh_pick, FRESING_OT_veh_set, FRESING
 
 
 def register() -> None:
+    from . import ops_cab_sets
+    ops_cab_sets.declare()
     WM = bpy.types.WindowManager
     WM.fr_v_dirt = FloatProperty(name="Dirt", min=0.0, max=100.0, precision=0, subtype="PERCENTAGE", get=_dirt_get, set=_dirt_set,
                                  description="How dirty it is: 0 = just washed, 25 = as most on the road, 100 = off a building site")
