@@ -312,6 +312,11 @@ def lamp_object(scene):
 def _look_for(kind: str, choice: str):
     """The material for a surface kind and the user's choice: a look of 0621 (``LOOKS``) when one answers, else a
     plain stand-in per kind ("FR ws <kind>" – its plain colour from ``core/workshop.KIND_COLOUR``)."""
+    if choice.startswith(("own#", "own_detail#")):
+        from . import buildings
+        m = buildings.material("own", choice[choice.index("#"):])
+        m[KIND_TAG] = kind
+        return m
     for fn in LOOKS:
         m = fn(kind, choice)
         if m is not None:
@@ -492,6 +497,9 @@ def write_mesh(me, part: W.Part) -> None:
     me.polygons.foreach_set("material_index", remap[a["slot"]] if len(a["slot"]) else a["slot"])
     att = me.attributes.new(FACE_KEY, "INT", "FACE")    # clear_geometry took the old one
     att.data.foreach_set("value", np.asarray(a["slot"], np.int32))
+    if part.name.startswith("opening "):
+        from . import own_distance
+        own_distance.mark(me, [c.startswith("own_detail#") for c in part.M])
     if hasattr(part, "pieces"):
         from . import close_up
         pieces = me.attributes.new(close_up.PIECE, "INT", "FACE")
@@ -546,11 +554,14 @@ def _put_parts(scene, built: dict, have: dict) -> tuple:
         for name, part in built.items():
             ob = have.get(name)
             if ob is None:
-                _new_object(coll, name, part)
+                ob = _new_object(coll, name, part)
                 made += 1
             else:
                 write_mesh(ob.data, part)
                 changed += 1
+            if name.startswith("opening "):
+                from . import own_distance
+                own_distance.attach(ob)
     return made, changed
 
 
@@ -1154,6 +1165,9 @@ def set_opening(scene, oid: str, **settings) -> None:
         if "wall" in settings:
             raise WorkshopError("An opening stays in its wall: remove it and add it to the other wall.")
         _settings(o, "opening", settings)
+        if o.more.get("fittings"):
+            from ..core import own_workshop
+            own_workshop.check(W._Topo(ws), o)
     _change(scene, edit, opening=oid)
 
 

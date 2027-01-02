@@ -204,6 +204,9 @@ def mesh(name: str, pack, number: float = 0.0, age: str = "lived"):
         _attribute(me, "fr_pane", "FLOAT_VECTOR", "CORNER", np.concatenate([pack.P, np.zeros((c, 1), np.float32)], 1))
     if pack.D is not None:
         _attribute(me, "fr_drip", "FLOAT_VECTOR", "CORNER", pack.D)
+    if any(f == "own_detail" for f, _ in pack.looks):
+        from . import own_distance
+        own_distance.mark(me, np.array([f == "own_detail" for f, _ in pack.looks])[pack.look])
     _attribute(me, SLOT, "INT", "FACE", pack.tag.astype(np.int32))
     return me
 

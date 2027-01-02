@@ -29,8 +29,9 @@ def read(ob):
     raise BuildingError("This building's original shape cannot be read.")
 
 
-def choose(scene, ob, side=""):
+def choose(scene, ob, side="", slot=""):
     mk = scene.fresing.maker
+    mk.fitting_slot = slot
     mk.block_pick, mk.block_side = ob.name, side
 
 
@@ -89,7 +90,7 @@ def _site(scene, blocks, ignore, current):
     return height, dict(ground=ground if terrain else None, street=street, neighbours=near)
 
 
-def build(scene, data, ob=None, *, source=None, replace=None):
+def build(scene, data, ob=None, *, source=None, replace=None, require=None):
     """One undo step belongs to the calling operator. A failed fit leaves the old mesh intact."""
     why = compat.blocked(scene)
     if why or maker_workshop.locked(scene):
@@ -97,7 +98,11 @@ def build(scene, data, ob=None, *, source=None, replace=None):
     if replace:
         _check_empty(scene, replace)
     height, options = _site(scene, data["blocks"], replace, ob)
-    d = bb.draw(**{key: data[key] for key in ("blocks", "kind", "style", "number", "edits")}, **options)
+    used = set()
+    d = bb.draw(fittings=data.get("fittings"), used=used,
+                **{key: data[key] for key in ("blocks", "kind", "style", "number", "edits")}, **options)
+    if require and require not in used:
+        raise BuildingError(" ".join(sorted(d.said)) or "Pick a matching opening on a clear wall first.")
     text = json.dumps(data, separators=(",", ":"), allow_nan=False)
     me = buildings.mesh("Building from a shape", d.whole(), d.number)
     if ob is None:
@@ -108,6 +113,8 @@ def build(scene, data, ob=None, *, source=None, replace=None):
         ob.data = me
         if not old.users:
             bpy.data.meshes.remove(old)
+    from . import own_distance
+    own_distance.attach(ob)
     ob.location.z = height
     ob[BODY] = text
     ob["fr_slots"] = "\n".join(d.slots)

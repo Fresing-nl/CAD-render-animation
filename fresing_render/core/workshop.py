@@ -3052,6 +3052,9 @@ def _plan(T: _Topo, detail: str) -> dict:
             def pair(o=o, cache=cache):
                 if "p" not in cache:
                     cache["p"] = _build_opening(T, o)
+                    if o.more.get("fittings"):
+                        from . import own_workshop
+                        cache["p"] = own_workshop.draw(T, o, *cache["p"])
                 return cache["p"]
             plan[f"opening {o.id} frame"] = lambda pair=pair: pair()[0]
             if o.kind != "window":

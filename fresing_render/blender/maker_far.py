@@ -144,6 +144,7 @@ def choose(scene, site: F.Site, whole: bool, before: F.Site | None = None, apart
     had = joined(scene)
     there = MW.objects(scene)
     out = {k for k, p in site.pieces.items() if p.rooms and k not in held and not any(r.id in apart for r in p.rooms)}
+    out = {k for k in out if not any(o.more.get("fittings") for o in site.pieces[k].openings)}
     if whole:
         used = _used_doors(scene)
         mine = {}

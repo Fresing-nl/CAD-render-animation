@@ -38,7 +38,7 @@ def checked(p):
                 and size.shape == (3,) and size.min() > .0001 and size.max() <= 30
                 and np.allclose(v.min(0), 0) and np.allclose(v.max(0), size)
                 and 0 <= p["frame"] <= 1 and len(p["colours"]) == len(t)
-                and all(re.fullmatch("#[0-9a-fA-F]{6}", c) for c in set(p["colours"]))):
+                and all(re.fullmatch("#[0-9a-fA-F]{6}g?", c) for c in set(p["colours"]))):
             return p
     except (ValueError, KeyError, TypeError, IndexError, OverflowError):
         pass
@@ -100,7 +100,13 @@ def piece(p, w, h, light=False, surround=True, depth=.10):
     detail[keep] = False
     points, indices = (reduced, keep) if light else (v, range(len(t)))
     for i in indices:
-        m.face(points[t[i]].tolist(), ("own_detail" if detail[i] else "own", p["colours"][i]))
+        pts = points[t[i]].tolist()
+        col = p["colours"][i]
+        if col.endswith("g") and not detail[i]:
+            # Use the building renderer's own glass and interior at the scale of this opening.
+            m.face(pts, ("glass", "glass_home"), pane=[(x+w/2, z) for x, y, z in pts], window=(w, h, .41))
+        else:
+            m.face(pts, ("own_detail" if detail[i] else "own", col[:7]))
     if proud:
         return m
     # A Workshop already has solid jambs. A thin block skin needs four returns.
@@ -137,7 +143,7 @@ def snapshot(m, kind, **settings):
 def sample():
     """A two-light casement with a transom, used in the tour."""
     m = Mesh()
-    paint, glass = ("own", "#ede0c5"), ("own", "#304957")
+    paint, glass = ("own", "#ede0c5"), ("own", "#304957g")
     for x in (0, 1.285):
         m.box(x, x+.075, 0, .12, 0, 1.6, paint)
     for z in (0, 1.525, 1.14):

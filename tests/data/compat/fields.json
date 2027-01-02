@@ -9540,6 +9540,98 @@
    "kind": "derived",
    "type": "ENUM"
   },
+  "FRMaker.fitting_edge": {
+   "default": 75.0,
+   "file": "blender/ops_own_opening.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.fitting_file": {
+   "default": "",
+   "file": "blender/ops_own_opening.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMaker.fitting_front": {
+   "default": "auto",
+   "file": "blender/ops_own_opening.py",
+   "items": {
+    "+X": 2,
+    "+Y": 3,
+    "-X": 4,
+    "-Y": 1,
+    "auto": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.fitting_grow": {
+   "default": "fixed",
+   "file": "blender/ops_own_opening.py",
+   "items": {
+    "both": 3,
+    "fixed": 0,
+    "height": 2,
+    "width": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.fitting_info": {
+   "default": "",
+   "file": "blender/ops_own_opening.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.fitting_kind": {
+   "default": "window",
+   "file": "blender/ops_own_opening.py",
+   "items": {
+    "balcony": 2,
+    "door": 1,
+    "gate": 3,
+    "lamp": 4,
+    "window": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.fitting_more": {
+   "default": false,
+   "file": "blender/ops_own_opening.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.fitting_name": {
+   "default": "",
+   "file": "blender/ops_own_opening.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMaker.fitting_scope": {
+   "default": "one",
+   "file": "blender/ops_own_opening.py",
+   "items": {
+    "floor": 1,
+    "one": 0,
+    "side": 2,
+    "style": 3
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.fitting_slot": {
+   "default": "",
+   "file": "blender/ops_own_opening.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMaker.fitting_source": {
+   "default": "",
+   "file": "blender/ops_own_opening.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRMaker.interchange_angle": {
    "default": 0.0,
    "file": "blender/ops_maker_roads.py",
@@ -22247,6 +22339,12 @@
   "fr_fitted_at": {
    "files": [
     "blender/cameras.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fitting_detail": {
+   "files": [
+    "blender/own_distance.py"
    ],
    "kind": "derived"
   },

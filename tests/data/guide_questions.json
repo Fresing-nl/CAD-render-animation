@@ -365,6 +365,7 @@
  ["make a random hall", ["workshop-generate"]],
  ["move a building", ["outdoor-buildings"]],
  ["How do I make a building from a shape?", ["shape-building"]],
+ ["How do I fit my own window or door?", ["own-opening"]],
  ["many buildings make the project slow", ["many-buildings", "outdoor-buildings"]],
  ["draw a yard", ["outdoor-buildings"]],
  ["car park", ["car-parks"]],

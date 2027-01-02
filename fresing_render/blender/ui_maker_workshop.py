@@ -504,6 +504,8 @@ def draw_openings(col, context, scene, ws) -> None:
         looks.draw_opening(col, ws, item)
     else:
         _choice(s, mk, "opening_material", "glass" if item.kind == "window" else "leaf")
+    from . import ops_own_opening
+    ops_own_opening.draw(col, context, workshop=True)
     button(col, "remove_item", text="Remove the " + opening_words(item).lower())
 
 

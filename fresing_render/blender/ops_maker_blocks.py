@@ -66,6 +66,8 @@ def draw(col, context, more):
     sub = row.row(align=True)
     sub.enabled = bool(ob)
     sub.operator("fresing.shape_building_remove", text="", icon="TRASH")
+    from . import ops_own_opening
+    ops_own_opening.draw(col, context)
 
 
 def _done(op, result):
@@ -233,7 +235,7 @@ class FRESING_OT_shape_building_tool(_ViewTool, bpy.types.Operator):
             if self.action == "SIDE":
                 if key.count(".") != 2:
                     raise BuildingError("Pick a full storey on the wall or one of its windows.")
-                blocks.choose(scene, ob, key)
+                blocks.choose(scene, ob, key.split("~")[0], name if name.count("/") == 3 else "")
                 return ob, ["Choose Side and storey to change this row."]
             if self.action == "PULL":
                 self.axis, self.anchor = Vector(surface.normal), loc

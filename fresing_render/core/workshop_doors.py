@@ -83,7 +83,7 @@ def door_of(o: W.Opening) -> Door:
 
 
 def opens(o: W.Opening) -> bool:
-    return o.kind in KINDS
+    return o.kind in KINDS and not ({"door", "gate"} & o.more.get("fittings", {}).keys())
 
 
 # ----------------------------------------------------------------------------------------------------------------------

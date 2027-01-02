@@ -15,7 +15,7 @@ from fresing_render.blender import buildings
 
 def examples():
     steel, green, red, brass = [("own", c) for c in ("#253039", "#26534b", "#a33924", "#bd9058")]
-    glass, sky = ("own", "#2f4856"), ("own", "#658694")
+    glass, sky = ("own", "#2f4856g"), ("own", "#658694g")
     m = own.Mesh()
     m.box(0, 1.05, .06, .16, 0, 2.25, red)
     for x in (0, .975):
@@ -25,8 +25,13 @@ def examples():
         m.box(.17, .88, .04, .06, z, top, brass)
         m.box(.194, .856, .034, .04, z+.024, top-.024, glass if z > .7 else red)
     for z in (1.1, 1.41, 1.72):
-        m.box(.19, .86, .018, .034, z, z+.025, red)
-    m.box(.51, .54, .018, .034, .817, 2.02, red)
+        for a, end in ((.205, .51), (.54, .844)):
+            m.box(a, end, .018, .034, z, z+.025, red)
+    m.box(.51, .54, .015, .034, .832, 2.008, red)
+    for x in (.189, .844):
+        m.box(x, x+.016, .018, .034, .815, 2.024, red)
+    for z in (.816, 2.008):
+        m.box(.205, .844, .022, .034, z, z+.016, red)
     m.box(.109, .147, -.012, .06, .95, 1.21, brass)
     m.box(.116, .263, -.049, 0, 1.11, 1.14, brass)
     m.box(.20, .85, .01, .06, .024, .106, brass)
@@ -97,8 +102,8 @@ def render(sc, root, i, data):
     cam = sc.camera
     for view in ("street", "near"):
         cam.data.lens = 42
-        x, y, z, target, up = [(2, -4.8, 1.7, -1.3, 1.58), (3, -6.3, 2.2, 0, 4.4),
-                               (1, -6.4, 1.65, -2.2, 1.68), (1.7, -3.8, 1.55, 0, 1.45)][i-1]
+        x, y, z, target, up = [(1.75, -5.6, 1.7, -1.3, 1.36), (3, -6.3, 2.2, 0, 4.4),
+                               (6.45, -5.8, 1.65, 3.43, 1.45), (-3.65, -4.4, 1.55, -1.65, 1.22)][i-1]
         if view == "street":
             x, y, z, target, up = 7, -(18 if i in (1, 4) else 25), 1.7, 0, (3, 4.7, 2.8, 3)[i-1]
         cam.location = (x, y, z)
