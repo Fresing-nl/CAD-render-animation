@@ -1,4 +1,6 @@
 """1040f · public offline film and checked replies."""
+
+SECS = 9      # until a run has recorded it (task 1022)
 import io
 import json
 

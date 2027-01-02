@@ -4,7 +4,7 @@ from collections import Counter
 from ..core import review_intake as intake
 from ..core import review_store as S
 from ..core.words import plural
-from . import animation, build
+from . import animation, build, film_check
 from . import review_notes as notes
 from . import review_things as R
 
@@ -38,6 +38,35 @@ def parts(scene):
     return result
 
 
+def _pointed_part(scene, a, t, arrow):
+    """Propose the first local part under a page arrow on a built film."""
+    import bpy
+    from mathutils import Vector
+    from . import hover, quick_look
+    from ..core import review_things
+
+    scene.frame_set(animation.frame_of(a, t))
+    dg = bpy.context.evaluated_depsgraph_get()
+    if not scene.camera:
+        return None
+    cam = scene.camera.evaluated_get(dg)
+    if cam.data.type not in ("PERSP", "ORTHO"):
+        return None
+    w, h = quick_look.size_of(a)
+    inverse = cam.calc_matrix_camera(dg, x=w, y=h).inverted_safe()
+    x, y = 2 * arrow[2] - 1, 1 - 2 * arrow[3]
+
+    def unproject(z):
+        p = inverse @ Vector((x, y, z, 1))
+        return cam.matrix_world.normalized() @ (p.xyz / p.w)
+
+    origin = unproject(-1)
+    hit, _, _, _, ob, _ = hover.ray(scene, dg, origin, (unproject(0) - origin).normalized())
+    if hit and ob and ob.get(build.PROP_KIND) in review_things.PART_KINDS and ob.name in scene.objects:
+        return ob
+    return None
+
+
 def take(scene, data):
     a = _active(scene)
     film, rows, refused = intake.read(data)
@@ -48,11 +77,22 @@ def take(scene, data):
     names = parts(scene) if any(row.get("part") for _, row in rows) else {}
     length = animation.length_seconds(a)
     results = Counter()
+    saved = scene.frame_current, scene.frame_subframe
+    built = film == stamp and film_check.is_current(scene, a.name)
+    hits, anchors = {}, {}
 
     def make(row):
         t0, t1 = row["t0"], row["t1"]
         part = names.get(row.get("part"))
-        at, links = notes._make(scene, t0, t1, part)
+        if built and "arrow" in row and not row.get("part") and t0 <= length:
+            point = (animation.frame_of(a, t0), *row["arrow"][2:])
+            if point not in hits:
+                hits[point] = _pointed_part(scene, a, t0, row["arrow"])
+            part = hits[point]
+        moment = (t0, t1, part)
+        if moment not in anchors:
+            anchors[moment] = notes._make(scene, t0, t1, part, from_page=True)
+        at, links = anchors[moment]
         body = dict(scene=sid, scene_name=scene.name, at=at, links=links, page_film=film,
                     original_seconds=film != stamp, dated="when" in row)
         if "arrow" in row:
@@ -65,6 +105,8 @@ def take(scene, data):
         for key, row in rows:
             results[intake.put(folder, key, row, make)] += 1
     finally:
+        if (scene.frame_current, scene.frame_subframe) != saved:
+            scene.frame_set(saved[0], subframe=saved[1])
         notes.invalidate()
     summary = [f"{plural(n, 'note')} {what}" for what, n in results.items()]
     summary.extend(f"{n} left out ({why})" for why, n in refused.items())

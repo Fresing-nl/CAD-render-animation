@@ -129,14 +129,14 @@ def _windows(scene, anim, give=False):
     return out, on
 
 
-def _make(scene, t0, t1, part, step=None):
+def _make(scene, t0, t1, part, step=None, *, from_page=False):
     from . import film_walk
     a = animation.active(scene)
     links = []
 
     def offer(kind, item, inside=None):
         if item is not None:
-            lk = R.link_to(scene, kind, item, inside)
+            lk = R.link_to(scene, kind, item, inside, give=not from_page)
             if lk not in links:
                 links.append(lk)
             return lk
@@ -172,7 +172,9 @@ def _make(scene, t0, t1, part, step=None):
     at = dict(anim=anim, t0=t0, t1=t1, a=N.anchor(windows, t0, prefer), b=N.anchor(windows, t1, prefer))
     if scene.camera:
         at["camera"] = offer("camera", scene.camera)
-    if part is not None:
+    # The page asks about the visible part and its motion. A material
+    # group's late id might not even exist in the saved project.
+    if part is not None and not from_page:
         offer("group", scene.fresing.groups.get(part.get(build.PROP_GROUP, "")))
     primary = {at["a"].get("step"), at["b"].get("step")}
     # Keep both ends even across hundreds of steps. Prefer the selected part's own

@@ -135,16 +135,15 @@ def put(folder, key, row, make):
     payload = (json.dumps(line, ensure_ascii=False, allow_nan=False) + "\n").encode()
     if len(payload) > S.MAX_LINE:
         raise S.Refused("Too many links on this note")
-    with tempfile.NamedTemporaryFile(dir=folder, delete=False) as tmp:
-        name = tmp.name
+    tmp = tempfile.NamedTemporaryFile(dir=folder, delete=False)
     try:
-        with open(name, "wb") as handle:
-            handle.write(payload)
-        S._place_new(name, str(path))
+        with tmp:
+            tmp.write(payload)
+        S._place_new(tmp.name, str(path))
         status = existing()
         return "taken in" if status == "already here" else status
     finally:
-        os.unlink(name)
+        os.unlink(tmp.name)
 
 
 def replies(notes, key):
