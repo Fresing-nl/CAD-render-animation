@@ -59,3 +59,13 @@ Linux cloud CPU, Intel Xeon Platinum 8573C with a four-core quota, Python 3.13, 
 ![Old crowd](benchBefore.jpg) ![New crowd](benchAfter.jpg)
 
 The same number of distant figures uses 424,000 triangles, down from 1,020,000. These are single runs on a shared cloud host. Early development runs with competing work had slower camera updates and renders on the new version. The final comparison uses the simpler far boots and a single face comparison. Mesh sharing explains much of the build and memory win. This gives no guarantee for 500 independent animated rigs, 500 unique meshes or a close view of an entire crowd.
+
+## Motion and regression checks
+
+The independent tool-change test caught the wider cuff at the sample mill's sliding door and the glove against a tool cradle. Increasing the general hand offset spoiled the grip test, so I kept the original grip. The operator now approaches the handle more squarely and the path taking the new tool out of its cradle passes 25 mm higher at the intermediate point. At close detail I checked the previously affected frames separately. Door contact was limited to the hand on the handle and the raised glove cleared the supports.
+
+![Sample mill, frames 233 and 335](mill.jpg)
+
+* 253 passed in 161.99 s across `test_people_close.py`, `test_props_scale.py`, `test_people.py`, `test_people_independent.py` and `test_people_blender_independent.py`. Includes the six original standing and kneeling poses, seat contacts at three heights, the distance switches, shared-mesh separation, all six finger keys, motion, carrying, preview and baked playback.
+* `tools/compat_fields.py --record` recorded the appended clothes for people and CNC operators and the four seated poses for people. The check then returned OK with no guesses. The guide built successfully (38.6 MB). No new guide sections or search rows.
+* After the two changes to the operator's path, 110 passed in 289.25 s across all four `test_tc_person*.py` files, including the independent hand, collision, operator-height and save/reopen checks. No change to those tests. Across the two runs 363 tests passed. Blender reported deprecation warnings. The local tests used bpy on Linux. No Windows, GPU or full GitHub run before approval.

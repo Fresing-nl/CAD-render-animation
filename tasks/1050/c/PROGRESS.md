@@ -1,9 +1,12 @@
 # 1050c · People close by
 
-**Meant to reach** — Workers who look convincing from two metres and still move with the machine.
-**Reached** — The sample mill operator holds the handle and clears the door with the sleeve. The glove lifts clear of the tool supports.
-**Not part of it** — These are invented people. The references show real workwear.
-**Next** — Finish the tool-change checks and leave the [pictures and films](REVIEW.md) with the lead for your OK.
+**Meant to reach** — Two workers should look convincing at two metres, move naturally and fit the seats in the bus, metro and truck.<br>
+**Reached** — The pictures show both workers at two distances, twenty people together and four seated poses. The films show a walk to the controls and a driver turning the wheel.<br>
+**Not part of it** — The faces are stylised and the shortest passengers lift their heels. You place each person yourself and the driver pose fits the standard wheel.<br>
+**Next** — Please judge the faces, hands and seat fit first. After your OK the lead can take the branch forward.
+
+**17:09 UTC** · All 363 local checks passed. See the [pictures and films](REVIEW.md). The [report](REPORT.md) includes seat measurements, both independent looks and the cost of 500 people.
+![Two metres](two.jpg) ![Door and tool grip](mill.jpg)
 
 **17:05 UTC** · Kept the original hold on the tool, turned the wrist at the door and raised the path out of the cradle. The two close views show frames 233 and 335.
 ![Door handle and tool lift in the sample mill](mill.jpg)
