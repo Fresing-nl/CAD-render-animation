@@ -1,5 +1,8 @@
 # 1055a – A large STEP file in, and a new revision of it
 
+**21:50 UTC** Stress update went from 156 to 72 s on this PC, short of the 39 s goal. All 15,960 arrays matched. Two saves in one second now get separate caches. Next are cables and 50,000 pins.
+![Stress model update times in seconds](stress.jpg)
+
 **21:46 UTC** Escape now works while Blender makes and places the parts. Four stops on the test machine left no objects, meshes or collections behind. Next I’ll check revision safety and the PC results.
 ![New Blender data before and after cancelling](cancel.jpg)
 

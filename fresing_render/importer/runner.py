@@ -42,8 +42,11 @@ def is_mesh(path: str) -> bool:
 def cache_key(step_path: str, quality: str, options: dict | None = None) -> str:
     st = os.stat(packed.on_disk(step_path))
     raw = f"{os.path.abspath(step_path)}|{st.st_size}|{int(st.st_mtime)}|{quality}|v{step_reader.CACHE_VERSION}"
-    if options:                                           # mesh files: units, up axis, split (STEP: none, as before)
-        raw += f"|{st.st_mtime_ns}|" + json.dumps(options, sort_keys=True)   # a rewrite within the same second too
+    # A revision can be the same size, under the same name, in the same second.
+    if options:
+        raw += f"|{st.st_mtime_ns}|" + json.dumps(options, sort_keys=True)
+    elif not is_mesh(step_path):
+        raw += f"|{st.st_mtime_ns}"
     return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:12]
 
 

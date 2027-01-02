@@ -99,6 +99,8 @@ def file_state(head: dict, version: int) -> str:
         return MOVED
     if int(st.st_size) != int(head.get("source_size", -1)):
         return CHANGED
+    if "source_mtime_ns" in head and st.st_mtime_ns != head["source_mtime_ns"]:
+        return CHANGED
     if abs(float(st.st_mtime) - float(head.get("source_mtime", -1.0))) > 1e-3:
         return CHANGED
     from ..importer.runner import side_files_changed

@@ -617,7 +617,8 @@ def stress_model(ctx):
 
 
 def _reader_metrics(ctx, stats):
-    for key, title in (("index", "check solid records"), ("parse", "read STEP"), ("transfer", "make shapes"), ("tree", "walk assembly"),
+    for key, title in (("index", "check solid records"), ("startup", "load Open CASCADE"),
+                       ("parse", "read STEP"), ("transfer", "make shapes"), ("tree", "walk assembly"),
                        ("hash", "make part keys"), ("compare", "compare and load stored meshes"),
                        ("mesh", "all mesh work including keys and reuse"), ("write", "write meshes")):
         if "seconds_" + key in stats:
@@ -649,7 +650,7 @@ def _import(ctx, quality: str):
 
 
 @stress_line("stress.import_draft", "Stress model: import at Draft", 50, 100, requires=("stress.model",),
-             what="Reads the stress model's STEP file at Draft detail on all cores, builds the objects and sorts them",
+             what="Reads the stress model's STEP file at Draft detail with automatic helpers, builds the objects and sorts them",
              shows="How long a very big model takes to come in at the lightest detail, and the memory it needs",
              not_shown="Graphics-card memory (not readable here); a page two programs share counts twice")
 def stress_import_draft(ctx):

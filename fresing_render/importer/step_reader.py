@@ -1451,9 +1451,11 @@ def read_step(path: str, out_dir: str, quality: str = "normal", workers: int | N
     ``reuse_dir``: the cache of the revision a model update replaces – parts whose mesh key is in it take its mesh
     instead of being meshed again (task 0324). ``leave``: what the import settings leave out or make simple (task
     0342, ``leave_options``); None / {} = every part as it is."""
+    path, out_dir = os.fspath(path), os.fspath(out_dir)
+    before = os.stat(packed.on_disk(path))
     if workers is None:
-        workers = worker_count(os.path.getsize(packed.on_disk(path)))
-        if os.path.getsize(packed.on_disk(path)) < PARALLEL_MIN_BYTES and not os.environ.get("FRESING_IMPORT_WORKERS"):
+        workers = worker_count(before.st_size)
+        if before.st_size < PARALLEL_MIN_BYTES and not os.environ.get("FRESING_IMPORT_WORKERS"):
             workers = 0
     os.makedirs(out_dir, exist_ok=True)
     index, hits, source = {}, {}, path
@@ -1475,6 +1477,8 @@ def read_step(path: str, out_dir: str, quality: str = "normal", workers: int | N
     finally:
         if source != path:
             os.remove(source)
+    if before.st_size != info["source_size"] or before.st_mtime_ns != info["source_mtime_ns"]:
+        raise RuntimeError("The STEP file changed while it was being read. Import it again.")
     step_revision.save(out_dir, index, info["meshes"])
     return info
 
@@ -1484,6 +1488,7 @@ def _read_step(path: str, out_dir: str, quality: str, workers: int, reuse_dir: s
     hits = hits or {}
     t0 = time.time()
     occ = _occ()
+    t_startup = time.time() - t0
     lin_rel, ang = QUALITY.get(quality, QUALITY["normal"])
     facets = FACETS.get(quality, FACETS["normal"])
     os.makedirs(out_dir, exist_ok=True)
@@ -1859,11 +1864,13 @@ def _read_step(path: str, out_dir: str, quality: str, workers: int, reuse_dir: s
     tw = time.time()
     np.savez(os.path.join(out_dir, "meshes.npz"), **arrays)
     t_write = time.time() - tw
+    stamp = os.stat(packed.on_disk(path))
     info = {
         "version": CACHE_VERSION,
         "source": os.path.abspath(path),
-        "source_size": os.path.getsize(packed.on_disk(path)),
-        "source_mtime": os.path.getmtime(packed.on_disk(path)),
+        "source_size": stamp.st_size,
+        "source_mtime": stamp.st_mtime,
+        "source_mtime_ns": stamp.st_mtime_ns,
         "quality": quality,
         "units": "m",
         "nodes": nodes,
@@ -1878,8 +1885,9 @@ def _read_step(path: str, out_dir: str, quality: str, workers: int, reuse_dir: s
             "triangles_unique": int(tri_total),
             "seconds_index": round(index_time, 2),
             "solids_skipped": len(skipped),
-            "seconds_read": round(t_read, 1),
-            "seconds_parse": round(t_parse, 2),             # task 0366: ReadFile (one core)
+            "seconds_read": round(t_read - t_startup, 1),
+            "seconds_startup": round(t_startup, 2),
+            "seconds_parse": round(t_parse - t_startup, 2),             # task 0366: ReadFile (one core)
             "seconds_transfer": round(t_read - t_parse, 2),  # Transfer: shapes, names, colours, tree (one core)
             "seconds_tree": round(t_tree, 2),               # the walk over the tree: nodes, colours (one core)
             "seconds_material_names": round(t_meta, 2),

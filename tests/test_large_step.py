@@ -167,3 +167,21 @@ def test_escape_during_blender_build_and_complete_import(tmp_path):
     finally:
         bpy.data.batch_remove(made)
     assert ids() == before
+
+
+def test_same_size_revision_within_one_second_gets_a_new_cache(tmp_path):
+    from fresing_render.core import import_cache
+    from fresing_render.importer import runner
+
+    path = tmp_path / "machine.step"
+    path.write_text("A")
+    t = 1700000000000000000
+    os.utime(path, ns=(t, t))
+    key = runner.cache_key(str(path), "normal")
+    info = dict(version=reader.CACHE_VERSION, source=str(path), source_size=1, source_mtime=t / 1e9)
+    assert import_cache.file_state(info, reader.CACHE_VERSION) == import_cache.OK
+    info["source_mtime_ns"] = path.stat().st_mtime_ns
+    path.write_text("B")
+    os.utime(path, ns=(t, t + 500000))
+    assert runner.cache_key(str(path), "normal") != key
+    assert import_cache.file_state(info, reader.CACHE_VERSION) == import_cache.CHANGED
