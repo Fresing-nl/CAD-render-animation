@@ -243,3 +243,31 @@ def test_detailed_brook_passes_travel_time_to_the_cream_foam():
                    == pytest.approx(cream) for n in nodes)
     finally:
         bpy.data.meshes.remove(me)
+
+
+def test_mapped_sheet_uses_optical_depth_in_both_engines():
+    from fresing_render.blender import maker_falls as player
+    from fresing_render.core import river_shape
+
+    sc, _ = _site()
+    MW().move(sc, "river 1", look=K.pick("PEAT").text())
+    river = MW().objects(sc)["river 1"]
+    r = river_shape.build("fall", [(0, 0), (12, 0), (13, 0), (30, 0)], [9, 9, 0, 0],
+                          widths=5, features=[dict(id="f", xy=(12, 0), tags={"waterway": "waterfall"})])
+    ob = player._object(sc.collection, "trial", "water")
+    try:
+        player._write(ob.data, r.meshes["water"])
+        player._look(ob, "water", river)
+        mat = ob.active_material
+        assert mat[player.look.RIVER_KEY].startswith("mapped ")
+        assert len(outs(mat)) == 2
+        for output in outs(mat):
+            shaders = feeds(output.inputs["Surface"])
+            filters = [feeds(n.inputs["Color"]) for n in shaders if n.type == "BSDF_TRANSPARENT"]
+            assert any(any(n.type == "ATTRIBUTE" and n.attribute_name == "fr_depth" for n in nodes)
+                       for nodes in filters)
+        ob.data.attributes.remove(ob.data.attributes["fr_river_ring"])
+        player._look(ob, "water", river)
+        assert ob.active_material != mat
+    finally:
+        bpy.data.objects.remove(ob, do_unlink=True)

@@ -339,11 +339,12 @@ def _look(ob, part: str, river_ob, simple: bool = False) -> None:
     if part == "water":
         src = river_ob.data.materials[0] if river_ob is not None and len(river_ob.data.materials) else None
         if src is not None:
-            key = f"{look.VERSION}{'s' if simple else ''} {src.name} {src.get(MW.MAT_KEY, '')}"
+            mapped = "fr_river_ring" in me.attributes
+            key = ("mapped " if mapped else "") + f"{look.VERSION}{'s' if simple else ''} {src.name} {src.get(MW.MAT_KEY, '')}"
             have = me.materials[0] if len(me.materials) else None
             if have is None or have.get(look.RIVER_KEY) != key:
                 mat = next((m for m in bpy.data.materials if m.get(look.RIVER_KEY) == key), None) \
-                    or look.water(src, key, f"FR falls · {river_ob.get(MW.TAG)}", simple)
+                    or look.water(src, key, f"FR falls · {river_ob.get(MW.TAG)}", simple, mapped=mapped)
                 _give(me, mat)
     else:
         mat = look.material(part)

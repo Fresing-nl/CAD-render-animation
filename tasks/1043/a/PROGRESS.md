@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**2 Jan, 16:36 UTC** · At the lip the sky gives way to light through the sheet. Two Blender outputs passed the depth check. The split fall now has gaps that change as the water drops. Next come the six pairs and the film.
+![Looking over the amber lip](upper-lip.jpg) ![Looking up at the fork](ulaan.jpg)
+
 **2 Jan, 16:33 UTC** · The fork now has a stronger jet on one side. Water thins with speed before it tears, and each shelf starts a new fall. This trial still shows blue at the top. I’ll check the next lip close up.
 ![First comparison after moving the rocks](fork-trial.jpg)
 

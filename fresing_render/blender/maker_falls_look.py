@@ -17,12 +17,14 @@ runs on without an edge. Cycles and EEVEE read the same nodes; no refraction, no
 
 from __future__ import annotations
 
+import math
+
 import bpy
 
 from ..core import falls as F
 from ..core import water as W
 
-VERSION = 5                     # raise it when a tree or a material here changes
+VERSION = 6                     # raise it when a tree or a material here changes
 DROPS, MIST, WATER = "FR falls drops", "FR falls mist", "FR falls water"
 MATS = {"rock": "FR falls rock", "concrete": "FR falls concrete", "steel": "FR falls steel", "drops": "FR falls spray",
         "mist": "FR falls mist"}
@@ -464,7 +466,7 @@ def _joined(nt, n: "N", few) -> None:
             nt.links.new(more, u)
 
 
-def water(river_mat, key: str, name: str, simple: bool = False):
+def water(river_mat, key: str, name: str, simple: bool = False, *, mapped=False):
     """A new material for a fall's water: the river's own (copied: its waves, colour, mirror and shallow edges) + foam and
     holes, so there is no other water anywhere on the way.
 
@@ -483,6 +485,13 @@ def water(river_mat, key: str, name: str, simple: bool = False):
     few = (lambda d: max(1.0, d - 2.0)) if simple else (lambda d: d)
     _joined(nt, n, few)
     light, dark = (0.87, 0.885, 0.89, 1), (0.42, 0.49, 0.49, 1)
+    if mapped:
+        from . import water_look
+        from ..core import water_kinds
+        pick = water_kinds.read(river_mat.get(water_look.TAG, "").partition(" ")[2].rpartition(" ")[0])
+        if pick and pick.kind == "PEAT":
+            light = (*water_kinds.KINDS[pick.kind].froth, 1.)
+            dark = (.36, .25, .115, 1.)
     for out in [o for o in nt.nodes if o.bl_idname == "ShaderNodeOutputMaterial" and o.inputs["Surface"].links]:
         own = out.inputs["Surface"].links[0].from_socket
         p = n.attr("fr_p", vector=True)
@@ -496,7 +505,10 @@ def water(river_mat, key: str, name: str, simple: bool = False):
             c = n.mix(tone, dark, light)
             white = n("ShaderNodeMixShader", trans, n("ShaderNodeBsdfDiffuse", c, ins={"Normal": bump}),
                       n("ShaderNodeBsdfTranslucent", c, ins={"Normal": bump}))
-            milk = n("ShaderNodeBsdfPrincipled", ins={"Base Color": (0.15, 0.225, 0.195, 1), "Roughness": 0.08, "Normal": bump})
+            if mapped:
+                milk = n("ShaderNodeBsdfDiffuse", dark, ins={"Normal": bump})
+            else:
+                milk = n("ShaderNodeBsdfPrincipled", ins={"Base Color": (0.15, 0.225, 0.195, 1), "Roughness": 0.08, "Normal": bump})
             s = n("ShaderNodeMixShader", n.m("MULTIPLY", n.ramp(cover, -0.10, 0.55), n.ramp(foam, 0.02, 0.45, 0.0, 0.85)),
                   under or n("ShaderNodeBsdfPrincipled", ins={"Base Color": (*deep, 1), "Roughness": 0.06, "IOR": 1.333, "Normal": bump}),
                   milk)
@@ -521,7 +533,42 @@ def water(river_mat, key: str, name: str, simple: bool = False):
         # on the way down: threads
         run = n.noise(n.vec(n.m("MULTIPLY", x, 15.0), n.m("MULTIPLY", y, 1.6), w), 1.0, few(3.0), 0.65)
         hair = n.noise(n.vec(n.m("MULTIPLY", x, 60.0), n.m("MULTIPLY", y, 5.0), w), 1.0, few(2.0), 0.6)
-        down = side(None, n.m("ADD", foam, n.m("MULTIPLY", n.m("SUBTRACT", run, 0.5), 1.5)),
+        under = None
+        if mapped:
+            # One path through the jet, instead of down to a bed and back.
+            # Blend away from the actual river at takeoff. Repeating the
+            # entire river shader here would overflow Cycles' closure limit.
+            depth = n.attr("fr_depth")
+            loss = pick.optics().down if pick else water_kinds.pick("SPRING").optics().down
+            tint = n.v("POWER", (math.e,)*3, n.scale(loss, n.m("MULTIPLY", depth, -1.)))
+            through = n("ShaderNodeBsdfTransparent", tint)
+            gloss = n("ShaderNodeBump", ins={"Height": run, "Distance": .035, "Strength": .52})
+            # A tilted single surface refracts the sky straight into the
+            # camera. As the lip rolls over, follow the two-sided sheet
+            # instead. The water still reflects some sky at its front.
+            normal = n.node("ShaderNodeNewGeometry").outputs["Normal"]
+            tilt = n.ramp(n.xyz(normal)[2], .995, .74)
+            flight = n.ramp(n.xyz(n.attr("fr_h", vector=True))[2], 8.5, 7.)
+            rope = n.m("MAXIMUM", rope, n.m("MULTIPLY", tilt, flight))
+            glint = n("ShaderNodeBsdfAnisotropic", ins={"Color": n.mix(.55, tint, (.9, .88, .78, 1.)),
+                                                       "Roughness": .27, "Normal": gloss})
+            under = n("ShaderNodeMixShader", n.ramp(run, .27, .73, .035, .25), through, glint)
+            # Narrow heads stretch into tails. Use the same moving coordinates
+            # as the point player, so openings run down the sheet.
+            # A pointed tongue advances down the middle of each moving
+            # patch. Noise in the feed breaks the regular spacing.
+            feed = n.noise(n.vec(x, n.m("MULTIPLY", y, .42), w), 1.7, few(3.), .6)
+            centre = n.mad(feed, 2.4, n.m("MULTIPLY", x, 5.))
+            tip = n.mad(n.m("ABSOLUTE", n.m("SINE", centre)), .51, y)
+            fleck = n.noise(n.vec(n.m("MULTIPLY", x, 2.8), n.m("MULTIPLY", tip, 2.1), w),
+                            1., few(4.), .62, dist=.35)
+            ragged = n.mad(fleck, 2.1, -1.05)
+            whole = n.mad(n.ramp(whole, .95, .25), ragged, whole)
+            # Bubbles gather on stretched edges and leave clearer centres.
+            rim = n.m("MULTIPLY", n.ramp(whole, .78, .22), n.ramp(whole, .04, .27))
+            foam = n.m("MAXIMUM", 0., n.mad(rim, .16, n.mad(ragged, .55, foam)))
+            run = n.mad(run, .55, n.m("MULTIPLY", fleck, .45))
+        down = side(under, n.m("ADD", foam, n.m("MULTIPLY", n.m("SUBTRACT", run, 0.5), 1.5)),
                     n.m("MULTIPLY", run, 0.07) if simple else n.m("ADD", n.m("MULTIPLY", run, 0.07), n.m("MULTIPLY", hair, 0.028)),
                     n.ramp(n.m("ADD", n.m("MULTIPLY", run, 0.55), n.m("MULTIPLY", hair, 0.45)), 0.36, 0.60), 0.42)
         torn = n.m("ADD", n.m("MULTIPLY", n.m("SUBTRACT", run, 0.5), 1.2), n.m("MULTIPLY", n.m("SUBTRACT", hair, 0.5), 1.1))

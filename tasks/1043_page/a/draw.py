@@ -16,7 +16,10 @@ import fresing_render
 from fresing_render.blender import maker_falls as player, maker_water, river_look, world
 from fresing_render.core import river_shape, water, water_kinds as kinds
 
-old.SITES.update(fan=(12, 12, "fan"), plunge=(12, 10, "plunge"), slide=(7, 7, "slide"),
+old.SITES.update(dynjandi=(100, 54, "steps"), ulaan=(24, 12, "fork"),
+                 detti=(44, 100, "curtain"), brandy=(70, 13, "veil"),
+                 upper=(15, 60, "block"), shaki=(18, 19, "fan"),
+                 fan=(12, 12, "fan"), plunge=(12, 10, "plunge"), slide=(7, 7, "slide"),
                  fork=(13, 11, "fork"), strands=(15, 14, "strands"), block=(8, 12, "block"))
 
 
@@ -28,7 +31,16 @@ def site(view, wind):
                               tags={"waterway": "waterfall", "height": h, "waterfall": style})],
                               detail="near", reach={"DIS_AV_CMS": w*1.35}, wind=wind, seed=7)
         dist = max(17, 1.63*h, 1.04*w)
-        return r, ((dist, -.2*w, 1.65), (2, 0, h*.39), 28), "SPRING"
+        cameras = {
+            "dynjandi": ((195, -26, 34), (45, 0, 42), 25),
+            "ulaan": ((41, -6, 9), (2, 0, 11), 33),
+            "detti": ((49, -42, 48), (2, -16, 29), 28),
+            "brandy": ((119, -11, 42), (4, 0, 34), 33),
+            "upper": ((32, -31, 18), (1, -6, 8), 29),
+            "shaki": ((29, -7, 2.8), (2, 0, 8), 29),
+        }
+        kind = "PEAT" if view == "upper" else "SPRING"
+        return r, cameras.get(view, ((dist, -.2*w, 1.65), (2, 0, h*.39), 28)), kind
     if view == "peat":
         x = np.arange(-55., 56.)
         r = river_shape.build("burn", np.column_stack([x, 1.65*np.sin(x/6)]), -.002*x, widths=3.5,
@@ -61,6 +73,9 @@ def scene(name, width, samples):
     sc.render.image_settings.file_format = "JPEG"
     sc.render.image_settings.quality = 89
     r, (eye, target, lens), kind = site(view, (1., -6. if "reverse" in name else 6.))
+    if "lip" in name:
+        h, w, style = old.SITES[view]
+        eye, target, lens = (4., -.44*w, h+2.6), (0., -.44*w+5, h-.65), 33
     if "bank" in name:
         eye, target, lens = (12., -.55, 1.7), (8., .17, -.12), 34
     if "edge" in name:
@@ -106,7 +121,7 @@ def render(name, dest, width, samples):
     sc, ob, wet, effects = scene(name, width, samples)
     moving = effects or name.startswith("brook")
     if moving:
-        mat = player.look.water(wet, "1043a", "moving")
+        mat = player.look.water(wet, "1043a", "moving", mapped=True)
         player._look(ob, "water", None)
         river_look.rings(ob)
     for active in ([False, True]*2 if "bench" in name else [True]):
