@@ -1,4 +1,7 @@
 # 1054e – Start, open, first click, save
 
+**21:26 UTC** • Vehicle and boat parts load on demand. All 188 design names and saved choices matched. Next I’ll time the four projects.
+![Modules before and after the change](later.jpg)
+
 **21:21 UTC** • Merged 1050e. An empty start loads 2,169 modules here. Next I’ll trace which catalogues the app needs before a click.
 ![App modules at an empty start](imports.jpg)

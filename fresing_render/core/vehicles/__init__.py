@@ -53,8 +53,6 @@ for _name in found("DESIGN"):
 for _name in found("SHELF"):                        # the families put together from modules
     _frame = importlib.import_module(f"{__name__}.{_name}")
     _frame.SHELF.load()
-    for _d in getattr(_frame, "designs", tuple)():  # a cab, a van type, a bus type … is a design of its kind
-        spec.register_design(_d)
 
 
 def board(sp):

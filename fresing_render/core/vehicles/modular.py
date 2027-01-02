@@ -23,6 +23,7 @@ import copy
 import json
 import os
 import re
+from threading import RLock
 from dataclasses import dataclass, field, replace
 from typing import Callable, Optional
 
@@ -139,7 +140,9 @@ class Shelf:
     (``core/boats``)."""
     def __init__(self, folders: tuple, facts: dict, once: tuple = (), package: str = __package__):
         self.package = package
-        self.folders, self.facts, self.once, self.all, self.changed, self.said = folders, facts, once, {}, [], {}
+        self.folders, self.facts, self.once, self._all, self.changed, self.said = folders, facts, once, {}, [], {}
+        self._pending = False
+        self._lock = RLock()
 
     def add(self, m: Module) -> Module:
         """Take a module in; a used id is refused. (Tests add their own.)"""
@@ -183,9 +186,30 @@ class Shelf:
         self.facts[name], self.said[name] = fact.what, fact
 
     def load(self) -> None:
+        """Keep facts available to the frame. Import the parts only when consulted."""
         for folder, name in self.files(_FACT):
             for n, f in importlib.import_module(f"{self.package}.{folder}.{name}").FACTS.items():
                 self.say(n, f, f"{folder}/{name}.py")
+        self._pending = True
+
+    @property
+    def all(self) -> dict:
+        if self._pending:
+            with self._lock:
+                if self._pending:
+                    # A failed import must not leave half a family for a retry.
+                    # Keep subclass add() rules but invalidate caches just once.
+                    staging = copy.copy(self)
+                    staging._pending = False
+                    staging.changed = []
+                    staging._parts()
+                    self._all = staging._all
+                    self._pending = False
+                    self.clear()
+        return self._all
+
+    def _parts(self) -> None:
+        self._all = {}
         for folder, name in self.files():
             mod = importlib.import_module(f"{self.package}.{folder}.{name}")
             for m in getattr(mod, "MODULES", None) or (mod.MODULE,):

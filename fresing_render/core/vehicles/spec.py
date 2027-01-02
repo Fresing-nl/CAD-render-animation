@@ -270,6 +270,15 @@ _KINDS: dict = {}
 _DESIGNS: dict = {}
 
 
+_ready = False
+
+
+def _complete():
+    # A family may itself ask for a kind while registering its designs.
+    if not _ready:
+        from . import _catalogue  # noqa: F401
+
+
 def register(kind: Kind) -> Kind:
     """Add a kind; a used id is refused."""
     if kind.id in _KINDS:
@@ -286,6 +295,7 @@ def register(kind: Kind) -> Kind:
 
 def unregister(kind_id: str) -> None:
     """Take a kind with its designs out again (tests)."""
+    _complete()
     _KINDS.pop(kind_id, None)
     for d in [d.id for d in _DESIGNS.values() if d.kind == kind_id]:
         _DESIGNS.pop(d)
@@ -308,21 +318,25 @@ def register_design(d: Design) -> Design:
 
 def unregister_design(design_id: str) -> None:
     """Take a design out again (tests)."""
+    _complete()
     _DESIGNS.pop(design_id, None)
 
 
 def design(design_id: str) -> Optional[Design]:
+    _complete()
     return _DESIGNS.get(design_id)
 
 
 def designs_of(kind: str = "", offered: bool = True) -> list:
     """The designs to choose from, the most common first. ``offered`` False: drafts and old ones too."""
+    _complete()
     return sorted((d for d in _DESIGNS.values() if (not kind or d.kind == kind) and (d.offered or not offered)), key=lambda d: (-d.weight, d.id))
 
 
 def design_of(sp: dict) -> Optional[Design]:
     """The vehicle's design; None when this app does not know it."""
     i = sp.get("design")
+    _complete()
     d = _DESIGNS.get(i) if isinstance(i, str) else None
     return d if d is not None and d.kind == sp.get("kind") else None
 
@@ -378,11 +392,13 @@ def _framed(sp: dict):
 
 
 def get(kind_id: str) -> Optional[Kind]:
+    _complete()
     return _KINDS.get(kind_id)
 
 
 def kinds(group: str = "", offered: bool = False) -> list:
     """All kinds, of one group; ``offered`` True: those with a design to choose from."""
+    _complete()
     return [k for k in _KINDS.values() if (not group or k.group == group) and (not offered or designs_of(k.id))]
 
 
