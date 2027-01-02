@@ -1,0 +1,11 @@
+# Choosing a place • 2 January 2027
+
+Read before implementation. This is occasional interactive use in the in-house desktop app. No account, key, paid tier or area download for the viewer.
+
+* [OSMF tile policy](https://operations.osmfoundation.org/policies/tiles/) permits a human browsing the visible map. Pick the standard HTTPS PNGs for readable street and town labels without adding a renderer. Use an identifying native User-Agent, no Referer, visible © OpenStreetMap contributors with the licence address, a bounded PC cache with expiry and conditional revalidation. No warm-up of other scales, bulk use, exports or offline packs. Separate from the data fetched to make terrain.
+* [Public Nominatim](https://operations.osmfoundation.org/policies/nominatim/) caps the **sum** across users at one request a second and forbids autocomplete. Independent desktops cannot ensure that cap. Exclude it.
+* [Photon](https://github.com/komoot/photon#demo-server) permits very occasional project searches on photon.komoot.io. Pick it for worldwide names, addresses, kinds and countries in one answer. A deliberate Enter only, up to eight, no autocomplete, no retries. For regular use or an outage point the setting at a company Photon instance (same open source, own index). Both public services are best effort. Never submit confidential locations.
+* [OpenFreeMap](https://openfreemap.org/) allows commercial apps, no key or request quota for online viewing. Good vector alternative, but needs style, glyphs, fonts, collision handling and tile decoding here. [OSMF vectors](https://operations.osmfoundation.org/policies/vector/) also need a renderer and have limited donated capacity. A second compatible picture source is a company's own [OSM raster server](https://switch2osm.org/serving-tiles/) with the same XYZ PNG layout. Change settings and ask again before sending to a different address. Never silently fail over.
+* [Kartverket WMTS](https://cache.kartverket.no/) and its [terms](https://kartverket.no/api-og-data/vilkar-for-bruk) allow display in commercial apps with credit, CC BY 4.0, with extra restrictions on copying fine Geovekst data. Useful for Norway, but regional, reversed tile order and changing layers.
+
+For testing use only invented harbour pictures and answers on a local server. No source artwork goes into the app.
