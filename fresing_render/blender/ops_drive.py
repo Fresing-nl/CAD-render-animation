@@ -442,7 +442,8 @@ class FRESING_OT_drive_add_step(bpy.types.Operator):
 
 
 class FRESING_OT_drive_kind(bpy.types.Operator):
-    """How it drives: each kind of vehicle turns, speeds up and brakes in its own way"""
+    """Changes how it turns, speeds up and brakes. On land Speed stays as typed. Speed dots and cable run sections set their own
+    speeds, within the machine's limits"""
 
     bl_idname = "fresing.drive_kind"
     bl_label = "Kind of vehicle"
@@ -462,6 +463,13 @@ class FRESING_OT_drive_kind(bpy.types.Operator):
         except ValueError as exc:
             self.report({"WARNING"}, str(exc))
             return {"CANCELLED"}
+        from . import cable_run
+        if cable_run.owns(item):
+            words = "Cable run uses each section's Speed within the machine's limits. Change it under Cable run."
+        else:
+            words = (f"Speed is set to {item.speed_shown:g} {DR.unit_of(item)[1]}. "
+                     "Speed dots take priority. The vehicle's limits and bends can slow it down.")
+        self.report({"INFO"}, words)
         V.redraw()
         return {"FINISHED"}
 

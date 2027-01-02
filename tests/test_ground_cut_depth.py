@@ -201,3 +201,53 @@ def test_no_hand_edit_where_nobody_made_one(sc):  # noqa: F811
     assert not [w for w in animation.bake(sc, a)["warnings"] if "own change" in w]
     sc.frame_set(sc.frame_end)
     assert T.numbers(sc)["s1"] - T.numbers(sc)["s0"] == pytest.approx(11.0, abs=0.01)
+
+
+def test_one_section_old_ground_to_cable_top(still):
+    from mathutils import Vector
+    put, s, scene = still
+    terrain = maker_terrain.current(scene)
+    terrain.remove_stamp(maker_terrain.PAD)
+    win = terrain.window(-6, -2, 6, 2)
+    _, y = terrain.grid(win)
+    terrain.base[win] += 0.12 * np.maximum(1 - abs(y) / 0.5, 0)
+    terrain._changed(win)
+    maker_terrain.update(scene)
+    bpy.context.view_layer.update()
+    # Read the uncut surface from the actual mesh at this station before opening it.
+    hits = []
+    for tile in maker_terrain.tiles(scene):
+        M = tile.matrix_world
+        ok, point, _, _ = tile.ray_cast(M.inverted() @ Vector((0, 0.01, 20)), Vector((0, 0, -1)))
+        if ok:
+            hits.append((M @ point).z)
+    s.start, s.end = (-10, 0.25), (10, 0.25)
+    put((-2, 0.0, -1.0), (2, 0.01, -0.8))
+    ops_ground_cut.give(scene, "MARK", s.mark_part)
+    bpy.context.view_layer.update()
+    at, top, bottom = depth_line(scene)
+    model = float(terrain.height(np.array([0.0]), np.array([0.01]))[0])
+    _, points = world_points(s.mark_part)
+    cable = points[:, 2].max()
+    print("same section", scene.frame_current, at, top, bottom, max(hits), model, cable)
+    assert abs(at[0]) < 0.01
+    assert max(abs(top - max(hits)), abs(top - model), abs(bottom - cable), abs((top - bottom) - (model - cable))) < 0.01
+    assert "below old ground" in C.part(scene, C.MARKS).data["fr_cut_key"]
+
+
+def test_moving_a_mark_never_rewrites_the_ground(still, monkeypatch):
+    put, s, scene = still
+    put((-2, 0, -1), (2, 0.1, -0.8))
+    old = depth_line(scene)
+    writes = []
+    original = D.line_mesh
+    def write(*args):
+        writes.append(1)
+        return original(*args)
+    monkeypatch.setattr(D, "line_mesh", write)
+    s.mark_at = 65
+    bpy.context.view_layer.update()
+    assert abs(depth_line(scene)[0][0] - old[0][0]) > 0.4
+    assert not writes
+    s.length = 5
+    assert writes

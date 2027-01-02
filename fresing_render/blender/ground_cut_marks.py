@@ -521,7 +521,11 @@ def write(scene, p, line, back: float, ledge: float, deep: float, face, wet: flo
     names, thick = C.layer_names(scene), [t for _k, t, _c in C.layers(scene)]
     mats.append(face)
     water = wet is not None and s.water_mark and 0.0 < float(s.water) < deep
+    thing = things(scene)
     before = s.mark_text.strip()
+    if thing is not None and before in ("", "Cable") and (
+            any(it.part == thing for it in scene.fresing.cables) or "CABLE" in soil.shown_name(thing).upper()):
+        before = "Cable top\nbelow old ground\n"
     before = before + " " if before else ""
     key = json.dumps([D.VERSION, before, round(deep, 4), round(size, 5), per, word, font.name if font is not None else "", left, water,
                       bool(s.staff), s.staff_look, bool(s.names), bool(s.thicks), names, [round(t, 4) for t in thick], s.plate, round(float(s.water), 4),
@@ -549,7 +553,6 @@ def write(scene, p, line, back: float, ledge: float, deep: float, face, wet: flo
         f.write(ob.data, mats)
         ob.data["fr_cut_unit"] = word
         ob.data["fr_cut_key"] = key
-    thing = things(scene)
     # the scale's end of the opening: the left or the right of the picture, whichever way the machine goes
     q = p.line.at(np.array([p.about, p.about + 1.0, p.about]), np.array([0.0, 0.0, 1.0]))
     along, near = q[1] - q[0], q[2] - q[0]

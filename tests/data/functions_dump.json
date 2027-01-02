@@ -13894,7 +13894,8 @@
 "cable_run"
 ],
 "pccheck": [
-"motion.cable_run"
+"motion.cable_run",
+"motion.cable_list"
 ],
 "lesson": "",
 "since": "0.2.741",

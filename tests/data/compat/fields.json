@@ -27594,6 +27594,13 @@
    ],
    "kind": "derived"
   },
+  "fr_trench": {
+   "files": [
+    "blender/soil_draw.py",
+    "blender/soil_look.py"
+   ],
+   "kind": "derived"
+  },
   "fr_trough": {
    "files": [
     "blender/underwater.py"

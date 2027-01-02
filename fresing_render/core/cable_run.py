@@ -559,6 +559,16 @@ class Finding:
     fault: bool = True
 
     @property
+    def summary(self) -> str:
+        if self.kind == "width":
+            return "Slot too narrow"
+        if self.kind == "crosses":
+            return "Crosses earlier cables"
+        if self.tight:
+            return "Bend too tight"
+        return "Does not fit here"
+
+    @property
     def tight(self) -> bool:
         """A place ``mend`` can do something about."""
         return self.fault and self.kind in ("tool", "cable", "machine")
@@ -591,6 +601,8 @@ class Gap:
     cable: float
     turn: float
     words: str
+    start: float                        # uncut stretch on the line (s0 and s1 are the machine's positions)
+    end: float
 
 
 @dataclass
@@ -870,6 +882,24 @@ def _in_slot(run: Run, a: int, b: int, cache: dict, only_tight=False):
     look = np.unique(np.r_[np.arange(k, n, every), n - 1])
     bend = np.abs(np.concatenate([np.zeros(k), run.bend[a:b]]))
     reachm = int(math.ceil((ahead - rear) / ds)) + 2
+    # A guide wider than the slot cannot be helped by rounding a bend. Check even the
+    # straight, level stretches skipped by the more expensive swept-wall test below.
+    found = []
+    straight = {}
+    for j, name in enumerate(names):
+        offsets = []
+        for sl in slices:
+            available = [c for c in digs if np.any(sl.front[c] >= sl.rear[j] - 1e-6)]
+            offsets.append(min((max(sl.left[j] - sl.cuts[c, 0], sl.cuts[c, 1] - sl.right[j])
+                                for c in available), default=0.0))
+        by = over(offsets)[k:] - gives
+        straight[j] = by > TOUCH
+        for p, q in _runs(straight[j], np.arange(b - a), s, 0.0):
+            i = p + int(np.argmax(by[p:q]))
+            found.append(Finding("width", name, float(s[p]), float(s[q - 1]), float(s[i]),
+                                 f"From {ut.about(s[p])} to {ut.about(s[q - 1])} the slot is too narrow even on a straight. "
+                                 f"The {name} reaches {ut.mm(by[i])} into the wall. Widen the slot or move the {name}.",
+                                 tuple(map(float, run.xy[a + i])), by=float(by[i])))
     # … but not where no bend within the tool's length comes near the smallest one and the depth stays
     safe = max(_levels(m, float(d), float(gives.min()), back, cache).radius for d in grid)
     wind = np.lib.stride_tricks.sliding_window_view
@@ -906,10 +936,9 @@ def _in_slot(run: Run, a: int, b: int, cache: dict, only_tight=False):
                     worst[j] = np.maximum(worst[j], np.where(there, into, 0.0))
                     if w == 1.0:
                         undug[j] = np.maximum(undug[j], np.where(there & np.isfinite(dug), levels[lv] - dug, 0.0))
-    found = []
     rows = look - k + a
     for j, name in enumerate(names):
-        for p, q in _runs(worst[j] > TOUCH, rows, run.s, 3.0):
+        for p, q in _runs((worst[j] > TOUCH) & ~straight[j][look - k], rows, run.s, 3.0):
             found.append(_tool_words(run, j, name, rows, worst[j], p, q, reachm, a, cache))
         for p, q in _runs(undug[j] > UNDUG, rows, run.s, 3.0):
             i = p + int(np.argmax(undug[j][p:q]))
@@ -962,15 +991,20 @@ def _tool_words(run, part: int, name, rows, worst, p, q, reachm, first, cache) -
     t, deep = _takes(run, r0, r1, cache)
     bend = run.bend[r0:r1]
     takes = np.where(bend > 0.0, *t.each[part])
-    share = np.where(np.abs(bend) < 1e-9, 0.0, np.abs(bend) * takes)
-    k = int(np.argmax(np.abs(bend) if np.isinf(share).any() else share))
-    j, radius, needs = r0 + k, float(1.0 / max(abs(bend[k]), 1e-9)), float(takes[k])
+    if np.max(np.abs(bend)) < 1e-9:
+        j = rows[i]
+        return Finding("width", name, float(run.s[rows[p]]), float(run.s[rows[q - 1]]), float(run.s[j]),
+                       f"At {ut.about(run.s[j])} the straight slot is too narrow. The {name} reaches {ut.mm(by)} into the wall. "
+                       "Widen the slot or move the guide.", tuple(map(float, run.xy[j])), by=by)
+    share = np.multiply(np.abs(bend), takes, out=np.zeros_like(bend), where=np.abs(bend) >= 1e-9)
+    k = int(np.argmax(np.abs(bend) if np.isinf(share).any() or not share.any() else share))
+    j, radius, needs = r0 + k, float(1.0 / abs(bend[k])), float(takes[k])
     tight = np.flatnonzero(share > 1.0)
     a, b = (r0 + tight[0], r0 + tight[-1]) if len(tight) else (rows[p], rows[q - 1])
     more = f"{ut.m(needs)} or more" if math.isfinite(needs) else "a straight line"
     return Finding("tool", name, float(run.s[a]), float(run.s[b]), float(run.s[j]),
                    f"At {ut.about(run.s[j])} the bend is {ut.m(radius)}; {deep} the {name} needs {more}. "
-                   f"It would stand {ut.mm(by)} in the slot's wall.", tuple(map(float, run.xy[j])), radius, needs, by)
+                   f"It would stand {ut.mm(by)} in the slot's wall. Round it or lift the tool here.", tuple(map(float, run.xy[j])), radius, needs, by)
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -1263,11 +1297,11 @@ def _pairs(P, Q, r: float):
 
 def _crosses(run: Run, spans) -> list:
     """Where it digs through the cables it has laid itself."""
-    if not spans:
+    if not spans or not run.machine.cables:
         return []
     wide = 0.5 * float(np.hypot(*(spans[0][1].walls[0, 0] - spans[0][1].walls[0, 1])))
     back = -1.0 if run.route.backwards else 1.0
-    cables = [(back * c.side, 0.5 * c.thickness) for c in run.machine.cables] or [(0.0, 0.0)]
+    cables = [(back * c.side, 0.5 * c.thickness) for c in run.machine.cables]
     thick, side = max(t for _y, t in cables), max(abs(y) for y, _t in cables)
     dig, ds, dn, lay, ls, ln, dd, ld, lw = [], [], [], [], [], [], [], [], []
     for n, ((r0, r1), sp) in enumerate(spans):
@@ -1312,7 +1346,7 @@ def _crosses(run: Run, spans) -> list:
         fine = bool((dd[i[a:b]] < ld[j[a:b]] - 2.0 * thick - 0.1).all())     # the slot ends above the cables
         out.append(Finding("crosses", "own cables", float(ds[i[a]]), float(ds[i[b - 1]]), s,
                            f"At {ut.about(s)} the tool {'digs over' if fine else where} the cables it laid at {ut.about(older)}"
-                           + (f", {ut.m(ld[j[k]] - dd[i[k]])} above them." if fine else "."),
+                           + (f", {ut.m(ld[j[k]] - dd[i[k]])} above them." if fine else ". Move the return line clear of the earlier cables."),
                            tuple(map(float, dig[i[k]])), by=older, fault=not fine))
     return out
 
@@ -1455,8 +1489,11 @@ def _gaps(run: Run, spans, cache) -> list:
             cable = max(r * float(part.sum()), s1 - s0)
         turned = f", the machine turns {ut.deg(abs(math.degrees(turn)))} to the {'left' if turn > 0 else 'right'} on the spot" if abs(turn) > 1e-4 else ""
         up = f"At {ut.about(s0)} the tool comes up" if s1 - s0 < 1e-6 else f"From {ut.about(s0)} to {ut.about(s1)} the tool is up"
-        out.append(Gap(s0, s1, slot, cable, turn, f"{up}{turned}: {ut.m(slot)} of slot are missing, and at least {ut.m(cable)} of "
-                       f"{'cable' if len(run.machine.cables) < 2 else 'every cable'} lie open."))
+        start = s0 - (max(left, 0.0) if s1 - s0 < 1e-6 else left)
+        end = start + slot
+        where = f" from {ut.m(start)} to {ut.m(end)}" if slot > 0 else ""
+        out.append(Gap(s0, s1, slot, cable, turn, f"{up}{turned}: {ut.m(slot)} of slot are missing{where}, and at least {ut.m(cable)} of "
+                       f"{'cable' if len(run.machine.cables) < 2 else 'every cable'} lie open.", start, end))
     return out
 
 

@@ -403,6 +403,11 @@ quadrants, run through a guide and lie still again in the slot behind it. The ap
    next, in the view or in 2 Structure), then click **Add slide joint**. Not the machine's top row in 2 Structure: the app then
    says "The whole model cannot be a moving part". Then **Build & play**.
 
+**Several cables…** lays one cable per wheel through a shared guide. Click the wheels in cable order, press Enter,
+then click the guide's top and foot once. Type or paste diameters in millimetres and kinds in the same order,
+for example `100 Power; 120 Power; 60 Data; 120 Power; 100 Power`. Press **Lay the cables**.
+One Undo takes the list back. For several wheels along one cable use **Cable from the ground…**.
+
 **The settings**
 
 | Setting | What it does |

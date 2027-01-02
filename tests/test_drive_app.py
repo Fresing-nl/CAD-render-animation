@@ -405,3 +405,31 @@ def test_the_tours_own_drive():
     c = DR.test_check(scene, item, a, b)
     print(c, got["warnings"], DR.summary(scene, item))
     assert c["end"] < 0.05 and c["lean"] > 2.0 and c["stands"] >= 1.9 and c["step"] < 0.05 and got["warnings"] == []
+
+
+def test_changing_machine_explains_the_typed_speed(capfd):
+    scene, _ = fresh()
+    item = DR.add(scene, trolley(scene), [(0, 0), (50, 0)])
+    item.speed_shown = 18
+    assert bpy.ops.fresing.drive_kind(kind="tracked", preset="Excavator") == {"FINISHED"}
+    assert item.speed_shown == pytest.approx(18)
+    assert max(DR.track_of(scene, item).u) <= 1.501
+    words = capfd.readouterr().out
+    assert "18" in words and "limit" in words
+
+
+def test_deck_resurvey_sees_an_edit_inside_its_old_bounds():
+    from fresing_render.blender import cable_run as R, ground_drag
+    scene, _ = fresh()
+    deck = ground("deck", -5, -5, 5, 5, up=0, slope=0.2)
+
+    def key():
+        bpy.context.view_layer.update()
+        g = ground_drag.Ground(scene, only=[deck.name])
+        assert g.objs
+        return R._ground_key(g)
+    was = key()
+    assert key() == was
+    deck.data.vertices[2].co.z += 0.25
+    deck.data.update()
+    assert key() != was

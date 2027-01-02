@@ -158,7 +158,7 @@ class FRESING_OT_run_machine(_Do, bpy.types.Operator):
 
 
 class FRESING_OT_run_digs(_Do, bpy.types.Operator):
-    """The part you clicked digs the slot. It is ticked in 4 Motion > Live ground with Digs a narrow slot, and the machine's tracks with
+    """The part you clicked digs the slot. For a chain pick the arm that carries the wheels. It is ticked in 4 Motion > Live ground with Digs a narrow slot, and the machine's tracks with
     Presses the ground"""
 
     bl_idname = "fresing.run_digs"
@@ -172,6 +172,24 @@ class FRESING_OT_run_digs(_Do, bpy.types.Operator):
         R.digs(scene, obs[0])
         R.apply(scene)
         return f"{soil.shown_name(obs[0])} digs the slot"
+
+
+class FRESING_OT_run_check(_Do, bpy.types.Operator):
+    """Checks bends, slot width, crossings and uncut stretches on the line without building the film or moving soil"""
+    bl_idname = "fresing.run_check"
+    bl_label = "Check bends"
+    bl_options = {"UNDO", "INTERNAL"}  # reading a saved terrain can restore its tile nodes
+
+    def do(self, context, scene):
+        w = R.worked(scene)
+        if w.run is None:
+            raise ValueError(w.why)
+        if w.run.faults:
+            raise ValueError(w.run.faults[0].words)
+        missing = next((g for g in w.run.gaps if g.slot > 0), None)
+        if missing is not None:
+            return missing.words + " Move the lift or cut the red stretch separately."
+        return w.run.gaps[0].words if w.run.gaps else "Everything goes through"
 
 
 class FRESING_OT_run_sections(_Do, bpy.types.Operator):
@@ -367,5 +385,5 @@ def tight(scene):
     return min(bad, key=lambda f: (f.kind != "tool", f.s0), default=None)
 
 
-CLASSES = (FRESING_OT_run_draw, FRESING_OT_run_machine, FRESING_OT_run_digs, FRESING_OT_run_sections, FRESING_OT_run_mend,
+CLASSES = (FRESING_OT_run_draw, FRESING_OT_run_machine, FRESING_OT_run_digs, FRESING_OT_run_check, FRESING_OT_run_sections, FRESING_OT_run_mend,
            FRESING_OT_run_here, FRESING_OT_run_piece, FRESING_OT_run_film, FRESING_OT_run_queue, FRESING_OT_run_remove)

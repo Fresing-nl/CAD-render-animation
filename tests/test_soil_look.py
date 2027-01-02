@@ -535,3 +535,18 @@ def test_no_cloud_stands_over_the_water(deep):
     dry = P.copy()
     dry[:, SA.WET] = 0.0
     assert np.array_equal(SA.box(dry, 0.14, 1.0, 1.5)[0], SA.box(dry, 0.14, 1.0, 1.5, None, SA.MOST, -2.1)[0])
+
+
+def test_slot_colour_and_wetness_follow_the_cut_even_where_it_has_closed():
+    from fresing_render.blender import soil_look
+    from tests.test_soil_slot import digger, go
+    sim = digger("Wet sand", C.Slot(shuts=1, within=3), depth=1.6, width=0.8, lean=0.6)
+    go(sim, 12)
+    p = sim.f.profile(np.array([2., 11.]), np.array([0., 0.]))
+    assert p.slot.all() and not p.open[0] and p.open[1]
+    from fresing_render.blender import soil_draw
+    tile = soil_draw.numbers(sim.f, (0, 0))
+    assert (tile[2 * soil_draw.N:, :, 2] < 0).any(), "the filled strip was lost"
+    ng = soil_look._group("Wet sand")
+    inputs = {n.attribute_name for n in ng.nodes if n.type == "ATTRIBUTE" and n.outputs["Fac"].is_linked}
+    assert {"fr_trench", "fr_slot", "fr_soil"} <= inputs
