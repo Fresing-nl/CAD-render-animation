@@ -1,5 +1,8 @@
 # 1047d · The farm, far off
 
+**17:04 UTC** · [Report and cost](REPORT.md) complete. Beside 11,228 parts the nine animals took playback from 26 to 19 frames a second. Next is your look at [both films](../../1047_page/d/README.md), then the lead’s review.
+![The passing lorry](meadow.jpg) ![Sheep on the dike](dike.jpg)
+
 **17:01 UTC** · Undo cleared the meadow and Redo brought back all 11 animals in the same places. The [guide](../../../docs/guide/100-scene/116-farm.md), tour and PC check are in place. Next is the cost on the big model.
 ![Sheep on an even slope](dike.jpg)
 
