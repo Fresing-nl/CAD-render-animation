@@ -1,5 +1,8 @@
 # 1050b – A town stays quick
 
+**18:16 UTC** – The [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53331083244) finished with four groups red, all traced to the starting branch. The [report](REPORT.md) has the figures and the checks. Ready for the lead.
+![Timing results](timings.jpg) ![The street in the film](town.jpg)
+
 **17:20 UTC** – GitHub stopped at the missing test time. The timing tool ran all 11 tests successfully and wrote the time. The same check now passes here. Next, check the second run.
 ![The square covered by the timer test](tile.jpg)
 
