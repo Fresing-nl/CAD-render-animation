@@ -1,6 +1,6 @@
 {
-  "commit": "01e04bab7aa37b741e82d8d43f97db5a48d207a9",
-  "run": "53361272923",
+  "commit": "bd412fb81e00ba749aaf9de29c0509ffda5cdb44",
+  "run": "53361911491",
   "outcome": "failure",
   "shifts": {
     "0": {
@@ -8,90 +8,355 @@
       "model": "small",
       "minutes": 10,
       "exit": 0,
-      "elapsed": 0,
-      "complete": false,
-      "actions": 2,
-      "small_mb": [],
-      "growth_mb": null,
-      "freezes": 0,
-      "worst": [],
-      "errors": 1,
-      "examples": [
+      "elapsed": 618.13,
+      "complete": true,
+      "actions": 192,
+      "small_mb": [
+        2185.8,
+        2565.7,
+        2587.0,
+        2617.6,
+        2630.9,
+        2647.4
+      ],
+      "growth_mb": 1288.8,
+      "freezes": 23,
+      "worst": [
         {
-          "begin": "import",
+          "begin": "truck",
           "seed": 1055,
-          "before": 1306.8,
-          "end": "import",
-          "seconds": 0.261,
-          "gap": 0.261,
-          "after": 1288.7,
-          "objects": 0,
-          "error": "RuntimeError: operator returned {'RUNNING_MODAL'}"
+          "before": 1383.4,
+          "end": "truck",
+          "seconds": 32.825,
+          "gap": 32.825,
+          "after": 1642.2,
+          "objects": 46,
+          "error": ""
+        },
+        {
+          "begin": "other",
+          "seed": 1055,
+          "before": 2428.3,
+          "end": "other",
+          "seconds": 9.869,
+          "gap": 9.869,
+          "after": 2183.9,
+          "objects": 26,
+          "error": ""
+        },
+        {
+          "begin": "sea",
+          "seed": 1115,
+          "before": 2616.0,
+          "end": "sea",
+          "seconds": 9.384,
+          "gap": 9.384,
+          "after": 2646.7,
+          "objects": 57,
+          "error": ""
+        },
+        {
+          "begin": "sea",
+          "seed": 1095,
+          "before": 2616.4,
+          "end": "sea",
+          "seconds": 9.352,
+          "gap": 9.352,
+          "after": 2647.5,
+          "objects": 33,
+          "error": ""
+        },
+        {
+          "begin": "sea",
+          "seed": 1055,
+          "before": 1342.5,
+          "end": "sea",
+          "seconds": 9.348,
+          "gap": 9.349,
+          "after": 1383.4,
+          "objects": 31,
+          "error": ""
+        },
+        {
+          "begin": "sea",
+          "seed": 1155,
+          "before": 2663.7,
+          "end": "sea",
+          "seconds": 9.323,
+          "gap": 9.323,
+          "after": 2679.1,
+          "objects": 30,
+          "error": ""
+        },
+        {
+          "begin": "sea",
+          "seed": 1075,
+          "before": 2263.3,
+          "end": "sea",
+          "seconds": 9.311,
+          "gap": 9.311,
+          "after": 2263.0,
+          "objects": 35,
+          "error": ""
+        },
+        {
+          "begin": "sea",
+          "seed": 1135,
+          "before": 2587.9,
+          "end": "sea",
+          "seconds": 9.094,
+          "gap": 9.094,
+          "after": 2634.3,
+          "objects": 51,
+          "error": ""
+        },
+        {
+          "begin": "other",
+          "seed": 1135,
+          "before": 2891.4,
+          "end": "other",
+          "seconds": 8.862,
+          "gap": 8.862,
+          "after": 2821.4,
+          "objects": 26,
+          "error": ""
+        },
+        {
+          "begin": "other",
+          "seed": 1095,
+          "before": 2940.3,
+          "end": "other",
+          "seconds": 8.852,
+          "gap": 8.853,
+          "after": 2791.0,
+          "objects": 26,
+          "error": ""
         }
       ],
-      "console_count": 10,
+      "errors": 16,
+      "examples": [
+        {
+          "begin": "cancel",
+          "seed": 1055,
+          "before": 2152.6,
+          "end": "cancel",
+          "seconds": 60.06,
+          "gap": 0.975,
+          "after": 2341.4,
+          "objects": 60,
+          "error": "RuntimeError: cancel did not finish in 60 s"
+        },
+        {
+          "begin": "back",
+          "seed": 1055,
+          "before": 2183.9,
+          "end": "back",
+          "seconds": 0.875,
+          "gap": 0.875,
+          "after": 2169.6,
+          "objects": 63,
+          "error": "RuntimeError: 2 objects differ ['FR Sea: under water specks', 'FR Sea: under water wall'], first: None -> ('MESH', None, None, (1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0), (0, 0), ('FR_env under water specks',), False, False, None, None)"
+        },
+        {
+          "begin": "undo",
+          "seed": 1075,
+          "before": 2234.4,
+          "end": "undo",
+          "seconds": 0.429,
+          "gap": 0.43,
+          "after": 2236.6,
+          "objects": 59,
+          "error": "RuntimeError: 1 objects differ ['FR lamp eye'], first: ('EMPTY', None, None, (1.0, 0.0, 0.0, 11.5961, 0.0, 1.0, 0.0, -5.5546, 0.0, 0.0, 1.0, 6.8966, 0.0, 0.0, 0.0, 1.0), None, (), True, False, None, None) -> ('EMPTY', None, None, (1.0, 0.0, 0.0, 95.3659, 0.0, 1.0, 0.0, -68.6633, 0.0, 0.0, 1.0, 73.9588, 0.0, 0.0, 0.0, 1.0), None, (), True, False, None, None)"
+        },
+        {
+          "begin": "undo",
+          "seed": 1075,
+          "before": 2236.6,
+          "end": "undo",
+          "seconds": 0.437,
+          "gap": 0.437,
+          "after": 2247.5,
+          "objects": 59,
+          "error": "RuntimeError: 1 objects differ ['FR lamp eye'], first: ('EMPTY', None, None, (1.0, 0.0, 0.0, 11.5961, 0.0, 1.0, 0.0, -5.5546, 0.0, 0.0, 1.0, 6.8966, 0.0, 0.0, 0.0, 1.0), None, (), True, False, None, None) -> ('EMPTY', None, None, (1.0, 0.0, 0.0, 95.3659, 0.0, 1.0, 0.0, -68.6633, 0.0, 0.0, 1.0, 73.9588, 0.0, 0.0, 0.0, 1.0), None, (), True, False, None, None)"
+        },
+        {
+          "begin": "redo",
+          "seed": 1075,
+          "before": 2247.5,
+          "end": "redo",
+          "seconds": 0.429,
+          "gap": 0.429,
+          "after": 2258.8,
+          "objects": 59,
+          "error": "RuntimeError: 1 objects differ ['FR lamp eye'], first: ('EMPTY', None, None, (1.0, 0.0, 0.0, 11.5961, 0.0, 1.0, 0.0, -5.5546, 0.0, 0.0, 1.0, 6.8966, 0.0, 0.0, 0.0, 1.0), None, (), True, False, None, None) -> ('EMPTY', None, None, (1.0, 0.0, 0.0, 95.3659, 0.0, 1.0, 0.0, -68.6633, 0.0, 0.0, 1.0, 73.9588, 0.0, 0.0, 0.0, 1.0), None, (), True, False, None, None)"
+        },
+        {
+          "begin": "cancel",
+          "seed": 1075,
+          "before": 2322.9,
+          "end": "cancel",
+          "seconds": 60.096,
+          "gap": 0.956,
+          "after": 2511.7,
+          "objects": 60,
+          "error": "RuntimeError: cancel did not finish in 60 s"
+        },
+        {
+          "begin": "back",
+          "seed": 1075,
+          "before": 2638.3,
+          "end": "back",
+          "seconds": 0.857,
+          "gap": 0.857,
+          "after": 2533.3,
+          "objects": 63,
+          "error": "RuntimeError: 2 objects differ ['FR Sea: under water specks', 'FR Sea: under water wall'], first: None -> ('MESH', None, None, (1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0), (0, 0), ('FR_env under water specks',), False, False, None, None)"
+        },
+        {
+          "begin": "cancel",
+          "seed": 1095,
+          "before": 2702.3,
+          "end": "cancel",
+          "seconds": 60.051,
+          "gap": 0.949,
+          "after": 2935.5,
+          "objects": 60,
+          "error": "RuntimeError: cancel did not finish in 60 s"
+        },
+        {
+          "begin": "back",
+          "seed": 1095,
+          "before": 2791.0,
+          "end": "back",
+          "seconds": 0.839,
+          "gap": 0.839,
+          "after": 2586.5,
+          "objects": 63,
+          "error": "RuntimeError: 2 objects differ ['FR Sea: under water specks', 'FR Sea: under water wall'], first: None -> ('MESH', None, None, (1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0), (0, 0), ('FR_env under water specks',), False, False, None, None)"
+        },
+        {
+          "begin": "undo",
+          "seed": 1115,
+          "before": 2644.3,
+          "end": "undo",
+          "seconds": 0.423,
+          "gap": 0.423,
+          "after": 2646.6,
+          "objects": 46,
+          "error": "RuntimeError: 1 objects differ ['FR lamp eye'], first: ('EMPTY', None, None, (1.0, 0.0, 0.0, 11.5961, 0.0, 1.0, 0.0, -5.5546, 0.0, 0.0, 1.0, 6.8966, 0.0, 0.0, 0.0, 1.0), None, (), True, False, None, None) -> ('EMPTY', None, None, (1.0, 0.0, 0.0, 9.7698, 0.0, 1.0, 0.0, -7.1731, 0.0, 0.0, 1.0, 7.3964, 0.0, 0.0, 0.0, 1.0), None, (), True, False, None, None)"
+        },
+        {
+          "begin": "cancel",
+          "seed": 1115,
+          "before": 2696.1,
+          "end": "cancel",
+          "seconds": 60.059,
+          "gap": 1.135,
+          "after": 2920.9,
+          "objects": 60,
+          "error": "RuntimeError: cancel did not finish in 60 s"
+        },
+        {
+          "begin": "back",
+          "seed": 1115,
+          "before": 2836.5,
+          "end": "back",
+          "seconds": 0.884,
+          "gap": 0.885,
+          "after": 2585.4,
+          "objects": 63,
+          "error": "RuntimeError: 2 objects differ ['FR Sea: under water specks', 'FR Sea: under water wall'], first: None -> ('MESH', None, None, (1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0), (0, 0), ('FR_env under water specks',), False, False, None, None)"
+        }
+      ],
+      "console_count": 19,
       "console": [
         [
-          0,
-          "ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory"
+          25,
+          "01:04.956  cycles           | WARNING CUEW initialization failed: Error opening the library"
         ],
         [
-          0,
-          "ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings"
-        ],
-        [
-          0,
-          "ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory"
-        ],
-        [
-          0,
-          "ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name"
-        ],
-        [
-          0,
-          "ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory"
-        ],
-        [
-          0,
-          "ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory"
-        ],
-        [
-          2,
+          26,
           "Traceback (most recent call last):"
         ],
         [
-          2,
+          34,
           "Traceback (most recent call last):"
         ],
         [
-          2,
-          "raise RuntimeError(error)"
+          39,
+          "02:31.389  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library"
         ],
         [
-          2,
-          "Error: Not freed memory blocks: 495, total unfreed memory 0.036049 MB"
+          50,
+          "Traceback (most recent call last):"
+        ],
+        [
+          51,
+          "Traceback (most recent call last):"
+        ],
+        [
+          52,
+          "Traceback (most recent call last):"
+        ],
+        [
+          57,
+          "Traceback (most recent call last):"
+        ],
+        [
+          63,
+          "Traceback (most recent call last):"
+        ],
+        [
+          93,
+          "Traceback (most recent call last):"
         ]
       ],
       "last": [
         {
-          "begin": "import",
-          "seed": 1055,
-          "before": 1306.8,
-          "end": "import",
-          "seconds": 0.261,
-          "gap": 0.261,
-          "after": 1288.7,
-          "objects": 0,
-          "error": "RuntimeError: operator returned {'RUNNING_MODAL'}"
+          "begin": "small",
+          "seed": 1155,
+          "before": 2615.3,
+          "end": "small",
+          "seconds": 0.389,
+          "gap": 0.389,
+          "after": 2647.4,
+          "objects": 26,
+          "error": ""
         }
       ],
       "counts": {
+        "back": 6,
+        "base": 1,
+        "camera": 6,
+        "cancel": 6,
+        "click": 6,
+        "client": 6,
+        "close": 6,
+        "copies": 6,
         "dismiss": 1,
-        "import": 1
+        "ground": 6,
+        "import": 1,
+        "joint": 6,
+        "leave": 6,
+        "live": 6,
+        "looks": 6,
+        "make": 6,
+        "other": 6,
+        "redo": 20,
+        "reopen": 6,
+        "save": 6,
+        "save_as": 6,
+        "sea": 6,
+        "small": 6,
+        "solid": 6,
+        "start": 5,
+        "steps": 6,
+        "truck": 6,
+        "undo": 20,
+        "update": 6,
+        "window": 6
       },
-      "app_step": "failure",
-      "launcher.log": "building: fresing_render-0.2.760.zip\ncomplete\ncreated: \"/tmp/long_day_rh50ufbu/build/fresing_render-0.2.760.zip\", 170849446\nSTATUS Installed \"fresing_render\"\n{\n  \"seed\": 1055,\n  \"model\": \"small\",\n  \"minutes\": 10,\n  \"exit\": 0,\n  \"elapsed\": 0,\n  \"complete\": false,\n  \"actions\": 2,\n  \"small_mb\": [],\n  \"growth_mb\": null,\n  \"freezes\": 0,\n  \"worst\": [],\n  \"errors\": 1,\n  \"examples\": [\n    {\n      \"begin\": \"import\",\n      \"seed\": 1055,\n      \"before\": 1306.8,\n      \"end\": \"import\",\n      \"seconds\": 0.261,\n      \"gap\": 0.261,\n      \"after\": 1288.7,\n      \"objects\": 0,\n      \"error\": \"RuntimeError: operator returned {'RUNNING_MODAL'}\"\n    }\n  ],\n  \"console_count\": 10,\n  \"console\": [\n    [\n      0,\n      \"ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory\"\n    ],\n    [\n      0,\n      \"ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings\"\n    ],\n    [\n      0,\n      \"ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory\"\n    ],\n    [\n      0,\n      \"ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name\"\n    ],\n    [\n      0,\n      \"ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory\"\n    ],\n    [\n      0,\n      \"ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory\"\n    ],\n    [\n      2,\n      \"Traceback (most recent call last):\"\n    ],\n    [\n      2,\n      \"Traceback (most recent call last):\"\n    ],\n    [\n      2,\n      \"raise RuntimeError(error)\"\n    ],\n    [\n      2,\n      \"Error: Not freed memory blocks: 495, total unfreed memory 0.036049 MB\"\n    ]\n  ],\n  \"last\": [\n    {\n      \"begin\": \"import\",\n      \"seed\": 1055,\n      \"before\": 1306.8,\n      \"end\": \"import\",\n      \"seconds\": 0.261,\n      \"gap\": 0.261,\n      \"after\": 1288.7,\n      \"objects\": 0,\n      \"error\": \"RuntimeError: operator returned {'RUNNING_MODAL'}\"\n    }\n  ],\n  \"counts\": {\n    \"dismiss\": 1,\n    \"import\": 1\n  }\n}\n",
-      "result/console.log": "ALSA lib confmisc.c:855:(parse_card) cannot find card '0'\nALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory\nALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings\nALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory\nALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name\nALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory\nALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory\nALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default\n00:07.511  blend            | Writing user preferences: \"/tmp/long_day_rh50ufbu/settings/config/userpref.blend\" \nInfo: Preferences saved\nFresing Render (graphics): the window is drawn by llvmpipe (software)\nLONG_DAY {\"begin\": \"dismiss\", \"seed\": 1055, \"before\": 1259.8}\nLONG_DAY {\"end\": \"dismiss\", \"seconds\": 0.206, \"gap\": 0.206, \"after\": 1306.8, \"objects\": 0, \"error\": \"\"}\nLONG_DAY {\"begin\": \"import\", \"seed\": 1055, \"before\": 1306.8}\nTraceback (most recent call last):\n  File \"/home/runner/work/CAD-render-animation/CAD-render-animation/tools/long_day.py\", line 131, in run\n    yield from actions(bpy, pkg, day, name)\n  File \"/home/runner/work/CAD-render-animation/CAD-render-animation/tools/long_day.py\", line 88, in actions\n    day.action(name)\n    ~~~~~~~~~~^^^^^^\n  File \"/tmp/long_day_rh50ufbu/settings/extensions/user_default/fresing_render/pccheck/long_day.py\", line 187, in action\n    self.prepare(name)\n    ~~~~~~~~~~~~^^^^^^\n  File \"/tmp/long_day_rh50ufbu/settings/extensions/user_default/fresing_render/pccheck/long_day.py\", line 130, in prepare\n    finished(bpy.ops.fresing.import_step(filepath=checks.CRANE_A, quality=\"draft\"))\n    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/long_day_rh50ufbu/settings/extensions/user_default/fresing_render/pccheck/long_day.py\", line 47, in finished\n    check(result == {\"FINISHED\"}, f\"operator returned {result}\")\n    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/long_day_rh50ufbu/settings/extensions/user_default/fresing_render/pccheck/long_day.py\", line 43, in check\n    raise RuntimeError(message)\nRuntimeError: operator returned {'RUNNING_MODAL'}\nLONG_DAY {\"end\": \"import\", \"seconds\": 0.261, \"gap\": 0.261, \"after\": 1288.7, \"objects\": 0, \"error\": \"RuntimeError: operator returned {'RUNNING_MODAL'}\"}\nTraceback (most recent call last):\n  File \"/home/runner/work/CAD-render-animation/CAD-render-animation/tools/long_day.py\", line 149, in tick\n    next(work)\n    ~~~~^^^^^^\n  File \"/home/runner/work/CAD-render-animation/CAD-render-animation/tools/long_day.py\", line 109, in shift\n    yield from run(\"import\")\n  File \"/home/runner/work/CAD-render-animation/CAD-render-animation/tools/long_day.py\", line 139, in run\n    raise RuntimeError(error)\nRuntimeError: RuntimeError: operator returned {'RUNNING_MODAL'}\n00:15.579  blend            | Saved session recovery to \"/tmp/quit.blend\"\n00:15.581  blend            | Writing user preferences: \"/tmp/long_day_rh50ufbu/settings/config/userpref.blend\" \n00:15.582  reports          | Preferences saved\n\nBlender quit\nError: Not freed memory blocks: 495, total unfreed memory 0.036049 MB\n"
+      "app_step": "failure"
     }
   }
 }
