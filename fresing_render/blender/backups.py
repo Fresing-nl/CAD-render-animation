@@ -326,11 +326,14 @@ def project_size(project_path: str, folder: str) -> int:
     return max(saved, found[0].size if found else 0)
 
 
+_UNKNOWN_SPACE = 1 << 62
+
+
 def _free(folder: str) -> int:
     try:
         return shutil.disk_usage(folder).free
     except OSError:
-        return 1 << 62
+        return _UNKNOWN_SPACE
 
 
 def _say(scene, text: str) -> None:
@@ -425,7 +428,8 @@ def _full_place(folder):
     if not terrains or not all(coll.get(make_place.PART) and mt.META in coll for _, coll in terrains):
         return False
     mb, _ = queue._app_memory_mb()
-    if not mb or _free(folder) < max(2048, 2 * mb) * 1024**2:
+    available = _free(folder)
+    if not mb or available == _UNKNOWN_SPACE or available < max(2048, 2 * mb) * 1024**2:
         return False
     # Incomplete tiles still need the compact store. Never omit it in a damaged project.
     for scene, coll in terrains:

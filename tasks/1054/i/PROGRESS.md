@@ -1,5 +1,8 @@
 # 1054i · A quicker Make
 
+**21:46 UTC** · All 26 final focused checks passed. Backups keep the compact format when free space is unknown. The last code push requests the full run. Next I am checking its status and completing the report.
+![Local test results](checks.jpg)
+
 **21:45 UTC** · The district took 238 s. Ten Make checks passed, including Cancel and recovery. I brought in the final 1052b report with no further code changes. Next I am finishing the measurements and disk check.
 ![Five stages for one square kilometre](district.jpg)
 

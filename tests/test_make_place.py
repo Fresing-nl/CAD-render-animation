@@ -557,6 +557,8 @@ def test_recovery_copy_keeps_the_place_and_full_tiles(tmp_path, monkeypatch):
     assert shapes and MP.stands(sc)
     monkeypatch.setattr(backups, "_free", lambda _: 0)
     assert not backups._full_place(str(tmp_path))
+    monkeypatch.setattr(backups, "_free", lambda _: backups._UNKNOWN_SPACE)
+    assert not backups._full_place(str(tmp_path))
     monkeypatch.setattr(backups, "_free", lambda _: 128 * 1024**3)
     monkeypatch.setattr(queue, "_app_memory_mb", lambda: (1024., 2048.))
     assert backups._full_place(str(tmp_path))
