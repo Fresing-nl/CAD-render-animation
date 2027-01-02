@@ -1,5 +1,8 @@
 # 1050d – An animator’s day
 
+**16:31 UTC · [Spindle film](assembly.mp4)** — Both labels appear, with a pause between them. CPU copy at 320 × 180, two samples, 12 poses/s. Next I’ll check the five camera cuts.  
+![Captions in the video](assembly.jpg)
+
 **16:27 UTC · Spindle** — The second Explode step opens again. I had to reverse both percentages by hand. Next I’ll check the captions in the MP4.  
 ![Closed, opening and open at Draft](spindle.jpg)
 
