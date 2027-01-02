@@ -5356,3 +5356,20 @@ def maker_area_line(ctx):
     down = M.workshop_down(scene)
     _check(bool(maker_site.buildings(scene)), "the hall is gone")
     return f"{words}; made in {', '.join(f'{k} {v:.1f} s' for k, v in made.items())}; {down}; render {info['seconds']} s"
+
+
+@line("scene.life", "Gulls over the sea", "next", what="Add life beside a crane and take it away again", order=1123)
+def scene_life(ctx):
+    import bpy
+    from ...blender import build
+    scene = ctx.fresh(CRANE_A)
+    scene.fresing.env_detail = "SIMPLE"
+    scene.fresing.background = "SEA"
+    scene.frame_end = 60
+    parts = len(list(build.iter_parts(scene)))
+    bpy.ops.fresing.life()
+    _check("gull" in scene.fresing.life_kinds.split(), "No gull found room")
+    _check(len(list(build.iter_parts(scene))) == parts, "Life changed the part count")
+    bpy.ops.fresing.life(remove=True)
+    _check(not any(o.get("fr_life") for o in scene.objects), "Life left an object behind")
+    return "Gulls added and removed"

@@ -14268,6 +14268,42 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRSceneSettings.life_amount": {
+   "default": 35,
+   "file": "blender/ops_life.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRSceneSettings.life_kinds": {
+   "default": "",
+   "file": "blender/ops_life.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRSceneSettings.life_omit": {
+   "default": "",
+   "file": "blender/ops_life.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSceneSettings.life_on": {
+   "default": false,
+   "file": "blender/ops_life.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSceneSettings.life_picture": {
+   "default": false,
+   "file": "blender/ops_life.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRSceneSettings.life_seed": {
+   "default": 1,
+   "file": "blender/ops_life.py",
+   "kind": "choice",
+   "type": "INT"
+  },
   "FRSceneSettings.lift_film_s": {
    "default": 0.0,
    "file": "blender/lifting_film.py",
@@ -20824,6 +20860,7 @@
   },
   "fr_cable_part": {
    "files": [
+    "blender/life.py",
     "blender/paths.py"
    ],
    "kind": "derived"
@@ -23283,6 +23320,12 @@
    ],
    "kind": "name"
   },
+  "fr_how_life": {
+   "files": [
+    "blender/ui_life.py"
+   ],
+   "kind": "name"
+  },
   "fr_how_lifting": {
    "files": [
     "blender/ui_lifting.py"
@@ -23984,6 +24027,12 @@
    ],
    "kind": "derived"
   },
+  "fr_life": {
+   "files": [
+    "blender/life.py"
+   ],
+   "kind": "derived"
+  },
   "fr_lift_cad": {
    "files": [
     "blender/lifting.py",
@@ -24020,6 +24069,7 @@
   "fr_lifting": {
    "files": [
     "blender/copy.py",
+    "blender/life.py",
     "blender/lifting.py",
     "blender/lifting_deck.py",
     "blender/models_listing.py",
@@ -24142,6 +24192,7 @@
    "files": [
     "blender/clash.py",
     "blender/gear_lug.py",
+    "blender/life.py",
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",
     "blender/vessel_motion.py"
@@ -25790,6 +25841,7 @@
   },
   "fr_rigging": {
    "files": [
+    "blender/life.py",
     "blender/lifting_rig.py",
     "blender/lifting_zones.py",
     "blender/props_scale.py",
@@ -28044,6 +28096,7 @@
   "fr_vehicle": {
    "files": [
     "blender/ground_drag.py",
+    "blender/life.py",
     "blender/vehicle_combos.py",
     "blender/vehicles.py"
    ],
@@ -28096,6 +28149,7 @@
   },
   "fr_vehicle_part": {
    "files": [
+    "blender/life.py",
     "blender/vehicles.py"
    ],
    "kind": "derived"

@@ -482,11 +482,18 @@ def perch_paths(w, amount, rng, species):
             duration = rng.uniform(5.6, 6.7)
             u = np.clip((t-alarm)/duration, 0, 1)
             phase = math.tau*u - .74*np.sin(math.tau*u)
+            brake = np.minimum(1., (1-u)*duration/.5)
+            phase += (math.tau-phase)*(1-brake)**2
             radius = rng.uniform(4.4, 6.2) * math.sqrt(scale)
             side = rng.choice([-1, 1])
             p[:, :2] += radius * (np.sin(phase)[:, None]*xy +
                                   side*(1-np.cos(phase))[:, None]*np.array([-xy[1], xy[0]]))
             height = np.sin(np.pi * u)
+            # Ease the final half second into the crouch. At contact both
+            # horizontal and vertical speed fall to zero, feet already down.
+            left = (1-u)*duration
+            flare = np.minimum(1., left/.52)
+            height *= flare*(2-flare)
             p[:, 2] += height * (4.7 + scale)
             rot[:, 2] += side * phase
             rot[:, 0] = -.67 * side * height
@@ -498,7 +505,11 @@ def perch_paths(w, amount, rng, species):
             pose[active] = (beat + (edge < .65)*2*PH)[active]
             # Start and finish with the wrists high. A full power stroke
             # before the jump has enough height would cut through the support.
-            pose[active & (edge < .16)] = 2*PH
+            pose[active & (edge < .18)] = 2*PH
+            landing = active & (left < .13)
+            pose[landing] = FOLD + 4
+            p[landing, 2] -= .0425 * scale * (1-left[landing]/.13)
+            rot[landing, :2] *= (left[landing]/.13)[:, None]
             folding = (edge <= 0) & (edge > -.24)
             pose[folding] = FOLD + np.rint(4 + edge[folding]*16).astype(int)
             p[folding, 2] -= .0425 * scale

@@ -244,7 +244,7 @@ NOT_CHOICES = frozenset({
     "last_message", "progress", "progress_text", "busy", "running", "error",
     # the scene's own group: UI state and what an import / Build / the queue worked out
     *(f"FRSceneSettings.{p}" for p in (
-        "panels_open", "saved_by", "rendered_once", "next_hidden", "last_render", "tree", "found", "unmatched",
+        "panels_open", "saved_by", "rendered_once", "next_hidden", "last_render", "life_kinds", "life_picture", "tree", "found", "unmatched",
         "model_count", "bounds_valid", "bounds_min", "bounds_max", "anim_baked", "queue_dir", "queue_pid",
         "report_new", "report_missing", "report_notes", "report_title")),
     "FRQueueJob.status", "FRQueueJob.message", "FRMechanism.status", "FRLifting.message", "FRCraneSetup.message",

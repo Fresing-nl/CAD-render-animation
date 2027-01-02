@@ -1216,6 +1216,8 @@ def apply(scene, on: bool) -> None:
     """Put the lock on or off for the open project. Safe to call again: only what is not locked yet is locked, and
     only what the lock changed is put back."""
     on = bool(on)
+    from . import life
+    life.client(scene, on)
     _BUSY[0] = True
     try:
         if on:

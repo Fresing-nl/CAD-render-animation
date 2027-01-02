@@ -69,6 +69,7 @@ PLACES = {
     "FRESING_PT_ground_cut": ("FRESING_PT_motion", "Look into the ground"),   # task 0869b
     # 5 Scene & Render, in the order the work goes (0062): surroundings, camera, saved scenes, outputs
     "FRESING_PT_weather": ("FRESING_PT_scene", "Weather & time"),
+    "FRESING_PT_life": ("FRESING_PT_scene", "Life"),
     "FRESING_PT_vessel_motion": ("FRESING_PT_scene", "Vessel motion"),
     "FRESING_PT_vessel_work": ("FRESING_PT_scene", "Vessel at work"),
     "FRESING_PT_moving_water": ("FRESING_PT_scene", "Moving water"),       # task 0862b

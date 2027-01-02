@@ -1412,6 +1412,7 @@ class RenderStill:
         if bpy.app.background or context.window is None:  # no UI / scripted
             info = render.render_still(scene, s, quality, filepath=self._file(scene, s))
             s.last_render = info["path"]
+            s.life_picture = s.life_on
             self.report({"INFO"}, f"Saved {info['path']} ({info['seconds']} s, {info['device']})")
             return {"FINISHED"}
         if bpy.app.is_job_running("RENDER") or running():

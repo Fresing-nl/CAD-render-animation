@@ -477,6 +477,8 @@ def picture(scene, width: int = PICTURE_WIDTH):
     """(rgb bytes, w, h) of the project's last rendered picture (Make > Render image), or (None, why)."""
     s = scene.fresing
     path = getattr(s, "last_render", "") or ""
+    if getattr(s, "life_on", False) or getattr(s, "life_picture", False):
+        return None, "Life is left off lifting plans. Remove life and render a new picture for this page."
     if not path or not os.path.exists(path):
         return None, "No 3D picture: Render image (Make) puts the last picture of the project on the plan's first page."
     img = None

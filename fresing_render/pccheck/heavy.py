@@ -2857,3 +2857,26 @@ def heavy_train(ctx):
     _check(made < 60.0, f"Build took {made:.0f} s")
     _memory(ctx)
     return f"{wagons} wagons over {far / 1000:g} km: put down in {put:.1f} s, Build {made:.1f} s with {keys:,} keys, a picture {np.median(out):.0f} ms"
+
+
+@line("heavy.life", "Big machine: birds", "next", (H,), requires=("heavy.import",), expected=60,
+      what="Add life over the sea for ten seconds of film",
+      shows="Time to find clear paths beside a large model and make the birds",
+      not_shown="Graphics card playback and rendering")
+def heavy_life(ctx):
+    import bpy
+    scene = ctx.scene_of("heavy.import")
+    s = scene.fresing
+    was = s.background, s.env_detail, scene.frame_end
+    try:
+        s.env_detail = "SIMPLE"
+        s.background = "SEA"
+        scene.frame_end = scene.frame_start + (12 if small() else 10*scene.render.fps) - 1
+        start = time.perf_counter()
+        bpy.ops.fresing.life()
+        elapsed = time.perf_counter() - start
+        _check("gull" in s.life_kinds.split(), "No gull found room")
+        return f"Birds built in {elapsed:.2f} s"
+    finally:
+        bpy.ops.fresing.life(remove=True)
+        s.background, s.env_detail, scene.frame_end = was

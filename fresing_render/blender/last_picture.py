@@ -69,8 +69,11 @@ def say(scene, text: str) -> None:
 def ended(scene, state: str, note: str, path: str = "", why: str = "", recipe: dict | None = None,
           final: str = "", held: bool = True) -> None:
     """``held``: Blender holds this picture (False: the render never began, what it holds is an older one)."""
+    if state == "saved" and hasattr(getattr(scene, "fresing", None), "life_on"):
+        scene.fresing.life_picture = scene.fresing.life_on or LAST.get(uid(scene), {}).get("unsaved_life", False)
+    unsaved_life = state != "saved" and getattr(getattr(scene, "fresing", None), "life_on", False)
     LAST[uid(scene)] = {"state": state, "path": path, "why": why, "note": note, "recipe": recipe, "final": final, "held": held,
-                        "count": count(scene)}
+                        "count": count(scene), "unsaved_life": unsaved_life}
 
 
 def path(scene) -> str:

@@ -3079,6 +3079,8 @@ def _bake(scene, anim) -> dict:
     warnings += soil.after_build(scene)       # task 0861b: the live ground follows this movement (worked out after Build)
     from . import ground_cut
     warnings += ground_cut.after_build(scene)  # task 0869b: the look into the ground: its slot as deep as this movement digs
+    from . import life
+    warnings += life.after_build(scene)
     return {"frames": f_end, "seconds": seconds, "warnings": warnings, "notes": notes}
 
 

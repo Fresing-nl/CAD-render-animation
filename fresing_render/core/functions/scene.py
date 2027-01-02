@@ -573,3 +573,7 @@ fn(id="scene.blendkit", order=3060, short="Blendkit", title="Blendkit in the Ass
    "PC)\" with the licence their file gives; a company's set-up file can hide it", family="scene",
    panel="FRESING_PT_scene", button="fresing.blendkit_get", guide="blendkit", tour=("blendkit",), pccheck=("libraries.blendkit",),
    since="0.2.437", workspaces=_WORK + ("lifting",))          # task 0511
+
+fn(id="scene.life", order=1471, task_ws=("animator", "video"), title="Add life: birds around the machine",
+   family="scene", panel="FRESING_PT_life", button="fresing.life", guide="life", tour=("life",),
+   pccheck=("scene.life",), since="next", workspaces=("offshore", "product", "education"))

@@ -1,12 +1,15 @@
 # 1047b · Life and birds
 
-**13:44 UTC** · The first review caught gulls showing through the bridge railings. The new paths stay clear of the mast in the picture. [Watch the ten seconds](../../1047_page/b/ship.mp4).  
+**13:48 UTC** · Add life now reads the scene and checks the film when you build. The geese make small corrections to their spacing. [Watch them at dusk](../../1047_page/b/geese.mp4). Next are the crows and the lorry.
+![Geese at dusk](geese.jpg)
+
+**13:44 UTC** · The first review caught gulls showing through the bridge railings. The new paths stay clear of the mast in the picture. [Watch the ten seconds](../../1047_page/b/ship.mp4).
 ![Public vessel and gulls](ship.jpg)
 
-**13:32 UTC** · Four kinds on their feet. The movement tests cover walking, an alarm, returning, landing on waves and a passing V. Next are the ten-second films.  
+**13:32 UTC** · Four kinds on their feet. The movement tests cover walking, an alarm, returning, landing on waves and a passing V. Next are the ten-second films.
 ![Pigeon, cormorant, gull and crow](perch.jpg)
 
-**13:28 UTC** · Gulls glide and beat their wings in Blender. The same number gives the same flight. Next come perches, feet and landings.  
+**13:28 UTC** · Gulls glide and beat their wings in Blender. The same number gives the same flight. Next come perches, feet and landings.
 ![First gull from four metres](first.jpg)
 
 **13:24 UTC** · [The shared design](CORE.md) is ready. I’m studying how gulls hold their wrists in a glide and how cormorants balance on posts. Next comes the first flying gull.
