@@ -40,3 +40,44 @@ The new test failed on the joined branch because Full returned Close. It subsequ
 The old lifting rod lost engagement before full height. The new test reproduced the fault at step 18 of 24 intervals. The revised 1.165 m barrel and 1.155 m rod at unit scale keep at least 40 mm of engagement and base clearance over the sampled travel. Both rams were measured at 25 steps from the folded position to a 74° boom. Slewing while unfolding also exposed two contacts between the post and the fixed hoses. The fixed lines now feed ports below the swivel. The unfiltered checker passed again on 2,223 parts. The eleven Full tests passed in 48.09 s, including the lift with a 62° swing. A further 39 shared kit and six tug checks passed.
 
 [The other 58 designs, in priority order](REST.md) cover the remaining drawings brought in by the joins. The long-foredeck vessel was already on main.
+
+### Floating at the marks
+
+The [drawing and photograph sheet](REF.md) identifies the comparison boats. For each displacement the test bisects the height of a horizontal seawater plane through the closed Full hull, using 1.025 t/m³. Positive height means the mark is submerged. KG is the assumed height of the centre of gravity above the hull datum. Initial transverse GM is KB + BM − KG. LCB is the longitudinal centre of buoyancy relative to midships, positive forward.
+
+| Case | Mass (t) | KG (m) | Water above mark (m) | GM (m) | LCB (m) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tug, lighter estimate | 440 | 3.65 | −0.128 | 2.224 | −0.719 |
+| Tug, 2312 sheet | 491 | 3.70 | +0.126 | 1.989 | −0.743 |
+| Crew, 26 m light comparison | 73 | 2.45 | −0.016 | 14.842 | −3.031 |
+| Crew, 26 m loaded comparison | 100 | 2.80 | +0.271 | 11.136 | −3.036 |
+
+At the marks the meshes displace **465.66 t and 74.45 t**. The transverse centres of buoyancy are within 0.25 mm and 1.87 mm of centre in the sampled cases. With centred masses and longitudinal balance the initial restoring slopes are positive. Neither heavier comparison floats at the mark. The project’s existing layout estimates at the marks are 461.85 and 74.22 t. They use a separate hull resolution and remain unchanged.
+
+The tug’s nominal length, beam and depth are within 0.3% of the 2312 sheet. Its deepest part and mast are 5.595 m below and 14.495 m above the model waterplane. At 491 t its implied deepest draught is 5.721 m, 2.2% over 5.6 m. The catamaran’s aft deck, foredeck and transfer platform are within 1% of the project survey. The 10.2 m beam differs by 28% from the narrower 7.97 m comparison. The catamaran’s deepest fitting is 2.15 m below its mark. Neither the 2% target for all dimensions nor real loaded trim and stability has been demonstrated. Actual mass distribution, free surfaces, wind, tow and side loads and an inclining test are missing. No ballast or marks were moved to force agreement.
+
+### Triangle counts and make times
+
+Default designs, one local build per entry with `bake.model`, no rendering. Each cell gives triangles / seconds. Jobs ran concurrently, so times illustrate the scale of the work. The crew vessel’s Close and Normal counts differ slightly between runs. Both remain inside the limits.
+
+| Level | Tug before | Tug now | Crew before | Crew now |
+| --- | ---: | ---: | ---: | ---: |
+| Full, explicit request | — | 279,121 / 7.51 | — | 274,087 / 6.79 |
+| Close | 187,970 / 7.22 | 187,970 / 4.34 | 189,205 / 4.94 | 189,461 / 3.28 |
+| Normal | 75,732 / 5.16 | 75,732 / 7.24 | 74,842 / 3.41 | 74,730 / 5.43 |
+| Light | 7,647 / 0.50 | 7,647 / 0.81 | 6,956 / 0.27 | 6,956 / 0.44 |
+| Far | 296 / 0.01 | 296 / 0.01 | 234 / 0.01 | 234 / 0.01 |
+
+### Scope of the checks
+
+- The [implementation note](../../layout/1042c.md) explains how to select Full. No new automatic level or menu. The tests and pictures use the two default hull sizes. Other lengths and custom fittings still need clearance checks.
+- The hatch, screw and steering tests use 25 points, with the pods at ±180°, rudders at ±35° and covers at 0–102°. The combined test compares all moving groups with each other and the fixed structure at 25 simultaneous poses. It flags new pairs by name relative to the first sample, so it can miss a change within an existing contact. It does not test all combinations of independently timed movements. Static mounts and bearing contacts still need human inspection.
+- The engine spaces and deck fittings are modelled for the camera. The arrangement, material thicknesses, loads on the frames and routing are estimates. Small lockers, service panels, dog release, the complete hydraulic, exhaust, cooling and ventilation systems and all towing-gear fastenings are unfinished. The cases above do not establish safe working loads.
+
+### Close-up corrections
+
+In the deck view the tug's loose end stopped in the middle of a separate coil. Only 90 mm of the original line spanned the deck in the regression test. The winch now pays out one continuous 90 mm line that lies in a spiral on the deck. Both chain runs have eyes through the first upright links. The tug's anchor beds are farther outboard of the fairlead feet.
+
+Adding the opposite 62° crane swing caught the boom on the cradle on the first step. Widening the cradle put it in the way of the jib pin on the return-side sweep. Keeping its width and shortening the cheeks from 240 to 140 mm at unit scale cleared both paths. The combined motion test passed again. The standard checker returned zero findings on the final 1,607 tug parts and 2,224 crew vessel parts. The displacement envelope excludes appendages and assumes the crew vessel's bow tunnel bores are closed for this calculation.
+
+The final 12 cases in `tests/test_boat_full.py` passed together in 52.59 s. Both directions of slew are covered. The fresh photographs use the revised cradle and the joined towline.

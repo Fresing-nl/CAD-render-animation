@@ -142,6 +142,16 @@ def _gear(v, g, f, parts, moves, lamps):
     if v.tow == "out":                                                                                   # out over the bow, slack enough to dip into the sea
         a = [(g.front - .9, y, z1 + 1.15), (X(17.9), y, z1 + 1.18), (X(20.9), y, g.top(X(20.9)) + .10)]
         parts += [tube("TOW ROPE", "rope_new", a, .045, by(12, 8, 5))] + G.drop_line(a[-1], (X(20.9) + 17, y + 2.5, -.6), .045, .9)
+    elif v.level == "full":
+        # One continuous 90 mm line from the drum, over the staple, into a flat spiral.
+        drum = .24  # Lead within both the single and double winch barrels.
+        lead = [(g.front-1.05, drum, z1+1.12), (X(17.9), .08, z1+1.20),
+                (X(18.17), .12, z1+1.08), (X(18.48), .32, z1+.31),
+                (X(18.61), .44, z1+.10), (X(18.73), .51, z)]
+        turns = np.linspace(0, 7*math.pi, 141)
+        coil = [(X(19.03)+r*math.sin(t), r*math.cos(t), z)
+                for t, r in zip(turns, np.linspace(.51, .148, len(turns)))]
+        parts.append(tube("TOW ROPE", "rope_new", lead+coil, .045, 12))
     elif not light():
         parts += [tube("TOW ROPE", "rope_new", [(g.front - .9, .15, z1 + 1.12), (X(17.9), .1, z1 + 1.17), (X(18.6), .1, z1 + .5), (X(18.9), .1, z)], .045, by(10, 7, 4))] + K.coil((X(18.75), .2, z1), .55, 7, .09, "rope_new", 8)
     _people(v, g, f, parts)

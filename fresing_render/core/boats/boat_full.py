@@ -151,6 +151,9 @@ def anchor_bed(parts, x, y, z, k):
     parts += [kit.part("CHAIN LOCKER", "walls", *K.arrays(shell), 30),
               kit.part("CHAIN PIPE", "steel", *K.arrays(pipe-bore), 30)]
     angle = np.linspace(0, 2*math.pi, 16, endpoint=False)
+    # A horizontal eye through the first upright link, welded to the shank.
+    eye = [(x+(.113+.064*math.cos(t))*k, y+.018*k*math.sin(t), z+.078*k) for t in angle]
+    parts.append(kit.tube("ANCHOR EYE", "steel", eye, .008*k, 8, closed=True))
     for i in range(7):
         a = np.array([x+.065*k, y, z+.078*k-.068*k*i])
         u = np.array([0, 0, .056*k])
@@ -187,7 +190,7 @@ def tug_hold(g, solid, parts, moves):
             parts.append(box("DECK BEAM", "walls", (.06, 1.79, .14), (x+t, s*1.80, z-.104), .004))
         for t in (1.80, 2.42):
             parts.append(cyl("FUEL FEED", "steel", (x+t, s*2.36, floor+.59), (x+t, s*1.83, floor+.59), .021))
-        solid -= anchor_bed(parts, g.X(20), .9*s, g.fore, 1.25)
+        solid -= anchor_bed(parts, g.X(20), 1.28*s, g.fore, 1.25)
     for s in (-1, 1):
         foundation(parts, g.X(20.6), s*.62, g.fore, .42, .42)
     foundation(parts, g.X(7.35), 0, z, .77, .77)

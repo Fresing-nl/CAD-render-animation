@@ -1049,7 +1049,11 @@ class Crane:
         q = self.points(*self.REST[:2])["elbow"]
         x, z = q[0], q[1]
         out = [box("CRANE CRADLE", self.mat, (.34 * k, .74 * k, .025), (x, .10 * k * sd, .013), .004), box("CRANE CRADLE", self.mat, (.16 * k, .10 * k, max(z - .16 * k, .1)), (x, .10 * k * sd, (z - .16 * k) / 2), .012)]
-        out += [box("CRANE CRADLE", self.mat, (.24 * k, .55 * k, .06), (x, .10 * k * sd, z - .19 * k), .012), *[box("CRANE CRADLE", self.mat, (.24 * k, .03, .24 * k), (x, .10 * k * sd + s * .27 * k, z - .08 * k), .01) for s in (-1, 1)]]
+        # Short cheeks support the folded elbow without catching its pins on lift-off.
+        cheek = .14 if self.detailed else .24
+        out += [box("CRANE CRADLE", self.mat, (.24 * k, .55 * k, .06), (x, .10 * k * sd, z - .19 * k), .012),
+                *[box("CRANE CRADLE", self.mat, (.24 * k, .03, cheek * k),
+                      (x, .10 * k * sd + s * .27 * k, z + (cheek/2 - .20) * k), .01) for s in (-1, 1)]]
         c = E([-.78, 0, 0]) * k
         out += [box("CRANE STAND", self.mat, (.10, .10, 1.0), c + [0, 0, .5], .012), box("CRANE STAND", self.mat, (.26, .26, .02), c + [0, 0, .01], .004), box("CRANE VALVES", "black", (.22, .56, .20), c + [0, 0, 1.06], .03), box("CRANE VALVES", "red", (.30, .62, .035), c + [-.02, 0, 1.36], .012)]
         if not light():

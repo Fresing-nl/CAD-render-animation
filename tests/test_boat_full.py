@@ -1,6 +1,6 @@
 """Full, by request only, on the two 1042c designs. Angles in degrees, lengths in metres."""
 
-SECS = 50      # until a run has recorded it (task 1022)
+SECS = 54      # until a run has recorded it (task 1022)
 import bpy  # noqa: F401
 import manifold3d as m3
 import numpy as np
@@ -123,6 +123,12 @@ def test_all_movers_together(vessel):
     without subtracting these contacts.
     """
     _, _, model = vessel
+    check_travel(model, -62)
+    if "crane_slew" in model.moves:
+        check_travel(model, 62)
+
+
+def check_travel(model, slew):
     fixed = indexed_tree([p for p in model.parts if p.node == "body"])
     moving = [p for p in model.parts if p.node != "body"]
     crane = boat_kit.Crane((0, 0, 0))
@@ -135,7 +141,7 @@ def test_all_movers_together(vessel):
             else:
                 state[n] = 360*f if a.free else f*(a.lo if a.hi == 0 else a.hi)
         # Move the boom, jib, tackle, pistons and rods together.
-        state.update(crane.to(*((1-f)*np.array(crane.REST)+f*np.array(crane.WORK)), -62*f))
+        state.update(crane.to(*((1-f)*np.array(crane.REST)+f*np.array(crane.WORK)), slew*f))
         groups = {}
         for p in build_check.posed(moving, model.moves, state):
             groups.setdefault(p.node, []).append(p)
@@ -163,3 +169,16 @@ def test_crane_rod_engagement():
         for f in np.linspace(0, 1, 25):
             travel = crane.to(-57+131*f, 123-94*f)[rod]
             assert .04 < piston+travel < gland-.04, (i, f, gland, piston+travel)
+
+
+def test_towing_line_runs_from_winch_to_deck():
+    sp = boats.new(boats.design(TUG).kind, design=TUG)
+    model = bake.model(sp, "full")
+    lines = [p for p in model.parts if p.name == "TOW ROPE"]
+    drums = [p for p in model.parts if p.name == "WINCH ROPE"]
+    assert len(lines) == 1
+    assert tree(lines).overlap(tree(drums))
+    line = lines[0].V
+    lay = boats.design(TUG).frame.layout(sp)
+    z = lay.depth - lay.draught + 1.30
+    assert np.ptp(line[line[:, 2] < z+.1, 1]) > .8
