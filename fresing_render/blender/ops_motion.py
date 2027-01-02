@@ -129,13 +129,17 @@ class FRESING_OT_report_clear(bpy.types.Operator):
     bl_idname = "fresing.report_clear"
     fr_client_view = "clears the import's report text"
     bl_label = "Close report"
+    reopen: BoolProperty(options={"HIDDEN", "SKIP_SAVE"})
+
+    @classmethod
+    def description(cls, context, properties):
+        return ("Shows the last model update and the motion to check" if properties.reopen else
+                "Hides this report. Open it again under Import")
 
     def execute(self, context):
         s = context.scene.fresing
-        s.report_new.clear()
-        s.report_missing.clear()
-        s.report_notes.clear()
-        s.report_title = ""
+        from . import update_motion
+        s.report_title = update_motion.report(context.scene).get("title", "") if self.reopen else ""
         return {"FINISHED"}
 
 
@@ -257,6 +261,7 @@ class FRESING_OT_joint_pick_axis(bpy.types.Operator):
     bl_label = "Pick joint axis"
     bl_options = {"REGISTER", "UNDO"}
 
+    for_joint: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
     mode: EnumProperty(items=[("NEW", "New", ""), ("EDIT", "Edit", "")], default="EDIT", options={"SKIP_SAVE"})
     kind: EnumProperty(items=KIND_ITEMS, default="ROTATE", options={"SKIP_SAVE"})
     movers: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
@@ -276,6 +281,13 @@ class FRESING_OT_joint_pick_axis(bpy.types.Operator):
         if context.area is None or context.area.type != "VIEW_3D":
             self.report({"WARNING"}, "Use this from the 3D view")
             return {"CANCELLED"}
+        if self.for_joint:
+            s = context.scene.fresing
+            index = s.joints.find(self.for_joint)
+            if index < 0:
+                self.report({"WARNING"}, "That joint is gone. Choose another in 4 Motion")
+                return {"CANCELLED"}
+            s.joints_index = index
         if self.mode == "EDIT" and not _valid_joint(context):
             self.report({"WARNING"}, "This joint is broken (its arrow was deleted): remove it and add it again")
             return {"CANCELLED"}

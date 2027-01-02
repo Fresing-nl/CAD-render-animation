@@ -12,7 +12,7 @@ error with its sentence.
 from __future__ import annotations
 
 import bpy
-from bpy.props import StringProperty
+from bpy.props import BoolProperty, StringProperty
 
 from ..core import units_text as ut
 from ..core.words import plural
@@ -398,6 +398,7 @@ class _Maker(_Op):
     for a track one click on a plain block instead."""
 
     WHAT = "TRACK"
+    clear_leftovers: BoolProperty(options={"HIDDEN", "SKIP_SAVE"}, default=False)
 
     wheels: StringProperty(name="Wheels", options={"SKIP_SAVE", "HIDDEN"},
                            description="The wheels' object names, the drive first, separated by ';' (scripts and tests). "
@@ -436,6 +437,13 @@ class _Maker(_Op):
 
     def invoke(self, context, event):
         if self.wheels or getattr(self, "block", ""):
+            old = tracks.leftovers(context.scene, _names(self.wheels))
+            if old and not self.clear_leftovers:
+                self.clear_leftovers = True
+                return context.window_manager.invoke_confirm(
+                    self, event, title="Remove the old loop's joints?",
+                    message=f"The loop is gone. Remove its {plural(len(old), 'joint')} and make the new loop?",
+                    confirm_text="Remove and make")
             return self.execute(context)
         if context.area is None or context.area.type != "VIEW_3D":
             self.report({"WARNING"}, "Use this from the 3D view")
@@ -487,6 +495,10 @@ class _Maker(_Op):
         return {"RUNNING_MODAL"}
 
     def _done(self, context):
+        if tracks.leftovers(context.scene, _names(self.wheels)):
+            make = bpy.ops.fresing.track_make if self.WHAT == "TRACK" else bpy.ops.fresing.digging_chain_make
+            make("INVOKE_DEFAULT", wheels=self.wheels)
+            return {"CANCELLED"}
         result = self.execute(context)
         _redraw(context)
         return result
@@ -503,17 +515,30 @@ class _Maker(_Op):
         if not names and not block:
             _say(context, self, "Press this in the 3D view, then click the wheels", "WARNING")
             return {"CANCELLED"}
+        old = tracks.leftovers(scene, names)
+        if old:
+            if not self.clear_leftovers:
+                _say(context, self, "An old loop left joints on these wheels. Use Make again to confirm removal.", "WARNING")
+                return {"CANCELLED"}
+            from . import paths
+            paths._remove_joints(scene, old)
+        def failed(message):
+            if old:
+                # The confirmed removal must still be undoable if the new chain does not fit.
+                _say(context, self, f"{message} Undo to restore the old loop's joints.", "WARNING")
+                return {"FINISHED"}
+            _say(context, self, message, "ERROR")
+            return {"CANCELLED"}
+
         try:
             item = chain_make.make(scene, self.WHAT, [bpy.data.objects[n] for n in names],
                                    bpy.data.objects[block] if block else None)
         except tracks.TrackError as exc:
-            _say(context, self, str(exc), "ERROR")
-            return {"CANCELLED"}
+            return failed(str(exc))
         except Exception as exc:                      # noqa: BLE001 - a fault in the app: named, in full on the console
             import traceback
             traceback.print_exc()
-            _say(context, self, f"The {word} could not be made (a fault in the app: {type(exc).__name__}: {exc})", "ERROR")
-            return {"CANCELLED"}
+            return failed(f"The {word} could not be made (a fault in the app: {type(exc).__name__}: {exc})")
         round_ = f"in place of '{tracks._name(item.make.block)}'" if block else \
             f"round {plural(len(item.wheels), 'wheel')}"
         text = f"'{tracks.label(item)}': {plural(item.links, 'link')} of {ut.mm(item.pitch, 0)} {round_}. Change its " \

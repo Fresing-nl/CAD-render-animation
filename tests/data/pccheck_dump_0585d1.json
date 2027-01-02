@@ -2946,6 +2946,22 @@
    "code": "2985d4e92a6378d4"
   },
   {
+   "id": "model.update_motion",
+   "title": "A moved shaft turns on its new centre",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Move a picked wheel 500 mm in a new revision, check Motion, turn it and measure its centre",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "model_update_motion",
+   "code": "79a52f5ff6092cd5"
+  },
+  {
    "id": "model.update_safe",
    "title": "Model update across two models, labels, all or nothing",
    "since": "0.2.41",
@@ -9557,6 +9573,7 @@
   "model_update",
   "model_update_keeps",
   "model_update_look",
+  "model_update_motion",
   "model_update_safe",
   "motion_apart_on_the_way",
   "motion_big_ships",
@@ -9983,6 +10000,7 @@
    "model.update",
    "model.update_keeps",
    "model.update_look",
+   "model.update_motion",
    "model.update_safe",
    "model.two_copies",
    "project.reopen",
@@ -10695,6 +10713,7 @@
     "model.update",
     "model.update_keeps",
     "model.update_look",
+    "model.update_motion",
     "model.update_safe",
     "model.two_copies",
     "project.reopen",
@@ -11620,6 +11639,7 @@
    "model.update",
    "model.update_keeps",
    "model.update_look",
+   "model.update_motion",
    "model.update_safe",
    "model.two_copies",
    "project.reopen",

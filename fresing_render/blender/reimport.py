@@ -1430,6 +1430,7 @@ def _update_model(context, old_root, cache_dir: str, copies: bool = True, answer
     from . import pattern                        # task 0798: the light copies show the new revision
     pattern.after_update(scene)
     title = scene.fresing.report_title
+    from . import update_motion
     for name in followers:                       # task 0293: the copies of a whole model follow it
         other = bpy.data.objects.get(name)
         if other is None:
@@ -1437,9 +1438,14 @@ def _update_model(context, old_root, cache_dir: str, copies: bool = True, answer
         label = other.get(build.PROP_NAME, other.name)
         keep = [(x.text, x.uid) for x in scene.fresing.report_new], [(x.text, x.uid) for x in scene.fresing.report_missing], \
             [(x.text, x.uid) for x in scene.fresing.report_notes]
+        motion = update_motion.report(scene)
         own: list = []                           # task 0983: what the report says of this copy alone (its own
         try:                                     # joints, labels, welds that lost their part; parts only it had)
             update_model(context, other, cache_dir, copies=False, answers=answers)
+            more_motion = update_motion.report(scene)
+            motion["rows"] = update_motion.combine(motion["rows"], more_motion["rows"])
+            motion["lanes"] += more_motion["lanes"]
+            scene[update_motion.REPORT] = json.dumps(motion)
             n = f"The copy '{label}' was updated too"
             said = {text for text, _uid in keep[2]}
             own = [x.text for x in scene.fresing.report_notes if x.text not in said]
@@ -1501,6 +1507,12 @@ def _hangs_on_gone(scene, st, old_recs, pairs, deltas) -> None:
     from . import own_place, update_losses
     st.family = own_place.Family(old_recs)
     st.specs = _axes_along(st.specs, old_recs, pairs, st.family, st.old_root)
+    if st.specs:
+        from . import update_motion
+        st.specs = update_motion.anchors(st.specs, old_recs, pairs, st.old_root)
+    if st.motion:
+        from . import update_motion
+        st.motion = update_motion.assess(st.motion, old_recs, pairs, st.specs or [])
     did = {id(o) for o, _n in pairs}
     gone = [r for r in old_recs if id(r) not in did]
     if not gone:
@@ -1721,6 +1733,8 @@ def _roll_back(scene, st) -> None:
     """A step failed: take apart what was built on the new model, delete it, rebuild on the old model. Task 0345:
     the objects the update kept get back what it changed on them (``_Kept``); only the objects it made are deleted."""
     for sp in st.specs or []:                         # task 1000g: the axes where they were (``_axes_along``)
+        sp.pop("anchor", None)
+        sp.pop("axis_question", None)
         for k in ("world", "base_local"):
             if k + "_was" in sp:
                 sp[k] = sp.pop(k + "_was")
@@ -1973,6 +1987,8 @@ def _carry_over(context, st) -> dict:
     tree = logic.Tree(scene)
     old_objs = _model_objects_of(old_root, tree)
     st.old_objs = old_objs
+    from . import update_motion
+    st.motion = update_motion.inventory(scene)
     st.cyl_specs, st.mech_specs, st.specs, st.loop_specs = _take_apart(scene, old_root)
     old_set = {ob.name for ob in old_objs}
     deltas = {bpy.data.objects[n].get(build.PROP_UID): d for n, d in joints.free_moves(scene).items()
@@ -1994,6 +2010,8 @@ def _carry_over(context, st) -> dict:
         lap("records")
         pairs = match(old_recs, new_recs, answers=st.answers, ask=st.ask)
         pairs += _made_root(old_recs, root_node, pairs)
+        from . import update_lanes
+        st.lanes = update_lanes.offers(scene, pairs, new_recs)
         _hangs_on_gone(scene, st, old_recs, pairs, deltas)
         for o, n in pairs:                       # task 0983: could not be read: each keeps its very own old mesh
             if n["ob"].index in st.prep.unread and n["kind"] == "part" and o["ob"].type == "MESH":
@@ -2053,6 +2071,8 @@ def _carry_over(context, st) -> dict:
         lap("records")
         pairs = match(old_recs, new_recs, answers=st.answers, ask=st.ask)
         pairs += _made_root(old_recs, new_root, pairs)
+        from . import update_lanes
+        st.lanes = update_lanes.offers(scene, pairs, new_recs)
         _hangs_on_gone(scene, st, old_recs, pairs, deltas)
     from . import own_place
     renamed = own_place.notes(pairs)                                            # tasks 0117, 1000g
@@ -2183,6 +2203,8 @@ def _carry_over(context, st) -> dict:
         for o, n in pairs_ob:
             if o is not n:
                 pattern.repoint(o, n)
+    from . import paths
+    paths.remap_routes(scene, mapping)
     states.remap_uids(scene, mapping)
     lap("repoint")
 
@@ -2287,5 +2309,6 @@ def _carry_over(context, st) -> dict:
         f", {len(unread)} could not be read" if unread else "") + (
         f", {left_total - no_faces} left out by the import settings" if left_total > no_faces else "") + (
         f", {no_faces} without faces left out" if no_faces else "")
+    update_motion.finish(scene, st.motion, notes, s.report_title, st.lanes)
     return {"kept": kept, "left_out": left_total, "new": len(new_parts), "missing": len(missing),
             "changed": len(changed), "unread": len(unread), "notes": unread_notes + notes, "root": new_root}

@@ -57,7 +57,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 from ..core import follow_curve as FC
-from . import build, module_props
+from . import build, module_props, update_motion
 
 VALUE = "fr_value"
 EPS = 1e-7
@@ -2511,6 +2511,7 @@ def create(scene, kind: str, objs, origin, direction, name: str = "", base=None,
     size = _model_size(scene) * 0.08
     collection = (base.users_collection[0] if base is not None and base.users_collection
                   else objs[0].users_collection[0])
+    picked = ref
     ref = ref if ref is not None else base
     batch = in_batch(scene)
     if batch:
@@ -2568,6 +2569,7 @@ def create(scene, kind: str, objs, origin, direction, name: str = "", base=None,
         j.motion = motion
         frame["fr_joint"] = name
         motion["fr_joint"] = name
+        update_motion.remember(motion, picked)
         _settle(frame, world)
         _settle(motion, world)
         made = _BATCH.get(scene.name, ()) if batch else ()
@@ -2849,11 +2851,12 @@ def axis_world(j) -> tuple[Vector, Vector]:
     return m.translation.copy(), (m.to_3x3() @ Vector((0, 0, 1))).normalized()
 
 
-def set_axis(scene, j, origin, direction, ref=None) -> None:
+def set_axis(scene, j, origin, direction, ref=None, *, keep_pick=False) -> None:
     """Move the joint axis (world space, current pose); the moving parts stay where they are."""
     reason = _scale_problem(scene, j.frame.parent, members(j))
     if reason:
         raise RuntimeError(reason)
+    picked = ref
     ref = ref if ref is not None else j.frame.parent
     local = _local_axis(ref, origin, direction)
     above_js = riders(scene, j)
@@ -2873,6 +2876,8 @@ def set_axis(scene, j, origin, direction, ref=None) -> None:
         fast = chained()
         _settle(j.frame, new_world)
         _settle(j.motion, new_world)
+    if not keep_pick:
+        update_motion.remember(j.motion, picked)
     from . import cylinders
     if not fast or _drives(scene):
         _update(scene)
@@ -2948,7 +2953,7 @@ def swap(scene, j) -> None:
 
 def flip(scene, j) -> None:
     o, d = axis_world(j)
-    set_axis(scene, j, o, -d)
+    set_axis(scene, j, o, -d, keep_pick=True)
 
 
 def set_kind(scene, j, kind: str) -> None:
@@ -3132,7 +3137,7 @@ def spec_key(ob, root=None):
     return ob.get(build.PROP_UID)
 
 
-SPEC_TAGS = ("fr_atc", "fr_swash", "fr_cable", "fr_track", "fr_place_frame", "fr_rig", "fr_rig_own", "fr_rig_seat",
+SPEC_TAGS = (update_motion.PICK, update_motion.CHECK, "fr_atc", "fr_swash", "fr_cable", "fr_track", "fr_place_frame", "fr_rig", "fr_rig_own", "fr_rig_seat",
              "fr_tset", "fr_tset_old", "fr_tset_seat", "fr_plat")   # task 0292: Place moved the frame   # tags on a joint's motion empty that a model update keeps (task 0071: the double arm's)
 
 
@@ -3204,8 +3209,12 @@ def dissolve_all(scene, root=None) -> list[dict]:
     """Remove the joints (of the model under ``root``, or all) and return them as specs."""
     s = scene.fresing
 
+    picks = {j.motion.get(update_motion.PICK) for j in s.joints if j.motion and update_motion.PICK in j.motion}
+    on_root = {ob.get(build.PROP_UID) for ob in scene.objects
+               if ob.get(build.PROP_UID) in picks and _root(ob) is root} if root and picks else set()
+
     def belongs(j) -> bool:
-        if root is None:
+        if root is None or (j.motion and j.motion.get(update_motion.PICK) in on_root):
             return True
         # a bottom joint moves nothing itself: what rides on it tells which model it belongs to
         objs = moved_objects(scene, j) + ([j.frame.parent] if j.frame is not None and j.frame.parent is not None
@@ -3337,6 +3346,11 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict, objs=None) -> lis
                     world = build.list_to_mat(sp["world"])     # where the axis was (the model did not move)
                 else:
                     world = base.matrix_world @ build.list_to_mat(sp["base_local"])
+            anchor = sp.get("anchor")
+            if anchor:
+                ref = by_uid.get(anchor[0])
+                if ref is not None:
+                    world = world_of(scene, ref) @ anchor[1]
             origin = world.translation
             direction = world.to_3x3() @ Vector((0, 0, 1))
             try:
@@ -3359,6 +3373,11 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict, objs=None) -> lis
             module_props.put_joint_values(j, sp.get("module"))      # task 0880b: the modules' own settings
             for k, v in (sp.get("tags") or {}).items():         # (bug hunt 0068 row 14)
                 j.motion[k] = v
+            if anchor and ref is not None:
+                update_motion.remember(j.motion, ref)
+            if sp.get("axis_question"):
+                j.motion[update_motion.CHECK] = sp["axis_question"]
+                warnings.append(f"Joint '{j.name}': {sp['axis_question']}. Pick its axis again before playing.")
             _carry_id(scene, j, sp.get("id"))               # task 0776
             apply_limits(j, _model_size(scene))
             values[j.name] = sp["value"]                # (a follower's driver overrides it while its leader is there)
