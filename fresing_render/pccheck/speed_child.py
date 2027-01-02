@@ -17,15 +17,15 @@ def module(path):
     return importlib.import_module(root + "." + path)
 
 
-def draw(view, whole=False):
-    # A window swap clears the current area. Re-enter for every operation.
-    with bpy.context.temp_override(**view):
-        if whole:
-            for region in view["area"].regions:
-                region.tag_redraw()
-        else:
-            view["region"].tag_redraw()
-        bpy.ops.wm.redraw_timer(type="DRAW_WIN_SWAP" if whole else "DRAW", iterations=1)
+def draw(view, log):
+    """Wait for POST_PIXEL in the requested region without nesting Blender's draw loop."""
+    start = time.perf_counter()
+    region = view["region"]
+    region.tag_redraw()
+    while not log.frames or log.frames[-1][0] < start:
+        if time.perf_counter() - start > 15:
+            raise RuntimeError("The test view did not draw")
+        yield .001
 
 
 def measure(view):
@@ -36,33 +36,48 @@ def measure(view):
     area, region = view["area"], view["region"]
     rv = area.spaces.active.region_3d
     area.spaces.active.shading.type = "SOLID"
-    for _ in range(2):
-        with c.temp_override(**view):
-            header.show_panel(area)
-        draw(view, True)
     log = recorder._log
+    with c.temp_override(**view):
+        header.show_panel(area)
+    yield from draw(view, log)
+    yield from draw(view, log)
     log.start(time.perf_counter())
     for i in range(4):
         rv.view_rotation = rv.view_rotation @ Quaternion((0, 0, 1), .05)
-        draw(view)
-        log.beat(time.perf_counter())
+        yield from draw(view, log)
     for i in range(4):
         rv.view_distance *= .95
-        draw(view)
-        log.beat(time.perf_counter())
-    sections = list(module("core.places").SECTIONS)[:5]
+        yield from draw(view, log)
+    titles = module("core.places").SECTIONS
     ui = next(r for r in area.regions if r.type == "UI")
     c.window_manager.fresing_tab = "ALL"
-    start = time.perf_counter()
     opened = 0
-    for section in sections:
-        panels.fold_sections()
-        panels.open_to(section)
-        ui.tag_redraw()
-        with c.temp_override(**view):
-            bpy.ops.wm.redraw_timer(type="DRAW_WIN_SWAP", iterations=1)
-        opened += int(panels.is_open(section))
-        log.beat(time.perf_counter())
+    seen = set()
+    work = log.work
+
+    def observe(label, *args):
+        seen.add(label)
+        work(label, *args)
+
+    # A changed fold flag alone proves nothing about what was drawn.
+    log.work = observe
+    start = time.perf_counter()
+    try:
+        # Keep thumbnail and environment preview jobs out of this repeatable run.
+        for suffix in ("import", "structure", "motion", "animation", "queue"):
+            section = "FRESING_PT_" + suffix
+            panels.fold_sections()
+            panels.open_to(section)
+            seen.clear()
+            ui.tag_redraw()
+            begin = time.perf_counter()
+            while "panel " + titles[section] not in seen:
+                if time.perf_counter() - begin > 15:
+                    raise RuntimeError("Panel did not draw: " + titles[section])
+                yield .001
+            opened += int(panels.is_open(section))
+    finally:
+        del log.work
     end = time.perf_counter()
     with c.temp_override(**view):
         for i in range(10):
@@ -96,31 +111,51 @@ def run():
         module("blender.workspaces").use_all(c.scene)
         importer.finish_import(c, job.cache_dir)
         c.region_data.view_perspective = "PERSP"
-    machine = measure(view)
+    machine = yield from measure(view)
+    module("blender.panels").fold_sections()
+    yield .1
+    while bpy.app.is_job_running("RENDER_PREVIEW") or bpy.app.is_job_running("RENDER"):
+        yield .1
     with bpy.context.temp_override(**view):
         module("blender.maker_terrain").make(c.scene, width=1000, depth=1000, step=2)
         c.view_layer.update()
         c.region_data.view_distance = 850
-    place = measure(view)
+    place = yield from measure(view)
+    module("blender.panels").fold_sections()
     return dict(width=w.width, height=w.height, machine=machine, place=place)
 
 
 def tick():
     out = sys.argv[sys.argv.index("--")+1]
     try:
-        result = run()
+        return next(steps)
+    except StopIteration as done:
+        result = done.value
     except Exception as exc:
         traceback.print_exc()
         result = {"error": f"Speed recorder check failed: {exc}"}
-    with open(out + ".part", "w", encoding="utf-8") as f:
-        json.dump(result, f)
-    os.replace(out + ".part", out)
-    bpy.app.timers.register(quit_soon, first_interval=.2)
+    try:
+        with open(out + ".part", "w", encoding="utf-8") as f:
+            json.dump(result, f)
+        os.replace(out + ".part", out)
+    finally:
+        bpy.app.timers.register(quit_soon, first_interval=.2)
 
 
 def quit_soon():
-    bpy.ops.wm.quit_blender()
+    # The app can still be rendering thumbnails on a worker.
+    # Return to the event loop so Blender can finish them before teardown.
+    if bpy.app.is_job_running("RENDER_PREVIEW") or bpy.app.is_job_running("RENDER"):
+        return .25
+    # Release the Python monitoring callbacks before Blender frees the scene.
+    module("blender.speed_recorder").unregister()
+    try:
+        bpy.ops.wm.quit_blender()
+    except RuntimeError:
+        return .25
+    return None
 
 
 if __name__ == "__main__":
+    steps = run()
     bpy.app.timers.register(tick, first_interval=2)

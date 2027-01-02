@@ -1,5 +1,8 @@
 # 1054a – The speed recorder
 
+**20:47 UTC** · The separate 4K check drew both scenes, measured all five panels and closed cleanly. The times below come from software drawing on Linux. Next I’ll check the full run and finish the report.
+![The final 4K run in a separate window](window.jpg)
+
 **20:45 UTC** · The stricter timing check now costs 0.924% of a 60 Hz frame here. All three animation frames matched. 98 local tests passed. Next I’ll check the separate 4K window again.
 ![Timing and pixel comparisons on the Linux processor](final.jpg)
 
