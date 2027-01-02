@@ -37,8 +37,10 @@ These are fit checks. They cannot clear individual roof triangles, every blade o
 | Town | 1 | defaults | 90.6 | 2,053 | 9.9 | 25.2 | 12.66 | Sky, sea and cameras 22.9 · ground 14.1 |
 | Town | 1 | all | 116.0 | 2,229 | 15.9 | 25.8 | 7.53 | Sky, sea and cameras 20.6 · ground 16.1 |
 | Harbour | 1 | defaults | 150.2 | 1,803 | 8.5 | 19.1 | 70.87 | ground 34.5 · Sky, sea and cameras 18.7 |
+| Harbour | 1 | all | 87.5 | 1,897 | 9.4 | 26.7 | 31.66 | Sky, sea and cameras 28.2 · ground 15.0 |
 | Bridge | 1 | defaults | 88.9 | 2,054 | 7.5 | 27.8 | 44.45 | ground 28.1 · plants 9.4 |
 | Bridge | 1 | all | 69.5 | 1,937 | 8.2 | 51.2 | 24.88 | Sky, sea and cameras 15.4 · plants 9.7 |
+| Mountain | 1 | defaults | 88.0 | 1,920 | 8.8 | 23.8 | 61.65 | plants 17.9 · ground 16.4 |
 | Rail yard | 1 | defaults | 69.0 | 1,596 | 8.9 | 20.7 | 1.54 | ground 16.2 · Sky, sea and cameras 11.5 |
 | Rail yard | 1 | all | 78.8 | 1,648 | 9.2 | 30.3 | 3.49 | ground 14.2 · Sky, sea and cameras 11.1 |
 | Beach | 1 | defaults | 148.1 | 2,902 | 9.5 | 33.1 | 34.68 | Sky, sea and cameras 48.8 · ground 17.0 |
@@ -61,8 +63,10 @@ All warning kinds are in the last column, including the three totals.
 | survey | Town | 1 | defaults | 81 | 0 | 0 | 0 | +0.14 to +0.22 | — |
 | survey | Town | 1 | all | 1,463 | 0 | 0 | 0 | -0.32 to +0.22 | street/car+road × 325 · street/road+street × 3 |
 | survey | Harbour | 1 | defaults | 18 | 0 | 0 | 0 | +0.03 to +0.22 | — |
+| survey | Harbour | 1 | all | 880 | 0 | 0 | 0 | +0.03 to +0.22 | street/car+road × 269 · street/road+street × 8 |
 | survey | Bridge | 1 | defaults | 9,124 | 0 | 0 | 0 | -0.12 to +0.18 | — |
 | survey | Bridge | 1 | all | 9,124 | 0 | 0 | 0 | -0.12 to +0.18 | — |
+| survey | Mountain | 1 | defaults | 4,795 | 0 | 0 | 0 | — | — |
 | survey | Rail yard | 1 | defaults | 29 | 0 | 0 | 0 | — | street/building+road × 1 |
 | survey | Rail yard | 1 | all | 139 | 0 | 0 | 0 | — | street/building+road × 1 |
 | survey | Beach | 1 | defaults | 29,536 | 0 | 0 | 0 | +0.03 to +0.38 | — |

@@ -1,5 +1,8 @@
 # 1050a · Twelve places
 
+**2 Jan · 17:19 UTC** · The same drive is now clear. Sixteen proposed trees were skipped and the other street counts held. The latest main brought task rows only to this work. Next, check the tight climb and the woods.
+![suburb 1 all drone](suburb-1-all-drone.jpg) ![after suburb 1 all drone](after-suburb-1-all-drone.jpg) ![mountain 1 defaults drone](mountain-1-defaults-drone.jpg)
+
 **2 Jan · 17:14 UTC** · The 25 km² square took 91 s to make with defaults. Ground alone took 47 s. A tree proposed on the drive is now skipped and its neighbour kept. Next, check again from above.
 ![after airport 5 defaults far](after-airport-5-defaults-far.jpg) ![suburb 1 all drone](suburb-1-all-drone.jpg)
 

@@ -23,6 +23,15 @@ Compare with [Delft](https://commons.wikimedia.org/wiki/File:Oude_Langendijk_Del
 | ![Town centre, defaults, eye](town-1-defaults-eye.jpg) | ![Town centre, defaults, drone](town-1-defaults-drone.jpg) | ![Town centre, defaults, far](town-1-defaults-far.jpg) |
 | ![Town centre, all, eye](town-1-all-eye.jpg) | ![Town centre, all, drone](town-1-all-drone.jpg) | ![Town centre, all, far](town-1-all-far.jpg) |
 
+## Harbour
+
+Compare with [Rotterdam](https://commons.wikimedia.org/wiki/File:9-028_Rotterdam_ECT.jpg). The apron is empty first. Then come the identical sheds and six faceted tanks. A strip beside the tanks stops above a lower ledge without a visible way down. All adds two files of parked cars by the tanks and trees at the roads. The ladder fits a break in the kerb, and the fenders and ripples make the water edge credible.
+
+| Eye height | Drone | Far |
+|---|---|---|
+| ![Harbour, defaults, eye](port-1-defaults-eye.jpg) | ![Harbour, defaults, drone](port-1-defaults-drone.jpg) | ![Harbour, defaults, far](port-1-defaults-far.jpg) |
+| ![Harbour, all, eye](port-1-all-eye.jpg) | ![Harbour, all, drone](port-1-all-drone.jpg) | ![Harbour, all, far](port-1-all-far.jpg) |
+
 ## River and 250 m truss
 
 Compare with [Grave](https://commons.wikimedia.org/wiki/File:Maas_grave.jpg) and the [Parts of a truss bridge](https://commons.wikimedia.org/wiki/File:Parts_of_a_truss_bridge.svg). The river ends squarely in grass. At road level a green band crosses two lanes, and the walks stop at the shoulders. Next come the straight banks and two rectangular woods. The truss portals and piers stand clearly in both. All adds ripples and a darker bank. See the separate joint repair below.
@@ -80,6 +89,10 @@ Compare with [Macclesfield](https://commons.wikimedia.org/wiki/File:Houses_on_N_
 |---|---|---|
 | ![Suburb, defaults, eye](suburb-1-defaults-eye.jpg) | ![Suburb, defaults, drone](suburb-1-defaults-drone.jpg) | ![Suburb, defaults, far](suburb-1-defaults-far.jpg) |
 | ![Suburb, all, eye](suburb-1-all-eye.jpg) | ![Suburb, all, drone](suburb-1-all-drone.jpg) | ![Suburb, all, far](suburb-1-all-far.jpg) |
+
+**Same drone after the repair.** The drive of the white house beside the dark red corner house is clear. The same 60 gardens remain. The street tree count fell from 751 to 735. A post still stands in the red paving.
+
+![Clear drive after the repair](after-suburb-1-all-drone.jpg)
 
 ## Airport edge
 
