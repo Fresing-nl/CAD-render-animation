@@ -799,9 +799,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1017k1 | **Interiors from stock to fully redone: types, materials, accessories, name plates** (findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (31 Dec), its conclusions read by the lead → 1017n1, n2, r – `tasks/1017/full/REF-k1.md` | tasks/1017-trucks-in-full-detail.md |
 | 1017k2 | **The technical space under the front hatch, as it really is** (findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (31 Dec), its conclusions read by the lead → 1017o – `tasks/1017/full/REF-k2.md` | tasks/1017-trucks-in-full-detail.md |
 | 1017k3 | **Behind the panels, looked at by an engineer** (findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (31 Dec), its conclusions read by the lead → 1017q, 1031a – `tasks/1017/full/REF-k3.md` | tasks/1017-trucks-in-full-detail.md |
-| 1017n | **More types of every piece inside (n1, n2)** – pictures for his OK | second AI | GPT-6.3 Astra · High | n1, n2 built and read (1 Jan); joined by 1041d; pictures on the Reviews page | tasks/1017-trucks-in-full-detail.md |
-| 1017o | **The technical space under the hatch, built again** – pictures for his OK | second AI | GPT-6.3 Astra · High | built and read (1 Jan); joined by 1041d; pictures on the Reviews page | tasks/1017-trucks-in-full-detail.md |
-| 1017q | **The frame behind the panels, mended** – pictures for his OK | second AI | GPT-6.3 Astra · High | built and read (1 Jan); joined by 1041d; pictures on the Reviews page | tasks/1017-trucks-in-full-detail.md |
 | 1017r | **Whole interiors, stock to redone, in one click** – pictures for his OK | second AI | GPT-6.3 Astra · High | waits: 1041d’s first push („1017r CAN START“ in its report); brief complete | tasks/1017-trucks-in-full-detail.md |
 | 1017d | **On and under the frame: engine whole, air, brakes, steering, cables** – pictures for his OK | worker | Opus · High | open – after 1019c and 1019a on `main` | tasks/1017-trucks-in-full-detail.md |
 | 1017e | **The other five cabs, 16 sizes** – pictures for his OK | worker | Opus · High | open – after his OK on 1017b, c; brief later (lead) | tasks/1017-trucks-in-full-detail.md |
@@ -888,7 +885,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1018y3 | **Many more types with their real sizes: the types inside every other style** (owner 31 Dec; findings only) | second AI | GPT-6.3 Astra · High | **running (second AI)** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018z | **Those types built, in lots** – pictures for his OK | second AI | GPT-6.3 Astra · High | waits: 1018y1 – y3 and 1018u on `main`; brief later (lead) | tasks/1018-buildings-of-every-kind.md |
 | 1019p | **Under the truck: does every line go somewhere, does every part do its work? The reading** (owner 30 Dec; findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (30 Dec): `tasks/1019/REF-connections.md` | tasks/1019-under-the-truck-as-in-real-life.md |
-| 1019a | **Under the truck, everything is connected and works as in real life** (owner 30 Dec) – pictures and clip for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: the suspension clashes → 1041d mends it and brings it in** | tasks/1039-new-year-next.md |
 | 1018b | **Looks for houses: tiles, slate, render, stone, frames, a room behind the glass** (0755 B6) – pictures for his OK | worker | Opus · Medium | **his OK (30 Dec), green, queued** – `claude/modest-brahmagupta-es99dw` | tasks/1018-buildings-of-every-kind.md |
 | 1018c | **Drawing a building at three levels, the first two styles** (0755 B2) – pictures for his OK | worker | Opus · High | **his OK; goes in with 1018r** (31 Dec) – `claude/sweet-einstein-tow22t` | tasks/1018-buildings-of-every-kind.md |
 | 1018d | **Thousands of buildings in a project** (0755 B4) | worker | Opus · High | open – after 1018c and 0820c; brief later (lead) | tasks/1018-buildings-of-every-kind.md |
@@ -961,7 +957,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1041a | **His yes, joined: water, sea, lifting tools** (1037a, 1037b, 1037m, 0862d, 0858h) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1041-his-yes-of-1-january.md |
 | 1041b | **His yes, joined: rescue trucks, insides of bodies, railways** (1037d, 1037e, 0905f, 0904i, 0904f2, 0905h) | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
 | 1041c | **His yes, joined: older ones** (0885a, 0887b2, 0908b, 0639d, 0927, 0894g, 0897b with the hook’s rope reeled, 0889d) | second AI | GPT-6.3 Astra · Medium | running (second AI) | tasks/1041-his-yes-of-1-january.md |
-| 1041d | **One truck: 1017q, o, n1, n2 joined, and the suspension that clashes** (1019a; his word 1 Jan) – film and pictures | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1041-his-yes-of-1-january.md |
 | 1041e | **Speed, review and AI on the place, joined** (1040a, b, c, 1006f, 1021b, c) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1041-his-yes-of-1-january.md |
 | 1041f | **The world goes in** (1035z with 1020e, h, i, 1035a – l; rivers, ways and the moor brook off as standard) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1041-his-yes-of-1-january.md |
 | 1041g | **More to put under a load: timber, notched beams, saddles, rubber mats** (his words on 0889d) – pictures for his OK | second AI | GPT-6.3 Astra · Medium | running (second AI) – `task/1041g-supports` | tasks/1041-his-yes-of-1-january.md |
@@ -1070,6 +1065,12 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1041d | **One truck with the four cab parts and working suspension** · tasks/1041/d/REPORT.md | train |
+| 1017q | **Cab frame, mountings and tilt** · tasks/1017-trucks-in-full-detail.md | train |
+| 1017o | **Under the service hatch** · tasks/1017-trucks-in-full-detail.md | train |
+| 1017n1 | **Seats, controls and front fittings** · tasks/1017-trucks-in-full-detail.md | train |
+| 1017n2 | **Bunks, lockers and rear fittings** · tasks/1017-trucks-in-full-detail.md | train |
+| 1019a | **Under the truck, service connections and motion** · tasks/1019-under-the-truck-as-in-real-life.md | train |
 | 1038c | **Five finished tasks in one (1017j, 1036b, 1036a, 1036d, 1036f)** – cable dragging, Heavy timing and towing checks · tasks/1039-new-year-next.md | 0.2.757 |
 | 1017j | **The cab's six parts made one** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
 | 1017b1 | **Inside the cab: dashboard, instruments, screens, wheel** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |

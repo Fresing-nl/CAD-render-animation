@@ -221,6 +221,7 @@ Fit up to four **Windscreen name plates**. Choose the lettering and finish for e
 Typed names stay in the project. Saved presets use invented names. The plates and personal things stay in place when you change **Whole cab**.
 
 **Under the cab.** **Full detail** also shows the whole engine, fan and coolers. Return to **Automatic** to use the setting you kept under **Condition** → **Under the cab**.
+Watch a rear wheel rise from below. The piston slides inside the air spring. A raised axle has less upward travel left.
 Look inboard of the wheels for the brake hoses and wheel speed cables. Follow them to the valves and plugs on the frame. The orange leads on an electric axle run to the motor terminals.
 Under the steps you can see the brackets that carry them on the frame. Look across the front for the bumper irons and the radiator support.
 An older truck keeps its shape at Normal until you change how it is built.
