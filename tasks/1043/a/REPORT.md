@@ -1,5 +1,71 @@
 # 1043a · Rivers and waterfalls
 
+## Round 3 · 2 January 2027
+
+[Six comparisons, the lip, brook and ditch](../../1043_page/a/) · [Ten seconds of water](https://raw.githubusercontent.com/Fresing-nl/CAD-render-animation/task/1043a-rivers-and-falls/tasks/1043/a/water.mp4) · [Progress](PROGRESS.md) · [Sources, measurements and both independent comparisons](REF.md)
+
+Continued `task/1043a-rivers-and-falls` from `6b84d2062` for the 1043a part of 1050. Picture review only. All pushes carry `[skip ci]`. Awaiting the owner’s answer. No full run, queue or merge.
+
+The brief names GPT-6.3 Astra · High. The session identifies Codex on GPT-6. I cannot verify the picker name or the effort switch. High was appropriate for the geometry, material and moving-picture comparisons.
+
+### What changed
+
+- **Falling water.** A mapped natural fall carries the depth at its lip into a sheet. The sheet thins with speed under gravity. Each ledge launches a new sheet. On a tall drop the first openings start at 1.15 m of descent and reach full strength at 3.05 m. Shorter drops scale these distances down. The moving material tapers the ends and separates streams. Spray uses the existing moving points. The brightest water gathers at the landings. The launch, breakup, spray sizes and cliff profile are drawing estimates.
+- **The lip.** The river material follows the curve over the edge. For the tilted jet the light travels once through the water, using the water kind and thickness. The gap to the cliff no longer counts as water. The rolling sheet still reflects some sky. Mapped and hand-placed falls have distinct material keys. The checks trace both material outputs. The pictures are Cycles CPU renders.
+- **The brook.** A high dissolved brown content used to take away so much green that blue overtook it. I limited green loss, tuned the stain and gave the current patches of cream foam. The shallow colour check in the previous round enforced the old green loss. I replaced that bound and added the failing mid-depth check. The photo and render samples in the reference notes show where the colours still differ.
+- **The ditch.** I repeated 1043e’s bend on a flat 60 m square at 0.5 m spacing, 1.6 m wide. The fallback 8 m³/s yielded 9.75 m centre depth and **15.93 m** of vertical span across bed and banks. The new joined-place test failed there first. When a width is known, the same Manning relation now caps only the class guess at a centre depth of one quarter of the typical width. In this example that gives 0.039 m³/s, 0.40 m depth and **1.02 m** total span. The top is 0.30 m above ground and the mesh stays clear of the 1.65 m bank camera. Measurements, catchment flow and explicit edits keep priority. A second failing test showed a 40 cm drain still drew 41 cm deep because the calculation used a minimum of 10 L/s. Lowering that floor just for the width estimate gives 10 cm here. [I checked 33 flat widths](drains.jpg) between 20 cm and 1.8 m.
+- **Compatibility.** Reused the existing derived mesh attributes and refreshed the procedural look and node cache keys. No added project fields, windows, map requests or release version. Updated the Real place guide and the change note.
+
+### What the comparisons caught
+
+I looked at the photos, section and plan drawings and sequences in the High Falls film before drawing. An independent reader who did no building judged the renders twice. First I moved rock away from the narrow jets and made more of the broken water and mist visible. The second look found rectangular holes and shelf edges. In the 44 m test the first frame kept only 2,057 of 2,112 faces. The revised sheet keeps all 2,112 at frames 1, 9 and 37 as the pattern changes. I also widened the lower launches and reduced overlapping mist after a dark rectangle appeared at the foot in motion.
+
+### Making the pictures
+
+Run the following from the repository root with the project Python environment, Blender 5.2.3 as a module and FFmpeg. The folders are for local output. All sites are invented public examples. The six heights follow the linked sources. Widths and flow are guesses. Photos are linked to Commons and stay there.
+
+```sh
+mkdir -p stills frames
+python tasks/1043_page/a/draw.py stills 512 4 detti dynjandi shaki upper ulaan brandy upper-lip
+python tasks/1043_page/a/draw.py stills 640 4 peat peat-down peat-bank-grey
+python tasks/1043_page/a/film.py frames shaki 1 54 416 2
+python tasks/1043_page/a/film.py frames upper 55 51 416 2
+python tasks/1043_page/a/film.py frames peat 106 45 416 3
+ffmpeg -framerate 15 -start_number 1 -i frames/%03d.jpg -frames:v 150 -vf "format=yuv420p,median=radius=1:planes=1:enable='between(n,54,104)'" -c:v libx264 -preset medium -crf 17 -pix_fmt yuv420p -movflags +faststart -an water.mp4
+```
+
+### Measurements
+
+On the shared Linux x86-64 machine with an Intel Xeon Platinum 8573C, a four-CPU quota and no GPU, I measured wall time around the render calls with other work running. These numbers include contention. They do not predict the owner’s GPU times.
+
+| Cycles still | Pixels | Seconds |
+|---|---|---|
+| 44 m curtain | 512 × 320 | 166.19 |
+| 100 m cascade | 512 × 320 | 109.95 |
+| 18 m fan | 512 × 320 | 101.49 |
+| 15 m amber fall | 512 × 320 | 62.06 |
+| 24 m fork | 512 × 320 | 106.77 |
+| 70 m veil | 512 × 320 | 87.42 |
+| Amber lip | 512 × 320 | 83.92 |
+| Sunlit brook, looking down, overcast bank | 640 × 400 | 12.84, 14.77, 13.71 |
+
+The 15 new JPEGs total 863,097 bytes, ranging from 37,818 to 159,583 bytes. The film is **10.000 s, 150 frames at 15 fps, H.264, 416 × 260, 2,000,316 bytes**, silent. The render loops took 607.67 s for the fan, 484.70 s for the amber fall and 217.75 s for the brook. I used a 3 × 3 luminance median filter on the low-sample amber shot to reduce sparkle noise above the lip. The stills are Blender output. [Frames across both cuts](film-frames.jpg). FFmpeg decoded the whole file without error. Every adjacent pair within each shot differed.
+
+### Checks and limits
+
+- The final focused run passed 142 cases in 178.96 s. It covered `test_real_rivers`, `test_water_kinds`, `test_water_maps`, the joined-place ditch and the moving curtain. The lip check originally found white and tearing at launch. Both are now zero there. The colour check at 40 and 55 cm, the two ditch tests and the curtain face count also failed before their respective changes.
+- The standalone Blender 5.2.3 executable was absent. I ran `tests/falls_undo_child.py` in the 5.2.3 Python module. All 75 checks passed, including undo, redo, save and reopen (`DONE 0`). The sandbox prevented writing the separate review writer preference in the home folder. The guide built and the new paragraph is present in the 37,471,777-byte HTML.
+- The broader local run passed 201 cases with one skip in 1,781.12 s. It covered `test_water_look`, `test_joined_place`, `test_falls_real_place`, `test_maker_falls`, `test_maker_falls_step`, `test_falls` and `test_compat_fields`. The skip was the standalone Blender check above. Pytest reported 535 warnings with warning details suppressed. This run began before the last adjustments to spray and the small drain. I also repeated the three Blender material and geometry checks on the final code, all green in 26.05 s. The runs overlap.
+- Fetched main again at the end, now `3c63a3075`. The 1050 brief and 2 January owner notes are unchanged. The two branches remain separate.
+
+### For the lead
+
+The [six comparisons](../../1043_page/a/) and [ten-second film](https://raw.githubusercontent.com/Fresing-nl/CAD-render-animation/task/1043a-rivers-and-falls/tasks/1043/a/water.mp4) await the owner’s look. The close view shows amber continuing over the lip. The wide one still has dark reflections. The lower flights spread more, but the ledges and cliff faces are too regular, the narrow veil has less mist than its photo and the brook edge is yellower than the sunny sample. Start with the shelves if another pass is wanted. The full tests wait for the owner’s answer.
+
+---
+
+## Round 2 · Previous report
+
 [Owner page](../../1043_page/a/) · [Before building and photo measurements](REF.md) · [Inputs and limits](API.md)
 
 Built from 1035z at `9f42aee40`. This is a review branch. No queue, merge, version change or full run. All pushes use the skip marker. The brief specifies GPT-6.3 Astra · High. This environment identifies Codex on GPT-6. I could not verify the picker label or effort setting. High effort suits the geometry and picture checks.

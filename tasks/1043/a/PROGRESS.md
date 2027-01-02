@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**2 Jan, 17:07 UTC** · The [report](REPORT.md), [six comparisons](../../1043_page/a/) and [ten-second clip](https://raw.githubusercontent.com/Fresing-nl/CAD-render-animation/task/1043a-rivers-and-falls/tasks/1043/a/water.mp4) are ready. Local checks passed, with the standalone Blender check run through its Python module. Waiting for the owner’s answer before any full run.
+![Both falls and the brook](film-frames.jpg)
+
 **2 Jan, 17:01 UTC** · [Watch the ten seconds](https://raw.githubusercontent.com/Fresing-nl/CAD-render-animation/task/1043a-rivers-and-falls/tasks/1043/a/water.mp4). All 150 frames read back. Undo, redo, save and reopen passed too. I’ll finish the remaining local tests and write the handoff.
 ![Start, middle and end of the fan, amber fall and moor brook](film-frames.jpg)
 
