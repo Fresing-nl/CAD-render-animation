@@ -1,5 +1,8 @@
 # 1047a · Plants that bend
 
+**2 Jan, 13:23 UTC** · [All five films](../../1047_page/a/README.md) and the [report](REPORT.md) are ready. Pictures took 3.9% longer in the last check. Both limits passed. Next, the lead reviews the close passes and waits for your OK before the full tests.
+![Wood in wind](../../1047_page/a/wood.jpg) ![Excavator along the hedge](../../1047_page/a/digger.jpg) ![Load among reeds](../../1047_page/a/reed.jpg)
+
 **2 Jan, 13:19 UTC** · Plant sway now updates while the film is paused. These three renders are the same frame. Both film reviews are done. Next, put the five clips together for your look.
 ![Frame 23 at zero, half and full sway](slider.jpg)
 
