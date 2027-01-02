@@ -1,5 +1,8 @@
 # 1046a · A block becomes a building
 
+**14:00 UTC** · [All twelve buildings](../../1046_page/a/README.md) are ready to compare from above, from the street and at 5 m. Next I’ll finish the existing building checks and compare timing with the renderer stopped.<br>
+![An open passage under the upper floors](../../1046_page/a/06.jpg)
+
 **13:55 UTC** · I imported a real STEP test block and restored it. A replacement now stands on the ground left after the old house goes. Roof trim stops at a higher wall. Next I’ll check the final pictures and timings.<br>
 ![An L-shaped house before and after the pull, with street views](../../1046_page/a/03.jpg)
 
