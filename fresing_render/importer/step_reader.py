@@ -801,10 +801,17 @@ def _free_memory() -> int | None:
         return None
 
 
-def worker_count() -> int:
+def automatic_workers(size: int, free: int | None, cores: int) -> int:
+    """Reserve desktop headroom and the STEP document before budgeting mesh helpers."""
+    room = 4 if free is None else (free - 2 * 2**30 - 20 * size) // HELPER_MEMORY
+    count = min(cores - 1, 12, room)
+    return count if count >= 2 else 0
+
+
+def worker_count(size: int = 0) -> int:
     """Helper processes for meshing (0 = mesh in this process).
 
-    Automatic: all cores but one, as far as free memory allows.
+    Automatic: leave room for the reader and other applications.
     FRESING_IMPORT_WORKERS overrides the automatic choice."""
     if os.path.basename(sys.executable).lower().startswith("blender"):
         return 0                       # not started as a plain Python: no helpers
@@ -813,10 +820,7 @@ def worker_count() -> int:
         n = int(env)
     else:
         cores = getattr(os, "process_cpu_count", os.cpu_count)() or 1   # cores this process may use
-        n = cores - 1
-        free = _free_memory()
-        if free is not None:
-            n = min(n, int(free // HELPER_MEMORY) - 2)   # keep room for the model itself
+        return automatic_workers(size, _free_memory(), cores)
     n = min(n, MAX_WORKERS)
     return n if n >= 2 else 0
 
@@ -1432,12 +1436,12 @@ def _hidden_candidates(nodes: list, arrays: dict) -> tuple:
 
 def read_step(path: str, out_dir: str, quality: str = "normal", workers: int | None = None,
               reuse_dir: str | None = None, leave: dict | None = None) -> dict:
-    """``workers``: helper processes for meshing; None = automatic (all cores but one, big files only).
+    """``workers``: helper processes for meshing; None = automatic (CPU and memory budget, big files only).
     ``reuse_dir``: the cache of the revision a model update replaces – parts whose mesh key is in it take its mesh
     instead of being meshed again (task 0324). ``leave``: what the import settings leave out or make simple (task
     0342, ``leave_options``); None / {} = every part as it is."""
     if workers is None:
-        workers = worker_count()
+        workers = worker_count(os.path.getsize(packed.on_disk(path)))
         if os.path.getsize(packed.on_disk(path)) < PARALLEL_MIN_BYTES and not os.environ.get("FRESING_IMPORT_WORKERS"):
             workers = 0
     helpers = _Helpers(workers) if workers >= 2 else None
@@ -1641,6 +1645,7 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
             blobs[mid] = blob
     t_hash = time.time() - th
     reused: set = set()
+    t_compare = time.time()
     old = _old_cache(reuse_dir)
     if old is not None:
         for mid, key in enumerate(keys):
@@ -1660,6 +1665,7 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
         if reused:
             emit("mesh", 30 + 65 * len(reused) / total, f"{len(reused)} of {total} parts unchanged: kept")
 
+    t_compare = time.time() - t_compare
     part_seconds: list = []                     # task 0366: how long each part took to mesh (in a helper or here)
 
     def store(reply) -> None:
@@ -1829,7 +1835,8 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
             "seconds_mesh": round(t_mesh, 1),
             "mesh_helpers": used_helpers,
             "seconds_copy": round(t_copy, 1),
-            "seconds_hash": round(t_hash, 1),
+            "seconds_hash": round(t_hash, 2),
+            "seconds_compare": round(t_compare, 2),
             "seconds_part_total": round(sum(part_seconds), 2),     # task 0366: every part's own meshing time added
             "seconds_biggest_part": round(max(part_seconds, default=0.0), 3),
             "seconds_write": round(t_write, 2),             # meshes.npz

@@ -616,12 +616,25 @@ def stress_model(ctx):
     return f"{head}{info['placed']} parts, {info['unique']} unique, {os.path.getsize(out) / 1e6:.0f} MB{tail}"
 
 
+def _reader_metrics(ctx, stats):
+    for key, title in (("parse", "read STEP"), ("transfer", "make shapes"), ("tree", "walk assembly"),
+                       ("hash", "make part keys"), ("compare", "compare and load stored meshes"),
+                       ("mesh", "all mesh work including keys and reuse"), ("write", "write meshes")):
+        if "seconds_" + key in stats:
+            ctx.metric("reader: " + title, stats["seconds_" + key], "s")
+    ctx.metric("mesh helpers used", stats.get("mesh_helpers", 0), "")
+
+
 def _import(ctx, quality: str):
     from ..blender import build
     step = _step(ctx)
-    t0 = time.time()
-    scene = ctx.fresh(step, quality=quality, read_again=True)
-    secs = time.time() - t0
+    from .heavy import import_stages
+    stages = import_stages(lambda: ctx.fresh(step, quality=quality, read_again=True))
+    secs = stages["total"]
+    scene = stages["root"].users_scene[0]
+    _reader_metrics(ctx, stages["reader"])
+    for name, seconds in stages["blender"].items():
+        ctx.metric(name, seconds, "s")
     parts = list(build.iter_parts(scene))
     info = getattr(ctx, "stress_info", {})
     want = info.get("placed", 0)
@@ -2349,13 +2362,14 @@ def stress_update(ctx):
     try:
         with open(os.path.join(root.get("fr_cache", ""), "tree.json"), encoding="utf-8") as fh:
             stats = json.load(fh).get("stats", {})
+        _reader_metrics(ctx, stats)
         reused, unique = int(stats.get("parts_reused", 0)), int(stats.get("unique_parts", 0))
     except (OSError, ValueError, TypeError):
         pass
     ctx.metric("parts reused", reused, "")
     try:
         for name, secs in json.loads(root.get("fr_update_stats", "{}")).items():
-            if name in ("build new", "take apart", "remove old"):
+            if name in ("build new", "take apart", "remove old", "match", "records", "meshes new", "sort"):
                 ctx.metric(f"update: {name}", secs, "s")
     except (ValueError, TypeError, AttributeError):
         pass
