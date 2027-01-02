@@ -1,5 +1,5 @@
 """Street check through the real place maker, including rebuild and Review."""
-SECS = 70
+SECS = 68
 
 import bpy
 import pytest

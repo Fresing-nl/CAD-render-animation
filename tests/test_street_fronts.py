@@ -1,4 +1,6 @@
 """One street, including a reported level, and the same plots made again."""
+
+SECS = 6      # until a run has recorded it (task 1022)
 import json
 import sys
 from pathlib import Path

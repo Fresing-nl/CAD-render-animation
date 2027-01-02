@@ -1,5 +1,8 @@
 # 1046e · Check this front
 
+**16:57 UTC** · The first full run stopped before testing. Both new test files now have measured times and all four street tests passed again. The local timing check clears them. Next, repeat the full run.<br>
+![The street made again in Blender](built.jpg)
+
 **16:52 UTC** · Blender rebuilt all 101 openings and the coloured roofs in the drawing trial. The street tests pass. Two existing place tests still show the 1041f wall finish problem on Take Back. Next, the full run and report.<br>
 ![Ten rebuilt fronts from the drawing trial](built.jpg)
 
