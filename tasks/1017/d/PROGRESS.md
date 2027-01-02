@@ -1,5 +1,9 @@
 # 1017d · On and under the frame
 
+2 Jan 16:46 UTC · The first steering arm follows both pivots at full lock. The next axle has its own motor. Next I’ll check the smallest rims and the tail lift for rubbing and film the suspension.
+
+![Brake with wheel off](brake.jpg) ![Twin steer](steer.jpg) ![Driven pair](tandem.jpg) ![Site frame](site-open.jpg) ![Road tractor](long_round.jpg)
+
 2 Jan 16:34 UTC · The engine has a supported exhaust box and the dryer cartridges come off downwards. The route checks passed on all 15 axle sets. Next are wheel ends, steering and contact checks.
 
 ![Engine and silencer](motor.jpg) ![Air reservoirs](air.jpg) ![Bare tractor rails](route.jpg)

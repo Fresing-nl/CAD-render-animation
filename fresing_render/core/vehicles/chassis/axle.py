@@ -105,6 +105,10 @@ def wheel_end(b, v, z, y, s, node):
     a = math.radians(150)
     R = np.array([[math.cos(a), 0, -math.sin(a)], [0, 1, 0], [math.sin(a), 0, math.cos(a)]])
     m = np.array([0, s * disc, z])
+    if v._got.get("plumbed"):
+        from ._brakes import caliper
+        caliper(b, v, s, node, R, m, m + R @ np.array([deep-.105,-s*.095,.0]))
+        return
     if b.near:
         b.add(rbox("BRAKE CALIPER", "castiron", (.075, .155, .24), (0, 0, 0), .018, 1, node).moved(R, m + R @ np.array([deep - .042, -s * .015, 0])),
               rbox("BRAKE CALIPER", "castiron", (.13, .06, .20), (0, 0, 0), .016, 1, node).moved(R, m + R @ np.array([deep - .085, -s * .070, 0])))
@@ -128,6 +132,10 @@ def rods(b, v, z, y, c):
         b.add(S.turned("TRACK ROD END", "castiron", [(0, 0), (.024, 0), (.032, .01), (.032, .040), (.022, .048), (.014, .052), (.014, .07), (0, .07)], (-.20, s * e, zz - .066), (-.20, s * e, 9), n, node="track_rod"))
         if c:
             b.add(S.turned("TRACK ROD CLAMP", "steel", [(.020, 0), (.029, 0), (.029, .035), (.020, .035)], (-.20, s * (e - .12), zz - .045), (-.20, 0, zz - .045), 12, node="track_rod"))
+    if v._got.get("plumbed"):
+        from . import _steering
+        (_steering.primary if v.first else _steering.helper)(b,v)
+        return
     if v.lead and v.first and b.near:                                 # on the left before the axle: gear, drop arm, drag link
         zf = v.frame_z
         b.add(rbox("STEERING GEAR", "castiron", (.30, .15, .17), (.52, WIDE + .085, zf - .16), .035, 2 if c else 1), S.turned("STEERING GEAR", "castiron", [(0, 0), (.055, 0), (.062, .01), (.062, .10), (.045, .12), (0, .12)], (.52, WIDE + .085, zf - .10), (.60, WIDE + .085, zf + .3), n),
@@ -159,8 +167,11 @@ def services(b, v):
         elif line.shape == "LOCK HOSE":
             b.add(rbox("LOCK SOLENOID", "black", (.042, .081, .040), (x, .3765, z), .004, 1))
     if "steering pressure" in net.lines:
+        start = len(b.out)
         b.add(rbox("STEERING MANIFOLD", "castiron", (.075, .122, .078), (.0775, .486, v.frame_z-.075), .008, 1),
               S.bolts("MANIFOLD BOLT", "steel", [(.0775, .547, v.frame_z-q) for q in (.055, .095)], (0, 1, 0), .015, .009))
+        if v._got.get("plumbed")==-1:
+            b.out[start:] = [p.mirrored() for p in b.out[start:]]
     if v.final == "electric":
         for s in (-1, 1):
             b.add(rbox("AXLE INVERTER", "alu", (.172, .087, .082 if v._got.get("plumbed") else .108), (s*.294, -.3735, v.frame_z-.193), .009, 1),

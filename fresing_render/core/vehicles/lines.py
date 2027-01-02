@@ -270,9 +270,15 @@ def axle_services(v):
         net.connect(side+" speed", "sensor", .009, .011, "hub carrier", "ABS socket",
                     [pickup, plus(pickup, (0, -s*.05, 0) if v.twin else (.025, -s*.05, 0) if v.steered else (.06, 0, 0)), plus(target, (-.04, s*.014, 0) if v.twin else (0, s*.04, 0)), target],
                     "SENSOR CABLE", nodes=(node, "body"), loop=(-.81, -s*.56, -.18) if v.twin else (.76, -s*.62, -.20) if v.driven else (.965, -s*.26, 0.), spare=.205 if v.twin else .24)
+    if v._got.get("plumbed") and v.steered and not v.first and v.springs != "independent":
+        from .chassis.springs import tie_height
+        a, b = (-.268, .070, tie_height(v)-.045), (0,.295,h-.320)
+        net.connect("steer motor", "24 V", .014, .014, "servo motor", "steering control",
+                    [a,plus(a,(0,.06,0)),plus(b,(0,0,-.055)),b],"SERVO LOOM",
+                    nodes=("beam","body"),loop=(-1.,0.,0.),spare=.205)
     if v.lead and v.first and v.springs != "independent":
         for i, label in enumerate(("pressure", "return")):
-            y = .477 + .044*i
+            y = (.477 + .044*i)*v._got.get("plumbed",1)
             net.connect("steering "+label, "steering oil", .020, .034, "steering gear", "steering manifold",
                         [(.37, y, h-.14), (.295, y, h-.14), (.205, y, h-.075), (.115, y, h-.075)],
                         "STEERING HOSE")

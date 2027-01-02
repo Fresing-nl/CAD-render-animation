@@ -182,6 +182,10 @@ def running_gear(lay, nodes, doors):
     for axle, more in zip(spec["axles"], suspension(lay.sp, {n: n for n in nodes})):
         onto(axle, more)
     plan = rig.plan(spec)
+    if "axle1.drag" in nodes:
+        from .chassis._steering import balls
+        front = next(p.v for p in lay.full_pieces() if p.kind == "axle")
+        spec["drag_link"] = balls(front), front.plumbed
     parents = {part: j.key for j in plan for part in j.parts}
     for node, d in doors.items():
         if d.how != "spin" or node not in nodes:
@@ -207,7 +211,11 @@ def pose(spec, plan, turns, travel, steer=0.):
             values[rig.key(i, s, "travel")] = t
             values[rig.key(i, s, "roll")] = tau*turns[axle["sides"][s]["wheel"]["parts"][0]]
     moved = rig.place(plan, values)
-    return {part: moved[j.key] for j in plan for part in j.parts}
+    matrices = {part: moved[j.key] for j in plan for part in j.parts}
+    if "drag_link" in spec:
+        from .chassis._steering import movement
+        movement(*spec["drag_link"], matrices)
+    return matrices
 
 
 def moving_lines(network, matrices):
