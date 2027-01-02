@@ -29,10 +29,36 @@ def towns(scene):
 
 def _projection(scene, cam):
     r = scene.render
-    if cam.data.type in ("PERSP", "ORTHO"):
-        return np.asarray(cam.calc_matrix_camera(bpy.context.evaluated_depsgraph_get(),
-                                                 x=r.resolution_x, y=r.resolution_y,
+    if cam.data.type not in ("PERSP", "ORTHO"):
+        return None
+    dg = bpy.context.evaluated_depsgraph_get()
+    settings = getattr(scene, "fresing", None)
+    anim = settings.animations.get(settings.anim_baked) if settings and settings.anim_baked else None
+    if anim is None:
+        return np.asarray(cam.calc_matrix_camera(dg, x=r.resolution_x, y=r.resolution_y,
                                                  scale_x=r.pixel_aspect_x, scale_y=r.pixel_aspect_y))
+    return _film_projection(dg, cam, anim)
+
+
+def _film_projection(dg, cam, anim):
+    """Match the queue's sensor fit for square and upright films without altering the camera."""
+    from . import camera_moves
+
+    data = cam.data
+    shape = camera_moves.Shape(anim, data)
+    proj = np.array(cam.calc_matrix_camera(dg, x=round(900*shape.aspect), y=900))
+    if not shape.mode or data.get(camera_moves.SHAPED) == shape.mode:
+        return proj
+    # In sensor units Blender shifts the picture by the same amount on both axes.
+    vertical = shape.fit == "VERTICAL"
+    height = 1. if vertical else 1./shape.aspect
+    width = height*shape.aspect
+    ortho = data.type == "ORTHO"
+    scale = data.ortho_scale*shape.ortho if ortho else (shape.height if vertical else shape.width)/data.lens
+    proj[0, 0], proj[1, 1] = 2./(width*scale), 2./(height*scale)
+    axis, sign = (3, -2.) if ortho else (2, 2.)
+    proj[0, axis], proj[1, axis] = sign*data.shift_x/width, sign*data.shift_y/height
+    return proj
 
 
 def _simple(scene, cam):
@@ -132,7 +158,16 @@ def _draw(coll, i, plan, level, key, shared):
         ob.rotation_euler.z = math.radians(b.turn)
         coll.objects.link(ob)
     else:
-        ob, = buildings.add(b, level, name, coll, joined=True)
+        if level in ("light", "block"):
+            from . import building_looks
+
+            def finish(field, choice, age):
+                if field in buildings.LK.OWN or level == "light" and field in ("roof", "wall"):
+                    return buildings.material(field, choice, age)
+                return building_looks.distant(field, choice, age)
+            ob, = buildings._add(b, level, name, coll, joined=True, finish=finish)
+        else:
+            ob, = buildings.add(b, level, name, coll, joined=True)
         shared[key] = ob
     ob[ADDRESS], ob[DRAWING] = i, key
     ob.hide_select = True

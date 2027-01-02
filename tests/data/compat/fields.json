@@ -28626,6 +28626,36 @@
    ],
    "kind": "derived"
   },
+  "fr_town_address": {
+   "files": [
+    "blender/building_town.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_town_drawing": {
+   "files": [
+    "blender/building_town.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_town_index": {
+   "files": [
+    "blender/building_town.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_town_plans": {
+   "files": [
+    "blender/building_town.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_town_view": {
+   "files": [
+    "blender/building_town.py"
+   ],
+   "kind": "derived"
+  },
   "fr_tp0": {
    "files": [
     "blender/maker_terrain.py"

@@ -1,4 +1,4 @@
-"""PYTHONPATH=.:tests ~/venv/bin/python tasks/1050/b/bench.py OUT before|after COUNT
+"""PYTHONPATH=.:tests ~/venv/bin/python tasks/1050/b/bench.py OUT before|after|away COUNT
 One fresh process per size. Reuses OUT/machine.blend. Based on 1040d's public example.
 """
 import copy
@@ -94,6 +94,9 @@ def run(folder, side, count):
     start = time.perf_counter()
     if count:
         bs = list(houses(count))
+        if side == "away":
+            for b in bs:
+                b.at[0] += 5000
         print("PLANS", len(bs), time.perf_counter()-start, peak(), flush=True)
         if side == "before":
             buildings.street(bs, "light")

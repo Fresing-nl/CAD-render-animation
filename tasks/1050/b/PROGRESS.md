@@ -1,5 +1,8 @@
 # 1050b – A town stays quick
 
+**16:42 UTC** – First 10,000-house file including the crane was 5.2 MB. Making it took 109 seconds. The next run shares more distant finishes. Upright film framing and the colour checks pass.
+![Old street with 500 houses](old.jpg) ![First pass with 10,000 houses](first.jpg)
+
 **16:33 UTC** – The 100 m square under the view opens for work. These houses stay out of the film and the saved file. The camera shortcut matched Blender frame by frame. Next, time the new streets.
 ![A working square shown in Cycles for this example](tile.jpg)
 

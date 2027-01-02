@@ -157,3 +157,41 @@ def test_keyed_path_matches_evaluated_blender_and_tracks_zoom():
     assert town._simple(sc, cam) is None
     views = town.path(sc)
     assert len(views) == 5 and not np.allclose(views[0][1], views[-1][1])
+
+
+def test_upright_framing_matches_the_queue():
+    bpy = pytest.importorskip("bpy")
+    from types import SimpleNamespace
+    import numpy as np
+    from fresing_render.blender import building_town as town, video
+    from fresing_render.core import brand
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    dg = bpy.context.evaluated_depsgraph_get()
+    for kind in ("PERSP", "ORTHO"):
+        for mode in (brand.FIT_CROP, brand.FIT_EXTEND):
+            cam = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
+            sc.collection.objects.link(cam)
+            sc.camera = cam
+            cam.data.type = kind
+            cam.data.shift_x, cam.data.shift_y = .1, -.2
+            anim = SimpleNamespace(out_format="social", shape_fit=mode)
+            got = town._film_projection(dg, cam, anim)
+            video.apply_shape_fit(sc, mode, anim.out_format)
+            expected = cam.calc_matrix_camera(dg, x=900, y=1600)
+            np.testing.assert_allclose(got, expected, atol=.00001)
+
+
+def test_distant_look_still_uses_the_same_colour_and_glass():
+    bpy = pytest.importorskip("bpy")
+    from fresing_render.blender import building_looks as looks
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    for field, choice in [("wall", "brick red"), ("frame", "frame_steel green"), ("roof", "tiles_pan orange")]:
+        original = looks.material(field, choice, "new")
+        far = looks.distant(field, choice, "new")
+        assert far == looks.distant(field, choice, "old")
+        assert original["fr_house_key"] == far["fr_house_key"]
+        assert tuple(original.diffuse_color) == tuple(far.diffuse_color)
+        assert original["fr_porous"] == far["fr_porous"]
+    assert looks.distant("glass", "glass_home", "old") == looks.material("glass", "glass_home", "old")

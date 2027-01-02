@@ -164,7 +164,7 @@ def _attribute(me, name, kind, domain, values) -> None:
     a.data.foreach_set("vector" if kind == "FLOAT_VECTOR" else "value", np.ascontiguousarray(values).ravel())
 
 
-def mesh(name: str, pack, number: float = 0.0, age: str = "lived"):
+def mesh(name: str, pack, number: float = 0.0, age: str = "lived", *, finish=material):
     """A Pack as a mesh: corners that lie on each other are one, so round things shade round."""
     _, first, at = np.unique(np.round(pack.V, 5), axis=0, return_index=True, return_inverse=True)
     at = at.ravel()
@@ -179,7 +179,7 @@ def mesh(name: str, pack, number: float = 0.0, age: str = "lived"):
     where: dict = {}
     to = []
     for f, ch in pack.looks:                                              # two looks may come out as one material
-        m = material(f, ch, age)
+        m = finish(f, ch, age)
         if m.name not in where:
             where[m.name] = len(where)
             me.materials.append(m)
@@ -301,12 +301,12 @@ def add(b, level="full", name: str = "", collection=None, joined: bool = False, 
     return _add(b, level, name, collection, joined, known)
 
 
-def _add(b, level, name, collection, joined, known=None):
+def _add(b, level, name, collection, joined, known=None, *, finish=material):
     d = D.draw(b, level)
     age = AGE.get(b.care, "lived")
     name = name or f"Building {b.name or b.kind}"
     collection = collection or bpy.context.scene.collection
-    me = mesh(name, d.whole() if joined else d.mesh, d.number, age)
+    me = mesh(name, d.whole() if joined else d.mesh, d.number, age, finish=finish)
     ob = bpy.data.objects.new(name, me)
     ob.location = (b.at[0], b.at[1], b.level)
     ob.rotation_euler = (0, 0, math.radians(b.turn))
