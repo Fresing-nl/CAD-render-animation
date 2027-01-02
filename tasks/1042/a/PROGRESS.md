@@ -1,5 +1,8 @@
 # 1042a – Trailers
 
+**00:42 UTC** · [Compare the two builds](../../1042_page/a/README.md) from both sides, above and underneath. Final checks are running.
+![Curtain buckle](../../1042_page/a/review-curtain-catch.jpg) ![Hydraulic controls](../../1042_page/a/openreview-low-catch.jpg)
+
 **00:40 UTC** · The library excavator, bus, van and boat helm now ride on the trailer. The 10,000 random combinations passed. Finishing the side-by-side pictures.
 
 **00:38 UTC** · Both trailers open and return in Blender. Checking paired movement and cargo.

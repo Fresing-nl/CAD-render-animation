@@ -103,6 +103,17 @@ ground. First comes a step that folds its tail lift up*. The same line comes whe
 
 After you changed the vehicle in the vehicle generator, press **Make them again**. **Remove** takes the sliders away.
 
+**Two trailers in Full**
+
+For **Curtain side, smooth**, choose **With straps**, **Cloth, slides open** and no drop boards. Choose **Pallet box** under the bed for its two flaps.
+Set detail to **Full**. Pull the curtain fully forward before moving the boards and posts on that side. Put the posts and boards back first when closing.
+The first part of the rear door movement turns the locks. The roof can open independently.
+
+For **Deep loader with a goose neck**, choose **Goose neck that comes off** and three steered axles. In **Full**, use **Steering check, wheels** on a parked,
+coupled trailer. Return the wheels to straight ahead before separating the neck. **Detach neck and unfold ramps** lowers the supports, withdraws the
+bolts and hose connections, lifts the hooks, moves the neck away and lowers the ramps. Reverse the slider to couple it again. The neck lockers
+can open in either position.
+
 <a id="vehicle-scenes"></a>
 **Ready sequences**
 
