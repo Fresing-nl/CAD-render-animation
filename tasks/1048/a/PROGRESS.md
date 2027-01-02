@@ -1,5 +1,8 @@
 # 1048a · The level for far away
 
+16:49 UTC · The first 66 designs keep all 266 wheel heights. The boat test keeps an attachment through Build and Clear. Next, finish the other designs and measure playback.
+![Front tyre at road level on the same van](tyre.jpg)
+
 16:43 UTC · Protected long panels after the independent check spotted a triangle in the van door. Here are all five distances. Next, check every axle and the final film choice.
 ![35 mm comparison at 25, 50, 100, 200 and 400 metres](strip.jpg)
 

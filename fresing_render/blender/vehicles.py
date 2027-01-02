@@ -45,7 +45,7 @@ LEVELS = {"AUTO": 0, "NEAR": 1, "LIGHT": 2, "FAR": 3, "DISTANT": 4}
 DETAIL_VERSION = 10
 DISTANT_FROM, DISTANT_TO = 70.0, 250.0
 NEAR_TO, LIGHT_TO = 25.0, 120.0     # metres from a 35 mm camera up to which the near and the light shape are shown
-VERSION = 9                         # of the materials' and the node group's nodes: raise it when they change (a look's numbers: ``_made_as``)
+VERSION = 9                         # of the materials: raise it when they change (a look's numbers: ``_made_as``)
 PAINT = paint.NAMES                 # the properties fr_v_a …
 FOLDER = [None]                     # where shapes are kept; None = the import cache's folder (tests: "" = nowhere)
 
@@ -599,7 +599,10 @@ def _slot(mod, name):
 
 def _show(ob, near, light, far, distant=None) -> None:
     mod = ob.modifiers.get(GROUP) or ob.modifiers.new(GROUP, "NODES")
-    mod.node_group = node_group()
+    film = mod.node_group and mod.node_group.get("fr_version") == DETAIL_VERSION and _slot(mod, "Film").value
+    mod.node_group = node_group(film=bool(film))
+    if film:
+        _slot(mod, "Film").value = LEVELS["NEAR"]  # new dimensions, measured at the next Build
     for name, o in (("Near", near), ("Light", light), ("Far", far)):
         _slot(mod, name).value = o
     _slot(mod, "Distant").value = distant

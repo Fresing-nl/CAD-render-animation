@@ -53,14 +53,14 @@ def clear(scene):
 def _radius(root, mods):
     if mods:
         shape = B._slot(mods[0], "Near").value
-        if shape is None or any(not B._slot(m, "Distant").value for m in mods):
+        if shape is None or shape.get(B.PART + "_level", "").partition(":")[0] == "full" or any(not B._slot(m, "Distant").value for m in mods):
             return math.inf
         size = json.loads(shape["fr_vehicle_meta"])["size"]
         # The origin is at the front axle. Size excludes the mirrors.
         return math.hypot(max(abs(size["rear"]), abs(size["front"])), size["width"] / 2, size["height"]) + 1
     sp = boats.spec(root)
     d = boats.SP.design_of(sp)
-    if d is None or d.frame is None:
+    if d is None or d.frame is None or sp.get("made") != d.frame.version(sp):
         return math.inf
     size = d.size(sp)
     return math.hypot(max(abs(size.stern), abs(size.bow)), size.width / 2, max(size.height, size.deep))
@@ -70,9 +70,18 @@ def _fixed(ob):
     return not (ob.parent or ob.constraints or ob.animation_data)
 
 
-def _simple(ob):
+def _simple(ob, allowed):
+    """Only direct transform and lens keys. Other motion needs evaluation."""
+    from bpy_extras import anim_utils
     ad = ob.animation_data
-    return not ad or not (ad.drivers or ad.nla_tracks) and ad.action and ad.action_slot
+    if not ad:
+        return True
+    if ad.drivers or ad.nla_tracks or not ad.action or not ad.action_slot:
+        return False
+    bag = anim_utils.action_get_channelbag_for_slot(ad.action, ad.action_slot)
+    if not bag or any(fc.data_path not in allowed or fc.mute for fc in bag.fcurves):
+        return False
+    return sum(fc.data_path == "location" for fc in bag.fcurves) in (0, 3)
 
 
 def _views(scene, end, moving):
@@ -81,8 +90,10 @@ def _views(scene, end, moving):
     """
     from . import rebake
     cam = scene.camera
-    if not moving and not cam.parent and not cam.constraints and _simple(cam) and _simple(cam.data) and not any(
-            m.camera for m in scene.timeline_markers):
+    if (not moving and not cam.parent and not cam.constraints
+            and _simple(cam, {"location", "rotation_quaternion", "rotation_euler"})
+            and _simple(cam.data, {"lens", "dof.focus_distance", "ortho_scale"})
+            and not any(m.camera for m in scene.timeline_markers)):
         for frame in range(1, end + 1):
             at = rebake._fcurve_values(cam, "location", 3, frame)
             lens = rebake._fcurve_values(cam.data, "lens", 1, frame)
@@ -108,6 +119,7 @@ def bake(scene, end):
     scale = np.array([max(abs(x) for x in r.matrix_world.to_scale()) for r in roots])
     far = np.isfinite(radius)
     start, sub = scene.frame_current, scene.frame_subframe
+    pixels = max(scene.render.resolution_x, scene.render.resolution_y) * scene.render.resolution_percentage / 100
     try:
         for cam, at, lens in _views(scene, end, moving):
             if cam.data.type != "PERSP":
@@ -119,7 +131,7 @@ def bake(scene, end):
                 scale[i] = max(abs(x) for x in world.to_scale())
             sensor = cam.data.sensor_height if cam.data.sensor_fit == "VERTICAL" else cam.data.sensor_width
             distance = np.linalg.norm(positions - at, axis=1) - radius * scale
-            far &= distance > B.DISTANT_FROM * scale * max(1., lens / 35 * 36 / sensor)
+            far &= distance > B.DISTANT_FROM * scale * max(1., lens / 35 * 36 / sensor * max(1., pixels / 1920))
             if not far.any():
                 break
     finally:
