@@ -1,5 +1,8 @@
 # 1047d · The farm, far off
 
+**16:45 UTC** · [The lorry passes the meadow](../../1047_page/d/meadow.mp4). The first dike review found quiet sheep and a brief overlap. Next I’ll add a pause to look up and separate the walkers.
+![Lorry passing the herd](meadow.jpg)
+
 **16:44 UTC** · The app brought back the same animals after save, reopen and Build. [Sheep on the dike](../../1047_page/d/dike.mp4) is ready for its first movement check. Next is the lorry.
 ![Sheep on the slope](dike.jpg)
 

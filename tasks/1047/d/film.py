@@ -47,20 +47,27 @@ def block(centre,size,colour,roof=1.):
 def scenery():
     if not dike:
         # A broken tree line in the distance and a pair of barns.
-        for x,y,size in [(-14,50,1.),(-5,58,.75),(21,65,1.25)]:
+        # Far farms are broken up by a low hedge, scrub and intermittent tall trees.
+        for x,y,size in [(-23,90,1.),(-16,96,.68),(25,105,1.25)]:
             block((x,y,1.6*size),(8*size,9,3.2*size),(.42,.295,.22))
             block((x,y,4.24*size),(9*size,10,2.1*size),(.185,.19,.175),.01)
             block((x,y-4.54,1.42*size),(3.8*size,.13,2.84*size),(.142,.153,.127))
-        for x,y in rng.uniform([-58,44],[58,140],(185,2)):
+            for side in (-1,1):
+                block((x+side*2.9*size,y-4.55,1.8*size),(size,.12,.9*size),(.186,.22,.216))
+        for x,y in rng.uniform([-67,110],[67,154],(185,2)):
             z = rng.uniform(2,9)
             block((x,y,z*.45),(.28,.28,z*.9),(.136,.117,.082))
-            for _ in range(9):
-                a = np.arange(10)*np.pi/5
-                dx,dy,dz = rng.normal(0,z*.108,3)
-                r = z*rng.uniform(.09,.24)
-                p = np.column_stack((x+dx+r*np.sin(a),np.full(10,y+dy),z+dz+r*np.cos(a)))
-                c = np.array([.084,.132,.052])*rng.uniform(.5,1.5)+np.array([.60,.66,.68])*(y-25)*.002
-                draw(p,c*rng.uniform(.84,1.2,(10,1)),[[0,i,i+1] for i in range(1,9)],False)
+            for _ in range(10):
+                a = np.arange(14)*np.pi/7
+                dx,dy,dz = rng.normal(0,z*.107,3)
+                r = z*rng.uniform(.09,.24)*rng.uniform(.72,1.24,len(a))
+                p = np.column_stack((x+dx+r*np.sin(a),np.full(len(a),y+dy),z+dz+r*np.cos(a)))
+                c = np.array([.084,.132,.052])*rng.uniform(.5,1.5)+np.array([.60,.66,.68])*(y-62)*.002
+                draw(p,c*rng.uniform(.76,1.26,(len(a),1)),[[0,i,i+1] for i in range(1,len(a)-1)],False)
+        for y in (105,75,46):
+            for x in np.arange(-54,54,.22):
+                z = 1.16+.48*np.sin(x*.63)+.25*np.sin(x*2.2)+rng.uniform(-.28,.28)
+                block((x,y,z*.5),(.32,.54,z),rng.uniform(.77,1.13)*np.array([.095,.148,.053])+.0008*y)
     y = 7.8 if dike else 4.2
     for x in np.arange(-12,13,2.4):
         block((x,y,slope*y+.52),(.095,.089,1.04),(.188,.139,.085))
@@ -86,6 +93,21 @@ def truck():
             colour = (.024,.022,.021)
         pivot = bake.pivot(model,part.node)
         result.append((part.V,part.N,part.T,colour,pivot if "wheel" in part.node else None))
+    done = []
+    for _,_,_,_,hub in result.copy():
+        if hub is None or hub[1] >= 0:
+            continue
+        if any(np.linalg.norm(hub-h)<.001 for h in done):
+            continue
+        done.append(hub)
+        a = np.arange(24)*np.pi/12
+        for radius, offset, colour in [(.275,0,.33),(.21,0,.10),(.103,0,.46)]+[(.023,i,.018) for i in range(10)]:
+            u = .161 if radius<.03 else 0
+            centre = np.array([hub[0]+u*np.cos(offset*np.pi/5),-1.25-.05*(.28-radius),
+                               hub[2]+u*np.sin(offset*np.pi/5)])
+            p = centre+radius*np.column_stack((np.cos(a),0*a,np.sin(a)))
+            result.append((p,np.tile((0,-1.,0),(len(p),1)),[(0,i,i+1) for i in range(1,len(p)-1)],
+                           (colour,)*3,hub))
     return result
 
 
@@ -116,7 +138,7 @@ def tracks():
             (7.,4.65,3.18,"walk"),(5.9,1.8,-1.7,"graze"),(-3,-1.6,-.65,"graze"),
             (1,-1.1,-.41,"look"),(4,-2,2.88,"graze")] if dike else [
             (-7.35,7,.13,"graze"),(-2.8,7.65,-.28,"rise"),(2.35,7.8,2.83,"rest"),
-            (7.2,7.6,3.36,"graze"),(-5.4,13.3,-.03,"walk")]
+            (7.2,7.6,3.36,"graze"),(-5.4,16.9,-.03,"walk")]
     key = "sheep" if dike else "cow"
     kind = life.kinds()[key]
     if not dike:
