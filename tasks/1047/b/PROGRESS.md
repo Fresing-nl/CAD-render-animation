@@ -1,5 +1,8 @@
 # 1047b · Life and birds
 
+**13:53 UTC** · The lorry now sends the gulls up one after another. They slow down before their feet touch. [Watch the quay](../../1047_page/b/quay.mp4) or [get all four films](../../1047_page/b/). Next is the cost beside a big machine.
+![Lorry and gulls on the quay](quay.jpg)
+
 **13:51 UTC** · Three crows keep clear of the tracks. Two walk at different times and the third looks round. [Watch the yard](../../1047_page/b/yard.mp4). Next is the landing on the quay.
 ![Crows beside the excavator](yard.jpg)
 
