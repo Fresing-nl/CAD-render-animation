@@ -1,5 +1,8 @@
 # 1046a · A block becomes a building
 
+**13:55 UTC** · I imported a real STEP test block and restored it. A replacement now stands on the ground left after the old house goes. Roof trim stops at a higher wall. Next I’ll check the final pictures and timings.<br>
+![An L-shaped house before and after the pull, with street views](../../1046_page/a/03.jpg)
+
 **13:51 UTC** · A map house keeps its roof. The base follows the slope even under a rounded corner. I checked that a house with floor markings stays put. Next I’ll compare all twelve pulls from the same camera.<br>
 ![Pitched, hipped and barrel roofs on sloping ground](roofs.jpg)
 

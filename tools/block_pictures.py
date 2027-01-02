@@ -1,5 +1,7 @@
 """1046a. Run with the project's Python from the repo root, giving an output directory."""
 import sys
+import time
+from statistics import median
 from pathlib import Path
 
 import bpy
@@ -68,10 +70,8 @@ def picture(sc, me, blocks, path, view="above", size=(480, 340)):
     to = mathutils.Vector((pts.max(0)+pts.min(0))/2)
     cam = sc.camera
     span = max(np.ptp(pts, axis=0))
-    cam.data.lens = 38
+    cam.data.lens = 33
     cam.location = to + mathutils.Vector((1.05, -1.65, 1.05)) * span
-    if view == "pulled":
-        cam.data.lens = 33
     if view == "eye":
         cam.location.z = 1.65
         cam.data.lens = 32
@@ -85,7 +85,6 @@ def picture(sc, me, blocks, path, view="above", size=(480, 340)):
     sc.render.filepath = str(path.resolve())
     bpy.ops.render.render(write_still=True)
     bpy.data.objects.remove(ob, do_unlink=True)
-
 
 
 def changed(blocks):
@@ -115,7 +114,44 @@ def edits(i):
             6: {"2.0.0": "glass"}, 7: {"0.0.0": "shop"}}.get(i, {})
 
 
+def measure():
+    """Warm median, including the actual Outdoor mesh replacement and a view layer update."""
+    import fresing_render
+    from fresing_render.blender import maker_blocks as maker
+    from fresing_render.core import block_building as bb
+    bpy.ops.wm.read_homefile(use_empty=True)
+    fresing_render.register()
+    sc = bpy.context.scene
+    try:
+        for i, (name, kind, style, original) in enumerate(CASES, 1):
+            counts = [bb.draw(original, kind, style, level=lv, edits=edits(i)).triangles()
+                      for lv in ("block", "light", "full", "close")]
+            make, pull = [], []
+            for _ in range(4):
+                t = time.perf_counter()
+                data = maker.recipe(sc, original)
+                data.update(kind=kind, style=style, number=113, edits=edits(i))
+                ob, notes = maker.build(sc, data)
+                bpy.context.view_layer.update()
+                t1 = time.perf_counter()
+                data = maker.read(ob)
+                data["blocks"] = changed(data["blocks"])
+                maker.build(sc, data, ob)
+                bpy.context.view_layer.update()
+                t2 = time.perf_counter()
+                make.append(round(1000*(t1-t)))
+                pull.append(round(1000*(t2-t1)))
+                maker.remove(sc, ob)
+            print("|", name, "|", median(make[1:]), "|", median(pull[1:]), "|",
+                  " | ".join(map(str, counts)), "|", flush=True)
+    finally:
+        fresing_render.unregister()
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--measure"]:
+        measure()
+        sys.exit()
     root = Path(sys.argv[1])
     root.mkdir(exist_ok=True, parents=True)
     sc = scene()

@@ -85,3 +85,39 @@ def test_map_keeps_ridge_and_protects_contents(scene):
     pts = M.read(ob)["blocks"][0]["v"]
     assert max(p[2] for p in pts) == pytest.approx(6 + 4/3**.5)
     assert all(abs(p[1]-4) < 1.e-5 for p in pts if p[2] > 6.01)
+
+
+def test_real_step_through_importer(scene, tmp_path):
+    pytest.importorskip("OCP")
+    from fresing_render.demo_model import geom as G
+    from fresing_render.importer import step_reader
+    from fresing_render.blender import build
+    model = G.Asm("TEST.BLOCK")
+    model.add(G.Part("Plain block", G.box(0, 0, 0, 12000, 8000, 6000), (.5, .5, .5)))
+    path = str(tmp_path / "shape.step")
+    cache = str(tmp_path / "cache")
+    G.write_step(model, path)
+    step_reader.read_step(path, cache, "draft", workers=0)
+    build.build(cache)
+    bpy.context.view_layer.update()
+    src = next(o for o in scene.objects if o.type == "MESH")
+    ob, notes = M.from_mesh(bpy.context, src)
+    assert not notes
+    assert max(p[2] for p in M.read(ob)["blocks"][0]["v"]) == pytest.approx(6)
+    assert len(ob.data.polygons) > 100 and src.hide_get()
+    M.remove(scene, ob)
+    assert not src.hide_get()
+
+
+def test_replacement_does_not_float_on_removed_pad(scene):
+    from fresing_render.blender import maker_terrain
+    maker_terrain.forget()
+    M.site.forget()
+    t = maker_terrain.make(scene, 60., 60., .5)
+    bid = M.site.add(scene, "store", 0., 0.)
+    M.site.set_level(scene, bid, 1.5)
+    b = M.site.building(scene, bid)
+    assert t.stamp(b.stamp_id)
+    ob, _ = M.from_map(scene, b)
+    assert t.stamp(b.stamp_id) is None
+    assert ob.location.z == pytest.approx(0., abs=.01)

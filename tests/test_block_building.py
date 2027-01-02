@@ -57,3 +57,14 @@ def test_gable_filled_and_gate_refused():
 def test_plinth_runs_under_round_corner():
     d = bb.draw([body.box(0, 0, 10, 8, 6, radius=2)], ground=lambda x, y: y/8-1)
     assert {"0.2", "0.8", "0.16"} <= places(d, "plinth")
+
+
+def test_no_coping_against_the_upper_wall():
+    blocks = [body.box(0, 0, 10, 8, 6), body.box(10, 0, 17, 8, 3)]
+    d = bb.draw(blocks)
+    pack = d.whole()
+    keep = pack.tag % bb.D.STEP == bb.D.WHAT["coping"]
+    centres = np.add.reduceat(pack.V, np.cumsum(np.r_[0, pack.N[:-1]]), axis=0)/pack.N[:, None]
+    x, y, z = centres[keep].T
+    assert np.any((x > 16.9) & (abs(z-3) < .1))
+    assert not np.any((abs(x-10) < .1) & (y > .1) & (y < 7.9) & (abs(z-3) < .1))

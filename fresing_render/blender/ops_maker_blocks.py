@@ -11,7 +11,13 @@ from . import maker_blocks as blocks, maker_site_view as view, maker_window as w
 from .ops_maker_plan import _ViewTool
 from . import units_fields as units
 
-STYLES = [(key, styles.raw(key)["name"], styles.raw(key)["about"]) for key in styles.ids()]
+# Blender saves the enum by number. Adding a style file must not shift older choices.
+STYLE_ORDER = ("coast_light", "es_andalucia", "field_shed", "gb_byelaw", "gb_thirties",
+               "it_old_town", "liquid_store", "nl_seventies", "nl_thirties", "nl_today",
+               "pt_azulejo", "quay_office", "round_store", "sheet_depot", "town_campus",
+               "town_gallery", "town_ribbon")
+STYLES = [(key, styles.raw(key)["name"], styles.raw(key)["about"])
+          for key in (*STYLE_ORDER, *(s for s in styles.ids() if s not in STYLE_ORDER))]
 FINISHES = [("auto", "As built", "Use the building's own style again"),
             ("blank", "Blank", "Close the openings on this storey"),
             ("glass", "Glass", "Use full height panes across this storey"),
@@ -107,7 +113,11 @@ class FRESING_OT_shape_building_remove(bpy.types.Operator):
         ob = blocks.picked(context.scene)
         if not ob:
             return {"CANCELLED"}
-        blocks.remove(context.scene, ob)
+        try:
+            blocks.remove(context.scene, ob)
+        except (ValueError, RuntimeError) as e:
+            self.report({"WARNING"}, str(e))
+            return {"CANCELLED"}
         return {"FINISHED"}
 
 

@@ -49,13 +49,20 @@ def _site(scene, blocks, ignore, current):
     centre = (lo[:2]+hi[:2])/2
     terrain = site.terrain(scene)
     height = 0.
+
+    def sample(x, y):
+        # The map building's pad disappears when its Workshop walls go.
+        if ignore is not None:
+            return site.S._ground(terrain, np.atleast_1d(x), np.atleast_1d(y), skip=(ignore.stamp_id,))
+        return terrain.height(x, y)
+
     if terrain is not None:
         xy = points[points[:, 2] < body.EPS, :2]
         if len(xy):
-            height = float(np.max(terrain.height(xy[:, 0], xy[:, 1])))
+            height = float(np.max(sample(xy[:, 0], xy[:, 1])))
 
     def ground(x, y):
-        return float(terrain.height(x, y)) - height
+        return float(np.asarray(sample(x, y)).item()) - height
 
     street = min((shape.to_edge(centre, a, b) for r in maker_roads.roads(scene)
                   for a, b in zip(r.points, r.points[1:])), default=(None, None))[1]

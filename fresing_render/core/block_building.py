@@ -273,6 +273,9 @@ def _edges(mesh, h, skin):
                 if abs(wall.normal[2]) > EPS:
                     continue
                 if roof.normal[2] > EPS:
+                    # At an inside edge the roof ends against a higher wall.
+                    if np.cross(f.normal, b-a) @ other.normal > 0:
+                        continue
                     mesh.tag = h.slot(roof.key)*D.STEP + D.WHAT["coping"]
                     mesh.tube([a, b], .076, metal, n=4, caps=(True, True))
                 elif abs(wall.normal @ roof.normal) < .8 and abs(a[2]-b[2]) > .2:
