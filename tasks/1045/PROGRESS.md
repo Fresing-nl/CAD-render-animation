@@ -1,5 +1,9 @@
 # 1045 – Rail by country
 
+**16:39 UTC** · All six saloons from one seat, with the same doors and windows. First review picked out dark triangles in Burrow’s glass and missing tyre supports on the test track. I’m checking both against fresh renders.
+
+![Ember](ember_seat.jpg) ![Plum](plum_seat.jpg) ![Lagoon](lagoon_seat.jpg) ![Fern](fern_seat.jpg) ![Indigo](indigo_seat.jpg) ![Walnut](walnut_seat.jpg)
+
 **16:31 UTC** · All sixteen ready-made trains fit together and keep their choices after saving. Here are Petal and Dune. Next I’ll connect the national equipment to the lines.
 
 ![Petal](petal.jpg) ![Dune](dune.jpg)
