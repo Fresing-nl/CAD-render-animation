@@ -94,7 +94,8 @@ def wheel_end(b, v, z, y, s, node):
         upright(b, v, z, s, node)
     elif v.steered:
         yoke = [(-.045, z - .115), (.045, z - .115), (.075, z - .05), (.075, z + .05), (.045, z + .115), (-.045, z + .115), (-.075, z + .05), (-.075, z - .05)]
-        b.add(plate("KNUCKLE", "castiron", yoke, np.array([[1., 0, 0], [0, 0, 1], [0, 1, 0]]), *sorted((s * (y + .058), s * (y + .098))), .004 if c else 0, node))
+        outer = .076 if v._got.get("plumbed") else .098
+        b.add(plate("KNUCKLE", "castiron", yoke, np.array([[1., 0, 0], [0, 0, 1], [0, 1, 0]]), *sorted((s * (y + .058), s * (y + outer))), .004 if c else 0, node))
         for q in (-1, 1):
             b.add(P("KNUCKLE EYE", "castiron", [(0, 0), (.046, 0), (.052, .006), (.052, .036), (.046, .042), (0, .042)], (0, s * y, z + q * .064), (0, s * y, z + q * 5)),
                   rbox("KNUCKLE ARM", "castiron", (.085, .075, .036), (0, s * (y + .045), z + q * .085), .008, 1, node))

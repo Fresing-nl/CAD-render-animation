@@ -10,6 +10,13 @@ from ._steel import rbox
 from .springs import pin_y
 
 
+def rotor(v):
+    # The single wheel has a dished centre. Set the disc farther into
+    # that dish, leaving the kingpin and both arms behind its encoder.
+    # The smaller barrel needs room above the caliper spring too.
+    return min(v.rim_r * 0.74, v.rim_r - 0.079), v.tyre_w * 0.41 - 0.268 if v.twin else -0.056
+
+
 def rotating(out, k, d):
     # The pot rotates under the fixed sensor. Leave a dark slot between
     # teeth rather than a solid contrasting stripe.
@@ -32,10 +39,8 @@ def rotating(out, k, d):
 
 def caliper(b, v, s, node, R, m, lever):
     k = v.rim_r / 0.2858
-    # wheel.disc returns d1 at the nut face for a twin.
-    d = v.tyre_w * 0.41 - 0.268 if v.twin else -0.135
+    radius, d = rotor(v)
     face = v.track + d
-    radius = v.rim_r * 0.74
     z = v.axle_z
 
     def at(r, y, t):
@@ -44,24 +49,36 @@ def caliper(b, v, s, node, R, m, lever):
     def block(name, mat, size, r, y, t, bevel=0.004):
         b.add(rbox(name, mat, size, (0, 0, 0), bevel, 2, node).moved(R, at(r, y, t)))
 
+    # Fit the pad between the encoder and the outside edge of the disc.
+    inside = 0.132 * k + 0.005
+    width = min(0.048, radius - inside - 0.009)
+    centre_r = radius - 0.009 - width / 2
     for sign, y in ((-1, -0.045), (1, 0.0)):
-        block("BRAKE PAD", "dark", (0.048, 0.011, 0.133 * k), radius - 0.033, y + sign * 0.007, 0)
-        block("PAD BACK", "steel", (0.056, 0.006, 0.149 * k), radius - 0.033, y + sign * 0.0155, 0, 0.002)
-        block("BRAKE CALIPER", "castiron", (0.077, 0.030, 0.175 * k), radius - 0.031, y + sign * 0.034, 0, 0.011)
+        block("BRAKE PAD", "dark", (width, 0.011, 0.115 * k), centre_r, y + sign * 0.007, 0)
+        block("PAD BACK", "steel", (width + 0.006, 0.006, 0.14 * k), centre_r, y + sign * 0.0155, 0, 0.002)
+        block(
+            "BRAKE CALIPER",
+            "castiron",
+            (radius + 0.008 - inside, 0.030, 0.175 * k),
+            (radius + 0.008 + inside) / 2,
+            y + sign * 0.034,
+            0,
+            0.007,
+        )
     # Open inspection window over the retainer. Nothing crosses the swept disc.
     for q in (-0.058 * k, 0.058 * k):
         block("CALIPER BRIDGE", "castiron", (0.016, 0.129, 0.039), radius + 0.011, -0.023, q, 0.009)
         block("PAD SPRING", "zinc", (0.005, 0.10, 0.011), radius + 0.020, -0.023, q, 0.001)
-        a = at(radius - 0.063, -0.118, q)
+        a = at(centre_r, -0.118, q)
         b.add(
             S.turned("SLIDE PIN", "zinc", [(0, 0), (0.011, 0), (0.011, 0.059), (0, 0.059)], a, a + [0, s, 0], 10, node=node)
         )
-        block("CALIPER CARRIER", "castiron", (0.048, 0.043, 0.045), radius - 0.076, -0.086, q)
+        block("CALIPER CARRIER", "castiron", (0.048, 0.043, 0.045), centre_r - 0.018, -0.092, q)
     block("PAD RETAINER", "steel", (0.007, 0.027, 0.145 * k), radius + 0.024, -0.023, 0, 0.002)
-    centre = at(radius - 0.065, -0.076, 0)
+    centre = at(centre_r, -0.093, 0)
     b.add(
         tube("INTERNAL SLACK ADJUSTER", "steel", [lever, centre], 0.026, 12, node),
-        rbox("ADJUSTER CASE", "castiron", (0.086, 0.060, 0.098), (centre + lever) / 2, 0.012, 2, node),
+        rbox("ADJUSTER CASE", "castiron", (0.082, 0.051, 0.092), centre - [0, s * 0.011, 0], 0.012, 2, node),
         *S.brake_cylinder(lever, (0, -s, 0), not v.lead, node, True, 18, 0.92),
     )
     # A two millimetre sensing gap to the face of the toothed ring.

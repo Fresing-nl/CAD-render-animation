@@ -142,8 +142,8 @@ def installation(lay, pieces):
             continue
         sub = side_pack(p.v, p.module.id)
         for key, line in sub.lines.items():
-            x, _y, z = sub.ports[line.end].at
-            ports_out.append((p.module.id, key, line.kind, p.at[0] + x, p.turn[1], z))
+            x, y, z = sub.ports[line.end].at
+            ports_out.append((p.module.id, key, line.kind, p.at[0] + x, p.turn[1], z, y))
     return {
         "boxes": boxes,
         "outlets": ports_out,

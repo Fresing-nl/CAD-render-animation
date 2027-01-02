@@ -301,7 +301,7 @@ class Layout:
                                             for a, b, d in station(st.v))
         from .frame_room import installation
         for k, piece in enumerate(out):
-            if piece.kind in ("axle", "wheel"):
+            if piece.kind in ("axle", "wheel") or piece.module.id == "tail_lift":
                 out[k] = replace(piece, v=Values(piece.module, {**piece.v._got, "plumbed": self.room.hand}))
         out[j] = replace(rail, v=Values(rail.module, {**rail.v._got, "cab_feet": feet,
                                                       "installation": installation(self, out)}))

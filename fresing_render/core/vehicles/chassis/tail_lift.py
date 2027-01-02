@@ -85,6 +85,8 @@ def lift(v):
     if pose == "auto":
         pose = "level" if v.rear_open and not under else "stowed"
     y, reach = .56, .62
+    # Keep the tipping cylinders and their clevises inside the service channels.
+    offset = .30 if v._got.get("plumbed") else .185
     root = (reach - .04, -AXIS)                           # the arms' pin on the frame
     z = {"ground": ground, "level": floor}.get(pose, floor if not under else -.40)
     b.block("LIFT BEAM", "chassis", (.13, 1.90, .13), (root[0] + .02, 0, root[1]), .012, 1)
@@ -111,10 +113,10 @@ def lift(v):
                 on = np.asarray(root) + (np.asarray(tip) - np.asarray(root)) * .66
                 ram(b, (root[0] + .03, root[1] - .105), (on[0], on[1] - .045), s * (y - .085), .034)
                 up = max(-.15, -v.frame_z + .050 - tip[1])
-                ram(b, (root[0], root[1] - .06), (tip[0], tip[1] + up), s * (y - .185), .038)
+                ram(b, (root[0], root[1] - .06), (tip[0], tip[1] + up), s * (y - offset), .038)
         low = max(z - .28, -v.frame_z + .02)
         if v.near:
-            b.pair([plate("LIFT FOOT", "chassis", [(x + .005, z - .03), (x + .10, z - .03), (x + .115, (z + low) / 2), (x + .09, low), (x + .02, low), (x + .005, (z + low) / 2)], SIDE, y - q - .008, y - q + .008, .002 if v.close else 0) for q in ((.135, .235) if v.close else (.185,))])
+            b.pair([plate("LIFT FOOT", "chassis", [(x + .005, z - .03), (x + .10, z - .03), (x + .115, (z + low) / 2), (x + .09, low), (x + .02, low), (x + .005, (z + low) / 2)], SIDE, y - q - .008, y - q + .008, .002 if v.close else 0) for q in ((offset - .05, offset + .05) if v.close else (offset,))])
         node = "tail_lift"
         platform(b, node, z, deep, wide, x)
         if pose == "level" and v.near:                                # the lip that reaches the floor

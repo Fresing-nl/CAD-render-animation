@@ -269,7 +269,7 @@ def axle_services(v):
         target = (.135, s*.462, h-.20)
         net.connect(side+" speed", "sensor", .009, .011, "hub carrier", "ABS socket",
                     [pickup, plus(pickup, (0, -s*.05, 0) if v.twin else (.025, -s*.05, 0) if v.steered else (.06, 0, 0)), plus(target, (-.04, s*.014, 0) if v.twin else (0, s*.04, 0)), target],
-                    "SENSOR CABLE", nodes=(node, "body"), loop=(-.81, -s*.56, -.18) if v.twin else (.76, -s*.62, -.20) if v.driven else (.965, -s*.26, 0.), spare=.205 if v.twin else .24)
+                    "SENSOR CABLE", nodes=(node, "body"), loop=(-.81, -s*.56, -.18) if v.twin else (.76, -s*.62, -.20) if v.driven else (.94, -s*.26, -.28) if v._got.get("plumbed") else (.965, -s*.26, 0.), spare=.205 if v.twin else .24)
     if v._got.get("plumbed") and v.steered and not v.first and v.springs != "independent":
         from .chassis.springs import tie_height
         a, b = (-.268, .070, tie_height(v)-.045), (0,.295,h-.320)

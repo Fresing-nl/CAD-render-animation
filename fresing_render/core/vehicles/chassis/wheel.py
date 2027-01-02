@@ -262,11 +262,13 @@ def wheel(v):
     d = -.135 if not dish else -.055
     if dish:
         d = y - .10
+    if v._got.get("plumbed"):
+        from ._brakes import rotor, rotating
+        ri, d = rotor(v)
     out.append(revolve("BRAKE DISC", "disc", [(.120 * k, d), (ri, d), (ri, d - .016), (ri * .97, d - .017), (ri * .97, d - .028), (ri, d - .029), (ri, d - .045), (.120 * k, d - .045)] if close else [(.120 * k, d), (ri, d), (ri, d - .045)], 32 if close else 12, closed=close, angle=35))
     out.append(revolve("BRAKE HUB", "castiron", [(r2 := .118 * k, y - .012), (r2, d - .045), (r2 * .8, d - .06)][:None if close else 2], 20 if close else 8, angle=35))
     if v._got.get("plumbed"):
-        from ._brakes import rotating
-        rotating(out,k,d)
+        rotating(out, k, d)
     if dish:                                                          # the inner wheel, turned round, its disc against the outer one's
         turn, at = np.diag([-1., -1., 1.]), (0, -w - .03, 0)
         out += [p.moved(turn, at) for p in tyre(v, v.driven, True)] + [barrel(rim, b, mat, 24 if close else 10, style == "old").moved(turn, at)]

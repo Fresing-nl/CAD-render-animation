@@ -36,20 +36,20 @@ def network(v):
         def tap(x, y, s=s, run=run):
             return x, s * y, room.at(run, x)
 
-        packs = [(name, key, kind, x, z) for name, key, kind, x, sign, z in info["outlets"] if sign == s]
+        packs = [(name, key, kind, x, z, socket) for name, key, kind, x, sign, z, socket in info["outlets"] if sign == s]
         for name, x, sign, n in info["taps"]:
             if sign == s and name == "gas":
-                packs.append(("gas", "regulator", "gas", x - 0.145, -0.143))
+                packs.append(("gas", "regulator", "gas", x - 0.145, -0.143, 0.437))
         lanes = {}
-        for name, key, kind, x, z in packs:
+        for _, key, kind, _, _, _ in packs:
             if kind == "24 V":
                 continue
             group = (kind, key.split()[-1] in ("off", "hot", "purge"))
-            lanes.setdefault(group, 0.335 - 0.021 * len(lanes))
+            lanes.setdefault(group, 0.309 - 0.021 * len(lanes))
         # Only take the supply and return to the last installed sender.
         # The forward connectors sit just behind the engine's timing case.
         for (kind, back), y in lanes.items():
-            first = min(station(info, x) for _, _, m, x, _ in packs if m == kind) - 0.045
+            first = min(station(info, x) for _, _, m, x, _, _ in packs if m == kind) - 0.045
             first = max(rear, min(first, -1.56))
             for (a, h), (b, k) in itertools.pairwise(run):
                 if a < first <= b and (h != k or b - first < 0.05):
@@ -70,7 +70,7 @@ def network(v):
                 "POWER FEED",
                 {"high voltage": "orange_plate", "gas": "steel"}.get(kind, "black"),
             )
-        for k, (name, key, kind, x, z) in enumerate(packs):
+        for k, (name, key, kind, x, z, socket) in enumerate(packs):
             u = station(info, x)
             y = lanes.get((kind, key.split()[-1] in ("off", "hot", "purge")), 0.378)
             # Union on the inner end of the sender fitting. A short
@@ -95,7 +95,7 @@ def network(v):
                     0.012,
                     name + " union",
                     name + " sender fitting",
-                    [(u, s * 0.437, z), (x, s * 0.437, z)],
+                    [(u, s * socket, z), (x, s * socket, z)],
                     "PACK OFFSET",
                 )
         for circuit, kind, y, d, material in (
@@ -352,14 +352,18 @@ def fit(b, net):
                 rbox("CLIP FOOT", "zinc", (0.014, 0.004, 0.042), (x, s * 0.415, z + 0.008), 0, 0),
                 S.bolts("CLIP STUD", "steel", [(x, s * 0.413, z + 0.020)], (0, -s, 0), 0.010, 0.006),
             )
+        # Bring the outer collar up to the actual connector face. The
+        # traction pack's coolant couplings stand farther out than fuel.
+        reach = {(station(info, x), z): y for _, _, _, x, sign, z, y in info["outlets"] if sign == s}
         for x, z, r in ports(net, s):
+            end = reach.get((x, z), 0.444) - 0.403
             if abs(abs(x) - 0.13) < 0.01 and -0.14 < z < -0.10:
                 b.add(rbox("VALVE RISER", "alu", (0.036, 0.024, 0.062), (x, s * 0.437, -0.148), 0.004, 1))
             b.add(
                 S.turned(
                     "BULKHEAD UNION",
                     "zinc",
-                    [(0, 0), (r, 0), (r, 0.014), (0.8 * r, 0.014), (0.8 * r, 0.022), (r, 0.022), (r, 0.041), (0, 0.041)],
+                    [(0, 0), (r, 0), (r, 0.014), (0.8 * r, 0.014), (0.8 * r, 0.022), (r, 0.022), (r, end), (0, end)],
                     (x, s * 0.403, z),
                     (x, s, z),
                     8,
@@ -367,7 +371,7 @@ def fit(b, net):
             )
         for x in (run[0][0], run[-1][0]):
             if x > 0:
-                b.add(rbox("FUSE CARRIER", "black", (0.044, 0.108, 0.038), (-0.74, s * 0.321, room.HIGH), 0.004, 1))
+                b.add(rbox("DISTRIBUTION BLOCK", "black", (0.044, 0.110, 0.038), (-0.74, s * 0.286, room.HIGH), 0.004, 1))
             b.add(rbox("SERVICE MANIFOLD", "castiron", (0.043, 0.081, 0.032), (x, s * 0.375, room.at(run, x)), 0.005, 1))
         for name, x, sign, n in info["taps"]:
             if sign == s and name in ("gas", "air_tanks"):

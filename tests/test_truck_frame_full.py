@@ -1,5 +1,7 @@
 """1017d. Check installed parts and routes, including repeated placements."""
 
+SECS = 150  # Full truck meshes, until the first timed run (1022)
+
 import pytest
 
 pytest.importorskip("bpy")
@@ -99,3 +101,31 @@ def test_drag_link_and_motor_lead_at_both_stops(hand):
             assert np.allclose((pose["axle1." + node] - pose["axle1.drag"]) @ np.append(pt, 1), 0)
         assert not net.posed(pose).check()
         assert min(q.V[:, 2].min() for q in truck_rig.moving_lines(net, pose)) > 0.05
+
+
+def test_small_rim_and_tail_lift_clear_the_services():
+    from fresing_render.core import build_check
+    from fresing_render.core.vehicles import modular
+
+    lay = truck("town", body="box", rear=["tail_lift", "lamps"])
+    pieces = [p for p in lay.full_pieces() if p.kind in ("axle", "wheel", "rails") or p.module.id == "tail_lift"]
+    parts = modular.joined(pieces, [], "full", True, F.BUDGET).parts
+    by_name = {}
+    for i, p in enumerate(parts):
+        by_name.setdefault(p.name, []).append(build_check._Part(i, p))
+
+    def clear(first, second):
+        for a in first:
+            for b in second:
+                for x in by_name[a]:
+                    for y in by_name[b]:
+                        if (x.hi > y.lo).all() and (x.lo < y.hi).all():
+                            assert not x.tree.overlap(y.tree), (a, b)
+
+    clear(("LIFT RAM",), ("AIR MAIN", "FRAME LOOM", "TAIL LOOM"))
+    clear(("DRAG LINK",), ("SENSOR CABLE",))
+    clear(("RIM",), ("CALIPER BRIDGE", "PAD RETAINER"))
+    clear(
+        ("ENCODER TOOTH", "PULSE RING", "BRAKE DISC"),
+        ("STEERING ARM", "STEERING HORN", "KNUCKLE", "KNUCKLE ARM", "BRAKE PAD", "ADJUSTER CASE", "ABS PICKUP"),
+    )

@@ -65,10 +65,6 @@ def diagram():
     im.save(DEST / "map.jpg", quality=89)
 
 
-if __name__ == "__main__":
-    diagram()
-
-
 def draw(name, parts, eye, title, caption, target=None, span=None, height=800):
     from pictures import mesh, render
 
@@ -175,7 +171,7 @@ def loaded(name):
 
 def brake_detail():
     lay = example("site")
-    chassis, moving, _ = loaded("site")
+    _, moving, _ = loaded("site")
     x = lay.xs[1][0]
     z = lay.wheel_z(1)
     # Strip the rim and tyre. The actual brake disc and sensor ring stay on their hub.
@@ -183,6 +179,7 @@ def brake_detail():
         p
         for p in moving
         if p.node.startswith("axle2.knuckle.L")
+        or p.node == "axle2.track_rod"
         or p.node == lay.axle_list()[1].wheels["L"]
         and p.name in ("BRAKE DISC", "BRAKE HUB", "PULSE RING", "ENCODER TOOTH", "HUB", "HUB BOLTS")
     ]
@@ -199,10 +196,10 @@ def brake_detail():
 
 
 def details():
-    chassis, moving, _ = loaded("site")
+    chassis, _, _ = loaded("site")
     draw(
         "steer",
-        moving,
+        chassis,
         (0.18, -0.21, -1),
         "Twin steer   /   From below",
         "Drag link and second axle servo",
@@ -250,7 +247,7 @@ def movie():
         "-s",
         f"{w}x{h}",
         "-r",
-        "24",
+        "20",
         "-i",
         "-",
         "-c:v",
@@ -263,7 +260,7 @@ def movie():
         "+faststart",
         "-pix_fmt",
         "yuv420p",
-        str(OUT / "springs.mp4"),
+        str(OUT / "suspension.mp4"),
     ]
     with subprocess.Popen(cmd, stdin=subprocess.PIPE) as pipe:
         for name, idx, title in [
@@ -271,6 +268,7 @@ def movie():
             ("site", 1, "Second steering axle"),
             ("electric", 1, "Electric drive and brake hoses"),
         ]:
+            print(title, flush=True)
             lay = example(name)
             ps, _, doors = loaded(name)
             spec, plan = T.running_gear(lay, {p.node for p in ps}, doors)
@@ -282,9 +280,10 @@ def movie():
                 if p.name not in flex and p.V[:, 0].min() < x + 2.6 and p.V[:, 0].max() > x - 2.6:
                     groups[p.node].append(p)
             batch = {key: mesh(parts) for key, parts in groups.items()}
-            for i in range(96):
-                phase = tau * i / 95
-                steer = vehicle_rig.largest_steer(spec) * sin(phase)
+            lock = vehicle_rig.largest_steer(spec)
+            for i in range(72):
+                phase = tau * i / 71
+                steer = lock * sin(phase)
                 turns = T.drive(lay, (1 - cos(phase)) * 0.57, gear=1.5, steer=steer)
                 travel = []
                 for j, a in enumerate(spec["axles"]):
@@ -309,3 +308,14 @@ def movie():
         pipe.stdin.close()
         if pipe.wait():
             raise RuntimeError("Movie encoding failed")
+
+
+if __name__ == "__main__":
+    diagram()
+    service()
+    for name in CASES:
+        installed(name)
+    brake_detail()
+    details()
+    electric_detail()
+    movie()

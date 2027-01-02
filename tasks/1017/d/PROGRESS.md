@@ -1,5 +1,9 @@
 # 1017d · On and under the frame
 
+2 Jan 16:53 UTC · The small rims now clear the brakes. The speed ring clears the arms, and the lift rams clear the lines. Here is the crane with its bed off. Next I’ll check the film and compare saved trucks at Normal.
+
+![Brake and steering joint](brake.jpg) ![Both steering axles with the drive in place](steer.jpg) ![Bed off](bare.jpg) ![Crane from underneath](loader.jpg) ![Older tractor](old_bonnet.jpg)
+
 2 Jan 16:46 UTC · The first steering arm follows both pivots at full lock. The next axle has its own motor. Next I’ll check the smallest rims and the tail lift for rubbing and film the suspension.
 
 ![Brake with wheel off](brake.jpg) ![Twin steer](steer.jpg) ![Driven pair](tandem.jpg) ![Site frame](site-open.jpg) ![Road tractor](long_round.jpg)
