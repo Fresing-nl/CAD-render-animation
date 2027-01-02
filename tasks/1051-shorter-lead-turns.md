@@ -133,7 +133,7 @@ Built on `task/1051d-lead-status`. The command reads remote tips twice. A change
 
 **Time.** On this four-core cloud checkout with 1,836 live branches, the example command took 48.6 s for 49 lines, including a second tip check (four moved, shown as unknown). An earlier run took 95.4 s opening old failures. Rows quiet since before the window now get their age without reopening those runs. With activity denied, time depends on how many tip commits the checkout already holds and on GitHub response times.
 
-**Full run.** Two requested. Run 53328040021 stopped in precheck for the new test file’s missing timing. The timing command passed all 14 tests and recorded 2 seconds. Check the latest branch run for its result. No queue or merge.
+**Full run.** Two requested. Run 53328040021 stopped in precheck for the new test file’s missing timing. The timing command passed all 14 tests and recorded 2 seconds. [Run 53328425125](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53328425125) on `89a4e1017` finished red. The sole failed test job was [Linux real app r41](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53328425125/job/165153820128). Lessons passed 39 of 40 checks. The cleanup check found two copies each of `_after_undo` and `_before_load`. This branch changes no app or lesson code. Both retry endpoints returned HTTP 403 here. The lead can use **Re-run failed jobs** on the run page. No queue or merge.
 
 # 1051e – Review rows from the task's own file
 
