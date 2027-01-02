@@ -1,5 +1,8 @@
 # 1055b – A whole working day without a fault
 
+**2 Jan, 22:45 Amsterdam** · The joint and cylinder now share one pass. The crane kept its tip position and cylinder length. The whole update was slower in this test, so I’m checking the two versions side by side.
+![Crane revision beside Stress](pose.jpg)
+
 **2 Jan, 22:44 Amsterdam** · If downloads fail, each shift now sends a separate summary. All twenty records survived three local tests with invented data. The real trial is still unconfirmed.
 ![Testing missing result files](collector.jpg)
 

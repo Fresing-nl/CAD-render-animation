@@ -1675,6 +1675,16 @@ def _take_apart(scene, root) -> tuple:
     # go through its CAD pose for them (each time every part's place worked out twice)
     s = scene.fresing
     cyl_specs, mech_specs, specs = [], [], []
+    if s.cylinders and s.joints and not s.mechanisms:
+        # A crane's pins and joints come apart in the same CAD pose. Keep the
+        # separate passes when mechanism links must come off between them.
+        values = {j.name: joints.get_value(j) for j in s.joints}
+        with joints.cad_pose(scene):
+            cyl_specs = cylinders.dissolve_in_pose(scene, root)
+            if cyl_specs:
+                bpy.context.view_layer.update()  # detached parts now sit under their CAD parents
+            specs = joints.dissolve_in_pose(scene, root, values)
+        return cyl_specs, mech_specs, specs, loop_specs
     if len(s.cylinders):
         cyl_specs = cylinders.before_model_update(scene, root=root)
     if len(s.mechanisms):

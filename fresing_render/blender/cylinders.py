@@ -1065,18 +1065,23 @@ def _belongs(c, root) -> bool:
 def before_model_update(scene, root=None) -> list[dict]:
     """Model update: the cylinders of the model under ``root`` come apart (parts back in the CAD tree);
     their specs are returned to build them again on the new revision."""
-    specs = []
     with joints.cad_pose(scene):
-        for name in [c.name for c in scene.fresing.cylinders]:
-            c = find(scene, name)
-            if not _belongs(c, root):
-                continue
-            if is_valid(c):
-                specs.append(to_spec(c, root))
-            else:                   # a marker deleted by hand: its parts still come back; the report says so
-                specs.append({"name": c.name, "broken": True})
-            _dissolve(scene, c)
-        scene.fresing.cylinders_index = max(0, min(scene.fresing.cylinders_index, len(scene.fresing.cylinders) - 1))
+        return dissolve_in_pose(scene, root)
+
+
+def dissolve_in_pose(scene, root) -> list[dict]:
+    """Take apart the model's cylinders while the caller holds its CAD pose."""
+    specs = []
+    for name in [c.name for c in scene.fresing.cylinders]:
+        c = find(scene, name)
+        if not _belongs(c, root):
+            continue
+        if is_valid(c):
+            specs.append(to_spec(c, root))
+        else:                   # a marker deleted by hand: its parts still come back; the report says so
+            specs.append({"name": c.name, "broken": True})
+        _dissolve(scene, c)
+    scene.fresing.cylinders_index = max(0, min(scene.fresing.cylinders_index, len(scene.fresing.cylinders) - 1))
     return specs
 
 

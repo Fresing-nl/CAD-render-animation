@@ -3207,6 +3207,13 @@ def _root(ob):
 
 def dissolve_all(scene, root=None) -> list[dict]:
     """Remove the joints (of the model under ``root``, or all) and return them as specs."""
+    values = {j.name: get_value(j) for j in scene.fresing.joints}
+    with cad_pose(scene):
+        return dissolve_in_pose(scene, root, values)
+
+
+def dissolve_in_pose(scene, root, values) -> list[dict]:
+    """Take apart the joint stacks in the CAD pose, keeping their values from before it."""
     s = scene.fresing
 
     picks = {j.motion.get(update_motion.PICK) for j in s.joints if j.motion and update_motion.PICK in j.motion}
@@ -3232,33 +3239,31 @@ def dissolve_all(scene, root=None) -> list[dict]:
         while below is not None and below.name not in chosen:
             chosen.add(below.name)
             below = rides_on(scene, below)
-    values = {j.name: get_value(j) for j in s.joints}
-    with cad_pose(scene):
-        specs = to_specs(scene, values, only=chosen, root=root)
-        # top of each stack first: a joint is never removed while another one still rides on it
-        _order, depths = tree_order(scene)
+    specs = to_specs(scene, values, only=chosen, root=root)
+    # top of each stack first: a joint is never removed while another one still rides on it
+    _order, depths = tree_order(scene)
 
-        def key(x):                                   # list positions shift on removal; objects do not
-            return x.motion or x.frame or x.name
+    def key(x):                                   # list positions shift on removal; objects do not
+        return x.motion or x.frame or x.name
 
-        by_depth = sorted(range(len(s.joints)), key=lambda i: -depths.get(i, 0))
-        todo = [key(s.joints[i]) for i in by_depth if s.joints[i].name in chosen]
-        for k in todo:
-            i = next(n for n, x in enumerate(s.joints) if key(x) == k)
-            j = s.joints[i]
-            for ob in members(j):
-                _detach(ob)
-            seat = j.frame.parent if j.frame is not None else None
-            for r in riders(scene, j):               # (only when a stack spans two models)
-                w = r.frame.matrix_world.copy()
-                r.frame.parent = seat
-                r.frame.matrix_parent_inverse = Matrix.Identity(4)
-                _set_world(r.frame, w, seat.matrix_world if seat is not None else Matrix.Identity(4))
-            for ob in (j.motion, j.frame):
-                if ob is not None:
-                    bpy.data.objects.remove(ob, do_unlink=True)
-            s.joints.remove(i)
-        s.joints_index = min(s.joints_index, max(0, len(s.joints) - 1))
+    by_depth = sorted(range(len(s.joints)), key=lambda i: -depths.get(i, 0))
+    todo = [key(s.joints[i]) for i in by_depth if s.joints[i].name in chosen]
+    for k in todo:
+        i = next(n for n, x in enumerate(s.joints) if key(x) == k)
+        j = s.joints[i]
+        for ob in members(j):
+            _detach(ob)
+        seat = j.frame.parent if j.frame is not None else None
+        for r in riders(scene, j):               # (only when a stack spans two models)
+            w = r.frame.matrix_world.copy()
+            r.frame.parent = seat
+            r.frame.matrix_parent_inverse = Matrix.Identity(4)
+            _set_world(r.frame, w, seat.matrix_world if seat is not None else Matrix.Identity(4))
+        for ob in (j.motion, j.frame):
+            if ob is not None:
+                bpy.data.objects.remove(ob, do_unlink=True)
+        s.joints.remove(i)
+    s.joints_index = min(s.joints_index, max(0, len(s.joints) - 1))
     return specs
 
 

@@ -29,6 +29,12 @@ Linux, AMD EPYC 9V74, container quota four CPU cores and 16 GiB, CPU only, Blend
 
 **Control with no edits.** Opening the saved Stress project and the crane alternately six times took the small project from 536 to 1,100 MiB. Python garbage collection left the latter unchanged. A diagnostic call to glibc `malloc_trim(0)` on the last return reduced it to 548 MiB. [Six returns](switches.jpg). This identifies reusable allocator memory on this machine. It does not show the same effect in the installed app or on Windows. The robot makes no such call. Project load handlers belong to 1054c, d and e.
 
+## Crane revision beside Stress
+
+The [new regression test](../../../tests/test_long_day_update.py) first failed with two whole-project CAD poses during disassembly. Cylinders and joints now share one pose when no linkage mechanism needs to come off between them. The test checks the tip position, boom angle, cylinder length, new lamp and retained animation step. This removes one repeated operation. It is too early to count this as a resolved freeze.
+
+Three readings per version from the same saved project with other tests running gave [these medians](pose.jpg). Taking the crane apart went from 8.53 to 8.25 s. The **whole update took longer**, 31.67 to 33.84 s. Those measurements do not establish an overall speed gain. Repeat in isolation before accepting this change for speed.
+
 ## Checks and run history
 
 The short line in PC check > Full ran 19 actions in 3.2 s, slowest import 1.85 s, change −57.2 MiB. The new guide section built. The PC check comparison passed after recording just the added row. Ten focused tests pass including the async reader, mismatched snapshots, replay, crash and bounded action trace.
