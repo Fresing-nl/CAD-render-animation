@@ -221,6 +221,10 @@ def write(scene, ids=None, new: bool = True) -> int:
                 continue
             blank = blank or MT._Blank(list(tile.data.materials))
             ob = _new(coll, t, tid, blank)
+            if t.outline is not None:
+                from . import place_outline
+                if edge := tile.modifiers.get(place_outline.MOD):
+                    place_outline._attach(ob, edge.node_group)
         _fill(ob, tile, p)
         ob[KEY] = key
         ob["fr_ground_none"] = key if p is None else ""

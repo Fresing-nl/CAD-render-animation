@@ -40,7 +40,7 @@ def prism(shape, outside=False):
     return bpy.data.objects.new(CUT, me)
 
 
-def group(cutter, cell, outside=None):
+def group(cutter, cell, outside=None, refine=False, tight=False, planar=False):
     ng = bpy.data.node_groups.new(MOD, "GeometryNodeTree")
     ng.description = CUT
     new, link = ng.nodes.new, ng.links.new
@@ -68,11 +68,45 @@ def group(cutter, cell, outside=None):
         border.operation = "LESS_THAN"
         link(near.outputs["Distance"], border.inputs[0])
         border.inputs[1].default_value = cell
+        if tight:
+            # Painted faces can already be split four ways on each axis.
+            # One of those smaller squares still fits within its own
+            # side length of the face centre, even on a slope.
+            side = new("ShaderNodeMath")
+            side.operation = "SQRT"
+            link(new("GeometryNodeInputMeshFaceArea").outputs[0], side.inputs[0])
+            limit = new("ShaderNodeMath")
+            limit.operation = "MINIMUM"
+            limit.inputs[1].default_value = cell
+            link(side.outputs[0], limit.inputs[0])
+            link(limit.outputs[0], border.inputs[1])
         split = new("GeometryNodeSeparateGeometry")
         split.domain = "FACE"
         link(source, split.inputs[0])
         link(border.outputs[0], split.inputs[1])
         source = split.outputs["Selection"]
+        # The second grid is useful only at the join on warped cells.
+        # With a clean cut, leave the original faces alone.
+        if refine:
+            sub = new("GeometryNodeSubdivideMesh")
+            sub.inputs["Level"].default_value = 1
+            link(source, sub.inputs[0])
+            source = sub.outputs[0]
+        if planar:
+            # Intersect in plan. Differently warped quads can lose a nearly
+            # straight corner on just one side of the join. Carry the height
+            # with the other interpolated point data through the operation.
+            z = new("ShaderNodeSeparateXYZ")
+            link(new("GeometryNodeInputPosition").outputs[0], z.inputs[0])
+            save = new("GeometryNodeCaptureAttribute")
+            save.domain = "POINT"
+            save.capture_items.new("FLOAT", "Height")
+            link(source, save.inputs["Geometry"])
+            link(z.outputs["Z"], save.inputs["Height"])
+            sheet = new("GeometryNodeTransform")
+            sheet.inputs["Scale"].default_value = (1,1,0)
+            link(save.outputs["Geometry"], sheet.inputs[0])
+            source = sheet.outputs[0]
         ray = new("GeometryNodeRaycast")
         link(tool, ray.inputs[0])
         ray.inputs["Ray Direction"].default_value = (0,0,1)
@@ -111,7 +145,19 @@ def group(cutter, cell, outside=None):
         keep.domain = "FACE"
         link(tri.outputs[0], keep.inputs[0])
         link(ray.outputs["Is Hit"], keep.inputs[1])
-        link(keep.outputs["Inverted" if outside else "Selection"], target)
+        if not planar:
+            link(keep.outputs["Inverted" if outside else "Selection"], target)
+        else:
+            back = new("ShaderNodeCombineXYZ")
+            sample = new("GeometryNodeSampleNearestSurface")
+            sample.data_type = "FLOAT"
+            link(sheet.outputs[0], sample.inputs["Mesh"])
+            link(save.outputs["Height"], sample.inputs["Value"])
+            link(sample.outputs["Value"], back.inputs["Z"])
+            restore = new("GeometryNodeSetPosition")
+            link(keep.outputs["Inverted" if outside else "Selection"], restore.inputs["Geometry"])
+            link(back.outputs[0], restore.inputs["Offset"])
+            link(restore.outputs[0], target)
     else:
         link(remove.outputs[0], target)
     return ng
@@ -164,7 +210,7 @@ def install(tmp, t, details):
                 ng.nodes.new("NodeGroupOutput")
                 groups[key] = ng
             else:
-                groups[key] = group(cutter, t.step if grid else None)
+                groups[key] = group(cutter, t.step if grid else None, tight=grid)
         _attach(ob, groups[key])
 
     for ob in maker_terrain.tiles(tmp):
@@ -226,6 +272,28 @@ def detach_sea(scene):
             ob.modifiers.remove(mod)
 
 
+def _background():
+    """Ground pieces and grass read the whole terrain collection. Hide
+    growth data on the distant copy without touching the shared mesh."""
+    from . import ground_pieces
+    ng = bpy.data.node_groups.new(MOD + " far", "GeometryNodeTree")
+    ng.description = CUT
+    for direction in ("INPUT", "OUTPUT"):
+        ng.interface.new_socket(name="Geometry", in_out=direction, socket_type="NodeSocketGeometry")
+    new, link = ng.nodes.new, ng.links.new
+    remove = new("GeometryNodeRemoveAttribute")
+    remove.inputs["Pattern Mode"].default_value = "Wildcard"
+    remove.inputs["Name"].default_value = "fr_tc_*"
+    link(new("NodeGroupInput").outputs[0], remove.inputs[0])
+    fine = new("GeometryNodeStoreNamedAttribute")
+    fine.data_type, fine.domain = "FLOAT", "FACE"
+    fine.inputs["Name"].default_value = ground_pieces.FINE
+    fine.inputs["Value"].default_value = 1.
+    link(remove.outputs[0], fine.inputs[0])
+    link(fine.outputs[0], new("NodeGroupOutput").inputs[0])
+    return ng
+
+
 def extend(scene, coll):
     """The far land starts at the cut. Use the other side of exactly the
     same surface up to the old square join. One set of heights, even after
@@ -237,6 +305,12 @@ def extend(scene, coll):
         return
     groups = {}
     outer = prism(t.outline, outside=True)
+    # Keep one grid across the whole strip. Subdividing nearly collinear
+    # bends can lose a sliver where two successive cuts meet in one face.
+    p = outline.ring(t.outline)
+    directions = p - np.roll(p, 1, axis=0)
+    directions /= np.linalg.norm(directions, axis=1)[:,None]
+    refine = np.min(np.linalg.norm(directions - np.roll(directions, 1, axis=0), axis=1)) >= .01
     for ob in [*maker_terrain.tiles(scene), *maker_water.objects(scene).values()]:
         mod = ob.modifiers.get(MOD)
         if not mod:
@@ -244,12 +318,21 @@ def extend(scene, coll):
         copy = bpy.data.objects.new("FR far edge", ob.data)
         copy.matrix_basis = ob.matrix_basis.copy()
         copy.hide_select = True
+        copy.visible_shadow = False
         coll.objects.link(copy)
         if view := ground_view.group_of([ob]):
             ground_view.give(copy, view)
         if any(node.type == "OBJECT_INFO" for node in mod.node_group.nodes):
             grid = maker_terrain.is_tile(ob)
             if grid not in groups:
-                groups[grid] = group(cutter, t.step if grid else None, outside=outer)
+                groups[grid] = group(cutter, t.step if grid else None, outside=outer, refine=refine, planar=not refine)
+                if grid:
+                    groups["near"] = group(cutter, t.step, refine=refine, planar=not refine)
+            if grid:
+                mod.node_group = groups["near"]
             _attach(copy, groups[grid])
+        if maker_terrain.is_tile(ob):
+            if "background" not in groups:
+                groups["background"] = _background()
+            _attach(copy, groups["background"])
     detach_sea(scene)

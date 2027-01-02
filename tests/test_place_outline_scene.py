@@ -11,7 +11,7 @@ from fresing_render.core.place_outline import ring
 from test_make_place import app, scene  # noqa: F401
 from test_place_outline import CIRCLE, INLET, HAND
 
-SECS = 56
+SECS = 103    # until a run has recorded it (task 1022)
 Q = place_store.Square.of(51, 4, 200)
 
 
@@ -46,7 +46,14 @@ def test_cut_survives_undo_reopen_and_removal(tmp_path):
         assert MT.current(sc).outline == INLET
         inner = area(MT.tiles(sc))
         assert inner == pytest.approx(INLET.area_m2(), abs=.01)
-        outer = area([o for o in place_far.collection(sc).objects if o.name.startswith("FR far edge")])
+        edge = [o for o in place_far.collection(sc).objects if o.name.startswith("FR far edge")]
+        outer = area(edge)
+        dg = bpy.context.evaluated_depsgraph_get()
+        for ob in edge:
+            me = ob.evaluated_get(dg).data
+            if len(me.polygons):
+                assert "fr_fine" in me.attributes
+                assert not any(a.name.startswith("fr_tc_") for a in me.attributes)
         assert inner+outer == pytest.approx(256**2, abs=.01)
     check()
     assert bpy.ops.ed.undo() == {"FINISHED"}

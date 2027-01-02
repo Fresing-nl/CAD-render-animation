@@ -1,4 +1,5 @@
 """1052b · invented place, in local metres. The square is also the old project."""
+SECS = 5      # until a run has recorded it (task 1022)
 import numpy as np
 import pytest
 

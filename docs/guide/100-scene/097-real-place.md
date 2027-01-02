@@ -185,6 +185,15 @@ village of 700 x 700 m took about 20 seconds, 1 km² of dense town a minute and 
 km² of dense town takes nearly a quarter of an hour and over 10 GB of memory. Most of that is worked out while you go on
 working. At the very end the window stands still for some seconds while Blender takes in all the new pieces.
 
+**Where the place ends.** The app gets a rectangle of map data around your drawing. With a circle or a line you drew,
+the ground you can work on ends at that line. A house stays whole if its centre is inside. Its garden stops at the edge.
+Turn off **Land to the horizon** to see the cut. Turn it on to see the ground and water beyond it.
+
+**Changing the outline.** Keep the same map centre and press **Make it again**. Read the list before you agree.
+Cancel to keep the current place. Ground brush work within both outlines carries over. You can still review open
+building proposals for houses that remain inside. A card for a house outside the new area comes down.
+An older project keeps its original rectangular ground until you choose another shape and make it again.
+
 <a id="far-land"></a>
 #### The far land: hills, woods and towns to the horizon
 
