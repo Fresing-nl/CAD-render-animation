@@ -55,3 +55,33 @@ def test_pasture(tmp_path):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         if own:
             fresing_render.unregister()
+
+
+def test_plough_step_name():
+    own = not hasattr(bpy.types.Scene, "fresing")
+    if own:
+        fresing_render.register()
+    try:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        scene = bpy.context.scene
+        scene.frame_end = 48
+        maker_terrain.make(scene, made=terrain.Terrain.new(80, 80, 1.))
+        bpy.ops.mesh.primitive_cube_add(location=(0, 0, 1))
+        ob = bpy.context.object
+        ob[build.PROP_KIND] = "part"
+        ob[build.PROP_NAME] = "Plough:1"
+        for f, x in [(1, 0.), (48, 4.)]:
+            ob.location.x = x
+            ob.keyframe_insert("location", frame=f)
+        scene.frame_set(9)
+        scene.fresing.life_omit = "crow pigeon geese cormorant"
+        assert bpy.ops.fresing.life() == {"FINISHED"}
+        assert "furrow" in scene.fresing.life_kinds.split()
+        assert scene.frame_current == 9
+        scene.fresing.life_omit += " gull"
+        life.rebuild(scene)
+        assert "furrow" not in scene.fresing.life_kinds.split()
+    finally:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        if own:
+            fresing_render.unregister()

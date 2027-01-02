@@ -1,5 +1,8 @@
 # 1047d · The farm, far off
 
+**16:59 UTC** · The plough test passed with the imported STEP name. Here is the revised coat at about ten metres in Blender. Next are the guide search and timing results.
+![The same cow standing, grazing and resting](cow-final.jpg)
+
 **16:56 UTC** · [Both films and the real footage](../../1047_page/d/README.md) are together for comparison. Both films played at phone width. Next I’ll check the cost with and without the animals.
 ![Sheep between bites](dike.jpg)
 

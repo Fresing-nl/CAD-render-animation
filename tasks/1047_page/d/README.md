@@ -22,7 +22,7 @@ Open a film from its picture. If GitHub has no player, choose **View raw**. The 
 
 [![Lorry passing five cows](../../1047/d/meadow.jpg)](meadow.mp4)
 
-[Real cows feeding](https://commons.wikimedia.org/wiki/File:Radevormwald_-_cattle_grazing_01_ies.ogv) · [Real cows resting](https://commons.wikimedia.org/wiki/File:Cows_AppletonFarms_Massachusetts_2024.webm) · [Cow at about ten metres](../../1047/d/cows.jpg)
+[Real cows feeding](https://commons.wikimedia.org/wiki/File:Radevormwald_-_cattle_grazing_01_ies.ogv) · [Real cows resting](https://commons.wikimedia.org/wiki/File:Cows_AppletonFarms_Massachusetts_2024.webm) · [Cow at about ten metres](../../1047/d/cow-final.jpg)
 
 ## [Sheep on the dike](dike.mp4)
 

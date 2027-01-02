@@ -6,7 +6,7 @@ import numpy as np
 
 from ..core import life_farm
 from ..core.life import World
-from . import life, maker_terrain
+from . import build, life, maker_terrain
 
 
 class _AboveGround:
@@ -28,8 +28,9 @@ def prepare(scene, world):
     if t is None:
         return
     plots = list(life_farm.fields(t))
+    named = re.compile(r"^(?:plough|plow)(?:[ :._-]|$)", re.I)
     plough = next((ob for ob in scene.objects if ob.type == "MESH"
-                   and re.match(r"^(?:plough|plow)(?:[ ._-]|$)", ob.name, re.I)
+                   and (named.match(ob.name) or named.match(ob.get(build.PROP_NAME) or ""))
                    and not ob.hide_render and life._moving(ob)), None)
     if not plots and plough is None:
         return
