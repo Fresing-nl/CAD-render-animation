@@ -301,12 +301,20 @@ def _drop(scene) -> bool:
     c = collection(scene)
     if c is None:
         return False
+    # Record the change on the terrain parent before freeing any IDs. Deleting
+    # the child globally also unlinks it from other terrains in the file.
+    top = MT.collection(scene)
+    top.children.unlink(c)
+    top.update_tag()
+    if c.users:
+        return True
     obs = list(c.objects)
-    meshes = [o.data for o in obs if o.data is not None]
-    if obs:
-        bpy.data.batch_remove(obs)
-    _clear(meshes)
     bpy.data.collections.remove(c)
+    gone = [ob for ob in obs if not ob.users]
+    if gone:
+        meshes = [ob.data for ob in gone if ob.data is not None]
+        bpy.data.batch_remove(gone)
+        _clear(meshes)
     return True
 
 
