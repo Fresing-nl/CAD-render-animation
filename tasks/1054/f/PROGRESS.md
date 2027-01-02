@@ -1,5 +1,9 @@
 # 1054f – Pictures and films render quicker
 
+**20:59 UTC** · [The report](REPORT.md) has the times, the remaining work and all three sets of choices. The last code push requested the full run. The lead can check it in Actions.
+Truck trials from left to right — reference, fewer samples, fewer bounces, higher noise threshold, noise removal off.
+![Five truck choices](coast-choices.jpg)
+
 **20:57 UTC** · All three 4K pictures and all 150 frames match pixel for pixel. The coast film took 362 seconds before and 333 after. The PC check now counts nine waits for ten frames.
 All 141 local tests passed. Next I’ll add the last five truck pictures and the timing table to the report.
 ![The full truck on the coast](coast.jpg)
