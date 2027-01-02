@@ -33,6 +33,7 @@ import math
 import time
 
 import bpy
+from .redraw import regions as redraw_regions
 from bpy.props import BoolProperty
 from mathutils import Vector
 
@@ -479,7 +480,7 @@ class FRESING_OT_pick_from_list(bpy.types.Operator):
         self._region, self._area, self._gen = got[0], context.area, _S["gen"]
         self._timer = context.window_manager.event_timer_add(0.04, window=context.window)
         context.window_manager.modal_handler_add(self)
-        self._region.tag_redraw()
+        redraw_regions(self._area, "WINDOW")
         return {"RUNNING_MODAL"}
 
     def execute(self, context):
@@ -529,7 +530,7 @@ class FRESING_OT_pick_from_list(bpy.types.Operator):
             i = core.row_at(b, _S["rows"], x, y)
             if i != _S["hover"] and (i >= 0 or not core.inside(b, x, y)):
                 _S["hover"], _S["since"] = i, time.perf_counter()
-                self._region.tag_redraw()
+                redraw_regions(self._area, "WINDOW")
             return {"RUNNING_MODAL"} if core.inside(b, x, y) else {"PASS_THROUGH"}
         if t in PASS:
             return {"PASS_THROUGH"}
@@ -538,7 +539,7 @@ class FRESING_OT_pick_from_list(bpy.types.Operator):
         if t in ("UP_ARROW", "DOWN_ARROW"):
             _S["hover"] = core.step(_S["rows"], _S["hover"], t == "DOWN_ARROW")
             show_row(_S["hover"])
-            self._region.tag_redraw()
+            redraw_regions(self._area, "WINDOW")
             return {"RUNNING_MODAL"}
         if t in ("RET", "NUMPAD_ENTER") and _S["hover"] >= 0:
             return self._picked(context, _S["hover"])

@@ -53,10 +53,12 @@ def test_hover_crosses_windows(monkeypatch):
     assert calls == [(2, "WINDOW")]
 
 
-def test_pick_list_hover(monkeypatch):
+@pytest.mark.parametrize("panes", (1, 4))
+def test_pick_list_hover(monkeypatch, panes):
     from fresing_render.blender import hover, pick_list as pick
     calls = []
     op = NS(_gen=9, _region=NS(x=0, y=0, tag_redraw=lambda: calls.append((1, "WINDOW"))), _area=area(calls, 1))
+    op._area.regions.extend(area(calls, 1).regions[0] for _ in range(panes - 1))
     monkeypatch.setattr(pick, "_S", dict(on=True, gen=9, hover=-1, rows=[]))
     monkeypatch.setattr(hover, "undo_asked", lambda *_: "")
     monkeypatch.setattr(pick, "box_for", lambda *_: None)
@@ -65,7 +67,7 @@ def test_pick_list_hover(monkeypatch):
     e = NS(mouse_x=4, mouse_y=4, type="MOUSEMOVE", value="NOTHING")
     for _ in range(2):
         pick.FRESING_OT_pick_from_list.modal(op, None, e)
-    assert calls == [(1, "WINDOW")]
+    assert calls == [(1, "WINDOW")] * panes
 
 
 def test_marker_shade_lives_one_draw(monkeypatch):
@@ -114,3 +116,10 @@ def test_wear_sliders_read_selection_once(monkeypatch):
         assert len(calls) == i
     wear._choice()
     assert len(calls) == 3
+
+
+def test_pulse_refreshes_both_views_without_panels(monkeypatch):
+    from fresing_render.blender import part_show
+    calls, _ = windows(monkeypatch, part_show)
+    part_show._redraw()
+    assert calls == [(1, "WINDOW"), (2, "WINDOW")]

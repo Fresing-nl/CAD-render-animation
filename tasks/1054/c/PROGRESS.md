@@ -1,5 +1,8 @@
 # 1054c – Every click and panel at once
 
+**20:25 UTC** · Keep the pulsing part highlight out of side panels. The quad-view test covers all four panes. Next comes hover over a path.
+![Keep the pulsing part highlight out of side panels](06.jpg)
+
 **20:24 UTC** · Share the current wear choice between sliders. A new draw checks the selection again. Next I’ll measure change handlers.
 ![Share the current wear choice between sliders](05.jpg)
 

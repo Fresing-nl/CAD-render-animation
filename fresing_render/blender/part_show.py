@@ -562,11 +562,12 @@ def _free_gpu() -> None:
 
 
 def _redraw() -> None:
+    from .redraw import regions
     wm = getattr(bpy.context, "window_manager", None)
     for win in getattr(wm, "windows", ()):
         for area in win.screen.areas:
             if area.type == "VIEW_3D":
-                area.tag_redraw()
+                regions(area, "WINDOW")
 
 
 def still_wanted(context=None) -> bool:
