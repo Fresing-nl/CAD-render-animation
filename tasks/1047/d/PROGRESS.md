@@ -1,5 +1,8 @@
 # 1047d · The farm, far off
 
+**16:56 UTC** · [Both films and the real footage](../../1047_page/d/README.md) are together for comparison. Both films played at phone width. Next I’ll check the cost with and without the animals.
+![Sheep between bites](dike.jpg)
+
 **16:49 UTC** · Round two. The coat stays put, the cow rises one foreleg at a time and the walker clears the cab. The sheep now look up between bites. Next is the guide and cost check.
 ![The revised meadow](meadow.jpg) ![The revised dike](dike.jpg)
 

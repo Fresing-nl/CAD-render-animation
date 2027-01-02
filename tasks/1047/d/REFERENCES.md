@@ -6,3 +6,5 @@ Links only. No material from these pages is in the meshes or films.
 * Sheep · [meadow photos](https://commons.wikimedia.org/wiki/Category:Grazing_sheep), [James Howe drawings](https://commons.wikimedia.org/wiki/Category:Drawings_of_sheep), [feeding](https://commons.wikimedia.org/wiki/File:Sheep_grazing_in_the_countryside.webm), [moving flock](https://commons.wikimedia.org/wiki/File:Schaftrieb_2024a.webm). Broad fleece, narrow bare legs. Heads disappear in the grass when seen from behind.
 * Horses · [pictures](https://commons.wikimedia.org/wiki/Category:Grazing_horses), [drawings](https://commons.wikimedia.org/wiki/Category:Drawings_of_horses), [grazing](https://commons.wikimedia.org/wiki/File:A_grazing_horse_at_the_%C3%89comus%C3%A9e_de_la_Bintinais.webm). Dropped neck, forward forefoot, long dark tail.
 * [Border collie](https://commons.wikimedia.org/wiki/Category:Border_Collie) · light collar, upright ears, blaze. Crow and gull use [the birds already studied for 1047b](../b/REFERENCES.md).
+
+For the independent comparison of the dike film · [sheep by the Elbe](https://commons.wikimedia.org/wiki/File:Sheeps_near_Elbe_river.webm).
