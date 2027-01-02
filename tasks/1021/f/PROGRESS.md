@@ -1,5 +1,8 @@
 # 1021f · The tools the AI missed
 
+**16:51 UTC** · Kept the fitted windows and gave each path a solid door. The same 38 changes held on the village and town recheck. Next I’ll check the parking surface and Review previews.
+![Village fronts before and after the door fix](doors.jpg)
+
 **16:45 UTC** · All 101 changes held across five places. Two blind readers chose the changed side 39 and 38 times out of 50. [Pairs and ballots](VOTES.md).
 ![Farm before and after](views/farm-0.jpg)
 

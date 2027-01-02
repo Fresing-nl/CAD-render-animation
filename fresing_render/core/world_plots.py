@@ -23,7 +23,7 @@ OPTIONS = {
 FIELDS = (*OPTIONS, "setback", "parked")
 
 
-def obstacle(laid, house, field, ring, reserved):
+def obstacle(laid, house, field, ring):
     book = laid.book
     low, high = ring.min(0), ring.max(0)
     if (low < book.rect[:2]).any() or (high > book.rect[2:]).any():
@@ -47,11 +47,6 @@ def obstacle(laid, house, field, ring, reserved):
                 width = p.refs["wide"] - .2
             if gap(ring, True, *book.segs(p)) < width/2 + .05:
                 return p.name
-    for name, kind, other in reserved:
-        if name == house.name and {kind, field} <= {"drive", "parked"}:
-            continue
-        if not P.apart(ring, other, .04):
-            return f"the {kind} of {name}"
     return ""
 
 
@@ -111,7 +106,7 @@ def plan(laid, p, v, reserved):
     if "path" in v:
         rows = wall_rows(p, v).get(side)
         if rows and "D" not in rows[0]:
-            return plan, ("path", "needs a front door on the street wall")
+            return plan, ("path", "needs a front door on the street wall", ("windows", side))
         door = next(np.array(q)+shift for q, _, front in front_doors(p, v) if front)
         road = laid.book.piece(street)
         ds, on = to_segments(door, *laid.book.segs(road))
@@ -127,9 +122,15 @@ def plan(laid, p, v, reserved):
     taken = list(reserved)
     for field, rings in parts.items():
         for ring in rings:
-            why = obstacle(laid, p, field, ring, taken)
+            why = obstacle(laid, p, field, ring)
             if why:
                 return plan, (field, f"would run into {why}")
+            for name, kind, other in taken:
+                if name == p.name and {kind, field} <= {"drive", "parked"}:
+                    continue
+                if not P.apart(ring, other, .04):
+                    conflict = [(kind, "")] if name == p.name else []
+                    return plan, (field, f"would run into the {kind} of {name}", *conflict)
             if field != "setback":
                 taken.append((p.name, field, ring))
     reserved.extend(taken[len(reserved):])
@@ -192,9 +193,35 @@ def build(laid, place, out, rects):
         workshop_site.sync(t, ws)
 
 
+def _entrances(out):
+    """Where there was no specified row, keep the mapped glazing and fit a
+    framed door at the checked end of the walk. Explicit openings win."""
+    ws, laid = out._place.workshop, out._laid
+    rooms = {r.id: r for r in ws.rooms}
+    walls = {(w.a, w.b): w for w in ws.walls}
+    for name, parts in laid.plots.items():
+        if "path" not in parts:
+            continue
+        p = laid.book.piece(name)
+        if p.front[0] in wall_rows(p, laid.changed[name]):
+            continue
+        door = parts["path"][0][2:].mean(0)
+        for rid in p.refs["rooms"]:
+            ns = rooms[rid].nodes
+            for a, b in zip(ns, ns[1:]+ns[:1]):
+                w = walls.get((a, b)) or walls.get((b, a))
+                if w and math.dist(door, np.add(ws.nodes[a], ws.nodes[b])/2) < .02:
+                    bays = w.more.get("place_bays", [])
+                    span = math.dist(ws.nodes[a], ws.nodes[b])
+                    w.more["place_bays"] = [[.5, 1., 0., 2.15, "door"]] + [
+                        q for q in bays if q[-1] != "door" and
+                        (q[2] >= 2.15 or abs(q[0]-.5)*span > .56+q[1]/2)]
+
+
 def paint(out, t):
     """Detailed land can replace the initial paint. Apply the user's choice last."""
     from .world_names import SLOT_KINDS
+    _entrances(out)
     g, laid = P.Grid.of(t), out._laid
     rects = []
     for (name, field), (indices, channels) in out._paint.items():

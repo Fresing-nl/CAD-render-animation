@@ -244,8 +244,6 @@ def _buildings(laid, place, out: Written, rects: list) -> None:
             for r in built:
                 r.roof_material = m
         rows = wall_rows(p, v)
-        if "path" in v and p.front and p.front[0] not in rows:
-            rows[p.front[0]] = ["WDW"]
         if rows:
             _windows(ws, walls, mine, p, now, rows, free, out)
             doors = True
@@ -496,8 +494,9 @@ def _clear_tree(t, place, book, p: Piece, out: Written):
     rows = np.arange(max(j, 0), min(j+2, ch.shape[0]))
     cols = np.arange(max(i, 0), min(i+2, ch.shape[1]))
     cells = (rows[:, None] * ch.shape[1] + cols).ravel()
-    if ch.flat[cells].any():
-        out._paint[p.name, "gone"] = cells, {"s_" + lid: 0.}
+    if not ch.flat[cells].any():
+        return None
+    out._paint[p.name, "gone"] = cells, {"s_" + lid: 0.}
     ch.flat[cells] = 0.
     return x - 2, y - 2, x + 2, y + 2
 

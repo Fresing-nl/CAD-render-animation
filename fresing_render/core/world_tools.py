@@ -494,7 +494,7 @@ class WorldSession(Session):
         many = sum(cost(self.book, r) for r in rows)
         if self.used["changes"] + many > self.limits.changes:
             raise Refused(f"This run may still make {plural(max(self.limits.changes - self.used['changes'], 0), 'change')} of {self.limits.changes}, and these are "
-                          f"{many}{' (every house of an area and each car count)' if many > len(rows) else ''}: take the most important ones, or stop and tell the user.")
+                          f"{many}{' (every house of an area counts, as does each parked car)' if many > len(rows) else ''}: take the most important ones, or stop and tell the user.")
         for r in rows:
             k = (r.piece, r.field, r.wall)
             if self._flips.get(k, 0) >= FLIPS and r.field != "put":

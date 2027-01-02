@@ -803,12 +803,14 @@ def lay(book: Book, layer: Layer, extra=(), *, unresolved=()) -> Laid:
                 if any(k in v for k in world_plots.FIELDS):
                     parts, obstacle = world_plots.plan(out, p, v, reserved)
                     if obstacle:
-                        field, why = obstacle
-                        key = (name, field, "")
-                        # Do not let a later move displace an earlier choice or a hand row.
-                        move = (name, "setback", "")
-                        if move in win and win[move].by != "hand" and (win[key].by == "hand" or win[move].no > win[key].no):
-                            key = move
+                        field, why, *clashes = obstacle
+                        # Preserve hand rows and earlier choices when two parts need the same space.
+                        if not clashes:
+                            clashes.append(("setback", ""))
+                        if field in ("drive", "path") and v.get("parked"):
+                            clashes.append(("parked", ""))
+                        choices = [(name, field, ""), *((name, f, wall) for f, wall in clashes)]
+                        key = max((k for k in choices if k in win), key=lambda k: (win[k].by != "hand", win[k].no))
                         lose(key, f"The {FIELDS[field].words} of {name} {why}")
                         continue
                     out.plots[name] = parts

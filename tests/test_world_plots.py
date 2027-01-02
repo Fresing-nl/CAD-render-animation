@@ -1,14 +1,11 @@
 """1021f · plots, named plants and actual results after fitting."""
-import numpy as np
-import pytest
-
-from test_world_finish import H, WE, WT, SEEN, make, session, accept, finish, place_fit
+from test_world_finish import H, WE, WT, SEEN, make, session, accept, finish
 
 
-def plot(y=17):
+def plot(y=17, width=14):
     m = H.made.Map(1)
     m.street([(-60, 0), (60, 0)], "residential", width=6)
-    m.area(m.box(0, y, 14, 9), building="house")
+    m.area(m.box(0, y, width, 9), building="house")
     m.node((22, 16), natural="tree")
     m.area(m.box(-25, -25, 30, 30), landuse="farmland")
     return m
@@ -52,9 +49,19 @@ def test_finished_plot_replay_and_one_undo():
         assert b.piece(HOME).at == (0., 19.)
         assert not WE.lay(b, s.layer).aside
         assert len(pl.workshop.rooms) == 3
+        assert any([.5, 1., 0., 2.15, "door"] in w.more.get("place_bays", []) for w in pl.workshop.walls)
         from fresing_render.core import workshop as W
         assert len(W.from_data(W.to_data(pl.workshop)).rooms) == 3
     assert len(s.layer.take_back(run="run")) == 10
     pl, data, b = make(m)
     rd, _ = finish(pl, b, s.layer)
     assert len(pl.workshop.rooms) == 1 and not rd.things
+
+
+def test_new_wing_cannot_take_the_hand_terrace():
+    _, _, b = make(plot(width=9))
+    s = session(b)
+    s.layer.hand(b, HOME, "terrace", "concrete")
+    got = s.call("world_change_building", dict(pieces=[HOME], volume="extension", **SEEN))
+    assert "refused" in got and "terrace" in str(got)
+    assert WE.lay(b, s.layer).changed[HOME] == {"terrace": "concrete"}
