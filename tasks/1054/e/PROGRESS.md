@@ -1,5 +1,8 @@
 # 1054e – Start, open, first click, save
 
+**21:46 UTC** • The farm and coast return sooner. The farm still takes longer to finish. All four projects matched after save and backup. Next I’ll check the first hedge click and full plant detail.
+![Open time in seconds on the farm and the coast](times.jpg)
+
 **21:43 UTC** • Plants in view appear before the detail for a picture. The tester caught a bark and leaf mix-up. The fix passed the picture and undo checks. Next I’ll compare the four projects.
 ![Render and undo checks for 36 plant shapes](plants.jpg)
 
