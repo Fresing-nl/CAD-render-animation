@@ -79,7 +79,10 @@ def stand(v, base, o: Way) -> Rig:
         nodes.append(Node("side", "Side shift", head, (v.face, 0.0, o.foot + .2), "slide", lambda p, at: p["side"], (0.0, 1.0, 0.0)))
         head = "side"
     b, look = v.face - back_of(v), {"high": round(.46 * s, 3), "thick": round(.040 * s, 3), "r": round(s, 3)}
-    puts += [Put("lm_carriage", {**look, "wide": round(min(o.plate, inner * 1.25), 3), "long": round(o.deep * .72 + .018, 3), "bend": round(inner, 3)}, "carriage", (b, 0.0, .05), "arm"),
+    # The upper fork bar swings back about the low pin by up to 27 mm.
+    # Set the front edge back on a tilting carriage, preserving roller centres.
+    setback = .017 if o.reach else 0.
+    puts += [Put("lm_carriage", {**look, "drop": setback, "wide": round(min(o.plate, inner * 1.25), 3), "long": round(o.deep * .72 + .018, 3), "bend": round(inner, 3)}, "carriage", (b, 0.0, .05), "arm"),
              Put("lm_plate", {**look, "wide": round(o.plate, 3), "bend": round(inner, 3), "drop": 1.0 if o.side and not o.reach else 0.0}, head, (b, 0.0, .05), "arm")]
     # ---- cylinders
     r = .026 * s + .004
@@ -106,7 +109,7 @@ def stand(v, base, o: Way) -> Rig:
     xw = x0 + o.deep * .60
 
     names = ["mast", *(f"mast_{k + 1}" for k in range(1, o.n)), "carriage"]
-    bar = b - .040 * s - .002 - .018 * s - .004 - max(0, (s - 1) * .02)         # the back of the carriage's upper bar
+    bar = b - setback - .040 * s - .002 - .018 * s - .004 - max(0, (s - 1) * .02)         # the back of the carriage's upper bar
 
     def low(at):                                               # a chain's fixed end: on a lug at the section's foot, under the ones inside it
         return o.foot + .004 * names.index(at) + .046
@@ -209,7 +212,7 @@ def rails(m, v):
 def carriage(m, v):
     """What runs in the rails: two cheeks with their rollers, two bars across, the chains' anchors. x = 0 the front of what hangs on it."""
     s, z, inner, t = v.r, v.high, v.bend, v.thick
-    x1, x0 = -t - .002, -t - .018 - v.long
+    x1, x0 = -t - .002 - v.drop, -t - .018 - v.long
     y = inner / 2 - .020
     web = [(x0 + .03, z * .16), (x1, z * .05), (x1, z * 1.02), (x1 - .02, z * 1.22), (x0 + .07 * s, z * 1.22), (x0 + .03, z * 1.02)]
     if m.near:
@@ -350,6 +353,6 @@ STAGES = Field("stages", "Sections", (Option("2", "Two", 5), Option("3", "Three"
 FREE = Field("free", "Lifts without growing", (Option("small", "A little", 4), Option("full", "Full free lift", 2)))
 
 SHAPES = tuple(Shape(i, t, fn, asks=a) for i, t, fn, a in (
-    ("lm_rails", "Mast section", rails, ("high", "wide", "long", "thick", "part", "count", "r", "bend")), ("lm_carriage", "Fork carriage", carriage, ("high", "wide", "long", "thick", "r", "bend")), ("lm_plate", "Fork bars", shift, ("high", "wide", "thick", "r", "bend", "drop")),
+    ("lm_rails", "Mast section", rails, ("high", "wide", "long", "thick", "part", "count", "r", "bend")), ("lm_carriage", "Fork carriage", carriage, ("high", "wide", "long", "thick", "r", "bend", "drop")), ("lm_plate", "Fork bars", shift, ("high", "wide", "thick", "r", "bend", "drop")),
     ("lm_pivot", "Mast's ears", pivot, ("long", "wide", "r", "thick", "bend", "sizes")), ("lm_foot", "Cylinder ears", foot, ("wide", "r", "long")), ("lm_bracket", "Cylinder bracket", bracket, ("long", "r", "part", "bend", "thick")), ("lm_wheel", "Chain wheel", wheel, ("r", "wide", "part")), ("lm_anchor", "Chain anchor", anchor, ("long", "r", "part", "bend"))))
 MODULES = SHAPES

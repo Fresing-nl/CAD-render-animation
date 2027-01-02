@@ -28,14 +28,17 @@ def fit(r, v, base, q):
               Node("reel", "Spring return drum", base, (b - .117, 0, .205), "y", lambda p, at: -math.degrees(p["reach"] / .087))):
         r.nodes[n.id] = n
     u, _, z = r.nodes["nod"].at
+    # Leave at least 3 mm between the 49 mm tilt foot and the nearer cheek.
+    clear = next(p.v["bend"] for p in r.puts if p.shape == "lm_carriage") / 2 - .040
+    tilt_y = min(.145, clear - .028)
     for node in ("gate", "tray", "runner", "cover", "reel", base, "reach", "nod", "carriage", "side"):
-        r.puts.append(Put("reach_service", {"part": node, "sizes": (a, b, x, y, v.floor, v.deck, q["tower"], u, z, r.nodes["mast"].at[0])}, node, kind="body", full_only=True))
+        r.puts.append(Put("reach_service", {"part": node, "sizes": (a, b, x, y, v.floor, v.deck, q["tower"], u, z, r.nodes["mast"].at[0], tilt_y)}, node, kind="body", full_only=True))
     for i, yy in enumerate((-.0225, .0225)):
         def feed(at, p, y=yy):
             return [(b-.117, y, .292), at("reach", (r.nodes["mast"].at[0]-.069, y, .292), base)]
         r.lines.append(Line(f"drum_{i}", "Reach pressure" if i else "Reach return", base, feed, "hose", {"r": .007}, False, full_only=True))
     r.rams += [Ram("shift", "Side shift", ("nod", (u, -.16, z+.135)), ("side", (u, .074, z+.135)), .016, (1, 0, 0), full_only=True),
-               Ram("fork_tilt", "Carriage tilt", ("carriage", (u - .079, .145, z + .045)), ("nod", (u, .145, z + .201)), .014, full_only=True)]
+               Ram("fork_tilt", "Carriage tilt", ("carriage", (u - .079, tilt_y, z + .045)), ("nod", (u, tilt_y, z + .201)), .014, full_only=True)]
 
 
 def leaf(v):
@@ -59,7 +62,7 @@ def leaf(v):
 
 
 def service(v):
-    a, b, x, y, f, d, tower, u, pivot, mast = v.sizes
+    a, b, x, y, f, d, tower, u, pivot, mast, tilt_y = v.sizes
     z, mid = (f + d) / 2, (a + b) / 2
     w, h = b - a, d - f
     out = []
@@ -126,7 +129,7 @@ def service(v):
             for s in (-1, 1):
                 pipe("TILT PIN", "zinc", .014, (u, s*.13, pivot), (u, s*.20, pivot))
                 box("PIN EAR", "blackpaint", (u-.031, s*.18, pivot), (.094, .014, .043))
-            box("TILT FOOT", "blackpaint", (u-.079, .145, pivot+.045), (.044, .049, .042))
+            box("TILT FOOT", "blackpaint", (u-.079, tilt_y, pivot+.045), (.044, .049, .042))
         elif v.part == "nod":
             box("TILT CROSSHEAD", "blackpaint", (u, 0, pivot+.201), (.026, .382, .030))
             for s in (-1, 1):

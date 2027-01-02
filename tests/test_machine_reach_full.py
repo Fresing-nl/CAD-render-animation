@@ -1,6 +1,6 @@
 """1042d · The two trial machines. Dimensions in tasks/1042/d/REF.md."""
 
-SECS = 36      # until a run has recorded it (task 1022)
+SECS = 74      # until a run has recorded it (task 1022)
 import bpy  # noqa: F401
 import numpy as np
 import pytest
@@ -161,3 +161,25 @@ def test_stacker_stops_the_rotator_before_the_swept_corner_hits():
         assert abs(turn(84*side, **{"raise": 0})) < 40
         assert abs(turn(112*side, **{"raise": 59})) < 20
         assert turn(90*side, extend=5, long=11.985, **{"raise": 10}) == 90*side
+
+
+def test_carriage_cheeks_clear_the_tilt_cylinder_and_fork_bars():
+    """The narrow carriage caught its cylinder. The upper fork bar swung into both cheeks at 4 degrees."""
+    from machine_hits import solid
+
+    truck = F.starts("reach_truck")["reach_1_6t"][1]
+    for width, tilt, side in ((1.14, 0, 0), (1.12, 4, -.05), (1.27, 4, .05)):
+        lay = F.FRAME.layout({**truck, "width": width, "to_tilt": tilt, "to_side": side})
+        cheeks, moving = [], []
+        for pc in lay.full_pieces():
+            if pc.node not in ("carriage", "nod", "side", "ram_fork_tilt", "ram_fork_tilt_rod", "ram_shift"):
+                continue
+            for p in modular.placed(modular.model_of(pc, "full", False, F.BUDGET), pc).parts:
+                if p.name == "CARRIAGE CHEEK":
+                    cheeks.append(solid(p))
+                elif pc.node != "carriage" or p.name == "TILT FOOT":
+                    moving.append((p.name, solid(p)))
+        assert len(cheeks) == 2 and {"FORK BAR", "CYLINDER", "TILT FOOT"} <= {n for n, _ in moving}
+        for cheek in cheeks:
+            for name, part in moving:
+                assert (cheek ^ part).volume() < 1e-8, (width, tilt, side, name)
