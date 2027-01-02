@@ -938,7 +938,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1047b | **Life: the core, gulls in the air, birds that sit and fly up** (0806 L1, L2; owner 2 Jan) – clips for his OK | second AI | GPT-6.3 Astra · High | built, read: good; **waits for his look** (Reviews page, 2 Jan) | tasks/1047-nature-that-moves.md |
 | 1047c | **Under water: shoals, fish, a seal, crabs** (0806 L4) – clips for his OK | second AI | GPT-6.3 Astra · High | **can start**: 1047b’s core stands (2 Jan) | tasks/1047-nature-that-moves.md |
 | 1047d | **The farm, far off: cows, sheep, crows** (0806 L3) – clips for his OK | second AI | GPT-6.3 Astra · High | **can start**: 1047b’s core stands (2 Jan) | tasks/1047-nature-that-moves.md |
-| 1050a | **The whole world judged and measured: twelve places** (1020f) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
+| 1050a | **The whole world judged and measured: twelve places** (1020f) | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/1050-the-week-to-9-january.md |
 | 1050b | **A town of thousands of houses stays quick** (1018d) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1046e | **Check this front: a real street, house by house** (1046d’s advice) – page for him | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1050c | **People who hold up at two metres** – pictures and clips for his OK | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
