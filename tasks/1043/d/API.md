@@ -55,3 +55,8 @@ A lifting trough needs at least 14 m of approach at either end. The fixed
 gates belong to the canal. The other pair travels with the tray. A dry
 station between a gate and an inclined trough has no water level and raises
 ValueError. Use the actual wet intervals in reaches. Work in metres.
+
+Plan.sites records the fixed ground profile for each lock or lift. Use
+land.fit for the terrain cut. Plan.trees supplies the shared plant builder
+with positions in the canal's coordinate system. Pass month (1–12, default
+June) to build for the tree rows. The joined place uses its green setting.

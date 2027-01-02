@@ -24,7 +24,7 @@ def example(name):
     if kind == 'weight':
         eye, aim, lens = (96,-17.5,1.7), (96,-5,1), 32
     if incline:
-        eye, aim, lens = (131,-65,22), (100,0,-3), 35
+        eye, aim, lens = (131,-65,33), (100,0,-3), 35
     if kind == 'running':
         eye, aim, lens = (120,-12,-7.2), (109,0,-8), 34
     if swing:
@@ -84,6 +84,12 @@ def example(name):
                                      (v,sign*330,k-.4),(u,sign*330,h-.4)][::sign])
     for u in (-80,280):
         land.box('grass', u, 0, field(u)-2.02, 160, 650, 2)
+    if swing:
+        # The task ends at the ramp toes. Continue the sample road to the wood.
+        from fresing_render.core.waterway_things.swing import dimensions
+        half, offset, heel, nose = dimensions(plan.section, site['setup'])
+        for side, toe in ((-1, nose-offset+16), (1, offset+heel+16)):
+            land.box('asphalt', 100, side*(toe+12), .425, 2*half, 24, .07)
     pieces = plan.pieces+[land]
     made = time.perf_counter()
     weather = 'grey' if kind in ('swingring','entry') else 'morning' if kind in ('keeper','running') else 'noon'

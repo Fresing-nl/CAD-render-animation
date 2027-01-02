@@ -1,5 +1,8 @@
 # 1043d · Canals and waterways
 
+**2 Jan 16:44 UTC** · From one camera the lock drops 1.8 m. The low canal stays still until the lower gates open onto matching water. Next are the corrected lift drawings and stronger wheel frames.
+![pound-0](../../1043_page/d/pound-0.jpg) ![pound-50](../../1043_page/d/pound-50.jpg) ![pound-100](../../1043_page/d/pound-100.jpg)
+
 **2 Jan 16:40 UTC** · Both ends now join the waterside path. The lamp clears the cottage and the ladder is visible from a boat. Next I’ll compare the lock levels from one camera.
 ![avenue](../../1043_page/d/avenue.jpg) ![keeper](../../1043_page/d/keeper.jpg) ![quay](../../1043_page/d/quay.jpg)
 
