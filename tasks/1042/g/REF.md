@@ -15,6 +15,15 @@ Metres unless noted. Published figures below are from search extracts of the lin
 
 The 4.92 length, wheelbases and tyre sizes come from the old estate and leisure pickup sizes. The pickup track follows the drawing. Other dimensions including panel curves, pillar positions, suspension locations and opening angles are estimates. A 4 mm shut line is the design target. Photo perspective, lens and variant differ, so a photograph alone cannot certify 10 mm.
 
+## Round 2 · Production vehicles used for the revision
+
+I used photographs for the shapes of the panels and the published dimensions for scale. I could read the figures and descriptions extracted from the linked drawings. The original PDF downloads were blocked, so the contours between those figures are my own estimates.
+
+- **Linde.** The [Superb Combi IV data sheet](<https://webapps.skoda-auto.sk/Cenniky-a-katalogy/techdata/Skoda_Superb_Combi-NG_technickeudaje.pdf>) gives 4,902 × 1,849 × 1,482 mm and 2,841 mm between axles. The [Superb four views](<https://www.skoda-auto.com/_doc/55b04606-f411-4f3f-bf89-a1827cd4b8eb>) describe the 4,912 mm saloon. For the orange comparison outline I assumed its 1,121 mm rear overhang and derived the 940 mm front overhang from the Combi length. Those two figures are estimates. The blue model retains the original project wheelbase of 2,839 mm.
+- **Estate profile.** The [Volvo V90 side and plan views, p. 3](<https://www.volvocars.com/files/cs/v3/assets/blt84e01a6904dbd2e8/blt399515593901d5e9/67b52c45b8af3ec21a899c5b/MY24_V90_5.pdf?branch=prod_alias>) show a longer wheelbase of 2,940 mm over a 4,945 mm length. I used the V90 and Passat photos linked in the overlay table to judge the windscreen slope and how the roof and lower edge of the glass converge at the rear quarter. The new sill recess and raised shoulder run across the door cuts.
+- **Kade.** The [Amarok MY26 drawings and dimension table](<https://www.volkswagen.com.au/idhub/content/dam/onehub_pkw/importers/au/model/amarok/2026/VW_CV_Amarok_MY26.pdf>) give a 5,350 mm body with 865 and 1,215 mm overhangs, a 3,270 mm wheelbase, 1,620 mm track and 1,224 mm between the wheel housings in the bed. These constrain the cab, axle and load box positions. I used the 1,910 mm width excluding mirrors.
+- **Double cab details.** The [Ranger double cab drawings](<https://globalvans.co.uk/avm/images/vans/FOFR/Ford%20New%20Ranger%20Brochure%202023.pdf>) show a comparable 5,370 mm length. The Ranger and Amarok photos below helped set the cab rake, hood height, arch lips, headlamp surrounds and the braces behind the cab. The photos span several generations and trims.
+
 ## Structure and drive
 
 Linde uses a welded passenger cell. Sills, pillars and crossmembers around the doors carry the roof. The front cradle carries a transverse engine and transaxle, with short shafts to the front hubs. The luggage floor spans the rear tubs. The hatch loads the rear roof header.
@@ -138,9 +147,9 @@ Independent views of main's parked estate and quay pickup, 1.5 m from the faces,
 
 ## Overlay check
 
-The [estate](../../1042_page/g/car.svg) and [pickup](../../1042_page/g/pickup.svg) drawings show the nominal envelope in orange behind the body sections. The side and plan points come from the original loft tables. The front and rear outlines are construction sketches. Use the orthographic views on the [review page](../../1042_page/g/README.md) to judge the finished corners.
+The [estate](../../1042_page/g/car.svg) and [pickup](../../1042_page/g/pickup.svg) drawings project the revised Full meshes in blue onto side, plan, front and rear views. The orange lines show reference sizes, aligned to the ground and front axle. The trace uses visible edges and material boundaries, so small gaps can disappear at this scale. Measured model sizes are in the [report](REPORT.md).
 
-I placed the side panel vertices over five photographs per vehicle, using the two visible hubs for the axle line and interpolating the vertical scale from the tyre radii. These are the wheel centres in pixels from the top left of each 346 × 186 comparison cell. Each pair is front then rear, followed by the corresponding radii. The photos stay with their publishers.
+I repeated the photo check with the revised surfaces. I placed the side panel vertices over five photographs per vehicle, using the two visible hubs for the axle line and interpolating the vertical scale from the tyre radii. These are the wheel centres in pixels from the top left of each 346 × 186 comparison cell. Each pair is front then rear, followed by the corresponding radii. The photos stay with their publishers.
 
 | Vehicle | Photo | Front | Rear | Radii |
 | --- | --- | --- | --- | --- |

@@ -1,36 +1,36 @@
-# 1042g · Linde and Kade
+# 1042g · Linde and Kade · Round 2
 
-**Meant to reach** — Draw a new estate and crew pickup that hold up in close views.
+**Meant to reach** — Base both vehicles on real cars, photos and 2D drawings.
 
-**Reached** — Both are ready to look at, with four opening doors, a bonnet and a rear gate on each.
+**Reached** — I reshaped both bodies, windows, lights and wheels. The drawings compare each model with published dimensions.
 
-**Not part of it** — SUVs and the other cars wait for your look. Reflections still kink at some edges, and the photos cannot confirm 1 cm accuracy.
+**Not part of it** — Some reflections still kink. The photos cannot confirm 1 cm accuracy. SUVs and the other 1042g vehicles are on hold.
 
-**Next** — After your look, refine the surfaces and remaining mechanical details before extending 1042g.
+**Next** — Your look at these two, then the remaining surface work.
 
-The earlier views show the parked estate and quay pickup on main. Each pair uses the same camera. The plates are blank in these studio views. Tap a picture for the large version.
+The first and revised versions use the same camera. Tap any picture to enlarge it. In the drawings, blue shows the model and orange shows the reference dimensions.
 
 [Photographs and drawings](../../1042/g/REF.md) · [Engineering report](../../1042/g/REPORT.md)
 
 ## Linde · Estate
 
-**Meant to reach** — Give the estate a continuous roofline and a usable boot.
+**Meant to reach** — Give Linde the proportions of a long European estate.
 
-**Reached** — The hatch lifts above the lined boot. The bonnet opens over a transverse engine.
+**Reached** — I used the Superb Combi dimensions and V90 and Passat photos to redraw the pillars, rear side glass, bonnet and shoulders.
 
-**Not part of it** — The upper door corners and rear arches still catch sharp reflections.
+**Not part of it** — The upper doors and rear arches still catch sharp reflections.
 
-**Next** — Revisit the roof joins and door trim after your look.
+**Next** — Check the roof joins and door trim after your look.
 
-[Open load space reference](https://www.autoevolution.com/news/skoda-details-the-660-liter-boot-of-the-new-superb-combi-96841.html)
+[V90 front](<https://commons.wikimedia.org/wiki/File:Volvo_V90_%28SPA%29_1X7A0384.jpg>) · [V90 rear](<https://commons.wikimedia.org/wiki/File:2017_Volvo_V90_Momentum_in_Black_Stone%2C_rear_right%2C_2025-05-17.jpg>) · [Passat rear](<https://commons.wikimedia.org/wiki/File:2018_Volkswagen_Passat_GTE_Advance_S-A_1.4_Rear.jpg>) · [V90 drawing, p. 3](<https://www.volvocars.com/files/cs/v3/assets/blt84e01a6904dbd2e8/blt399515593901d5e9/67b52c45b8af3ec21a899c5b/MY24_V90_5.pdf?branch=prod_alias>) · [Superb Combi dimensions](<https://webapps.skoda-auto.sk/Cenniky-a-katalogy/techdata/Skoda_Superb_Combi-NG_technickeudaje.pdf>) · [Open load space](<https://www.autoevolution.com/news/skoda-details-the-660-liter-boot-of-the-new-superb-combi-96841.html>)
 
-| Earlier front | Linde from the front |
+| First version · front | Revised · front |
 | --- | --- |
-| [![Earlier front](carfulloldhero.jpg)](carfulloldhero.jpg) | [![Linde from the front](carfullhero.jpg)](carfullhero.jpg) |
+| [![First version · front](carfulloldhero.jpg)](carfulloldhero.jpg) | [![Revised · front](carfullhero.jpg)](carfullhero.jpg) |
 
-| Earlier rear | Linde from the rear |
+| First version · rear | Revised · rear |
 | --- | --- |
-| [![Earlier rear](carfulloldrear.jpg)](carfulloldrear.jpg) | [![Linde from the rear](carfullrear.jpg)](carfullrear.jpg) |
+| [![First version · rear](carfulloldrear.jpg)](carfulloldrear.jpg) | [![Revised · rear](carfullrear.jpg)](carfullrear.jpg) |
 
 | In grey | All six open |
 | --- | --- |
@@ -64,23 +64,23 @@ The earlier views show the parked estate and quay pickup on main. Each pair uses
 
 ## Kade · Crew pickup
 
-**Meant to reach** — Show a separate cab and a load bed on a ladder frame.
+**Meant to reach** — Give Kade the stance and separate load bed of a production double cab.
 
-**Reached** — The gate folds level with the ribbed bed. The rear axle sits on leaf springs.
+**Reached** — I used Amarok dimensions and Ranger and Amarok photos for the windscreen, flared arches, grille, lamps and bed rails.
 
-**Not part of it** — The lower doors are plain and the rear gate corners still catch sharp reflections.
+**Not part of it** — There are still sharp reflections at the tailgate and the door lining is simple.
 
-**Next** — Revisit the side contours, gate corners and hinge details after your look.
+**Next** — Revisit the tailgate corners and door trim after your look.
 
-[Open load space reference](https://www.vehiclesizes.com/cars/ford/ranger/ranger-iv-supercrew-americas-2019/images/91216-open-red-pickup-truck-cargo-bed-tailgate)
+[Ranger photo](<https://commons.wikimedia.org/wiki/File:Ford_Ranger_Stormtrak_%28T6%2C_P375%29_1X7A0369.jpg>) · [Amarok photo](<https://commons.wikimedia.org/wiki/File:2024_Volkswagen_Amarok_Highline_3.0_V6_%28facelift%2C_Argentina%29_%281-3%29.jpg>) · [Amarok drawings](<https://www.volkswagen.com.au/idhub/content/dam/onehub_pkw/importers/au/model/amarok/2026/VW_CV_Amarok_MY26.pdf>) · [Ranger double cab drawing](<https://globalvans.co.uk/avm/images/vans/FOFR/Ford%20New%20Ranger%20Brochure%202023.pdf>) · [Open load space](<https://www.vehiclesizes.com/cars/ford/ranger/ranger-iv-supercrew-americas-2019/images/91216-open-red-pickup-truck-cargo-bed-tailgate>)
 
-| Earlier front | Kade from the front |
+| First version · front | Revised · front |
 | --- | --- |
-| [![Earlier front](pickupfulloldhero.jpg)](pickupfulloldhero.jpg) | [![Kade from the front](pickupfullhero.jpg)](pickupfullhero.jpg) |
+| [![First version · front](pickupfulloldhero.jpg)](pickupfulloldhero.jpg) | [![Revised · front](pickupfullhero.jpg)](pickupfullhero.jpg) |
 
-| Earlier rear | Kade from the rear |
+| First version · rear | Revised · rear |
 | --- | --- |
-| [![Earlier rear](pickupfulloldrear.jpg)](pickupfulloldrear.jpg) | [![Kade from the rear](pickupfullrear.jpg)](pickupfullrear.jpg) |
+| [![First version · rear](pickupfulloldrear.jpg)](pickupfulloldrear.jpg) | [![Revised · rear](pickupfullrear.jpg)](pickupfullrear.jpg) |
 
 | In grey | All six open |
 | --- | --- |

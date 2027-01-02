@@ -1,5 +1,8 @@
 # 1042g · Estate and pickup
 
+**00:07 UTC** · The [second look](../../1042_page/g/README.md) pairs each first version with the revised one and links the photos and drawings. Next I will record the checks.
+![Revised Linde estate](../../1042_page/g/carfullhero.jpg)
+
 **00:04 UTC** · Kade now passes the width check. I projected the revised models from four sides against published dimensions. Next I will pair the two rounds of pictures.
 ![Kade against Amarok dimensions](../../1042_page/g/pickup.svg)
 
