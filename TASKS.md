@@ -1088,23 +1088,23 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1018w4 | **Shops, awnings and terraces** · tasks/1018-buildings-of-every-kind.md | no version |
 | 1018w5 | **Close finishes** · tasks/1018-buildings-of-every-kind.md | no version |
 | 1044b | **Find joints and a built-in crane** · tasks/1044/b/REPORT.md | 0.2.758 |
-| 1041f | **The world goes in** · tasks/1041-his-yes-of-1-january.md | train |
-| 1035z | **All of 1035 in Real place, each part a tick and a merge of its own** · tasks/1040-his-priorities-of-1-january.md | train |
-| 1020e | **The ground: edges, wear, wet and dry** · tasks/1020-the-generated-world-made-really-well.md | train |
-| 1020h | **The far land, round 2** · tasks/1020-the-generated-world-made-really-well.md | train |
-| 1020i | **The seams: bridge, road and ground, quay and bank, square and far land** · tasks/1020-the-generated-world-made-really-well.md | train |
-| 1035a | **Mountains: ridges, cliffs, scree, snow and tree line** · tasks/1035-the-whole-world.md | train |
-| 1035b | **Mountain roads: hairpins, walls, barriers, galleries** · tasks/1035-the-whole-world.md | train |
-| 1035c | **Ways on foot and by bike, steps, trails** · tasks/1035-the-whole-world.md | train |
-| 1035d | **Tunnels and underpasses, inside too** · tasks/1035-the-whole-world.md | train |
-| 1035e | **Great bridges: twelve kinds, 40 to 2,000 m, movable ones move** · tasks/1035-the-whole-world.md | train |
-| 1035f | **Drives and the ground round every building** · tasks/1035-the-whole-world.md | train |
-| 1035g | **Canals and waterways: banks, locks, marks** · tasks/1035-the-whole-world.md | train |
-| 1035h | **Rivers and waterfalls from real data** · tasks/1035-the-whole-world.md | train |
-| 1035i | **Waters that look different: sixteen kinds** · tasks/1035-the-whole-world.md | train |
-| 1035j | **Green of every kind: 30 kinds of land, parks, heights, seasons** · tasks/1035-the-whole-world.md | train |
-| 1035k | **A real building from the map's own parts** · tasks/1035-the-whole-world.md | train |
-| 1035l | **Churches, mosques, temples: sixteen types** · tasks/1035-the-whole-world.md | train |
+| 1041f | **The world goes in** · tasks/1041-his-yes-of-1-january.md | 0.2.760 |
+| 1035z | **All of 1035 in Real place, each part a tick and a merge of its own** · tasks/1040-his-priorities-of-1-january.md | 0.2.760 |
+| 1020e | **The ground: edges, wear, wet and dry** · tasks/1020-the-generated-world-made-really-well.md | 0.2.760 |
+| 1020h | **The far land, round 2** · tasks/1020-the-generated-world-made-really-well.md | 0.2.760 |
+| 1020i | **The seams: bridge, road and ground, quay and bank, square and far land** · tasks/1020-the-generated-world-made-really-well.md | 0.2.760 |
+| 1035a | **Mountains: ridges, cliffs, scree, snow and tree line** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035b | **Mountain roads: hairpins, walls, barriers, galleries** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035c | **Ways on foot and by bike, steps, trails** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035d | **Tunnels and underpasses, inside too** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035e | **Great bridges: twelve kinds, 40 to 2,000 m, movable ones move** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035f | **Drives and the ground round every building** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035g | **Canals and waterways: banks, locks, marks** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035h | **Rivers and waterfalls from real data** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035i | **Waters that look different: sixteen kinds** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035j | **Green of every kind: 30 kinds of land, parks, heights, seasons** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035k | **A real building from the map's own parts** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035l | **Churches, mosques, temples: sixteen types** · tasks/1035-the-whole-world.md | 0.2.760 |
 | 1041a | **His yes, joined: water, sea, lifting tools** (1037a, 1037b, 1037m, 0862d, 0858h) · tasks/1041-his-yes-of-1-january.md | 0.2.759 |
 | 0858h | **Cranes on a ship's deck: Foundation tools** · tasks/1039-new-year-next.md | 0.2.759 |
 | 1037m | **Jets and sprays, round 2** (0898c; owner 31 Dec) – clip for his OK · tasks/1037-his-remarks-of-31-december.md | 0.2.759 |
