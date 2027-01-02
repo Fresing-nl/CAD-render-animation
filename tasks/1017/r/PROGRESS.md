@@ -6,7 +6,11 @@
 
 **Not part of it:** Repairs to the frame, suspension and crane belong to 1041d. The cab pictures use inspection lighting.
 
-**Next:** Check the rear upholstery, the lesson and the tour truck.
+**Next:** Check the moving cab with personal things in place and take the latest 1041d work.
+
+### 2 Jan · 13:48 UTC
+The [picture page](../../1017_page/r/README.md) now shows both rear layouts, 30 cm details and the night view. The lesson placed the fitted truck and the PC check moved its interior to another cab. Next comes the movement check.
+![Bed](../../1017_page/r/rear.jpg) ![Table](../../1017_page/r/lounge.jpg) ![Wheel](../../1017_page/r/wheel.jpg) ![Seat](../../1017_page/r/seat.jpg) ![Night](../../1017_page/r/night-eye.jpg)
 
 ### 2 Jan · 13:45 UTC
 The ten pictured choices, slider and colours work on the vehicle page. Next I’ll check the rear wall against the seat trim.

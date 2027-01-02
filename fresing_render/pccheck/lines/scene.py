@@ -5352,3 +5352,19 @@ def maker_area_line(ctx):
     down = M.workshop_down(scene)
     _check(bool(maker_site.buildings(scene)), "the hall is gone")
     return f"{words}; made in {', '.join(f'{k} {v:.1f} s' for k, v in made.items())}; {down}; render {info['seconds']} s"
+
+
+@line("scene.cab_interiors", "A whole interior on a different truck", "next", order=2650.73,
+      what="Fit Pearl room, pick a wheel colour, move the refit slider and take the inside to a shorter right-hand drive truck.")
+def scene_cab_interiors(ctx):
+    from ...core.vehicles import own, page, spec
+    p = page.Page(spec.new("truck", design="truck_long_square", cab="high", quality="full", seed=3))
+    _check(p.interior("pearl") and p.choose("in_wheel_dye", "#AC4236"), "Could not recolour Pearl room")
+    _check(p.interior(step=2) and p.sp.get("in_wheel_dye") == "#AC4236", "Wheel changed with the step")
+    _check(p.choose("cab_plates", [["driver", {"name": "EXAMPLE"}]]), "Could not fit a plate")
+    saved = own.load(own.save(p.sp, ctx.work, "Refit"))
+    q = page.Page(spec.new("truck", design="truck_electric", cab="day", drive="right", quality="full", seed=3))
+    _check(q.interior(saved=saved) and q.said and not spec.problems(q.sp), "The short cab could not take the interior")
+    _check(q.sp["drive"] == "right" and q.sp.get("in_wheel_dye") == "#AC4236", "Lost the steering side or the colour")
+    _check("EXAMPLE" not in spec.write(q.sp), "A personal name went along")
+    return "Right-hand drive, wheel colour kept. " + " ".join(q.said)

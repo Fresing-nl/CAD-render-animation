@@ -147,6 +147,8 @@ def _recipe(key, step):
             out.setdefault("in_cold", "cold_drawer")
         if step == 5:
             out.update(in_lamps="show_lamps", in_back_wall="back_wall_show")
+            if key == "pearl":
+                out["in_back_wall_colour"] = "bunk_ivory"
             if s.step < 4:
                 out.update(in_roof="roof_audio", in_dashboard="bridge_dash")
     if retrim:

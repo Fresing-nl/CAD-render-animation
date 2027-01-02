@@ -6,11 +6,13 @@ from ...core import places
 from ..tour import Build, LOOK, _check, _shot, stop, tour_set
 
 
-@tour_set("road_vehicles", "Vehicles of the app", added="0.2.705", changed="0.2.757", order=490.5)
+@tour_set("road_vehicles", "Vehicles of the app", added="0.2.705", changed="next", order=490.5)
 def build_road_vehicles(b: Build):
     """Task 0836g: a queue made in one go, one of it changed by hand, and one that was put down alone."""
-    from .. import ops_vehicles
-    ops_vehicles.set_up_test(b.scene)
+    from .. import lesson, ops_vehicles, vehicles
+    lesson.run(b.scene, "road_vehicles")
+    alone = next(r for r in vehicles.vehicles(b.scene) if vehicles.spec(r).get("cab_interior"))
+    ops_vehicles.set_up_test(b.scene, alone)
     ops_vehicles.test_camera(b.scene, "Tour vehicles")
     _shot(b, "@road_vehicles")
 
@@ -118,3 +120,16 @@ stop("vehicle_bus", LOOK, "road_vehicles", "Vehicles: buses and coaches",
      "destination sign shows – a line and a place, in amber or white; the paints that suit a bus are under Scheme. Ready-made has twelve to start from. The check makes one "
      "for every sort of work on the page's rules, without the scene.",
      where=places.where("FRESING_PT_road_vehicles") + " > Add vehicle… > Buses > What is it for?", since="0.2.757", shot="Vehicles: pick, change, many", check=_check_bus, order=291.85)
+
+
+def _check_interior(scene):
+    from ..lessons.road_vehicles import _done
+    _check(_done(scene), "The single truck lost its Full interior")
+    return "The truck with hazard lamps has a fitted interior."
+
+
+stop("cab_interiors", LOOK, "road_vehicles", "Vehicles with a whole cab interior",
+     "Choose the truck with the hazard lamps. Press Change… and open Inside the cab. Pick a strong accent, "
+     "then slide from As delivered to Fully redone. The accent stays. Under More try a different seat cover.",
+     where=places.where("FRESING_PT_road_vehicles") + " > Change… > Inside the cab", since="next",
+     shot="Vehicles: pick, change, many", check=_check_interior, order=291.77)
