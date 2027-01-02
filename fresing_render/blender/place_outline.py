@@ -15,28 +15,28 @@ MOD = "FR place outline"
 CUT = "FR place boundary"
 
 
-def prism(shape):
-    p = outline.ring(shape)
-    n = len(p)
+def prism(shape, outside=False):
+    """Both solids have the very same vertical quads along the join."""
+    from manifold3d import triangulate
+    rings = [outline.ring(shape)]
+    if outside:
+        rings = [np.array([(-20000,-20000),(20000,-20000),(20000,20000),(-20000,20000)]), rings[0][::-1]]
+    points = np.vstack(rings)
+    n = len(points)
+    sides = []
+    start = 0
+    for ring in rings:
+        for i in range(len(ring)):
+            a, b = start+i, start+(i+1) % len(ring)
+            sides.append((a,b,b+n,a+n))
+        start += len(ring)
+    lid = triangulate(rings) if outside else np.arange(n).reshape(1,-1)
     me = bpy.data.meshes.new(CUT)
-    sides = [(i, (i+1) % n, (i+1) % n+n, i+n) for i in range(n)]
-    me.from_pydata([(x,y,z) for z in (-20000., 20000.) for x,y in p], [],
-                   [*sides, tuple(reversed(range(n))), tuple(range(n, 2*n))])
-    me.update()
-    me.attributes.new("Boundary face", "BOOLEAN", "FACE").data.foreach_set("value", np.ones(n+2, bool))
-    # Only the modifier owns it. Never appears in a scene, selection or export.
-    return bpy.data.objects.new(CUT, me)
-
-
-def outer_prism(shape):
-    from manifold3d import CrossSection
-    square = CrossSection.square((40000,40000), center=True)
-    solid = (square - CrossSection([outline.ring(shape)])).extrude(40000).translate((0,0,-20000))
-    mesh = solid.to_mesh()
-    me = bpy.data.meshes.new(CUT)
-    me.from_pydata(mesh.vert_properties[:,:3].tolist(), [], mesh.tri_verts.tolist())
+    me.from_pydata([(x,y,z) for z in (-20000., 20000.) for x,y in points], [],
+                   [*sides, *lid[:,::-1].tolist(), *(lid+n).tolist()])
     me.update()
     me.attributes.new("Boundary face", "BOOLEAN", "FACE").data.foreach_set("value", np.ones(len(me.polygons), bool))
+    # Only the modifier owns it. Never appears in a scene, selection or export.
     return bpy.data.objects.new(CUT, me)
 
 
@@ -230,13 +230,13 @@ def extend(scene, coll):
     """The far land starts at the cut. Use the other side of exactly the
     same surface up to the old square join. One set of heights, even after
     a brush stroke. Nothing here is a terrain tile for picks or physics."""
-    from . import maker_terrain, maker_water
+    from . import ground_view, maker_terrain, maker_water
     t = maker_terrain.current(scene)
     cutter = tool(scene)
     if cutter is None:
         return
     groups = {}
-    outer = outer_prism(t.outline)
+    outer = prism(t.outline, outside=True)
     for ob in [*maker_terrain.tiles(scene), *maker_water.objects(scene).values()]:
         mod = ob.modifiers.get(MOD)
         if not mod:
@@ -245,6 +245,8 @@ def extend(scene, coll):
         copy.matrix_basis = ob.matrix_basis.copy()
         copy.hide_select = True
         coll.objects.link(copy)
+        if view := ground_view.group_of([ob]):
+            ground_view.give(copy, view)
         if any(node.type == "OBJECT_INFO" for node in mod.node_group.nodes):
             grid = maker_terrain.is_tile(ob)
             if grid not in groups:

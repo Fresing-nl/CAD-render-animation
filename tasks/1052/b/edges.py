@@ -99,6 +99,8 @@ def shot(scene, label, rows, kind):
             data.ortho_scale=280
         else:
             x,y = {"Circle":(64,63),"Seven corners":(10,13),"Hand":(66,55),"Square":(105,121)}[label]
+            if kind == "shore":
+                x,y = {"Circle":(87,22),"Seven corners":(96,23),"Hand":(86,22),"Square":(127,25)}[label]
             target = Vector((x,y,mt.current(scene).height(x,y)))
             camera.location=target+Vector((21,-32,23))
             camera.rotation_euler=(target-camera.location).to_track_quat("-Z","Y").to_euler()

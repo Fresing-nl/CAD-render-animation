@@ -1,5 +1,8 @@
 # 1052b · Make a place in any shape
 
+**20:26 UTC** · All 621 square meshes matched the earlier build. Both sides of the cut now use the same viewport settings. Next I’ll check the water beyond the cut in the close view.  
+![Shore with the sea cut at the line](shore.jpg)
+
 **20:16 UTC** · Blender kept the cut through Undo, Redo, save and reopen. Green and brown show the two sides in test colours. Next I’ll check edits and speed.  
 ![Flat](flat.jpg) ![Slope](slope.jpg) ![Shore](shore.jpg)
 

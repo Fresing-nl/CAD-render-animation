@@ -356,6 +356,7 @@ class _Maker:
     # ---- the map's things in metres, near the square ------------------------------------------------------------------
     def sort(self) -> None:
         xy = _xy_all(self.m, self.loc)
+        self.through = {}
         self.by: dict = {k: [] for k in M.KINDS}
         for th in self.m.things:
             a = xy[id(th)]
@@ -364,7 +365,10 @@ class _Maker:
             if th.points is not None:
                 cut = self.t.outline
                 if cut and th.kind in ("road", "rail", "rail_old", "trees", "fence"):
-                    self.by[th.kind].extend(place_outline.lines(cut, th, a[0]))
+                    pieces = list(place_outline.lines(cut, th, a[0]))
+                    if th.kind == "road" and pieces and not np.all(cut.inside(*a[0].T)):
+                        self.through[th.id] = a[0]
+                    self.by[th.kind].extend(pieces)
                 elif not cut or th.kind not in ("tree", "rail_point") or cut.inside(*a[0][0]):
                     self.by[th.kind].append((th, a[0]))
             else:
@@ -1151,6 +1155,21 @@ class _Maker:
     def paint(self) -> None:
         g, t = self.g, self.t
         self.code[self.quay] = self.code_of("quay", {"concrete": 1.0})
+        if self.through:
+            # Beyond the cut only the distant colour continues. No road
+            # objects, openings, lamps or driving surface in the far land.
+            outside = ~t.inside(*t.grid(t.whole()))
+            strips = [(w.id, w.width, w.slot) for w in self.streets]
+            strips += [(th.id, wide, slot) for th, _, wide, slot, _ in self.strips]
+            by_surface = {}
+            for key, width, slot in strips:
+                if key in self.through:
+                    by_surface.setdefault((round(width, 1), slot), []).append(self.through.pop(key))
+            for (width, slot), lines in by_surface.items():
+                a = np.vstack([line[:-1] for line in lines])
+                b = np.vstack([line[1:] for line in lines])
+                near = P.near(g, a, b, max(width/2, .71*t.step))
+                self.code[outside & np.isfinite(near)] = self.code_of(("strip", slot), {slot: 1.0})
         tread = None
         before = self.code.copy() if self.place.raw.walks else None
         for rail, slot, wide, A, B in self._strip_groups():

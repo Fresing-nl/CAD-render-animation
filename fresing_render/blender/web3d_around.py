@@ -350,6 +350,9 @@ class Around:
                 new = self._object(bpy.data.meshes.new_from_object(ev, depsgraph=dg))
                 new.matrix_world = ob.matrix_world
                 _copy_props(ob, new)
+                # The evaluated vertices no longer have grid ordering.
+                if "fr_terrain_tile" in new:
+                    del new["fr_terrain_tile"]
                 ob = new
             result.append(ob)
         return result

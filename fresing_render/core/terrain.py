@@ -771,7 +771,8 @@ class Terrain:
     # ---- brushes (one dab) -------------------------------------------------------------------------------------------
     def _falloff(self, X, Y, x, y, r, hardness=0.0):
         d = _dist(X - x, Y - y) / r
-        return _fall(1.0, hardness, d)
+        w = _fall(1.0, hardness, d)
+        return w if self.outline is None else w * self.inside(X, Y)
 
     @staticmethod
     def _brush_args(radius, hardness):
@@ -843,6 +844,8 @@ class Terrain:
         if edge_noise:
             d = d + edge_noise * fbm(X, Y, max(0.6, radius * 0.35), 3, self.seed + 5)
         w = _fall(1.0, hardness, d) * amount
+        if self.outline is not None:
+            w *= self.inside(X, Y)
         P = _give(self.paint[:, win[0], win[1]].astype(np.float64), slot, w)
         self.paint[:, win[0], win[1]] = P / P.sum(0)        # float32 rounding never lets the sum drift from 1
         self._changed(win, base=False)

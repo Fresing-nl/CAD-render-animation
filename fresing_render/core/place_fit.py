@@ -283,6 +283,10 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
     if getattr(t, "detail_wear", True):
         ground_wear.from_map(pl)
     _mow_walks(t, out.scatter.layers)
+    if t.outline is not None and t.channels:
+        outside = ~t.inside(*t.grid(t.whole()))
+        for channel in t.channels.values():
+            channel[outside] = 0
     out.scatter.region = region if region in PR.REGIONS else ""
     with t.still():
         out.scatter.update(t)
