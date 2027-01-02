@@ -254,6 +254,10 @@ class Thing:
     ``U`` turns it upright from how it stands now, about ``A`` (its own origin)."""
 
     def __init__(self, scene, objs):
+        for _ in self._make(scene, objs, False):
+            pass
+
+    def _make(self, scene, objs, idle):
         t0 = time.perf_counter()
         self.scene, self.objs = scene, list(objs)
         mine = members(scene, objs)
@@ -262,7 +266,13 @@ class Thing:
         self.A = np.array(objs[0].matrix_world.translation, dtype=np.float64)
         self.U, self.up_known = _upright(objs[0], self.data)
         self.forward = _forward(objs[0], self.U)
-        shapes = _shapes(scene, mine.values())
+        shapes = []
+        objects = list(mine.values())
+        chunk = 250 if idle else len(objects)
+        for i in range(0, len(objects), chunk):
+            yield
+            shapes.extend(_shapes(scene, objects[i:i + chunk]))
+        yield
         soft = [s for s in shapes if not _soft(s[0])]
         shapes = soft or shapes
         if not shapes:
@@ -278,7 +288,8 @@ class Thing:
         c = np.einsum("nij,nj->ni", M[:, :3, :3], mid) + M[:, :3, 3]
         h = np.einsum("nij,nj->ni", np.abs(M[:, :3, :3]), half)
         self.boxes = (c - h, c + h)
-        self.under, self.owners = self._underside(M)
+        yield
+        self.under, self.owners = yield from self._underside(M, idle)
         # what its body box really is: from the parts' boxes, its bottom from the points
         self.lo = np.array([*(c - h)[:, :2].min(axis=0), self.under.lo[2]])
         self.hi = (c + h).max(axis=0)
@@ -286,18 +297,23 @@ class Thing:
         self.seconds = time.perf_counter() - t0
         got = stance_of(scene, self)
         self.found_mode, self.why = got
-        if len(objs) == 1:
+        if len(objs) == 1 and not idle:
             MODE[objs[0].name] = got
         self.mode = self.data.get("mode") or got[0]
         self.offset = float(self.data.get("off") or 0.0)
 
-    def _underside(self, M) -> tuple:
-        key = (tuple(sorted(o.name for o in self.objs)), len(self.shapes),
-               tuple((build.mesh_id(s[0].data) if s[0].data is not None else 0, len(getattr(s[0].data, "vertices", ())))
-                     for s in self.shapes),
+    def _underside(self, M, idle):
+        ids = []
+        for i, shape in enumerate(self.shapes):
+            if idle and i % 500 == 0:
+                yield
+            mesh = shape[0].data
+            ids.append((build.mesh_id(mesh) if mesh is not None else 0, len(getattr(mesh, "vertices", ()))))
+        key = (tuple(sorted(o.name for o in self.objs)), len(self.shapes), tuple(ids),
                np.round(M, 5).tobytes() if len(M) < 20000 else np.round(M[::7], 5).tobytes())
         key = hash(key)
-        got = _UNDER.get(key)
+        reusable = not idle and not any(shape[4] for shape in self.shapes)
+        got = _UNDER.get(key) if reusable else None
         if got is not None:
             return got
         zl, zh = self.boxes[0][:, 2], self.boxes[1]
@@ -309,6 +325,8 @@ class Thing:
             for i in np.nonzero(zl <= limit)[0].tolist():
                 if i in read:
                     continue
+                if idle and len(read) % 100 == 0:
+                    yield
                 ob, _w, _lo, _hi, ev = self.shapes[i]
                 k = None if ev else ob.data.session_uid
                 arr = cache.get(k) if k is not None else None
@@ -333,7 +351,20 @@ class Thing:
         own = np.repeat(np.array(ids), [len(read[i]) for i in ids])
         lo, hi = self.boxes[0].min(axis=0), self.boxes[1].max(axis=0)
         lo[2] = tris[:, :, 2].min()                               # (the boxes of turned parts reach lower than they do)
-        u = G.underside(tris, own, box=(lo, hi))
+        if idle:
+            # Only detached NumPy arrays cross threads. No Blender calls or
+            # references. Abandon the result if the scene changes meanwhile.
+            from concurrent.futures import ThreadPoolExecutor
+            pool = ThreadPoolExecutor(max_workers=1)
+            future = pool.submit(G.underside, tris, own, box=(lo, hi))
+            pool.shutdown(wait=False)
+            while not future.done():
+                yield
+            u = future.result()
+        else:
+            u = G.underside(tris, own, box=(lo, hi))
+        if not reusable:
+            return u, own
         if len(_UNDER) > 3:
             _UNDER.pop(next(iter(_UNDER)))
         _UNDER[key] = (u, own)
@@ -871,6 +902,45 @@ def _model_box(scene, root):
 
 # --------------------------------------------------------------------------------------------------- the drag
 
+_READY = {}  # One selected machine. Never reuse the ground, contact, snap edges or mouse state.
+
+
+def _prepare_key(scene, root):
+    from . import logic
+    dg = bpy.context.evaluated_depsgraph_get()
+    return (hover._key(scene, dg), logic._TREE["gen"], root.session_uid, root.get(KEY), scene.frame_current,
+            tuple(map(tuple, root.matrix_world)))
+
+
+def prepare(scene, root):
+    """Idle steps for a selected whole machine. Check the generation before resuming *any* Blender reads."""
+    from . import logic
+    _READY.clear()
+    key = _prepare_key(scene, root)
+    if not key[0]:
+        return
+    if not logic.tree_kept():
+        tree = logic.Tree.__new__(logic.Tree)
+        for _ in tree.grow(scene):
+            yield
+            if key != _prepare_key(scene, root):
+                return
+        logic.keep_tree(scene, tree)
+    thing = Thing.__new__(Thing)
+    for _ in thing._make(scene, [root], True):
+        yield
+        if key != _prepare_key(scene, root):
+            return
+    # Ground reuses the ordinary click index. A change drops it in hover.stale.
+    for _ in hover.warm_boxes(scene, bpy.context.evaluated_depsgraph_get(), key[0]):
+        yield
+        if key != _prepare_key(scene, root):
+            return
+    if key == _prepare_key(scene, root):
+        MODE[root.name] = (thing.found_mode, thing.why)
+        _READY.update(key=key, thing=thing)
+
+
 class Drag:
     """One drag, from the press to the release. Nothing of the project changes before ``release`` (a small thing is
     shown moving for real with its own matrices put back by ``cancel`` / ``release``)."""
@@ -879,7 +949,9 @@ class Drag:
         from . import animation
         t0 = time.perf_counter()
         self.scene = scene
-        self.thing = Thing(scene, objs)
+        prepared = bool(_READY and len(objs) == 1 and _READY["key"] == _prepare_key(scene, objs[0]))
+        self.thing = _READY["thing"] if prepared else Thing(scene, objs)
+        _READY.clear()
         self.ground = Ground(scene, self.thing.names)
         x, y, z = self.thing.now()
         self.x0, self.y0, self.z0 = x, y, z
@@ -901,7 +973,7 @@ class Drag:
         self.times: list = []
         self.start_s = time.perf_counter() - t0
         STATS.clear()
-        STATS.update(start_s=self.start_s, thing_s=self.thing.seconds, ground_s=self.ground.seconds, real=real,
+        STATS.update(start_s=self.start_s, prepared=prepared, thing_s=self.thing.seconds, ground_s=self.ground.seconds, real=real,
                      parts=len(self.thing.names), objects=len(scene.objects))
 
     # ---- the mouse ----
@@ -1357,7 +1429,7 @@ def set_height(scene, ob, metres: float) -> None:
 
 def forget() -> None:
     """Another project: nothing remembered about the last one."""
-    for c in (_CHECK, _UNDER, _BVH, _MODEL_BOX, MODE):
+    for c in (_CHECK, _UNDER, _BVH, _MODEL_BOX, MODE, _READY):
         c.clear()
 
 

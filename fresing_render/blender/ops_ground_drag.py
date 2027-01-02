@@ -665,17 +665,32 @@ _ASK: dict = {"name": None, "gen": None, "due": 0.0}
 LOOK_S = 0.6                       # s after the last change
 
 
+def selected(ob):
+    """Prepare a whole large machine even with Place folded."""
+    if bpy.app.background or not ob or not ob.select_get() or len(bpy.data.objects) < D.REAL_FILE:
+        return
+    from . import build
+    root = build.model_root_of(ob)
+    if root is not None and root.select_get():
+        ask(root)
+
+
+def _large(ob):
+    from . import build
+    return bool(ob.get(build.PROP_ROOT)) and len(bpy.data.objects) >= D.REAL_FILE
+
+
 def ask(ob) -> None:
     """Place draws this thing: look (in a quiet moment, never in the drawing) whether its ground changed."""
     if ob is None:
         return
     d = D.stored(ob)
-    if not d.get("at") and (d.get("mode") or ob.name in D.MODE):
+    if not d.get("at") and (d.get("mode") or ob.name in D.MODE) and not _large(ob):
         return
     gen = hover._B["gen"]
     if _ASK["name"] == ob.name and _ASK["gen"] == gen:
         return
-    _ASK.update(name=ob.name, gen=gen, due=time.monotonic() + LOOK_S)
+    _ASK.update(name=ob.name, gen=gen, due=time.monotonic() + LOOK_S, work=None)
     if not bpy.app.timers.is_registered(_look):
         bpy.app.timers.register(_look, first_interval=LOOK_S)
 
@@ -686,20 +701,37 @@ def _look():
         return left
     scene = getattr(bpy.context, "scene", None)
     ob = scene.objects.get(_ASK["name"] or "") if scene is not None else None
-    if ob is None:
+    if ob is None or (_ASK.get("work") is not None and _ASK["gen"] != hover._B["gen"]):
+        _ASK.update(gen=None, work=None)
         return None
     from . import vessel_motion
     screen = getattr(bpy.context, "screen", None)
     if RUNNING["op"] is not None or getattr(screen, "is_animation_playing", False) or _busy(scene):
-        _ASK["gen"] = None                                         # asked again at the next drawing
+        _ASK.update(gen=None, work=None)                             # asked again at the next drawing
         return None
     was = D.changed(scene, ob), D.MODE.get(ob.name)
     try:
+        if _large(ob):
+            from . import hide_later
+            if not hide_later.rested(.25):
+                return .25
+            if _ASK.get("work") is None:
+                _ASK.update(work=D.prepare(scene, ob), gen=hover._B["gen"], was=was)
+            try:
+                next(_ASK["work"])
+                return .01
+            except StopIteration:
+                _ASK["work"] = None
+                if not D._READY:
+                    _ASK["gen"] = None
+                    return None
+                was = _ASK["was"]
         with vessel_motion.at_rest(scene):
-            if not D.stored(ob).get("mode"):
+            if not D.stored(ob).get("mode") and not _large(ob):
                 D.find_mode(scene, ob)
             now = D.changed(scene, ob, look=True), D.MODE.get(ob.name)
     except Exception as exc:  # noqa: BLE001 - a look never disturbs the work
+        _ASK["work"] = None
         print("Fresing Render (the ground under it):", exc)
         return None
     _ASK["gen"] = hover._B["gen"]
@@ -748,7 +780,7 @@ def _on_load(_dummy=None):
     if RUNNING["op"] is not None:
         RUNNING["op"].close()
     _draw_off()
-    _ASK.update(name=None, gen=None)
+    _ASK.update(name=None, gen=None, work=None)
     D.forget()
 
 
@@ -764,5 +796,9 @@ def register() -> None:
 def unregister() -> None:
     _remove_keys()
     _draw_off()
+    if bpy.app.timers.is_registered(_look):
+        bpy.app.timers.unregister(_look)
+    _ASK.update(name=None, gen=None, work=None)
+    D.forget()
     if _on_load in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.remove(_on_load)

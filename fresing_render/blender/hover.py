@@ -575,6 +575,8 @@ def stale(moved: bool = False, eyes: bool = True) -> None:
     _B["index"] = None
     _B["mine"] = None
     if not moved:
+        from . import ground_drag
+        ground_drag._UNDER.clear()  # A mesh edit can keep its ID and number of vertices.
         _B["base"] = None
     elif eyes:
         _B["eyes"] = True
@@ -616,9 +618,8 @@ def warm(delay: float = 0.5) -> None:
     bpy.app.timers.register(warm_step(), first_interval=delay)
 
 
-def _warm_pieces(scene, dg, key):
-    """What the next click needs and does not have yet; yields between pieces."""
-    from . import logic
+def warm_boxes(scene, dg, key):
+    """What the next click or ground drag needs. Caller checks the generation between pieces."""
     got = _B.get("index")
     if (got is None or got.key != key) and _moved_on(scene, dg, key, True) is None:
         yield 0
@@ -627,6 +628,11 @@ def _warm_pieces(scene, dg, key):
         _B.update(index=idx, last=idx, base=idx, eyes=False, seen=key, builds=_B["builds"] + 1, build_s=idx.seconds,
                   warmed=_B.get("warmed", 0) + 1)
         yield 0
+
+
+def _warm_pieces(scene, dg, key):
+    from . import logic
+    yield from warm_boxes(scene, dg, key)
     if not logic.tree_kept():
         tree = logic.Tree.__new__(logic.Tree)
         yield from tree.grow(scene)

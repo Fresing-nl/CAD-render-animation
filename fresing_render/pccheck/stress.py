@@ -2054,7 +2054,15 @@ def stress_ground_drag(ctx):
     try:
         for what, ob, r in (("model", root, 30.0), ("prop", trolley, 4.0)):
             at = np.array(ob.matrix_world)
+            if what == "model":
+                t0 = time.perf_counter()
+                for _ in D.prepare(scene, ob):
+                    time.sleep(.001)
+                ctx.metric("model: preparation at rest", time.perf_counter() - t0, "s")
             dr = D.Drag(scene, [ob])
+            if what == "model":
+                ctx.metric("model: prepared", int(D.STATS["prepared"]))
+                ctx.metric("model: ground", dr.ground.seconds, "s")
             for i in range(120):
                 a = math.radians(3.0 * i)
                 dr.put(dr.x0 + r * math.cos(a), dr.y0 + r * math.sin(a), None, True)

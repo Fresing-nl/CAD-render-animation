@@ -338,3 +338,48 @@ def test_the_workshops_own_doors_stay(monkeypatch):
     select(root)
     objs, _offered, why = D.what_moves(bpy.context)
     assert objs == [] and "workshop" in why
+
+
+def test_prepared_ground_drag_uses_the_same_feet_and_forgets_after_a_move():
+    scene, root = fresh()
+    cold = D.Drag(scene, [root])
+    cold.put(3., 7., .3)
+    cold.put_back()
+    bpy.context.view_layer.update()
+    for _ in D.prepare(scene, root):
+        pass
+    ready = D.Drag(scene, [root])
+    assert D.STATS["prepared"]
+    ready.put(3., 7., .3)
+    np.testing.assert_array_equal(ready.thing.under.pts, cold.thing.under.pts)
+    np.testing.assert_array_equal(ready.stand.matrix, cold.stand.matrix)
+    ready.put_back()
+    for _ in D.prepare(scene, root):
+        pass
+    root.location.x += 8
+    bpy.context.view_layer.update()
+    changed = D.Drag(scene, [root])
+    assert not D.STATS["prepared"]
+    assert changed.x0 == pytest.approx(cold.x0 + 8, abs=1e-4)
+
+
+def test_mesh_edit_during_and_after_idle_preparation(monkeypatch):
+    scene, root = fresh()
+    monkeypatch.setattr(D, "REAL_FILE", 1)
+    ops_ground_drag.ask(root)
+    ops_ground_drag._ASK["due"] = 0
+    assert ops_ground_drag._look() is not None
+    root.location.x += 1
+    bpy.context.view_layer.update()
+    assert ops_ground_drag._look() is None
+    assert ops_ground_drag._ASK["gen"] is None
+    for _ in D.prepare(scene, root):
+        pass
+    x, y, z = D._READY["thing"].now()
+    ob = next(o for o in build.iter_parts(scene) if o.visible_get() and len(o.data.vertices))
+    ob.data.vertices[0].co = ob.matrix_world.inverted() @ Vector((x, y, z - 3))
+    ob.data.update()
+    bpy.context.view_layer.update()
+    dr = D.Drag(scene, [root])
+    assert not D.STATS["prepared"]
+    assert dr.thing.now()[2] == pytest.approx(z - 3, abs=1e-4)

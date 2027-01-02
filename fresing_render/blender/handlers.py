@@ -145,6 +145,9 @@ def _on_active_changed():
         return
     ob = view_layer.objects.active
     _LAST["key"] = _key()
+    if not bpy.app.background:
+        from . import ops_ground_drag
+        ops_ground_drag.selected(ob)
     if ob is not None and ob.name in _IGNORE:
         _IGNORE.discard(ob.name)
         return
