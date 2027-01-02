@@ -608,6 +608,19 @@ if ($Uninstall) {
         $Here = $bat.DirectoryName
         $zipExt = Get-ChildItem -LiteralPath $Here -Filter "fresing_render-*.zip" | Select-Object -First 1
         if (-not $zipExt) { throw "fresing_render-<version>.zip not found in $ReleaseZip" }
+        # 1054m trial branch only. Same kit and start script, with a CPU-only check in each private app.
+        if ($Part -eq "j" -and $env:GITHUB_REF_NAME -eq "task/1054m-blender-53-trial") {
+            Note "1054m: open the trial village in Blender 5.2.3 and 5.3.1"
+            $trial = Join-Path $env:RUNNER_TEMP "FR53"
+            & python (Join-Path $PSScriptRoot "trial53/build.py") $zipExt.FullName $trial --check-windows $BlenderZip
+            $trialCode = $LASTEXITCODE
+            Get-ChildItem -LiteralPath $trial -Filter "Results-*" -Directory | Copy-Item -Destination $OutDir -Recurse
+            if ($trialCode -ne 0) { Problem "1054m: trial verification failed ($trialCode)" }
+            else {
+                Copy-Item -LiteralPath "$trial.zip" -Destination $OutDir
+                $Summary += "| 1054m trial village in both app copies (no graphics card) | OK | |"
+            }
+        }
         $Expected = [regex]::Match($zipExt.Name, '^fresing_render-(\d+(\.\d+)*)').Groups[1].Value
         if (-not $Expected) { throw "no version in the name $($zipExt.Name)" }
         Note "Version in the zip: $Expected"

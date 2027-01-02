@@ -71,3 +71,26 @@ def test_extend_only_the_trial_copy(tmp_path):
         assert b.read("keep") == a.read("keep")
     with pytest.raises(FileExistsError):
         build.extend(original, trial)
+
+
+def test_windows_check_uses_a_real_matrix_part():
+    # The Windows job named 'i' actually invokes -Part repair, 'j' runs the app.
+    root = Path(__file__).resolve().parents[1]
+    matrix = (root/"tools/ci_layout.py").read_text(encoding="utf-8")
+    check = (root/"tools/ci_windows_install.ps1").read_text(encoding="utf-8")
+    assert '"name": "j", "part": "j"' in matrix
+    assert '$Part -eq "j" -and $env:GITHUB_REF_NAME -eq "task/1054m-blender-53-trial"' in check
+    assert '--check-windows $BlenderZip' in check
+
+
+def test_reports_real_dimensions_and_partial_results(tmp_path):
+    import json
+    for i, size in enumerate(("3000 × 1800", "1200 × 880")):
+        name = r.key(r.VERSIONS[i], "OPENGL", "Live")
+        data = dict(size=size, screen=[1920,1080], turn=28, pan=32, clean_s=0, gap_ms=103)
+        (tmp_path/(name+".json")).write_text(json.dumps(data), encoding="utf-8")
+        (tmp_path/(name+"-still.png")).touch()
+    html = r.page(tmp_path)
+    assert "Below 4K" in html and "View sizes differ" in html
+    assert html.count('>still</a>') == 2 and 'moving.png' not in html
+    assert "103" in html and "1920 × 1080" in html

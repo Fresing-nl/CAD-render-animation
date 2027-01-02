@@ -1,5 +1,9 @@
 # 1054m · Blender 5.3 trial
 
+**2 Jan, 21:12 UTC** · All eight kit checks passed in both versions. The Windows app job now checks both private copies.
+Full run requested. Windows result and the RTX measurements are still open.
+![Trial village detail target, CPU preview](village.jpg)
+
 **2 Jan, 21:10 UTC** · Built FR53.zip. Both Blender versions read the village and validated the extension. All 16 ground images resolve.
 107 checks passed on 5.3.1 after adjusting the two test version limits. Next is the Windows check.
 ![The same detail checks in the kit](village.jpg)
