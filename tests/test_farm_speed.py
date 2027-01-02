@@ -39,3 +39,17 @@ def test_reopen_single_material_hedge(tmp_path, monkeypatch):
     assert [m.name for m in ob.data.materials] == ["FR piece hedge"]
     extras.change(scene, "hedge", height=2.1)
     assert calls and len(ob.data.vertices) > 168
+
+
+def test_gate_and_garden_keep_the_original_material_faces():
+    """Counts from 0.2.750 on the same flat ground, including the small gate and shed."""
+    import numpy as np
+    ground = pieces.T.Terrain.new(40., 40., 2.)
+    line = ((-6., 0.), (5., 0.))
+    gate = pieces.Barrier(points=line, gates=((5., 1., "single", True),))
+    garden = pieces.Garden(edges=(line,), path=((0., 0.), (0., 2.)), shed=(3., 3., 15., 1.5, 2.))
+    for st, counts in ((gate, {"wood": 45, "hedge": 176}),
+                       (garden, {"planks": 1, "wood": 6, "hedge": 172, "slabs": 8, "felt": 12})):
+        shape = pieces.single_look_hedge(ground, st)
+        assert dict(zip(shape.looks, np.bincount(shape.look))) == counts
+        assert np.array_equal(shape.smooth, shape.look == shape.looks.index("hedge"))

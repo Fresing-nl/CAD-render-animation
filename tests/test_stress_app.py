@@ -73,3 +73,26 @@ def test_pack_projects_use_the_registered_tour(monkeypatch):
     assert expected == list(tour.SETS)
     monkeypatch.setattr(assets_registry, "tour_sets", lambda: pytest.fail("parsed the tour again"))
     assert assets_registry._projects()[:len(expected)] == expected
+
+
+def test_measure_command_does_not_run_the_pc_check(monkeypatch):
+    import ci_stress
+    calls = []
+    monkeypatch.setattr(stress_app, "compare", lambda *args: calls.append(args))
+    assert ci_stress.main(["--measure", "rows", "one", "two"]) == 0
+    assert calls == [("rows", ["one", "two"], 10, (3000, 25000, 100000))]
+    assert ci_stress.main(["--measure", "small", "one", "--small", "--runs", "1"]) == 0
+    assert calls[-1] == ("small", ["one"], 1, (3000,))
+    for args in (["--measure", "rows"], ["--measure", "rows", "one", "--runs", "0"],
+                 ["--measure", "rows", "one", "--out", "pc"], ["--runs", "2"]):
+        with pytest.raises(SystemExit) as exc:
+            ci_stress.main(args)
+        assert exc.value.code == 2
+
+
+def test_measure_never_overwrites_a_previous_run(tmp_path):
+    path = tmp_path / "run.jsonl"
+    path.write_text("first run")
+    with pytest.raises(FileExistsError):
+        stress_app.compare(path, [Path(__file__).resolve().parents[1]], runs=1)
+    assert path.read_text() == "first run"

@@ -38,20 +38,25 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--measure", metavar="FILE", help="compare checkouts in fresh bpy processes, see stress_app.py")
     ap.add_argument("checkouts", nargs="*")
-    ap.add_argument("--runs", type=int, default=10)
+    ap.add_argument("--runs", type=int, help="turns per size and setting with --measure (default 10)")
     ap.add_argument("--blender")
     ap.add_argument("--wheels")
     ap.add_argument("--out")
-    ap.add_argument("--small", action="store_true", help="the small model (a few hundred parts): minutes")
+    ap.add_argument("--small", action="store_true", help="small model (3,000 parts with --measure)")
     ap.add_argument("--timeout-min", type=float, default=150.0)
     a = ap.parse_args(argv)
     if a.measure:
-        if not a.checkouts or a.runs < 1:
+        if a.blender or a.wheels or a.out:
+            ap.error("--blender, --wheels and --out are for PC check Stress only")
+        runs = 10 if a.runs is None else a.runs
+        if not a.checkouts or runs < 1:
             ap.error("--measure needs checkout paths and a positive run count")
         import stress_app
-        stress_app.compare(a.measure, a.checkouts, a.runs, (3000,) if a.small else (3000, 25000, 100000))
+        stress_app.compare(a.measure, a.checkouts, runs, (3000,) if a.small else (3000, 25000, 100000))
         return 0
-    if not (a.blender and a.wheels and a.out) or a.checkouts:
+    if a.runs is not None or a.checkouts:
+        ap.error("checkout paths and --runs need --measure")
+    if not (a.blender and a.wheels and a.out):
         ap.error("PC check Stress needs --blender, --wheels and --out")
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)

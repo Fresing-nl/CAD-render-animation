@@ -1,5 +1,8 @@
 # 1050e – The joined app measured
 
+2 Jan, 17:20 UTC · The guide checks passed. The tool now catches mixed-up commands, and tests check the faces on the gate, path and shed. Next, finish the larger timings.
+![Gate, hedge, garden path and shed compared with 0.2.750](gate.jpg)
+
 2 Jan, 17:06 UTC · The 3,000-part comparison is complete. Median farm open fell from 13.43 s to 3.55 s after the repair. Next, 25,000 parts with the three builds in turn.
 ![3,000 parts alone](machine3.jpg)
 ![3,000 parts with the same farm](farm3.jpg)
