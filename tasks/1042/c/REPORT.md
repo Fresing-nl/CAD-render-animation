@@ -81,3 +81,11 @@ In the deck view the tug's loose end stopped in the middle of a separate coil. O
 Adding the opposite 62° crane swing caught the boom on the cradle on the first step. Widening the cradle put it in the way of the jib pin on the return-side sweep. Keeping its width and shortening the cheeks from 240 to 140 mm at unit scale cleared both paths. The combined motion test passed again. The standard checker returned zero findings on the final 1,607 tug parts and 2,224 crew vessel parts. The displacement envelope excludes appendages and assumes the crew vessel's bow tunnel bores are closed for this calculation.
 
 The final 12 cases in `tests/test_boat_full.py` passed together in 52.59 s. Both directions of slew are covered. The fresh photographs use the revised cradle and the joined towline.
+
+## Waiting for the owner's look
+
+[Open the 52 pictures](../../1042_page/c/README.md) or view `index.html` in the same folder locally. The first pair on each boat shows the lid closed and open. The following comparisons use matching cameras. Both page formats and their local links were checked. The largest JPEG is 90,241 bytes.
+
+Local precheck passed with 178 planned jobs. GitHub release and run status were unavailable through the API. Only [the joined delivery](https://github.com/Fresing-nl/CAD-render-animation/commit/896dc90d53b9df07eff82aa1803f2d1d12eaf55e) requested a full run. All steps since then skip CI. The branch is stopped at these two examples, awaiting the owner's answer. The lead handles queueing and merging.
+
+READY FOR THE LEAD: 1042c

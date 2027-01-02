@@ -1,5 +1,9 @@
 # 1042c · Boats and work ships
 
+**02 Jan 01:49 UTC** · [All 52 pictures](../../1042_page/c/README.md) · [Measurements and checks](REPORT.md). Stopped at the tug and crew vessel for your look.
+
+![Inside the tug](../../1042_page/c/t-full-inside.jpg) ![Crew vessel crane](../../1042_page/c/c-full-gear.jpg)
+
 **02 Jan 01:48 UTC** · The winch line now reaches the coil. Both crane sweeps cleared the cradle. All 12 checks passed together. Next is the final page.
 
 ![Chain pipes and towline](../../1042_page/c/t-full-anchor.jpg)
