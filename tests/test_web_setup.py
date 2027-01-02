@@ -141,3 +141,89 @@ def test_a_download_that_stalls_once_is_retried_and_resumed(tmp_path):
     assert r.returncode == 0, r.stderr
     assert (tmp_path / "f").read_bytes() == body
     assert count["n"] >= 2 and secs < 30
+
+
+@linux_bash
+@pytest.mark.parametrize("source", ["official", "clips", "broken", "missing", "old"])
+def test_blender_sources(tmp_path, source):
+    """Use a tiny real tarball. No network or desktop Blender."""
+    import hashlib
+
+    folder = f"blender-{sh_var('BLENDER_VERSION')}-linux-x64"
+    exe = tmp_path / folder / "blender"
+    exe.parent.mkdir()
+    version = "4.3.2" if source == "old" else sh_var("BLENDER_VERSION")
+    exe.write_text(f"#!/bin/sh\necho Blender {version} LTS\n")
+    exe.chmod(0o755)
+    name = folder + ".tar.xz"
+    subprocess.run(["tar", "-cJf", name, folder], cwd=tmp_path, check=True)
+    data = (tmp_path / name).read_bytes()
+    (tmp_path / "list").write_text(f"{hashlib.sha256(data).hexdigest()}  {name}\n")
+    (tmp_path / "part-aa").write_bytes(data[:40])
+    (tmp_path / "part-ab").write_bytes(data[40:] if source != "broken" else b"")
+    script = r'''
+        source tools/web_setup.sh
+        fetch() {
+            echo fetch >> "$HOME/order"
+            [ "$SOURCE" = official ] || return 1
+            case "$1" in
+                *.sha256) cp "$HOME/list" "$2" ;;
+                *) cp "$HOME/$2" "$2" ;;
+            esac
+        }
+        git() {
+            echo git >> "$HOME/order"
+            [[ "$*" == *"tools/blender-$BLENDER_VERSION"* && "$SOURCE" != missing ]] || return 1
+            mkdir "${!#}" && cp "$HOME"/part-* "${!#}/" && cp "$HOME/list" "${!#}/blender.sha256"
+        }
+        do_blender
+    '''
+    run = subprocess.run(["bash", "-c", script], cwd=ROOT, capture_output=True, text=True,
+                         env=dict(os.environ, HOME=str(tmp_path), SOURCE=source))
+    success = source in ("official", "clips")
+    assert (run.returncode == 0) == success, run.stderr
+    assert (tmp_path / f"blender-{sh_var('BLENDER_VERSION')}" / folder / "blender").exists() == success
+    assert (tmp_path / "order").read_text().splitlines() == ["fetch", "fetch" if source == "official" else "git"]
+
+
+@linux_bash
+@pytest.mark.parametrize("result", ["missing", "silent", "error", "passed"])
+def test_ready_requires_a_window_and_completed_app_test(tmp_path, result):
+    def executable(path, commands):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("#!/bin/sh\n" + commands + "\n")
+        path.chmod(0o755)
+
+    version = sh_var("BLENDER_VERSION")
+    blender = tmp_path / f"blender-{version}/blender-{version}-linux-x64/blender"
+    for name in ("Xvfb", "xauth", "import", "convert", "venv/bin/python"):
+        executable(tmp_path / name, "exit 0")
+    executable(tmp_path / "xvfb-run", 'test "$1" = -a || exit 1; shift; exec "$@"')
+    wheels = tmp_path / "linux-wheels"
+    wheels.mkdir()
+    for name, key in (("cadquery_ocp_novtk", "OCP"), ("cadquery_ocp_proxy", "OCP"),
+                      ("manifold3d", "MANIFOLD"), ("pypdfium2", "PDFIUM")):
+        (wheels / f"{name}-{sh_var(key + '_VERSION')}-test.whl").touch()
+    if result != "missing":
+        executable(blender, 'echo window >> "$HOME/calls"\n' +
+                   ('echo "Fresing Render registration and import setting passed"\n' if result != "silent" else "") +
+                   ("exit 1" if result == "error" else "exit 0"))
+    run = subprocess.run([sys.executable, ROOT / "tools/ready_check.py"], capture_output=True, text=True,
+                         env=dict(os.environ, HOME=str(tmp_path), PATH=str(tmp_path)), timeout=10)
+    assert (run.returncode == 0) == (result == "passed"), run.stderr
+    assert (run.stdout.splitlines()[-1] == "READY") == (result == "passed")
+    if result == "missing":
+        assert str(blender) in run.stdout.splitlines()[-1]
+    else:
+        assert (tmp_path / "calls").read_text() == "window\n"
+
+
+@linux_bash
+def test_cached_desktop_version_is_not_a_valid_install(tmp_path):
+    exe = tmp_path / "blender"
+    exe.write_text("#!/bin/sh\necho Blender 4.3.2\n")
+    exe.chmod(0o755)
+    cmd = 'source tools/web_setup.sh; blender_version_ok "$1"'
+    assert subprocess.run(["bash", "-c", cmd, "bash", exe], cwd=ROOT).returncode != 0
+    exe.write_text(f"#!/bin/sh\necho Blender {sh_var('BLENDER_VERSION')} LTS\n")
+    assert subprocess.run(["bash", "-c", cmd, "bash", exe], cwd=ROOT).returncode == 0
