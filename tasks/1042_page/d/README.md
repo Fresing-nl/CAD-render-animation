@@ -54,6 +54,12 @@ Open a picture to see it at full size. The comparisons use the same camera. The 
 | --- | --- |
 | [![Up close · Chain wheels and guide](img/rt_new_detail.jpg)](img/rt_new_detail.jpg) | [![Up close · Leaf chain](img/rt_new_close.jpg)](img/rt_new_close.jpg) |
 
+### Tilted back and shifted left
+
+| Side shift at 50 mm | Upper bar at 4° tilt |
+| --- | --- |
+| [![Side shift at 50 mm](img/rt_tilt_ram.jpg)](img/rt_tilt_ram.jpg) | [![Upper bar at 4° tilt](img/rt_tilt_carriage.jpg)](img/rt_tilt_carriage.jpg) |
+
 ### Front
 
 | Before | Full detail |

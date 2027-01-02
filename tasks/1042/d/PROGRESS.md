@@ -1,5 +1,8 @@
 # 1042d · Forklifts and port machines
 
+**2 Jan, 00:27 UTC** · Two new pictures show the revised carriage with the forks fully tilted and shifted left. The complete checker again passed all ten working and service poses.
+![Side shift](../../1042_page/d/img/rt_tilt_ram.jpg)
+
 **2 Jan, 00:24 UTC** · The upper bar swung into the carriage at 4° tilt. The front edges are now 17 mm farther back. The tilt foot moves in on narrow frames. The 36 checks on the two cheeks, 12 focused tests and 13,125 truck positions passed.
 
 **2 Jan, 00:21 UTC** · The two small cylinders and the two drum hoses now appear at the same detail level as their mounts. Both failed warehouse checks passed on rerun. I am checking clearance on a narrower custom carriage.
