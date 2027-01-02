@@ -24,6 +24,7 @@ def save(scene):
     template.workspace = None
     data = template.to_dict()
     s = scene.fresing
+    data["finishes"] = {g.name: [g.mat_key, g.wear, g.rust] for g in s.groups}
     data["world"] = states.settings_json(s, states.WORLD_KEYS)
     data["picture"] = states.settings_json(s, states.OUTPUT_KEYS)
     cam = scene.camera
@@ -48,6 +49,17 @@ def apply(scene):
     data = json.loads(path().read_text(encoding="utf-8"))
     template = Template.from_dict(data)
     ops_main.apply_template(scene, template)
+    # A rule set only restores groups filled by a rule. The current scheme has hand-made ones too.
+    from . import logic, props
+    with props.held_looks():
+        for scheme in template.schemes:
+            if scheme.name == "Current":
+                for name, look in scheme.looks.items():
+                    group = logic.ensure_group(scene.fresing, name)
+                    group.material, group.color = look.material, look.color
+                    if name in data.get("finishes", {}):
+                        group.mat_key, group.wear, group.rust = data["finishes"][name]
+                break
     states.apply_settings_json(scene, data["picture"])
     states.apply_settings_json(scene, data["world"])
     c = data.get("camera")
@@ -88,4 +100,21 @@ class FRESING_OT_scene_start_save(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_scene_start_save,)
+class FRESING_OT_scene_start_apply(bpy.types.Operator):
+    """Apply the saved picture settings in the newly opened project as its first undo step"""
+    bl_idname = "fresing.scene_start_apply"
+    bl_label = "Use my start scene"
+    bl_options = {"INTERNAL", "UNDO"}
+
+    def execute(self, context):
+        if compat.blocked(context.scene):
+            return {"CANCELLED"}
+        try:
+            apply(context.scene)
+        except (OSError, KeyError, TypeError, ValueError, RuntimeError) as exc:
+            context.scene.fresing.last_message = f"Could not use your start scene: {exc}"
+            self.report({"WARNING"}, context.scene.fresing.last_message)
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_scene_start_save, FRESING_OT_scene_start_apply)

@@ -353,7 +353,8 @@ class FRESING_OT_xv_import_settings(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return _scene_ok(context)
+        from . import surroundings_first
+        return surroundings_first.machine_count(context.scene) > 0
 
     def execute(self, context):
         import os

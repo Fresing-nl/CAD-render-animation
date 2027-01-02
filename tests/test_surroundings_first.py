@@ -305,13 +305,30 @@ def test_personal_start_uses_saved_scene_and_template(scene, tmp_path, monkeypat
     s.out_format, s.out_custom_w, s.out_custom_h = "custom", 1111, 555
     cam = cameras.add_camera(scene, "HIGH", 42)
     cam.location.x += 3
+    from fresing_render.blender import logic
+    group = logic.ensure_group(s, "Evening blue")
+    group.color, group.wear = "#234567", .25
     assert bpy.ops.fresing.scene_start_save() == {"FINISHED"}
     location = tuple(cam.location)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    scene_start.apply(scene)
+    assert bpy.ops.fresing.scene_start_apply() == {"FINISHED"}
     s = scene.fresing
+    assert s.groups["Evening blue"].color == "#234567" and s.groups["Evening blue"].wear == .25
     assert s.background == "SKY" and s.weather.hour == 17.5
     assert (s.out_custom_w, s.out_custom_h) == (1111, 555)
     assert scene.camera.data.lens == 42 and tuple(scene.camera.location) == pytest.approx(location)
     assert not s.model_count
+
+
+def test_remove_sample_takes_its_joint_with_it(scene):
+    from fresing_render.blender import build, samples
+    samples.add(scene, "cylinder")
+    part, = build.iter_parts(scene)
+    part.select_set(True)
+    bpy.context.view_layer.objects.active = part
+    assert bpy.ops.fresing.joint_add(kind="ROTATE", axis="Z") == {"FINISHED"}
+    assert len(scene.fresing.joints) == 1
+    assert bpy.ops.fresing.sample_remove() == {"FINISHED"}
+    assert not scene.fresing.joints
+    assert not list(scene.objects)

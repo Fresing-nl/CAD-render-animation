@@ -766,11 +766,7 @@ def go_on(action: str, filepath: str = "") -> set:
         from . import quiet
         result = bpy.ops.wm.read_homefile("EXEC_DEFAULT", app_template=quiet.template())
         if "FINISHED" in result and filepath == "START":
-            from . import scene_start
-            try:
-                scene_start.apply(bpy.context.scene)
-            except (OSError, KeyError, TypeError, ValueError, RuntimeError) as exc:
-                bpy.context.scene.fresing.last_message = f"Could not use your start scene: {exc}"
+            bpy.ops.fresing.scene_start_apply()
         return result
     if action == "OPEN":
         if filepath:

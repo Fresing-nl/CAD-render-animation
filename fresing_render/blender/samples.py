@@ -105,6 +105,15 @@ def add(scene, kind):
 def remove(scene, pieces=None):
     tokens = {r[TAG] for r in (roots(scene) if pieces is None else pieces)}
     owned = {o for o in scene.objects if o.get(TAG) in tokens}
+    from . import joints
+    gone = []
+    for joint in scene.fresing.joints:
+        members = set(joints.members(joint))
+        if members and members <= owned:
+            gone.append(joint.name)
+        elif members & owned:
+            joints.remove_members(scene, joint, members & owned)
+    joints.remove_many(scene, gone, gone=owned)
     # Leave unrelated attachments where they were.
     for ob in scene.objects:
         if ob.parent in owned and ob not in owned:

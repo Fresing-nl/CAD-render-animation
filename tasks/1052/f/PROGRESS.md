@@ -1,5 +1,8 @@
 # 1052f · Everything open before a model is there
 
+20:30 UTC · Fixed joints left behind after removal and hand-made looks missing from New project. The new PC check passed. Next I’ll check the guide search and size changes.
+![Test parts](samples.jpg) ![Saved scenes](saved.jpg)
+
 20:24 UTC · Tested keeping the original camera and placing the crane at a moved box. New project offers the saved settings. Next are the guide and checks.
 ![After the first import](firstDialog.jpg)
 ![Save this as my start scene](startDialog.jpg) ![New project](newDialog.jpg)
