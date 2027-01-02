@@ -287,6 +287,12 @@ def read(scene, *, film=None):
         at = n["at"]
         warnings = []
         n.update(start=at["t0"], end=at["t1"], place="ok", names=[], available=[], film="")
+        if n.get("missing_part"):
+            warnings.append(f'Cannot identify “{n["missing_part"]}” for certain.')
+        if n.get("original_seconds"):
+            why = "The film changed" if n.get("page_film") else "Unknown film"
+            warnings.append(f'{why}. Still at {at["t0"]:.2f} s. Check the suggested links.')
+            n["place"] = "look"
         if type(at.get("omitted")) is int:
             warnings.append(f'Too many links. {at["omitted"]} left out. Try a shorter stretch.')
         if at["anim"]:
@@ -301,7 +307,10 @@ def read(scene, *, film=None):
                     films[n["film"]] = _windows(scene, anim)[0], animation.length_seconds(anim)
                 windows, length = films[n["film"]]
                 for field, p in (("start", at["a"]), ("end", at["b"])):
-                    t, state, why = N.locate(p, windows)
+                    if n.get("original_seconds"):
+                        t, state, why = p["t"], "look", ""
+                    else:
+                        t, state, why = N.locate(p, windows)
                     n[field] = t
                     if t > length + .5 / animation.fps_of(anim):
                         warnings.append(f"After the film’s end ({t:.2f} s of {length:.2f} s).")

@@ -119,7 +119,8 @@ def apply(note, line, owner):
     writer = line["w"]
     if line["e"] == "links":
         i = line.get("index")
-        if (writer != note["w"] or type(i) is not int or not 0 <= i < len(note["links"])
+        can_edit = writer == note["w"] or (note["w"].startswith("x-") and writer == owner)
+        if (not can_edit or type(i) is not int or not 0 <= i < len(note["links"])
                 or action not in ("keep", "drop")):
             return False
         note["decisions"][i] = "kept" if action == "keep" else "dropped"
