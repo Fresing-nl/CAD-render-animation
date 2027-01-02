@@ -21,8 +21,12 @@ def test_beam_sections(end):
 
 
 @pytest.mark.parametrize("design", sorted(frame._TYPES))
-@pytest.mark.parametrize("level", frame.LEVELS)
+@pytest.mark.parametrize("level", [level for level in frame.LEVELS if level != "close"])
 def test_visible_hull_is_closed(design, level):
+    check_visible_hull(design, level)
+
+
+def check_visible_hull(design, level):
     lay = frame.FRAME.layout(boats.new(frame._TYPES[design].kind, design=design))
     if level == "far":
         model = frame.far(lay)

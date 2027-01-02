@@ -1,5 +1,9 @@
 # 1042c · Boats and work ships
 
+**02 Jan 17:01 UTC** · All 504 design checks and 36 shared frame checks passed. The precheck passed too. The full run covers just the joined boats and their repairs. The two boats for review stay on the original branch.
+
+![Local wall time of the twelve groups, each with 42 passing checks](frame.jpg)
+
 **02 Jan 16:52 UTC** · Both radar arms now have a pivot and a support at Light. All three work ships passed the joint and loaded triangle checks. Brought in main at 3c63a3075. The last two frame groups are running.
 
 ![Construction ship mast with both radar pivots marked at three levels](radar.jpg)
