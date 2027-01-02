@@ -984,7 +984,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1047c | **Under water: shoals, fish, a seal, crabs** (0806 L4) – clips for his OK | second AI | GPT-6.3 Astra · High | **can start**: 1047b’s core stands (2 Jan) | tasks/1047-nature-that-moves.md |
 | 1047d | **The farm, far off: cows, sheep, crows** (0806 L3) – clips for his OK | second AI | GPT-6.3 Astra · High | **can start**: 1047b’s core stands (2 Jan) | tasks/1047-nature-that-moves.md |
 | 1050a | **The whole world judged and measured: twelve places** (1020f) | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/1050-the-week-to-9-january.md |
-| 1050b | **A town of thousands of houses stays quick** (1018d) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
+| 1050b | **A town of thousands of houses stays quick** (1018d) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1050-the-week-to-9-january.md |
 | 1046e | **Check this front: a real street, house by house** (1046d’s advice) – page for him | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1050c | **People who hold up at two metres** – pictures and clips for his OK | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1050d | **An animator’s day: three films made by hand, what hurts, and the small mends** | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/1050-the-week-to-9-january.md |
@@ -992,10 +992,10 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1040f | **A colleague’s notes** (0749 RV5) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1040g | **The AI looks at the film and proposes a fix** (0749 RV8) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1050z | **Libraries: a reported weakness, and the STEP reader’s licence note** | second AI | GPT-6.3 Astra · Medium | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
-| 1051a | **The train waits for the run, not the lead** – queue while the full run still goes | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan; lead review before merge) | tasks/1051-shorter-lead-turns.md |
-| 1051b | **Blender 5.2.3 on the second AI’s machine**, and one check that says READY | second AI | GPT-6.3 Astra · Medium | **can start** (brief complete, 2 Jan; lead review before merge) | tasks/1051-shorter-lead-turns.md |
+| 1051a | **The train waits for the run, not the lead** – queue while the full run still goes | second AI | GPT-6.3 Astra · High | **running (second AI)** (brief complete, 2 Jan; lead review before merge) | tasks/1051-shorter-lead-turns.md |
+| 1051b | **Blender 5.2.3 on the second AI’s machine**, and one check that says READY | second AI | GPT-6.3 Astra · Medium | **running (second AI)** (brief complete, 2 Jan; lead review before merge) | tasks/1051-shorter-lead-turns.md |
 | 1051c | **Two entries at one place settle themselves** in the merge | second AI | GPT-6.3 Astra · High | open – after 1051a | tasks/1051-shorter-lead-turns.md |
-| 1051d | **One command for the state of everything** – reads only | second AI | GPT-6.3 Astra · Medium | **can start** (brief complete, 2 Jan; lead review before merge) | tasks/1051-shorter-lead-turns.md |
+| 1051d | **One command for the state of everything** – reads only | second AI | GPT-6.3 Astra · Medium | **running (second AI)** (brief complete, 2 Jan; lead review before merge) | tasks/1051-shorter-lead-turns.md |
 | 1051e | **Review rows from the task’s own file** | second AI | GPT-6.3 Astra · Medium | open – after 1051d | tasks/1051-shorter-lead-turns.md |
 | 1048a | **The level for far away, for every vehicle of today** (0885a, left out by 1041c) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1048b | **The truck crane’s hook reeled in and out by its rope** (0897b, left out by 1041c) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |

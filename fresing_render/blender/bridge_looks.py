@@ -208,12 +208,13 @@ def _light(b, colour, dark, strength, follows):
     b.links.new(s.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
 
 
-_MAKE = {"concrete": WL._concrete, "steel": WL._steel, "paint": _paint, "timber": WL._timber, "stone": _stone, "brick": WL._brick, "zinc": WL._zinc, "rubber": WL._rubber, "rail": WL._rail, "dark": WL._dark,
+_MAKE = {**WL._MAKE,                                            # (what the railway's bridges add to the shared list: leaf, moss, rock, marks)
+         "concrete": WL._concrete, "steel": WL._steel, "paint": _paint, "timber": WL._timber, "stone": _stone, "brick": WL._brick, "zinc": WL._zinc, "rubber": WL._rubber, "rail": WL._rail, "dark": WL._dark,
          "asphalt": _asphalt, "mark": lambda b: _mark(b, (0.72, 0.72, 0.70)), "mark2": lambda b: _mark(b, (0.62, 0.36, 0.03)), "cable": _cable, "sheath": _sheath, "strand": _strand,
          "glass": _glass, "sign": _plain((0.70, 0.42, 0.01), 0.35, 0.12), "red": _plain((0.42, 0.018, 0.014), 0.42), "green": _plain((0.02, 0.20, 0.07), 0.42), "white": _plain((0.62, 0.62, 0.60), 0.45),
          "walk": _walk, "ashlar": _ashlar, "cast": _cast, "bright": lambda b: _cast(b, (0.62, 0.62, 0.60), (0.50, 0.49, 0.46)), "water": _canal, "lamp": lambda b: _light(b, (1.0, 0.90, 0.74), (0.60, 0.60, 0.58), 16.0, False),
          "redlamp": lambda b: _light(b, (1.0, 0.02, 0.01), (0.10, 0.006, 0.004), 9.0, True), "greenlamp": lambda b: _light(b, (0.02, 1.0, 0.25), (0.004, 0.07, 0.02), 7.0, True)}
-_VIEW = {"concrete": (0.42, 0.41, 0.39, 1), "steel": (0.40, 0.42, 0.44, 1), "paint": (0.30, 0.36, 0.38, 1), "timber": (0.12, 0.10, 0.08, 1), "stone": (0.38, 0.35, 0.30, 1), "brick": (0.36, 0.20, 0.15, 1),
+_VIEW = {**WL._VIEW, "concrete": (0.42, 0.41, 0.39, 1), "steel": (0.40, 0.42, 0.44, 1), "paint": (0.30, 0.36, 0.38, 1), "timber": (0.12, 0.10, 0.08, 1), "stone": (0.38, 0.35, 0.30, 1), "brick": (0.36, 0.20, 0.15, 1),
          "zinc": (0.50, 0.51, 0.52, 1), "asphalt": (0.07, 0.07, 0.07, 1), "mark": (0.8, 0.8, 0.8, 1), "mark2": (0.8, 0.5, 0.05, 1), "cable": (0.5, 0.5, 0.5, 1), "sheath": (0.75, 0.75, 0.75, 1),
          "strand": (0.35, 0.35, 0.37, 1), "glass": (0.7, 0.8, 0.8, 0.4), "sign": (0.8, 0.5, 0.02, 1), "red": (0.5, 0.03, 0.02, 1), "green": (0.03, 0.3, 0.1, 1), "white": (0.75, 0.75, 0.73, 1),
          "walk": (0.2, 0.2, 0.19, 1), "ashlar": (0.45, 0.42, 0.36, 1), "cast": (0.45, 0.44, 0.42, 1), "bright": (0.7, 0.7, 0.68, 1), "water": (0.03, 0.05, 0.04, 1), "redlamp": (0.8, 0.02, 0.01, 1), "greenlamp": (0.02, 0.7, 0.2, 1), "lamp": (1, 0.95, 0.85, 1)}

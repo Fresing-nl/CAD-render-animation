@@ -1,5 +1,8 @@
 # 1043d · Canals and waterways
 
+**2 Jan 16:48 UTC** · The same camera shows the crossing, swing and clear waterway. With the lead’s two fixes all 35 bridge material slots build and the guide finds Dutch crossings again. Next are the review page and checks on rebuilding the place.
+![swing-0](../../1043_page/d/swing-0.jpg) ![swing-60](../../1043_page/d/swing-60.jpg) ![swing-100](../../1043_page/d/swing-100.jpg) ![swingarm-25](../../1043_page/d/swingarm-25.jpg)
+
 **2 Jan 16:45 UTC** · The incline now rides on two continuous side frames with plates at the axles. [Both sections](../../1043_page/d/mechanisms.svg) show the directions of travel. Next are three matching views of the swing.
 ![inclined](../../1043_page/d/inclined.jpg) ![running](../../1043_page/d/running.jpg) ![vertical](../../1043_page/d/vertical.jpg) ![weight](../../1043_page/d/weight.jpg) ![entry-0](../../1043_page/d/entry-0.jpg)
 
