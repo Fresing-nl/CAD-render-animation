@@ -1,5 +1,8 @@
 # 1042g · Estate and pickup
 
+**00:08 UTC** · Both revised vehicles passed the local tests and sampled opening and wheel checks. The [report](REPORT.md) records the remaining reflections. Stopped for your [look](../../1042_page/g/README.md).
+![Revised Kade pickup](../../1042_page/g/pickupfullhero.jpg)
+
 **00:07 UTC** · The [second look](../../1042_page/g/README.md) pairs each first version with the revised one and links the photos and drawings. Next I will record the checks.
 ![Revised Linde estate](../../1042_page/g/carfullhero.jpg)
 
