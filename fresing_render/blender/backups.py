@@ -549,6 +549,11 @@ def make(scene=None, force: bool = False, now: datetime | None = None, note: boo
     return path
 
 
+def after_make() -> None:
+    """Let the first view draw before a waiting automatic save. Keep the original deadline and change count."""
+    _S["retry_at"] = max(_S["retry_at"], time.time() + 2.)
+
+
 def tick() -> str:
     """One look of the timer: a backup when due. Returns the path made or ""."""
     on, minutes, _k, _d = settings()

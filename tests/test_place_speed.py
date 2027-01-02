@@ -152,3 +152,22 @@ def test_bar_counts_details_and_street_things_even_when_they_replace_shells():
     clock = _Clock(SimpleNamespace(tile_ids=lambda: [0]), rd)
     for key in ["tiles", "holes"] + ["details"] * 100 + ["things"] * 200:
         assert clock.now < clock.up(key) < BEFORE_SWITCH
+
+
+def test_due_backup_waits_a_turn_after_make_without_resetting_the_clock(monkeypatch):
+    from fresing_render.blender import backups as b
+
+    now = [1000.]
+    monkeypatch.setattr(b, "_S", dict(since=10., retry_at=0.))
+    monkeypatch.setattr(b.time, "time", lambda: now[0])
+    monkeypatch.setattr(b, "settings", lambda: (True, 5, None, None))
+    monkeypatch.setattr(b, "enabled_here", lambda: True)
+    monkeypatch.setattr(b, "changed", lambda: True)
+    monkeypatch.setattr(b, "make", lambda: "copy")
+    b.after_make()
+    assert b.tick() == "" and b._S["since"] == 10.
+    now[0] += b.TICK
+    assert b.tick() == "copy"
+    b._S["retry_at"] = 2000.
+    b.after_make()
+    assert b._S["retry_at"] == 2000.

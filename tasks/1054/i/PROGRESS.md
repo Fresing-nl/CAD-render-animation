@@ -1,5 +1,8 @@
 # 1054i · A quicker Make
 
+**21:40 UTC** · The full baseline ran out of shared memory during the final scene update. A due backup now gives the view two seconds to draw and stays due. Eight checks passed. Next I am separating pauses before and after the message.
+![Memory in the scene update](update.jpg)
+
 **21:37 UTC** · In the window, the first view took 1.94 s and the backup 3.45 s. The longest pause still exceeded 5 s. Writing details before the shells preserves all 657 checked meshes. Next I am testing Cancel again.
 ![Two timed window runs](second.jpg)
 

@@ -547,6 +547,8 @@ def _made(j, then=None) -> None:
         if maker_window.window() is not None:
             ops_maker_terrain.frame_on_terrain(scene)
         ops_panels.undo_step("Make the real place")
+        from . import backups
+        backups.after_make()
         maker_window.say("The place is made: " + j.result["words"]
                          + (" · " + MP.BUILD_OFF if MP.BUILD_OFF in j.result["notes"] else ""))
     if then:
