@@ -1179,13 +1179,13 @@ def credits_text(data: dict) -> str:
 # ------------------------------------------------------------------------------------------------------------ own files
 
 def from_files(sq: Square, map_path: str, height_paths=(), cover_paths=(), metres: bool = False,
-               surface: bool = True) -> tuple:
+               surface: bool = True, progress=lambda share: None) -> tuple:
     """"From files…": a map file (``.osm`` or a saved answer) and GeoTIFF heights / land cover the user downloaded, through
     the same readers. ([Got], Kept). MapError / HeightFileError in words; ``geotiff.HeightUnitUnknown`` = ask, then come
     back with ``metres=True``. ``surface``: the heights hold roofs and tree tops (Copernicus does; a "DTM" does not)."""
     if os.fspath(map_path).lower().endswith(".pbf"):
         from . import map_region
-        data = map_region.from_file(map_path, sq.box())
+        data = map_region.from_file(map_path, sq.box(), progress)
         m = mapdata.read(data)
     else:
         m = mapdata.read(map_path)

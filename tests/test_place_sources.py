@@ -96,3 +96,42 @@ def test_oldest_first_and_no_project_files(tmp_path, monkeypatch):
         R.save_square(tmp_path / "squares", (i, 1, i+1, 2), bytes([i]) * 50)
     assert [p.name for p in (tmp_path / "squares").iterdir()] == ["full_2_1_3_2.gz"]
     assert project.read_bytes() == b"untouched"
+
+
+def test_region_consent_size_offline_delete(public, tmp_path, monkeypatch):
+    import bpy
+    from test_map_region import example
+    from fresing_render.blender import ops_real_place as op
+    sq = P.Square.of(52, 4, 200)
+    op.set_square(scene(), sq)
+    base = public.url + "/extract/"
+    body = example(tmp_path / "harbour.pbf").read_bytes()
+    geometry = {"type": "MultiPolygon", "coordinates": [[[[3, 51], [5, 51], [5, 53], [3, 53], [3, 51]]]]}
+    props = dict(name="Test island", parent="nl", urls={"pbf": base + "nl/island-latest.osm.pbf"})
+    index = dict(features=[dict(geometry=geometry, properties=props)])
+    ranges = []
+
+    def respond(h, data):
+        if h.path.endswith("index-v1.json"):
+            return public.send(h, 200, json.dumps(index).encode())
+        a, b = map(int, h.headers["Range"][6:].split("-"))
+        ranges.append((a, b))
+        return public.send(h, 206, body[a:b+1], {"Content-Range": f"bytes {a}-{b}/{len(body)}", "ETag": '"today"'})
+
+    public._do = respond
+    monkeypatch.setattr(S, "_CHUNK", 100)
+    assert bpy.ops.fresing.map_region(action="find") == {"FINISHED"}
+    j = F.job()
+    assert j.wait() == "done", j.error
+    assert ranges == [(0, 0)] and S._OFFER[sq.key]["size"] == len(body)
+    assert bpy.ops.fresing.map_region(action="get", key=sq.key) == {"FINISHED"}
+    j = F.job()
+    assert j.wait() == "done", j.error
+    db, = S.root().glob("*.db")
+    assert R.covers(db, sq.box()) and not R.covers(db, SQ.box())
+    monkeypatch.setattr(F, "_online", lambda: False)
+    j = S.local(scene(), sq, None)
+    assert j.wait() == "done" and not j.asked, j.error
+    assert len(j.kept.map.of("water")[0].rings) == 2
+    assert bpy.ops.fresing.map_region(action="delete", key=db.stem) == {"FINISHED"}
+    assert not db.exists() and P.load(j.folder).map.of("road")

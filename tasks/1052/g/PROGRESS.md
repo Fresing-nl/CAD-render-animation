@@ -1,5 +1,8 @@
 # 1052g · The map always comes
 
+**21:02 UTC** · The regional check read just one byte before permission. Offline use and Delete passed, and the saved map survived. Next I’ll connect the controls to Real place.  
+![A smaller square from the saved test village](offline.jpg)
+
 **20:59 UTC** · All 11 local backup and cache checks passed. Next I’ll add the regional download, its progress bar and Delete.  
 ![What happened with made-up servers](fallback.jpg)
 

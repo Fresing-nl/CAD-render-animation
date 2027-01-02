@@ -226,7 +226,7 @@ def fetch(job, share):
             job.note = SIMPLE
             return got
     if not job.may_ask:
-        raise F.Refused("There is no complete map here for this square. Choose From files…")
+        raise F.Refused("A part of this place is missing. Please get it again or use From files…")
     backup = public and _consent(job, "map_tiles")
     try:
         return _whole(job, share, folder, public, backup)
@@ -250,3 +250,231 @@ def _region(box):
                 return _answer(R.cut(path, box), "Geofabrik")
         except (sqlite3.Error, OSError, ValueError, KeyError, TypeError):
             continue
+
+
+# Region downloads run on the same cancellable job as the forecast (no project to replace).
+import hashlib
+import shutil
+import tempfile
+
+import bpy
+from bpy.props import StringProperty
+
+from ..core.settings_pages import Page, Section
+
+_OFFER = {}
+_CHUNK = 8_000_000
+
+
+def _file(path):
+    return root() / (hashlib.sha256(path.encode()).hexdigest() + ".db")
+
+
+def _offer(job, sq):
+    job._say("Finding the smallest region…")
+    st, _, data = _get(job, "region", "index-v1.json", 32_000_000)
+    if st != 200:
+        raise F.Refused("Geofabrik did not send its list of regions. Try From files…")
+    offer = R.choose(json.loads(data), job.policy.base("region"), sq.box())
+    if not offer:
+        raise F.Refused("No single region covers that square. Try a smaller square or From files…")
+    job._say("Checking the size of " + offer["name"])
+    st, hd, data = _get(job, "region", offer["path"], 1, {"Range": "bytes=0-0"})
+    size = F._range(hd, 0, 1, len(data))
+    if st != 206 or not size:
+        raise F.Refused("The size of the region could not be checked. Nothing large was downloaded.")
+    offer.update(size=size, modified=hd.get("last-modified", ""), etag=hd.get("etag", ""))
+    return offer
+
+
+def _download(job, offer):
+    folder, size = root(), offer["size"]
+    folder.mkdir(parents=True, exist_ok=True)
+    if shutil.disk_usage(folder).free < size * 9:
+        raise F.Refused("Allow room for the region and its index. Free some disk space and try again.")
+    with tempfile.TemporaryDirectory(dir=folder) as temp:
+        path = Path(temp) / "download.pbf"
+        with path.open("wb") as file:
+            for start in range(0, size, _CHUNK):
+                job._check()
+                job._say(f"Getting {offer['name']} · {start/1e6:.0f} of {size/1e6:.1f} MB", .4 * start / size)
+                headers = {"Range": f"bytes={start}-{min(size, start+_CHUNK)-1}"}
+                if match := offer["etag"] or offer["modified"]:
+                    headers["If-Range"] = match
+                st, hd, data = _get(job, "region", offer["path"], _CHUNK, headers)
+                if (st != 206 or F._range(hd, start, _CHUNK, len(data)) != size
+                        or hd.get("etag", "") != offer["etag"] or hd.get("last-modified", "") != offer["modified"]):
+                    raise F.Refused("The file changed or stopped halfway. Check the region size again.")
+                file.write(data)
+        began = time.monotonic()
+
+        def progress(fraction):
+            job._check()
+            left = (time.monotonic() - began) * (1 - fraction) / max(fraction, .001)
+            words = f" · about {math.ceil(left/60)} min left" if left >= 60 and fraction > .01 else ""
+            job._say(f"Indexing {offer['name']} · {fraction:.0%}{words}", .4 + .59 * fraction)
+
+        R.build(path, _file(offer["path"]), progress, **{k: v for k, v in offer.items() if k != "path"})
+
+
+class RegionJob(F.Job):
+    def __init__(self, scene, sq, offer=None):
+        super().__init__(scene, None, (), "", F.policy(), "", False, True)
+        self.area, self.offer = sq, offer
+
+    def _work(self):
+        try:
+            if self.offer:
+                _download(self, self.offer)
+                self.note = self.offer["name"] + " is ready on this PC."
+            else:
+                result = _offer(self, self.area)
+                self._check()
+                _OFFER[self.area.key] = result
+        except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError) as ex:
+            if isinstance(ex, mapdata.MapError):
+                raise
+            raise F.Refused("The region could not be kept. Check the file and free space or use From files…") from ex
+
+
+def _main():
+    global _CONFIG
+    _CONFIG = F._yes_path()
+
+
+def from_files(scene, sq, path, heights, cover, metres=False, on_done=None):
+    if not os.fspath(path).lower().endswith(".pbf"):
+        return F.from_files(scene, sq, path, heights, cover, metres=metres, on_done=on_done)
+    _can_start(scene)
+    job = F.Job(scene, sq, (), F._target(scene, sq), P.Policy("off"), "", False, False, on_done)
+
+    def progress(share):
+        job._check()
+        job._say(f"Reading the region · {share:.0%}", .9 * share)
+
+    job.own = dict(map_path=path, height_paths=heights, cover_paths=cover, metres=metres, progress=progress)
+    return F._go(job)
+
+
+def _can_start(scene):
+    from . import compat
+    if F.busy():
+        raise F.Refused("Wait for the map or press Cancel.")
+    if why := compat.blocked(scene):
+        raise F.Refused(why)
+
+
+def local(scene, sq, on_done):
+    _main()
+    _can_start(scene)
+    pol = F.policy()
+    if pol.servers:
+        raise F.Refused("Use From files… with your organisation’s own map.")
+    return F._go(F.Job(scene, sq, ("map",), F._target(scene, sq), pol, F.find(scene, sq, ("map",)),
+                       False, False, on_done))
+
+
+class FRESING_OT_map_region(bpy.types.Operator):
+    """Check a region, keep it with your permission or use a saved map on this PC"""
+    bl_idname = "fresing.map_region"
+    bl_label = "Offline map"
+    bl_options = {"INTERNAL"}
+    action: StringProperty(options={"HIDDEN", "SKIP_SAVE"}, description="Which map action to take")
+    key: StringProperty(options={"HIDDEN", "SKIP_SAVE"}, description="The region selected")
+
+    @classmethod
+    def description(cls, context, props):
+        return {"find": "Ask download.geofabrik.de for the list of regions and the size of the smallest one here. The square stays on this PC",
+                "get": "Download the region from Geofabrik and index it in the background. Cancel keeps the old copy",
+                "use": "Use the map already on this PC without asking a server. New heights and measured roofs need internet",
+                "delete": "Remove this region from this PC. Maps beside saved projects stay"}.get(props.action, cls.__doc__)
+
+    def execute(self, context):
+        from . import ops_real_place as op
+        _main()
+        try:
+            if self.action == "delete":
+                for path in root().glob("*.db"):
+                    if path.stem == self.key and len(self.key) == 64:
+                        path.unlink()
+                        return {"FINISHED"}
+                raise F.Refused("This region is no longer here.")
+            scene = context.scene
+            sq = op.square(scene)
+            if self.action == "use":
+                local(scene, sq, op._fetched)
+                return {"FINISHED"}
+            pol = F.policy()
+            if F.busy() or F._off(pol) or pol.servers:
+                raise F.Refused("Check online access and wait for any other download.")
+            if self.action == "find":
+                F.agree(("region",))
+                _OFFER.clear()
+                F._go(RegionJob(scene, sq))
+            elif self.action == "get" and self.key == sq.key and self.key in _OFFER:
+                F._go(RegionJob(scene, sq, _OFFER.pop(self.key)))
+            else:
+                raise F.Refused("The square changed. Check its region again.")
+            return {"FINISHED"}
+        except (OSError, F.Refused, P.PlaceStoreError) as ex:
+            self.report({"WARNING"}, str(ex))
+            return {"CANCELLED"}
+
+
+def _button(layout, action, text, key="", icon="WORLD"):
+    button = layout.operator("fresing.map_region", text=text, icon=icon)
+    button.action, button.key = action, key
+
+
+def draw(col, context, sq):
+    from . import ui
+    _main()
+    pol = F.policy()
+    j = F.job()
+    if isinstance(j, RegionJob) and not j.running:
+        if j.error or j.note:
+            ui.wrap(col, context, j.error or j.note, icon="ERROR" if j.error else "CHECKMARK")
+    if pol.servers or not sq or F.busy():
+        return
+    if any(R.squares(root() / "squares", sq.box())) or any(root().glob("*.db")):
+        _button(col, "use", "Use map on this PC · offline", icon="FILE_FOLDER")
+    if F._off(pol):
+        return
+    if offer := _OFFER.get(sq.key):
+        size = offer["size"] / 1e6
+        path = _file(offer["path"])
+        prefix = "Get a newer" if path.exists() else "Get"
+        if path.exists() and offer["etag"] and R.metadata(path).get("etag") == offer["etag"]:
+            ui.hint(col, context, offer["name"] + " is up to date.")
+            return
+        _button(col, "get", f"{prefix} {offer['name']} once ({size:.1f} MB)", sq.key, "IMPORT")
+        free = shutil.disk_usage(Path(_config()).parent).free / 1e9
+        ui.hint(col, context, f"Allow {size * .009:.1f} GB for indexing. {free:.1f} GB free. Then every map in it works offline.")
+    else:
+        _button(col, "find", "Check region size · download.geofabrik.de", icon="URL")
+
+
+def draw_files(layout, context, prefs):
+    _main()
+    folder = root()
+    layout.label(text="Offline maps · Real place", icon="WORLD")
+    parent = folder if folder.exists() else folder.parent
+    if parent.exists():
+        layout.label(text=f"{shutil.disk_usage(parent).free/1e9:.1f} GB free on disk")
+    for path in folder.glob("*.db"):
+        try:
+            info = R.metadata(path)
+            name = info["name"]
+            date = info.get("date") or info.get("modified") or "date unknown"
+            row = layout.row()
+            row.label(text=f"{name} · {path.stat().st_size/1e6:.1f} MB · {date}")
+            _button(row, "delete", "Delete", path.stem, "TRASH")
+        except (OSError, ValueError, KeyError, sqlite3.Error):
+            layout.label(text="A map index cannot be read.", icon="ERROR")
+    layout.label(text="Check the region size in Real place to see if a newer file is available.")
+    layout.label(text="Deleting a region leaves saved projects alone.")
+
+
+CLASSES = (FRESING_OT_map_region,)
+SETTINGS_PAGES = (Page("files", "Files", "FILE_FOLDER", 25, needs_prefs=False),)
+SETTINGS_SECTIONS = (Section("files", "offline_maps", 10, draw_files),)

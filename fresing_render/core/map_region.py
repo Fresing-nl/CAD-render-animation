@@ -27,7 +27,7 @@ def _rows(db, table, ids):
         yield from db.execute(f"SELECT * FROM {table} WHERE id IN ({marks})", chunk)
 
 
-def _build(db, path, progress):
+def _build(db, path, progress, details):
     # A disposable database until closed and renamed. Bound the page cache even for a country.
     db.executescript("""
         PRAGMA journal_mode=OFF;
@@ -73,19 +73,20 @@ def _build(db, path, progress):
     if bounds[0] > bounds[2]:
         raise mapdata.MapError("This PBF has no points. Choose a region that covers the square.")
     meta.setdefault("box", [v / SCALE for v in bounds])
+    meta.update(details)
     db.execute("INSERT INTO metadata VALUES (?)", (json.dumps(meta),))
     db.commit()
     return meta
 
 
-def build(path, target, progress=lambda share: None):
+def build(path, target, progress=lambda share: None, **details):
     """Keep the previous copy on error, cancellation or full disk."""
     target = Path(target)
     with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as f:
         part = Path(f.name)
     try:
         with contextlib.closing(sqlite3.connect(part)) as db:
-            meta = _build(db, Path(path), progress)
+            meta = _build(db, Path(path), progress, details)
         progress(1.0)
         os.replace(part, target)
         return meta
@@ -142,10 +143,10 @@ def cut(index, box):
         return _cut(db, box)
 
 
-def from_file(path, box):
+def from_file(path, box, progress=lambda share: None):
     with tempfile.TemporaryDirectory() as folder:
         index = Path(folder) / "region.db"
-        build(path, index)
+        build(path, index, progress)
         return cut(index, box)
 
 
@@ -229,4 +230,64 @@ def metadata(index):
 
 
 def covers(index, box):
-    return contains(metadata(index)["box"], box)
+    info = metadata(index)
+    return includes(info["geometry"], box) if "geometry" in info else contains(info["box"], box)
+
+
+def _inside(ring, x, y):
+    inside = False
+    a, b = ring[-1]
+    for c, d in ring:
+        if (b > y) != (d > y) and x < a + (c - a) * (y - b) / (d - b):
+            inside = not inside
+        a, b = c, d
+    return inside
+
+
+def includes(geometry, box):
+    """Use Geofabrik's clipping polygon, not the rectangular PBF header of a neighbouring region."""
+    s, w, n, e = box
+    if w > e:
+        return False
+    polys = geometry["coordinates"]
+    if geometry["type"] == "Polygon":
+        polys = [polys]
+    for poly in polys:
+        if not all(_inside(poly[0], x, y) for x in (w, e) for y in (s, n)):
+            continue
+        if any(_inside(hole, w, s) for hole in poly[1:]):
+            continue
+        # A hole or an indentation may cut through the box despite all four corners being inside.
+        if not any(_crosses(ring, box) for ring in poly):
+            return True
+    return False
+
+
+def _crosses(ring, box):
+    s, w, n, e = box
+    a, b = ring[-1]
+    for x, y in ring:
+        if w <= x <= e and s <= y <= n:
+            return True
+        if a != x and any(min(a, x) <= c <= max(a, x) and s <= b+(y-b)*(c-a)/(x-a) <= n for c in (w, e)):
+            return True
+        if b != y and any(min(b, y) <= c <= max(b, y) and w <= a+(x-a)*(c-b)/(y-b) <= e for c in (s, n)):
+            return True
+        a, b = x, y
+    return False
+
+
+def choose(index, base, box):
+    """Prefer a province to a country and exclude continental downloads."""
+    import re
+    choices = []
+    for f in index["features"]:
+        props, geometry = f["properties"], f.get("geometry")
+        url = props.get("urls", {}).get("pbf", "")
+        if not url.startswith(base) or not geometry or not props.get("parent"):
+            continue
+        path = url[len(base):]
+        if not re.fullmatch(r"[a-z0-9_/-]+-latest\.osm\.pbf", path) or not includes(geometry, box):
+            continue
+        choices.append(dict(path=path, name=props["name"], geometry=geometry))
+    return max(choices, key=lambda a: a["path"].count("/"), default=None)
