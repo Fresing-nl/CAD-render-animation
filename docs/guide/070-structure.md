@@ -10,8 +10,9 @@ The tree shows the model like Windows Explorer: subassemblies with the parts ins
   – see [What a click picks](#click-pick).
 - Open or close a subassembly with its arrow. The two arrows next to the search box open or close all;
   ↻ reads the tree again.
-- **Find in the tree**: type part of a name. The tree shows the matches with the subassemblies above
-  them.
+- In **Find in the tree**, type part of a name. The tree shows matches even inside closed subassemblies,
+  with the rows above them. Clear the search to see the branches you left open. On large models the
+  list keeps the names ready as you type.
 - Click a row to select it in the view. The arrow at the end of a row adds it to the selection, so you
   can select several. The eye hides or shows it (also in renders). After **Build & play** the eye, **Hide**,
   **Show only**, **Show all** and a visibility set take the built animation off (a line in 1 Import says so): build it again, so

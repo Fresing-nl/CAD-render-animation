@@ -152,6 +152,8 @@ that would hang too low over what passes under it is refused.
 weeds grow, a hedge gets thin places and a hole at its foot. **Season** on **Winter** turns beech brown and leaves hawthorn and the
 flowering hedge bare. Hedges take the most triangles, so in a big place those far from its middle are drawn plainer.
 
+A hedge in an older project keeps its original shape when you save or reopen the project. Changing that hedge uses the new detail.
+
 <a id="real-place-things"></a>
 #### Street things and land in detail
 

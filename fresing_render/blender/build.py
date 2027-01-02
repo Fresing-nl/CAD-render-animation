@@ -469,6 +469,15 @@ def _stands(ob, basis: Matrix) -> bool:
     return all(abs(a - b) <= 5e-7 for u, v in zip(m.to_3x3(), basis.to_3x3()) for a, b in zip(u, v))
 
 
+def _initial_bases(ob):
+    # Both start at the actual Blender placement after decomposition. ID
+    # properties copy the values, so editing the rest pose leaves CAD alone.
+    values = mat_to_list(ob.matrix_basis)
+    ob[PROP_CAD_BASIS] = values
+    ob[PROP_REST_BASIS] = values
+    BASIS_GEN[0] += 2
+
+
 def make_objects(prep: Prepared, collection: bpy.types.Collection | None = None, progress=None, link: bool = True,
                  keep: dict | None = None) -> bpy.types.Object:
     """The second half of ``build`` (task 0345): the objects. ``keep`` (a model update): {node index: old object} –
@@ -488,6 +497,7 @@ def make_objects(prep: Prepared, collection: bpy.types.Collection | None = None,
     read = _Arrays(prep.arrays)                        # a merged mesh reads each part's arrays once (npz reads per call)
     ob_name = _Names(bpy.data.objects)
     # ---- objects ----------------------------------------------------------------
+    colours = {}
     objects: list = []
     root_obj = None
     made = _new_objects(nodes, prep.mesh_blocks, keep, ob_name) if plan is None else {}
@@ -513,7 +523,14 @@ def make_objects(prep: Prepared, collection: bpy.types.Collection | None = None,
         ob[PROP_UID] = scoped(n["uid"], scope)
         ob[PROP_NAME] = n["name"]
         ob[PROP_KIND] = "part" if plan is not None and i in plan.members else n["kind"]
-        ob[PROP_COLOR] = ral.rgb_to_hex(n["color"]) if n.get("color") else ""
+        rgb = n.get("color")
+        if rgb:
+            key = tuple(rgb[:3])
+            if key not in colours:
+                colours[key] = ral.rgb_to_hex(rgb)
+            ob[PROP_COLOR] = colours[key]
+        else:
+            ob[PROP_COLOR] = ""
         ob[PROP_CAD_MATERIAL] = n.get("material") or ""
         ob[PROP_INSTANCE] = n.get("instance", "") or ""
         if n.get("made_name"):
@@ -540,8 +557,7 @@ def make_objects(prep: Prepared, collection: bpy.types.Collection | None = None,
             ob.parent = parent
         if i not in keep or not _stands(ob, basis):
             ob.matrix_basis = basis
-        set_mat(ob, PROP_CAD_BASIS, ob.matrix_basis)
-        set_mat(ob, PROP_REST_BASIS, ob.matrix_basis)
+        _initial_bases(ob)
         if i not in keep:
             collection.objects.link(ob)
         objects.append(ob)
@@ -563,8 +579,7 @@ def make_objects(prep: Prepared, collection: bpy.types.Collection | None = None,
         for ob in roots:
             if ob.parent is not root_obj:
                 ob.parent = root_obj
-        set_mat(root_obj, PROP_CAD_BASIS, root_obj.matrix_basis)
-        set_mat(root_obj, PROP_REST_BASIS, root_obj.matrix_basis)
+        _initial_bases(root_obj)
         root_obj[PROP_INSTANCE] = ""
         root_obj[PROP_KIND] = "assembly"
         root_obj[PROP_UID] = scoped(src_name, scope)

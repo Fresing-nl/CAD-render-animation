@@ -3,7 +3,10 @@ and a web session run it the same way.
 
     ~/venv/bin/python tools/ci_stress.py --blender <blender> --wheels <linux wheels dir> --out <dir> [--small]
 
-Installs the extension and the app template into a fresh settings folder (as ``ci_real_app.py``), starts the PC
+    ~/venv/bin/python tools/ci_stress.py --measure results.jsonl /path/to/old /path/to/new [--runs 10] [--small]
+
+With --measure, compare checkouts using bpy (see stress_app.py). Otherwise the PC check
+installs the extension and the app template into a fresh settings folder (as ``ci_real_app.py``), starts the PC
 check's launcher in mode Stress under a virtual screen (as the Tools-folder shortcut "PC check (stress)" does), then
 judges its text block: every line OK, or skipped only for "no graphics card". The report, the stress table and the
 console log stay in <dir>; the table goes to the run's summary on GitHub. Never part of the push run.
@@ -33,12 +36,28 @@ def stress_line_count() -> int:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--blender", required=True)
-    ap.add_argument("--wheels", required=True)
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--small", action="store_true", help="the small model (a few hundred parts): minutes")
+    ap.add_argument("--measure", metavar="FILE", help="compare checkouts in fresh bpy processes, see stress_app.py")
+    ap.add_argument("checkouts", nargs="*")
+    ap.add_argument("--runs", type=int, help="turns per size and setting with --measure (default 10)")
+    ap.add_argument("--blender")
+    ap.add_argument("--wheels")
+    ap.add_argument("--out")
+    ap.add_argument("--small", action="store_true", help="small model (3,000 parts with --measure)")
     ap.add_argument("--timeout-min", type=float, default=150.0)
     a = ap.parse_args(argv)
+    if a.measure:
+        if a.blender or a.wheels or a.out:
+            ap.error("--blender, --wheels and --out are for PC check Stress only")
+        runs = 10 if a.runs is None else a.runs
+        if not a.checkouts or runs < 1:
+            ap.error("--measure needs checkout paths and a positive run count")
+        import stress_app
+        stress_app.compare(a.measure, a.checkouts, runs, (3000,) if a.small else (3000, 25000, 100000))
+        return 0
+    if a.runs is not None or a.checkouts:
+        ap.error("checkout paths and --runs need --measure")
+    if not (a.blender and a.wheels and a.out):
+        ap.error("PC check Stress needs --blender, --wheels and --out")
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     work = tempfile.mkdtemp(prefix="fr_stress_")

@@ -1828,12 +1828,17 @@ def front_slot(Q: Body, name, outline, ys=None, zs=5, back=None, out=0.0, **kw):
     (y0, z0), (y1, z1) = P.min(0), P.max(0)
     mid = 0.0 if y0 < 0 < y1 else round(float(y0 + y1) / 2, 3)
     z = round(float(z0 + z1) / 2, 3)
-    x = round(float(Q.front_at(mid, z)), 3)
     a = np.linspace(y0, y1, 9) if ys is None else np.array(sorted({k * q for q in ys for k in (1, -1)}))
-    X, b = Q.front_at(a, z), np.linspace(z0, z1, zs)
+    # The same surface and bisection for centre, bow and lean. Give it
+    # all the independent sample points together, including the clipped ends.
+    b = np.linspace(z0, z1, zs)
+    heights = np.clip(b, z0 + .006, z1 - .012)
+    front = Q.front_at(np.r_[mid, a, np.full(zs, mid)], np.r_[z, np.full(len(a), z), heights])
+    x = round(float(front[0]), 3)
+    X, lean = front[1:1 + len(a)], front[1 + len(a):]
     if back is not None:
         X = np.maximum(X, back)
-    lines = [tuple((round(float(q - c), 3), round(float(w - x), 3)) for q, w in zip(L, W)) for L, c, W in ((a, mid, X), (b, z, Q.front_at(np.full(zs, mid), np.clip(b, z0 + .006, z1 - .012))))]
+    lines = [tuple((round(float(q - c), 3), round(float(w - x), 3)) for q, w in zip(L, W)) for L, c, W in ((a, mid, X), (b, z, lean))]
     at = (round(x + out, 3), mid, z)
     P = np.asarray(max(cross(P).simplify(.005).to_polygons(), key=len))                          # (a hole for it is cut into every bumper: few corners)
     return Slot(name, at, about(at, P), bow=lines[0], lean=lines[1], **kw)

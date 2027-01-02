@@ -426,7 +426,8 @@ class Tree:
         for i, ob in enumerate(scene.objects):
             if i and not i % every:
                 yield i
-            if ob.get(build.PROP_KIND) in build.JOINT_KINDS or ob.get(build.PROP_KIND) in ("decal", "cnc", "spool", "weld", "weld_heat", "screen"):
+            kind = ob.get(build.PROP_KIND)
+            if kind in build.JOINT_KINDS or kind in ("decal", "cnc", "spool", "weld", "weld_heat", "screen"):
                 continue                       # joints, decals (0024), screens (0579b1), the CNC set-up's objects (0026), spools' (0080), welds (0319)
             p = build.logical_parent(ob)
             if p is not None:

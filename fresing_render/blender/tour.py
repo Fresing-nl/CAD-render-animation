@@ -1648,3 +1648,4 @@ def _load_sets() -> None:
 
 
 _load_sets()
+REGISTERED_SETS = tuple(SETS)  # available to the assets reader only once the whole tour is loaded
