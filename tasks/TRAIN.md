@@ -9,11 +9,9 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 1041e · task/1041e-speed-and-review · cda38c8a1a3364979b7ea85539650b08802939f2 · run 53223524500 · queued 2 Jan 02:15
 
 ## Left the train
 
-- 31 Dec 06:08 train 0.2.744 landed on main: tasks 1018i, 1018q, 1013e, 1029 (4c8ed59)
 - 31 Dec 06:10 task 1018l sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 31 Dec 06:10 task 1018m sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 31 Dec 06:10 task 0863f sent back: a conflict with main in fresing_render/core/workshop_site.py – merge main into your branch, push, queue again
@@ -43,3 +41,4 @@ task 1041e · task/1041e-speed-and-review · cda38c8a1a3364979b7ea85539650b08802
 - 2 Jan 02:17 train no version landed on main: tasks 1036g (74d349a)
 - 2 Jan 02:19 task 1041e waits for the next train: a conflict with task(s) 1044b, 1044a in fresing_render/pccheck/lines/motion.py, which are not on main yet
 - 2 Jan 03:18 train 0.2.758 landed on main: tasks 1044b, 1044a (61315fb)
+- 2 Jan 03:20 task 1041e sent back: a conflict with main in fresing_render/pccheck/lines/motion.py – merge main into your branch, push, queue again
