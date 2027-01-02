@@ -7246,6 +7246,22 @@
    "code": "da826a77913ca98c"
   },
   {
+   "id": "maker.world_plot",
+   "title": "Change by hand · move one house back from its street",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Make a village, find a rectangular house with room behind it, move it one metre and check its new position.",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_world_plot",
+   "code": "0709264db8b0ac04"
+  },
+  {
    "id": "scene.falling_water",
    "title": "Surroundings maker: a waterfall and a weir on a stream, made as the Water step makes them",
    "since": "0.2.750",
@@ -9822,6 +9838,7 @@
   "maker_workshop",
   "maker_world_ai",
   "maker_world_handoff",
+  "maker_world_plot",
   "milling_air",
   "milling_chips",
   "milling_coolant",
@@ -10536,6 +10553,7 @@
    "maker.beach",
    "maker.real_place",
    "maker.world_ai",
+   "maker.world_plot",
    "scene.falling_water",
    "scene.road_interchange",
    "maker.world_handoff",
@@ -11268,6 +11286,7 @@
     "maker.beach",
     "maker.real_place",
     "maker.world_ai",
+    "maker.world_plot",
     "scene.falling_water",
     "scene.road_interchange",
     "maker.world_handoff",
@@ -11448,6 +11467,7 @@
     "tour.rail_tracks",
     "tour.world_ai",
     "tour.rail_works",
+    "tour.world_plot",
     "tour.rail_work_kinds",
     "tour.world_handoff",
     "tour.maker_workshop_inside",
@@ -12227,6 +12247,7 @@
    "maker.beach",
    "maker.real_place",
    "maker.world_ai",
+   "maker.world_plot",
    "scene.falling_water",
    "scene.road_interchange",
    "maker.world_handoff",

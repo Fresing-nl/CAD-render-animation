@@ -3792,7 +3792,7 @@ def maker_world_ai(ctx):
 
 @line("maker.world_plot", "Change by hand · move one house back from its street", "next",
       what="Make a village, find a rectangular house with room behind it, move it one metre and check its new position.",
-      order=2597.5)
+      order=2597)
 def maker_world_plot(ctx):
     import bpy
     from ...blender import make_place as MP, ops_real_place as O

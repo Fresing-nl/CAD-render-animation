@@ -103,7 +103,7 @@ class Geometry:
             data = car_park_cars.shape(th.shape[1], True).arrays()
             xyz, loops, sizes = data["co"], data["loops"], data["sizes"]
             high, tag = 0., ("", "")
-            palette = [CP._lin(th.colour if k == "paint" else CP.PLAIN.get(k, ("#aaaaaa",))[0])[:3]
+            palette = [CP._lin(th.colour if k == "paint" else CP.PLAIN.get(k, CP.PLAIN["panel"])[0])[:3]
                        for k in car_park_shapes.KINDS]
             colours = 255 * np.asarray(palette)[data["mat"]] ** (1 / 2.2)
         matrix = np.asarray(maker_things.matrix(th, high))

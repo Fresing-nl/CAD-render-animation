@@ -9703,6 +9703,40 @@
 "short": "Place changes"
 },
 {
+"id": "scene.world_plot",
+"title": "Change a house plot, tree or ground by hand",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.world_plot",
+"text": "",
+"prop": "",
+"guide": "world-plot",
+"tour": [
+"world_plot"
+],
+"pccheck": [
+"maker.world_plot"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+300,
+"lay out a garden, move a building or find one tree on the map"
+],
+"headline": false,
+"short": "Change a plot"
+},
+{
 "id": "scene.place_pieces",
 "title": "A real place's bridges, tunnels, quays, fences, hedges and gardens, changed one by one",
 "family": "scene",

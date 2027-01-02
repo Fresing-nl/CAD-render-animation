@@ -1,5 +1,8 @@
 # 1021f · The tools the AI missed
 
+**18:16 UTC** · Corrected the PC-check order and car preview palette, and regenerated the function, tour and PC-check lists. All 13 related tests pass here. Sending these fixes for a full run.
+![Cars and tree in the Review previews](review.jpg)
+
 **17:43 UTC** · All five maps passed the replay after the fixes. I corrected the reference lists, check order and car palette found by CI. All 13 related tests pass here. Waiting for the remaining jobs.
 ![The same requests on the five maps, in order](replay.jpg)
 
