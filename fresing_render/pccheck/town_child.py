@@ -14,7 +14,7 @@ state = {}
 
 
 def draw():
-    if "done" in state and bpy.context.scene == state["scene"]:
+    if "done" in state and bpy.context.scene == state["scene"] and state["maker"].window_of(bpy.context):
         state.setdefault("draw", clock())
 
 
@@ -57,7 +57,9 @@ def begin():
                 if a.type == "VIEW_3D":
                     a.tag_redraw()
 
-    state.update(start=clock(), last=clock(), gap=0., scene=scene, mp=mp, memory=stress.current_memory_mb, peak=0.)
+    queue = importlib.import_module(package + ".blender.queue")
+    state.update(start=clock(), last=clock(), gap=0., after_gap=0., scene=scene, mp=mp, maker=op.maker_window,
+                 memory=stress.current_memory_mb, peak=0., high_water=queue._app_memory_mb)
     with bpy.context.temp_override(window=win):
         state["job"] = mp.start(scene, lambda: tc.town(km), sq, "NL", on_done=completed, far=(tc.Flat(0), False))
 
@@ -68,6 +70,9 @@ def tick():
             begin()
         now = clock()
         state["gap"] = max(state["gap"], now - state["last"])
+        if "done" in state:
+            # The last heartbeat before completion can include the whole switch and undo.
+            state["after_gap"] = max(state["after_gap"], now - max(state["last"], state["done"]))
         state["last"] = now
         state["peak"] = max(state["peak"], state["memory"]())
         job = state["job"]
@@ -83,7 +88,8 @@ def tick():
             return .04
         times = state["mp"].TIMES
         finish(dict(make=state["done"] - state["start"], draw=state["draw"] - state["done"],
-                    gap=state["gap"], peak=state["peak"], houses=job.result["counts"]["buildings"],
+                    gap=state["gap"], after_gap=state["after_gap"], update=times["scene_update"], undo=times["undo"],
+                    peak=max(state["peak"], state["high_water"]()[1]), houses=job.result["counts"]["buildings"],
                     work=times["work"], put=times["put"]))
     except Exception as exc:  # noqa: BLE001 - send the failure to the parent
         traceback.print_exc()

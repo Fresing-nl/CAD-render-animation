@@ -1,5 +1,8 @@
 # 1054i · A quicker Make
 
+**21:42 UTC** · Stress now times the maker view itself. Under load it took 3.70 s to appear. Undo took 0.22 s beforehand. Next I am comparing the district and the town, and checking recovery with unknown disk space.
+![Seconds around the completion message](heartbeat.jpg)
+
 **21:40 UTC** · The full baseline ran out of shared memory during the final scene update. A due backup now gives the view two seconds to draw and stays due. Eight checks passed. Next I am separating pauses before and after the message.
 ![Memory in the scene update](update.jpg)
 

@@ -435,11 +435,14 @@ def test_town_runs_in_its_own_window(monkeypatch, tmp_path):
         assert cmd[0] == "blender" and "--background" not in cmd and "--app-template" in cmd
         assert os.path.isfile(cmd[cmd.index("--python") + 1])
         assert env["FRESING_NO_BACKUPS"] == "1"
-        return dict(make=20, draw=.5, gap=1.5, peak=1000, work={}, put={},
+        return dict(make=20, draw=.5, gap=1.5, update=.8, undo=.1, after_gap=.42, peak=1000, work={}, put={},
                     houses=sum(k == "building" for k, _, _ in town_check.sample()))
 
     monkeypatch.setattr(stress, "run_orbit_child", child)
     ctx = SimpleNamespace(work=str(tmp_path), metric=lambda *args: readings.append(args))
     assert "44 houses" in stress.stress_town.__wrapped__(ctx)
     assert ("Longest pause", 1.5, "s") in readings
+    assert ("Longest pause after Make", .42, "s") in readings
+    assert ("Undo step", .1, "s") in readings
+    assert ("Scene update", .8, "s") in readings
     assert stress.ship_numbers("stress.town", "100k", 120, 120) == (120, 120)

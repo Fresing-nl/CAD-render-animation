@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 
 import bpy
 import numpy as np
@@ -546,7 +547,9 @@ def _made(j, then=None) -> None:
         hide_picture(scene)
         if maker_window.window() is not None:
             ops_maker_terrain.frame_on_terrain(scene)
+        start = time.perf_counter()
         ops_panels.undo_step("Make the real place")
+        MP.TIMES["undo"] = time.perf_counter() - start
         from . import backups
         backups.after_make()
         maker_window.say("The place is made: " + j.result["words"]

@@ -671,7 +671,9 @@ def _after(scene, j: Job):
             traceback.print_exception(ex)
             faults.append(f"{what} could not be set up ({type(ex).__name__})")
 
+    start = time.perf_counter()
     bpy.context.view_layer.update()
+    TIMES["scene_update"] = time.perf_counter() - start
     yield words, 0.98
     do("The floor", MT.take_the_floor, scene)
     yield words, 0.985

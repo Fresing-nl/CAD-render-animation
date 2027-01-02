@@ -654,7 +654,8 @@ def stress_town(ctx):
     if result.get("error"):
         raise RuntimeError(result["error"])
     _check(result["houses"] == (44 if small() else 4400), "the town is incomplete")
-    for key, title in (("make", "Make"), ("draw", "First view after Make"), ("gap", "Longest pause")):
+    for key, title in (("make", "Make"), ("update", "Scene update"), ("undo", "Undo step"),
+                       ("draw", "First view after Make"), ("gap", "Longest pause"), ("after_gap", "Longest pause after Make")):
         ctx.metric(title, round(result[key], 2), "s")
     ctx.metric("Town window peak", round(result["peak"]), "MB")
     for group in ("work", "put"):
