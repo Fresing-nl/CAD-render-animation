@@ -11,7 +11,7 @@ import time
 import bpy
 
 from ..core import clash_pool
-from ..core.vehicles import ahead
+from ..core.vehicles import ahead, spec
 from ..core.words import plural
 
 IDLE = 30.0                                # s the helpers stay for the next vehicle
@@ -20,13 +20,19 @@ _LOCK = threading.RLock()                  # one at a time: two who want the sam
 S: dict = {"pool": None, "last": 0.0, "closer": None, "job": None}
 
 
-def _pool(n: int) -> clash_pool.Pool:
+def _pool(n: int, full: bool) -> clash_pool.Pool:
     """Helpers for ``n`` jobs; those that are still up are used again."""
     p, most = S["pool"], clash_pool.default_helpers()
     free = clash_pool.free_memory()
     n = min(n, most, max(1, free // NEEDS) if free else most)
-    if p is not None and (len(p.helpers) >= n or not n):
-        return p
+    # A single Full truck can mean 33 small jobs. Each helper loads its
+    # own Blender, which costs much more than the shapes it is making.
+    if full:
+        n = min(n, 1)
+    if p is not None:
+        count = len(p.helpers)
+        if (count == n if full else count >= n):
+            return p
     close()
     from .. import winexe
     exe = bpy.app.binary_path
@@ -68,6 +74,7 @@ def ensure(specs, levels=ahead.LEVELS, base: str | None = None, say=None, stop=l
     base = folder() if base is None else base
     if not ahead.missing(specs, base, levels, parts):
         return True
+    full = any(spec.is_full(sp) for sp in specs)
     while not _LOCK.acquire(timeout=.1):
         if stop():
             return False
@@ -75,7 +82,7 @@ def ensure(specs, levels=ahead.LEVELS, base: str | None = None, say=None, stop=l
         jobs = ahead.missing(specs, base, levels, parts)                    # (another may have made them meanwhile)
         if not jobs:
             return True
-        for f in _pool(len(jobs)).run("vehicles.ahead.job", jobs, {}):
+        for f in _pool(len(jobs), full).run("vehicles.ahead.job", jobs, {}):
             if say is not None:
                 say(f)
             if stop():
@@ -83,9 +90,14 @@ def ensure(specs, levels=ahead.LEVELS, base: str | None = None, say=None, stop=l
                 return False
         return True
     finally:
-        S["last"] = time.monotonic()
-        _close_later()
-        _LOCK.release()
+        try:
+            if full:
+                close()  # the shapes are on disk before the project builds its own meshes
+            else:
+                S["last"] = time.monotonic()
+                _close_later()
+        finally:
+            _LOCK.release()
 
 
 class Job:

@@ -1,5 +1,8 @@
 # 1052c · The view at rest
 
+**20:26 UTC** · The Full truck now builds with one helper and releases it as soon as the shapes are saved. The peak fell 82%. The first build took longer here. I’ll check the cost of the timers that still wake up at rest.
+![Peak memory of the truck helpers](helpers.jpg)
+
 **20:24 UTC** · Full PC check now measures the village and opens a second window for the turn and the quiet minute. I tested the village picture in 5.2.3 and the window separately in 4.3.2. Next I’ll compare helper memory.
 ![A minute at rest in the window test](check.jpg)
 
