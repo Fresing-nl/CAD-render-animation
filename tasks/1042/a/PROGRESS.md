@@ -1,5 +1,7 @@
 # 1042a – Trailers
 
+**00:40 UTC** · The library excavator, bus, van and boat helm now ride on the trailer. The 10,000 random combinations passed. Finishing the side-by-side pictures.
+
 **00:38 UTC** · Both trailers open and return in Blender. Checking paired movement and cargo.
 ![Curtain open](../../1042_page/a/openreview-curtain-view.jpg) ![Neck off](../../1042_page/a/openreview-low-view.jpg)
 

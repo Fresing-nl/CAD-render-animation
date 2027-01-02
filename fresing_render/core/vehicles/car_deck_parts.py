@@ -7,10 +7,11 @@ beams; front posts with a spindle in their slot; lifting arms or scissors with t
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 
 import numpy as np
 
-from . import stand_ins
+from . import spec, stand_ins
 from .car_decks import FOOT, PLATE, RAMP, STEP, Load, outline, ramp_foot, rig, tail_slope
 from .kit import Part, bar, rbox, revolve, rounded
 
@@ -69,6 +70,50 @@ def _streak(name, mat, x, y, length, width, z=.0009) -> Part:
     u = np.array([(-.5, 0), (-.28, -.42), (.10, -.5), (.34, -.30), (.5, .08), (.30, .40), (-.06, .5), (-.34, .34)])
     V = np.c_[x + u[:, 0] * length, y + u[:, 1] * width, np.full(len(u), z)]
     return Part(name, mat, V, np.array([(0, k, k + 1) for k in range(1, len(u) - 1)]), np.tile(UP, (len(u), 1)))
+
+
+@lru_cache(8)
+def _vehicle(design, level):
+    d = spec.design(design)
+    m = d.make(spec.new(d.kind, design=design), level)
+    points = np.concatenate([p.V for p in m.parts])
+    return m, points.min(axis=0), points.max(axis=0)
+
+
+def aboard(c, level, cover, paint):
+    """Put the library vehicle on the planner's axle centres, with no live lights or joints of its own."""
+    design = "van_city" if c.id == "van" else "car_" + c.id
+    if cover or spec.design(design) is None:
+        # Keep the transport cover on classes whose body has not landed yet.
+        wrapped = stand_ins.car(c, level, True, paint)
+        if not cover:
+            for p in wrapped:
+                if p.name == "CAR BODY":
+                    p.mat = paint
+        return wrapped
+    m, lo, hi = _vehicle(design, "near" if level in ("close", "full") else "light")
+    front, rear = m.axles[:2]
+    stations = [lo[0], rear.x, front.x, hi[0]]
+    targets = [c.axle - c.length, -c.base, 0., c.axle]
+    scale = np.array([c.base / (front.x - rear.x), c.width / (hi[1] - lo[1]), c.height / (hi[2] - lo[2])])
+    out = []
+    for q in m.parts:
+        p = q.moved(name="CAR " + q.name, node="body")
+        axle = next((a for a in (front, rear) if q.node in a.wheels.values()), None)
+        if axle:
+            y = np.sign(q.V[:, 1].mean())
+            r = c.tyre / axle.r
+            p.V = (q.V - (axle.x, y * axle.y, lo[2])) * r + (0 if axle is front else -c.base, y * stand_ins.track(c), 0.)
+        else:
+            p.V = (q.V - (0., 0., lo[2])) * scale
+            p.V[:, 0] = np.interp(q.V[:, 0], stations, targets)
+            p.N = q.N / scale
+            p.N /= np.maximum(1e-12, np.linalg.norm(p.N, axis=1, keepdims=True))
+        if p.mat == "body":
+            p.mat = paint
+        p.lamp, p.zone, p.spin_axis = "", 0, ()
+        out.append(p)
+    return out
 
 
 class Works:
@@ -528,7 +573,7 @@ class Works:
         M = self.car_matrix(k)
         b = self.b
         if not bare:
-            b.add(*[p.moved(M[:3, :3], M[:3, 3]) for p in stand_ins.car(stand.car, b.v.level, cover, paint)])
+            b.add(*[p.moved(M[:3, :3], M[:3, 3]) for p in aboard(stand.car, b.v.level, cover, paint)])
         if not b.near:
             return
         c = stand.car

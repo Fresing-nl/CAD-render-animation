@@ -6,6 +6,7 @@ x = 0 the bow, z = 0 the lowest point of the keel. What a boat stands on and wha
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 
 import manifold3d as m3
 import numpy as np
@@ -314,6 +315,14 @@ def sail(v):
     return s.ready([(L * .08, L, B / 2 * .66, drop + .02 * L, zd), (L * .30, L * .66, B * .26, zd, zd + .4), (fr[1], fr[2], .06, 0, drop)])
 
 
+@lru_cache(2)
+def _helm(level):
+    from ...boats import spec as boats
+    d = boats.design("rib_console")
+    m = d.make(boats.new(d.kind, design="rib_console"), level)
+    return tuple(p for p in m.parts if p.name.startswith(("HOUSE", "JOCKEY", "WHEEL", "THROTTLE", "WINDSCREEN", "SCREEN")))
+
+
 def rib(v):
     s = Bench(v)
     L, B = _long(v, 8.0), _wide(v, "rib")
@@ -332,11 +341,13 @@ def rib(v):
         s.tube("GRAB LINE", "black", [(d, y + .14 + math.sqrt((r + .012) ** 2 - (.03 if k % 2 else .08) ** 2), z + (.11 if k % 2 else .16)) for k, (d, y, z) in enumerate(_edge(R, .15, .97))], .010, 5, both=True)
     zd = min(_at(R, .20 * L)[1], _at(R, .97 * L)[1]) - .30
     s.box("DECK", "grey", (.201 * L, .969 * L), (-(B - .82) * .398, (B - .82) * .398), (zd, zd + .008), 0, 0) if s.near else None
-    s.add(_house(s, "CONSOLE", "plate_white", [(.40 * L, .28, .22, zd, zd + .70), (.44 * L, .38, .34, zd, zd + 1.02), (.52 * L, .38, .34, zd, zd + 1.06)], .08))
-    s.add(_house(s, "CONSOLE SCREEN", "smoke", [(.425 * L, .30, .27, zd + .95, zd + 1.0), (.46 * L, .33, .30, zd + .95, zd + 1.42), (.463 * L, .33, .30, zd + .95, zd + 1.42)], .06))
-    for d in ((.58 * L, .69 * L) if L > 7 else (.60 * L,)):
-        s.box("SEAT", "black", (d, d + .62), (-.26, .26), (zd, zd + .62), .06, 3 if s.near else 0)
-        s.box("SEAT BACK", "black", (d + .52, d + .62), (-.25, .25), (zd + .60, zd + .95), .04, 3 if s.near else 0)
+    # Keep the hull the bunks were fitted to. Set the library helm on its sole.
+    for q in _helm("near" if s.near else "light"):
+        p = q.moved(t=(-.45 * L, 0, zd + .008 - .26), node="body")
+        p.mat = {"house": "plate_white", "white": "plate_white", "seat": "black", "rail": "stainless",
+                 "screen": "dark", "clear": "smoke"}.get(p.mat, p.mat)
+        p.lamp = ""
+        s.add(p)
     a = .86 * L
     s.tube("ARCH", "stainless", [(a - .1, .62, zd), (a, .60, zd + 1.25), (a + .05, .45, zd + 1.42), (a + .05, -.45, zd + 1.42), (a, -.60, zd + 1.25), (a - .1, -.62, zd)], .030, v.pick(14, 8, 5))
     if s.near:

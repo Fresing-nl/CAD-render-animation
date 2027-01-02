@@ -302,3 +302,21 @@ def test_a_fin_keel_rests_on_its_middle():
     for q in pads:
         assert low[:, 0].min() - .12 < q.V[:, 0].mean() < low[:, 0].max() + .12
         assert abs(q.V[:, 2].max() - keel[:, 2].min()) < .035
+
+
+def test_vehicle_loads_keep_the_library_details_and_leave_the_rig_behind():
+    from fresing_render.core.vehicles import car_deck_parts as decks
+    helm = parts(trailer("trailer_boat_rib"), "load")
+    assert {"THROTTLE", "WHEEL HUB", "JOCKEY SEAT"} <= {p.name for p in helm}
+    for name in ("van", "estate"):
+        if name == "estate" and spec.design("car_estate") is None:
+            continue
+        car = car_decks.CARS[name]
+        placed = decks.aboard(car, "near", False, "gloss")
+        assert all(p.node == "body" and not p.lamp for p in placed)
+        assert any(p.name.startswith("CAR TYRE") for p in placed)
+        assert min(p.V[:, 2].min() for p in placed) == pytest.approx(0., abs=.002)
+    machine = parts(trailer("trailer_machine_five"), "load")
+    assert len([p for p in machine if p.name == "CHAIN EYE"]) == 4
+    bus = parts(trailer("semi_trucks_open", load="bus"), "load")
+    assert len([p for p in bus if p.name == "HOOK PIN"]) == 8
