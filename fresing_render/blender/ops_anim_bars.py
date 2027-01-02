@@ -524,7 +524,9 @@ class FRESING_OT_anim_bar_drag(bpy.types.Operator):
         if part != core.SCRUB and not (states and ours) and key_under(context, region, x, y):
             return {"PASS_THROUGH"}                        # (as States a moving part's keys lie under ours: ours first)
         if ACTIVE[0] is not None:                          # another window's drag that lost its release
-            _put_back(ACTIVE[0])
+            finish_scrub(ACTIVE[0].scene)
+            if ACTIVE[0] is not None:
+                _put_back(ACTIVE[0])
         self.x0, self.pressed, self.timer = x, view.seconds_of_x(x), None
         self.fps = int(a.fps)
         self.area, self.states = context.area.as_pointer(), states
@@ -657,6 +659,8 @@ class FRESING_OT_anim_bar_drag(bpy.types.Operator):
         self._no_timer(context)
         if self.live != LIVE[0] and ACTIVE[0] is not None:     # what is held now is another window's
             return
+        if ACTIVE[0] is not None and ACTIVE[0].scrub is not None:
+            ACTIVE[0].scrub._unmute()                      # also when a modal event raised an exception
         ACTIVE[0] = None
         anim_bars.STATE.update(busy=None, part=None, frame=None, said="", ghost=None, hover=None, why="")
         anim_bars.redraw_timelines()
@@ -767,6 +771,14 @@ def _hover_why(scene, a, index: int, part: str) -> str:
 
 
 ACTIVE = [None]        # the ``Drag`` / ``KeyDrag`` that is going on
+
+
+def finish_scrub(scene) -> None:
+    """Another window takes over or locks this project. Finish while its scene is still editable."""
+    d = ACTIVE[0]
+    if d is not None and d.scrub is not None and d.scene == scene:
+        _ended()
+        d.scrub.end()
 
 
 @bpy.app.handlers.persistent

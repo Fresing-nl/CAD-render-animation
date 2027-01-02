@@ -159,8 +159,9 @@ def run(label):
     base.with_suffix(".json").write_text(json.dumps(result))
     sc.frame_set(1)
     pr = cProfile.Profile()
-    pr.runcall(animation.bake, sc, a)
-    pr.dump_stats(str(base)+".build")
+    if not case.startswith("demo"):
+        pr.runcall(animation.bake, sc, a)
+        pr.dump_stats(str(base)+".build")
     measure("add", lambda: bpy.ops.fresing.block_add(kind="JOINT"))
     measure("move", lambda: bpy.ops.fresing.block_move(direction="UP"))
     base.with_suffix(".json").write_text(json.dumps(result))

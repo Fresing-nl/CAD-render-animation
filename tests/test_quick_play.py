@@ -35,3 +35,23 @@ def test_drag_burst_reads_only_the_picture_drawn(scene):
         assert (cam.matrix_world.translation - start.translation).length > .01
     finally:
         bpy.app.handlers.frame_change_post.remove(record)
+
+
+def test_client_takes_over_mid_scrub(scene):
+    from fresing_render.blender import workspaces
+    a = lift_ride_back(scene)
+    animation.bake(scene, a)
+    scene.frame_set(50)
+    boom = joints.find(scene, "Boom")
+    expected = joints.get_value(boom)
+    d = ops_anim_bars.Drag(scene, a, 1, core.SCRUB, 50)
+    ops_anim_bars.ACTIVE[0] = d
+    try:
+        d.to(12, frame=50)
+        assert joints.get_value(boom) != expected
+        workspaces.switch(scene, "Client view")
+        assert ops_anim_bars.ACTIVE[0] is None
+        assert joints.get_value(boom) == expected
+        assert not animation._bag(boom.motion).fcurves[0].mute
+    finally:
+        ops_anim_bars._before()

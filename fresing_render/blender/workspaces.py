@@ -484,6 +484,8 @@ def switch(scene, name: str, keep_used: bool = False) -> W.Workspace:
     if ws is None:
         raise KeyError(f"There is no workspace called '{name}'")
     if ws.lock and not locked(scene):               # task 0569: entering the Client view – remember where from
+        from . import ops_anim_bars
+        ops_anim_bars.finish_scrub(scene)
         CAME_FROM[_came_key(scene)] = name_of(scene)
     elif not ws.lock:
         CAME_FROM.pop(_came_key(scene), None)
