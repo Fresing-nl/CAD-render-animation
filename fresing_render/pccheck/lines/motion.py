@@ -4462,6 +4462,33 @@ def changes(ctx):
     return "The old and new trolley limits both came back"
 
 
+@line("motion.film_ai", "Ask my AI to look", "next", (F,),
+      what="Read a local answer twice on the practice crane and keep one film note", order=923)
+def film_ai(ctx):
+    import tempfile
+    import bpy
+    from ...blender import review_ai, review_notes
+    from ...blender.lessons import crane
+    from ...core import review_ai as question
+
+    sc = ctx.fresh(CRANE_A)
+    _boom_joint(sc)
+    crane._animation(sc)
+    crane._step(sc)
+    if not review_ai.available(sc):
+        return "Film AI is switched off"
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "lift.blend"))
+        for _ in range(2):
+            q = review_ai.prepare(sc)
+            _check(not q["pictures"], "Pictures need separate permission")
+            review_ai.receive(sc, question.encode(dict(request=q["data"]["request"], remarks=[
+                dict(frame=1, thing="film", what="Check the boom", why="Is the start visible?")])))
+        _check(len([n for n in review_notes.read(sc) if n["source"] == "ai:film"]) == 1, "Expected one AI note")
+        bpy.ops.wm.read_homefile(use_empty=True)
+    return "Two local answers left one note"
+
+
 @line("motion.film_remarks", "Look through my film", "next", (F,),
       what="Check a crane film twice and make sure its long pause gets just one note", order=928)
 def film_remarks(ctx):

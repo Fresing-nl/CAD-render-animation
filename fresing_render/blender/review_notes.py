@@ -215,7 +215,8 @@ def add(scene, text, *, end=None, part=None, source="me", picture=None, spot=Non
         body["subject"] = S.clean(subject)
     if picture is not None:
         from ..core.quick_look import png_bytes
-        pixels = png_bytes(picture)
+        # Film review can reuse its own already encoded Solid frame. No picture comes from a reply.
+        pixels = picture if isinstance(picture, bytes) else png_bytes(picture)
         with open(picture_path(st.folder, key, True), "xb") as f:
             f.write(pixels)
     st.append("note", key, body)

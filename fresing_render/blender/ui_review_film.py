@@ -15,6 +15,7 @@ from ..core.words import plural
 from . import anim_bars, animation, build, panels, review_marks, ui, ui_colours
 from . import review_notes as notes
 from . import ui_review_remarks as remarks
+from . import ui_review_ai as ai
 from . import review_things as R
 
 PAGE = 5
@@ -392,6 +393,8 @@ def _detail(layout, context, n):
     if n["source"].startswith("app:"):
         author = "By the app"
         remarks.detail(box, context.scene, n)
+    elif n["source"].startswith("ai:"):
+        author = "By the AI"
     elif n["source"] != "me":
         author += " · " + n["source"]
     ui.wrap(box, context, f'{author} · {n["t"][:16].replace("T", " ")} UTC', inset=16)
@@ -429,7 +432,8 @@ def _detail(layout, context, n):
         _button(layout, "fix", "I fix it", key, who="me", icon="CHECKMARK")
         row = layout.row(align=True)
         for who, text in (("", "Fix"), ("?", "Colleague…"), ("ai", "AI")):
-            _button(row, "fix", text, key, who=who)
+            if who != "ai" or ai.film.available(context.scene):
+                _button(row, "fix", text, key, who=who)
         row = layout.row(align=True)
         _button(row, "later", "Keep for later", key)
         _button(row, "ignore", "Ignore…", key)
@@ -451,6 +455,7 @@ def tab(layout, context):
         ui.wrap(layout, context, cache["error"], icon="INFO")
         return True
     remarks.controls(layout, context)
+    ai.controls(layout, context)
     rows = list(_filtered(scene, cache.get("notes", [])))
     nav = layout.row(align=True)
     _button(nav, "all", "All", down=not STATE["filter"] and not STATE["focus"])
@@ -470,6 +475,8 @@ def tab(layout, context):
         key = n["id"]
         icon = "ERROR" if n["place"] == "lost" else ("TIME" if n["state"] in N.OPEN else "CHECKMARK")
         by = " · by the app" if n["source"].startswith("app:") else ""
+        if n["source"].startswith("ai:"):
+            by = " · by the AI"
         _button(col, "open", f'{n["start"]:.2f} s{by}  {n["text"][:60]}', key, icon=icon, down=key == STATE["key"])
     selected = next((n for n in rows if n["id"] == STATE["key"]), None)
     if selected:
@@ -551,6 +558,7 @@ _HANDLERS = (("depsgraph_update_post", _changed), ("load_post", notes.loaded), (
 
 def register():
     remarks.register_controls()
+    ai.register_controls()
     bpy.types.WindowManager.fresing_film_tab = EnumProperty(
         name="Review", description="Check motions, leave film notes or review changes", options={"SKIP_SAVE"},
         items=[("MOTIONS", "Motions", "Check the motions one by one"), ("FILM", places.REVIEW_FILM, "Review the film by moment"),
@@ -570,6 +578,7 @@ def register():
 
 
 def unregister():
+    ai.unregister_controls()
     remarks.unregister_controls()
     if bpy.app.timers.is_registered(_tick):
         bpy.app.timers.unregister(_tick)

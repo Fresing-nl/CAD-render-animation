@@ -1,5 +1,8 @@
 # 1040g · The AI looks at the film
 
+16:56 UTC · The folder, notes, fixes and guide are ready for the lead. The film tests passed. The [report](REPORT.md) covers the guide browser timeout and what still needs a desktop check. This push requests the full run.
+![Prepared film question in the isolated panel](panel.jpg) ![Five brief mistakes missed between samples](missed.jpg)
+
 16:46 UTC · Main’s task documents are on this branch. The panel now shows exactly what was prepared. The PC check and tour stop passed. Next are the final checks.
 ![Question totals on the first practice film, isolated Blender panel](panel.jpg)
 

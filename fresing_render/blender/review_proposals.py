@@ -403,6 +403,9 @@ class Sink:
         for p in proposals:
             if tuple(p) != H.PROPOSAL_KEYS:
                 raise ValueError(f"a proposal holds only {H.PROPOSAL_KEYS}: {sorted(p)}")
+            if not film_fix and (p["field"] == "cut_camera" or
+                                 p["field"] in ("start", "duration") and p["thing"].startswith("film-step:")):
+                raise H.Refused("Use the film question for this fix")
         proposals = [dict(p, title=RS.clean(p["title"]), why=RS.clean(p["why"])) for p in proposals]
         recs = _records(scene, proposals)
         checks = _pre_checks(scene, recs)

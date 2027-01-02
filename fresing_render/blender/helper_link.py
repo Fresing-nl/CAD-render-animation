@@ -129,7 +129,7 @@ class Link(core.App):
         instructions = H.SYSTEM
         from ..core import review_ai as film
         from . import review_ai
-        if review_ai.available(scene):
+        if review_ai.CURRENT.get("linked") and review_ai.available(scene):
             there = [*there, *(t for t in film.TOOLS.values() if H.allowed(t, level, locked).ok)]
             instructions += "\nFor a prepared film use review_film, review_frame and review_reply only."
         if world:
@@ -253,6 +253,8 @@ class Link(core.App):
         for who in [w for w, k in self.sessions.items() if less or k["t"] < old]:
             del self.sessions[who]
         if less:
+            from . import review_ai
+            review_ai.CURRENT.clear()
             _forget_parts()
         return less
 
@@ -309,6 +311,9 @@ def stop() -> None:
     from . import addon_guard
     door, S["door"] = S["door"], None
     if door is not None:
+        from . import review_ai
+        if review_ai.CURRENT.get("linked"):
+            review_ai.CURRENT.clear()
         port = door.port
         door.stop()
         addon_guard.own_port(port, False)

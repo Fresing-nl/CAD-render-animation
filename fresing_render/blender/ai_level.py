@@ -68,6 +68,9 @@ def of_project() -> str:
 
 def write(level: str, customer: bool, date: str) -> None:
     """Into every scene of this project."""
+    from . import review_ai
+    if of_project() != core.effective(level, customer, date):
+        review_ai.CURRENT.clear()
     for scene in bpy.data.scenes:
         s = getattr(scene, "fresing", None)
         if s is None or scene.library is not None:

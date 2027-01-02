@@ -2490,6 +2490,22 @@
    "code": "b69c21e7acac5150"
   },
   {
+   "id": "motion.film_ai",
+   "title": "Ask my AI to look",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Read a local answer twice on the practice crane and keep one film note",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "film_ai",
+   "code": "347f2a7d9a4862c0"
+  },
+  {
    "id": "motion.there_and_back",
    "title": "And back again: a film's way back in one click",
    "since": "0.2.649",
@@ -9678,6 +9694,7 @@
   "falling_water_line",
   "files_model_name",
   "files_name",
+  "film_ai",
   "film_notes",
   "film_remarks",
   "find_in",
@@ -10246,6 +10263,7 @@
    "view.size_export",
    "view.print_model",
    "motion.lead_motion",
+   "motion.film_ai",
    "motion.there_and_back",
    "motion.lead_bars",
    "motion.review",
@@ -10978,6 +10996,7 @@
     "view.size_export",
     "view.print_model",
     "motion.lead_motion",
+    "motion.film_ai",
     "motion.there_and_back",
     "motion.lead_bars",
     "motion.review",
@@ -11495,6 +11514,7 @@
     "tour.film_notes",
     "tour.film_remarks",
     "tour.review_changes",
+    "tour.film_ai",
     "tour.lead_bars",
     "tour.explode",
     "tour.exploded_views",
@@ -11937,6 +11957,7 @@
    "view.size_export",
    "view.print_model",
    "motion.lead_motion",
+   "motion.film_ai",
    "motion.there_and_back",
    "motion.lead_bars",
    "motion.review",

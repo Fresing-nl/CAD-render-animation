@@ -175,6 +175,9 @@ def draw_proposed(layout, context, waiting) -> None:
             side.enabled = c["state"] == P.WAITING
             side.operator("fresing.proposal_accept", text="", icon="CHECKMARK").card = c["id"]
             side.operator("fresing.proposal_skip", text="", icon="X").card = c["id"]
+            if "film_fix" in c:
+                from . import ui_review_ai
+                ui_review_ai.compare(col, context, c)
             if marked:
                 col.operator("fresing.world_compare", icon="IMAGE_DATA", depress=world.VIEW["card"] == c["id"]).card = c["id"]
                 if any(r["p"]["title"].startswith("Waits") for r in c["records"]):

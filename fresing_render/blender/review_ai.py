@@ -9,7 +9,7 @@ import bpy
 
 from ..core import helper_tools as H, review_ai as A, review_notes as N, review_remarks, review_store
 from ..core.quick_look import png_bytes
-from . import ai_level, animation, build, cameras, film_check, film_walk, helper, joints, quick_look
+from . import ai_level, animation, build, cameras, compat, film_check, film_walk, helper, joints, quick_look
 from . import review_notes as notes, review_remarks as scan, review_things, review_try, world_ai
 
 CURRENT = {}
@@ -28,8 +28,9 @@ def check(scene, pictures=False):
         raise H.Refused("Check the AI level and Hide my model before including pictures")
     if not bpy.data.filepath or not animation.active(scene):
         raise H.Refused("Save the project and choose an animation first")
-    if review_try.blocked(scene):
-        raise H.Refused(review_try.blocked(scene))
+    blocked = compat.blocked(scene) or review_try.blocked(scene)
+    if blocked:
+        raise H.Refused(blocked)
     return animation.active(scene)
 
 
@@ -102,7 +103,7 @@ def prepare(scene, pictures=False):
         targets[f"camera{i}"] = dict(name=cam.name)
     for w, (i, b, _) in zip(windows, active):
         fixes = []
-        if b.length_rule == "OWN" and b.duration > 0 and w.end > w.start:
+        if b.length_rule == "OWN" and b.duration > 0 and w.end > w.start and not animation._own_length(b):
             fixes.extend(("longer", "slower"))
         if b.start_rule == "AT":
             fixes.append("later")
@@ -222,11 +223,17 @@ def receive(scene, raw):
                        and A.same_issue(row["what"], name, n["text"]) for n in existing):
                     skipped += 1
                     continue
-                part = helper.objects(scene, name)[0] if row["thing"].startswith("part") else None
+                part = None
+                if row["thing"].startswith("part"):
+                    found = helper.objects(scene, targets[row["thing"]]["name"])
+                    if len(found) != 1:
+                        raise H.Refused("The part changed. Prepare another question")
+                    part = found[0]
                 step = int(row["thing"][4:])-1 if row["thing"].startswith("step") else None
                 text = f'{name} · {row["what"]} — {row["why"]}'
                 scene.frame_set(f)
-                key = notes.add(scene, text, start=f, source="ai:film", part=part, step=step)
+                key = notes.add(scene, text, start=f, source="ai:film", part=part, step=step,
+                                picture=q["pictures"].get(f))
                 existing.append(dict(text=text, start=t, end=t))
                 added += 1
             if "fix" in row:
@@ -254,7 +261,7 @@ def call(session, name, args):
     if not gate.ok:
         raise H.Refused(gate.why)
     q = current(scene)
-    if not q["linked"]:
+    if not q["linked"] or q["pictures"] and session.ai_level != H.PICTURES:
         raise H.Refused("Allow the linked app to read this film first")
     if name == "review_film" and not args:
         return q["data"]
@@ -337,14 +344,18 @@ def trial(scene, card, picture):
                 part = helper.objects(scene, p["thing"])[0]
                 if not part.visible_get():
                     raise H.Refused("Show the part in the view to compare it")
+                selected = part.select_get()
                 ob = part
                 ob.hide_set(True)
+                bpy.context.view_layer.update()
             images.append(picture())
             if any(x is None for x in images):
                 raise H.Refused("Open a camera view to try this fix")
         finally:
             if ob is not None:
                 ob.hide_set(False)
+                if selected:
+                    ob.select_set(True)
             scene.frame_set(f, subframe=sub)
             scene.camera = cam
         line = "Current view and proposed view"

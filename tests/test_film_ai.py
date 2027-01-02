@@ -1,5 +1,7 @@
 """1040g. A round belongs to one open film. Its answer can never edit a film."""
+SECS = 90
 import json
+from pathlib import Path
 
 import pytest
 
@@ -131,9 +133,13 @@ def test_cut_and_part(film):
             dict(frame=26, thing=part, what="In front", why="Cannot see", fix=dict(hide=True))]
     assert ai.receive(sc, reply(q, *rows))["proposals"] == 2
     ob = ai.helper.objects(sc, "BOOM")[0]
+    ob.select_set(True)
     for card in P.waiting()[-2:]:
+        if card["records"][0]["p"]["field"] == "cut_camera":
+            with pytest.raises(H.Refused):
+                P.Sink(sc).propose(H.Run("Other"), [card["records"][0]["p"]])
         assert len(ai.trial(sc, card, lambda: (sc.camera.name, ob.hide_get()))) == 2
-        assert cut.camera == old and not ob.hide_get()
+        assert cut.camera == old and not ob.hide_get() and ob.select_get()
         P.accept(sc, card["id"])
         if card["records"][0]["p"]["field"] == "cut_camera":
             assert cut.camera == new
@@ -164,3 +170,69 @@ def test_link_needs_release_and_current_permission(film):
     args = {"answer": reply(q, dict(frame=2, thing="film", what="Slow", why="Long pause")).decode()}
     assert helper.call(ses, "review_reply", args)["added"] == 1
     assert "refused" in helper.call(ses, "review_reply", args)
+
+
+def test_operators(film, app, tmp_path):
+    sc, a, ai = film
+    from fresing_render.blender import ui_review_ai as ui, ai_level
+    from test_blender import FakeLayout
+    ops = app.ops.fresing
+    assert ops.film_ai() == {"FINISHED"}
+    q = ai.CURRENT
+    assert ops.film_ai_folder(directory=str(tmp_path)) == {"FINISHED"}
+    assert (Path(q["folder"]) / "film.json").exists()
+    errors = []
+    ui.controls(FakeLayout(errors), app.context)
+    assert not errors
+    path = tmp_path / "answer.json"
+    path.write_bytes(reply(q, dict(thing="step1", frame=30, what="Short", why="Lost detail", fix=dict(longer=5))))
+    assert ops.film_ai_file(filepath=str(path)) == {"FINISHED"}
+    card = ui.P.waiting()[-1]
+    assert ops.film_ai_try(card=card["id"]) == {"FINISHED"}
+    assert a.blocks[0].duration == 2
+    ai_level.write(H.NO_AI, False, "")
+    with pytest.raises(ui.P.No):
+        ui.P.accept(sc, card["id"])
+    ui.controls(None, app.context)
+
+
+def test_existing_note_and_recheck_after_trial(film):
+    sc, a, ai = film
+    from fresing_render.blender import review_proposals as P
+    ai.notes.add(sc, "More time", start=30)
+    q = ai.prepare(sc)
+    row = dict(thing="step1", frame=30, what="More time", why="Start after the camera settles")
+    assert ai.receive(sc, reply(q, row))["skipped"] == 1
+    q = ai.prepare(sc)
+    assert ai.receive(sc, reply(q, dict(row, note="note1", fix=dict(later=3)))) == dict(
+        added=0, proposals=1, skipped=0)
+    card = P.waiting()[-1]
+    ai.trial(sc, card, None)
+    assert "3–5 s" in card["trial_line"] and a.blocks[0].start == 1
+    a.blocks[0].duration = 4
+    with pytest.raises(P.No, match="Try"):
+        P.accept(sc, card["id"])
+    ai.trial(sc, card, None)
+    P.accept(sc, card["id"])
+    assert a.blocks[0].start == 3 and a.blocks[0].duration == 4
+
+
+def test_picture_grant_and_note_comparison(film, monkeypatch):
+    sc, a, ai = film
+    import numpy as np
+    from fresing_render.blender import ai_level, animation, helper
+    from fresing_render.core.quick_look import png_bytes
+    ai_level.write(H.PICTURES, False, "")
+    animation.bake(sc, a)
+    png = png_bytes(np.zeros((8, 8, 4), dtype=np.uint8))
+    monkeypatch.setattr(ai, "stills", lambda s, a, fs: {f: png for f in fs})
+    q = ai.prepare(sc, True)
+    ses = helper.session(sc, H.Run("look"), ai_level=H.PICTURES)
+    assert "refused" in helper.call(ses, "review_frame", {"frame": 1})
+    q["linked"] = True
+    assert "picture" in helper.call(ses, "review_frame", {"frame": 1})
+    assert "refused" in helper.call(ses, "review_frame", {"frame": -1})
+    raw = reply(q, dict(frame=1, thing="film", what="Dark", why="Cannot see the crane"))
+    ai.receive(sc, raw)
+    n, = ai.scan._existing(sc, a)
+    assert n["picture"] and Path(ai.notes.picture_path(ai.review_things.folder(), n["id"])).read_bytes() == png
