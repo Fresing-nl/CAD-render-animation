@@ -13,4 +13,4 @@ Checked for a paid desktop app. Map data and the service that supplies it have s
 
 **Choice.** Local square or indexed file first. Give the usual service 20 seconds, then use the static OpenFreeMap files. Keep detailed local data separate from simplified answers and from company servers. A regional file needs a separate yes. Dutch measured roofs still come from 3DBAG.
 
-**Worker checks.** Linux Cloud, 4 CPU quota. Proxy refused all five connections before the service, even on retry. Geofabrik index 8 ms, Private.coffee status 8 ms, Overture S3 listing 8 ms, OSM capabilities 5 ms, German Overpass status 6 ms. These are HTTP CONNECT 403 times, no source speeds measured.
+**Worker checks.** Linux Cloud, 4 CPU quota. Proxy refused the connections before the service, even on retry. Geofabrik index 8 ms, Private.coffee status 8 ms, Overture S3 listing 8 ms, OSM capabilities 5 ms, German Overpass status 6 ms. Additional attempts to reach the OpenFreeMap tile list (10 ms), the Zeeland extract (8 ms) and Overture on Azure (8 ms) also stopped at the proxy. These are HTTP CONNECT 403 times, no source speeds measured.

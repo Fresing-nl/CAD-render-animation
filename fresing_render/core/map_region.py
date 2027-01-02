@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import functools
 import json
 import os
 from pathlib import Path
@@ -96,6 +97,23 @@ def build(path, target, progress=lambda share: None, **details):
         part.unlink(missing_ok=True)
 
 
+def _selected(kind, t):
+    """Match place_store.query. Members brought in only to complete an outline get geometry without tags."""
+    from . import place_store as store
+    if kind == "relation":
+        return t.get("type") == "building" or (t.get("type") == "multipolygon" and (
+            t.keys() & {"highway", "water", "landuse", "amenity", "aeroway", "man_made", "building", "building:part", "waterway"}
+            or t.get("natural") in mapdata.LAND_NATURAL | {"water"} or t.get("leisure", "nature_reserve") != "nature_reserve"))
+    if t.get("tourism") in ("artwork", "attraction") or any(k == "whitewater" or k.startswith("whitewater:") for k in t):
+        return True
+    if kind == "way":
+        return t.keys() & set(store._WAYS) or t.get("place") in ("square", "island", "islet") or (
+            t.get("tunnel") in ("culvert", "building_passage"))
+    return (t.get("natural") == "tree" or t.get("natural") in mapdata.TERRAIN
+            or t.get("railway") in mapdata.RAIL_POINTS or t.get("waterway") in mapdata.WATER_FEATURES
+            or t.get("man_made") in mapdata.STRUCTURES or t.keys() & {"historic", "heritage", "lock", "lock_name"})
+
+
 def _cut(db, box):
     meta = json.loads(db.execute("SELECT data FROM metadata").fetchone()[0])
     s, w, n, e = box
@@ -108,20 +126,25 @@ def _cut(db, box):
     parents = {parent for _, parent in _rows(db, "parents", ways)}
     elements = []
     for i, members, tags in _rows(db, "relations", parents):
+        if not _selected("relation", json.loads(tags)):
+            continue
         members = [dict(type=k, ref=r, role=role) for k, r, role in json.loads(members)]
         elements.append(dict(type="relation", id=i, members=members, tags=json.loads(tags)))
         ways.update(m["ref"] for m in members if m["type"] == "way")
         nodes.update(m["ref"] for m in members if m["type"] == "node")
     for i, refs, tags in _rows(db, "ways", ways):
         refs = json.loads(refs)
-        elements.append(dict(type="way", id=i, nodes=refs, tags=json.loads(tags)))
+        t = json.loads(tags)
+        elements.append(dict(type="way", id=i, nodes=refs, tags=t if i in ids and _selected("way", t) else {}))
         nodes.update(refs)
         if len(nodes) > mapdata.POINTS_MOST // 4:
             raise mapdata.MapError("Too many points in this square. Take a smaller area.")
     for i, y, x, tags in _rows(db, "nodes", nodes):
         point = dict(type="node", id=i, lat=y / SCALE, lon=x / SCALE)
-        if tags:
-            point["tags"] = json.loads(tags)
+        if tags and -i in ids:
+            t = json.loads(tags)
+            if _selected("node", t):
+                point["tags"] = t
         elements.append(point)
     if not elements and not contains(meta["box"], box):
         raise mapdata.MapError("This region lies somewhere else. Take a file covering the square.")
@@ -192,7 +215,8 @@ def squares(folder, box):
 def subset(data, box):
     """Filter a larger answer while keeping complete ways, parent relations and all their members."""
     s, w, n, e = box
-    rows = json.loads(mapdata._unpacked(data) if data.startswith(b"\x1f\x8b") else data)["elements"]
+    doc = json.loads(mapdata._unpacked(data) if data.startswith(b"\x1f\x8b") else data)
+    rows = doc["elements"]
     nodes = {a["id"]: a for a in rows if a["type"] == "node"}
     ways = {a["id"]: a for a in rows if a["type"] == "way"}
 
@@ -207,9 +231,20 @@ def subset(data, box):
     ids = {i for i, a in ways.items() if hit(a.get("geometry") or [nodes.get(j) for j in a.get("nodes", ())])}
     parents = [a for a in rows if a["type"] == "relation" and any(
         m["type"] == "way" and m["ref"] in ids for m in a.get("members", ()))]
-    ids.update(m["ref"] for a in parents for m in a["members"] if m["type"] == "way")
+    # Outlying members complete an outline but should not draw a second feature outside the square.
+    for a in parents:
+        for member in a["members"]:
+            i = member["ref"]
+            if member["type"] == "way" and i in ways and i not in ids:
+                ways[i].pop("tags", None)
+                ids.add(i)
+    for i, a in nodes.items():
+        if i not in near:
+            a.pop("tags", None)
+    near.update(m["ref"] for a in parents for m in a["members"] if m["type"] == "node")
     near.update(j for i in ids if i in ways for j in ways[i].get("nodes", ()))
-    return encode(parents + [ways[i] for i in ids if i in ways] + [nodes[i] for i in near if i in nodes])
+    return encode(parents + [ways[i] for i in ids if i in ways] + [nodes[i] for i in near if i in nodes],
+                  doc.get("osm3s", {}).get("timestamp_osm_base", ""))
 
 
 def parts(sq):
@@ -225,12 +260,27 @@ def parts(sq):
 
 
 def metadata(index):
+    st = Path(index).stat()
+    return _metadata(index, st.st_mtime_ns, st.st_size)
+
+
+@functools.lru_cache(maxsize=32)
+def _metadata(index, stamp, size):
     with contextlib.closing(sqlite3.connect(Path(index).resolve().as_uri() + "?mode=ro", uri=True)) as db:
         return json.loads(db.execute("SELECT data FROM metadata").fetchone()[0])
 
 
 def covers(index, box):
-    info = metadata(index)
+    try:
+        st = Path(index).stat()
+        return _covers(index, st.st_mtime_ns, st.st_size, box)
+    except (OSError, ValueError, KeyError, TypeError, IndexError, sqlite3.Error):
+        return False
+
+
+@functools.lru_cache(maxsize=128)
+def _covers(index, stamp, size, box):
+    info = _metadata(index, stamp, size)
     return includes(info["geometry"], box) if "geometry" in info else contains(info["box"], box)
 
 
