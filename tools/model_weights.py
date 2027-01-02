@@ -18,7 +18,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 def size(buffers):
-    return sum(a.nbytes for a in buffers if isinstance(a, np.ndarray))
+    """Bytes retained by the numeric buffers, counting shared and constant arrays once."""
+    roots = {}
+    for a in buffers:
+        if isinstance(a, np.ndarray):
+            while isinstance(a.base, np.ndarray):
+                a = a.base
+            roots[id(a)] = a
+    return sum(a.nbytes for a in roots.values())
 
 
 def measured(arrays):

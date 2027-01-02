@@ -36,6 +36,23 @@ def _spray(V, N, axles):
     return np.clip(f, 0, 1)
 
 
+def _share(a):
+    """Keep immutable baked buffers once. Never alias a moved hinge or a different UV.
+    The on-disk arrays stay independent for older readers.
+    """
+    if "rest" in a and "V" in a and a["rest"].dtype == a["V"].dtype == np.float32 and np.array_equal(a["rest"].view("u4"), a["V"].view("u4")):
+        a["rest"] = a["V"]
+        a["rest"].flags.writeable = False
+    for name in ("uv", "lamp", "zone", "mat", "spray"):
+        col = a.get(name)
+        if col is None or len(col) < 2 or not col.strides[0]:
+            continue
+        bits = col.view("u4") if col.dtype == np.float32 else col
+        if np.all(bits == bits[0]):
+            a[name] = np.broadcast_to(col[:1].copy(), col.shape)
+    return a
+
+
 def _arrays(parts, m, rest):
     """Parts as one mesh."""
     n, T, out = 0, [], {}
@@ -52,8 +69,11 @@ def _arrays(parts, m, rest):
     out["lamp"] = np.repeat([names.index(p.lamp) + 1 if p.lamp else 0 for p in parts], count).astype("i2")
     out["rest"] = R.astype("f4")
     out["spray"] = _spray(R, out["N"], m.axles).astype("f4")
-    out["uv"] = np.concatenate([p.uv if p.uv is not None else np.zeros((len(p.V), 2)) for p in parts]).astype("f4")
-    return out, names
+    if any(p.uv is not None for p in parts):
+        out["uv"] = np.concatenate([p.uv if p.uv is not None else np.zeros((len(p.V), 2)) for p in parts]).astype("f4")
+    else:
+        out["uv"] = np.broadcast_to(np.zeros(2, "f4"), (n, 2))
+    return _share(out), names
 
 
 def model(sp: dict, level: str, split: bool = False) -> kit.Model:
@@ -262,6 +282,9 @@ def load(path: str) -> dict | None:
                 a["mat"] = now[a["mat"]]
                 if (a["mat"] < 0).any():
                     return None
+        for name, a in out.items():
+            if name != "meta" and "T" in a:
+                _share(a)
         return out
     except Exception:       # noqa: BLE001 – a half-written or foreign file: make it again
         return None

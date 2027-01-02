@@ -554,19 +554,21 @@ def blades(b: CloseBuf, p, way, normal, L, wide, mat: str, u, rng, m: int, outli
         right = mid + x * (h * np.cos(fo * 0.6))[:, None] + up * (lift + rip)[:, None]
         left = mid - x * (h * np.cos(fo * 0.6))[:, None] + up * (lift - rip)[:, None]
         rows.append(np.stack([right, mid, mid, left], 1))
-    V = np.stack(rows, 1)                                      # n x rows x 4 x 3
-    k = (m + 1) * 4
+    # The final row tapers to a point. Only the two middle vertices have
+    # faces, one on either side of the sharp fold.
+    k = m * 4 + 2
+    V = np.concatenate(rows[:-1] + [rows[-1][:, 1:3]], axis=1)
     base = (np.arange(n) * k)[:, None]
     quads, tris_ = [], []
     for j in range(m):
         o = j * 4
         for lo, hi, right in ((0, 1, True), (2, 3, False)):
             if j == m - 1:
-                tris_.append((o + lo, o + hi, o + 4 + (1 if right else 2)))
+                tris_.append((o + lo, o + hi, o + 4 + (0 if right else 1)))
             else:
                 quads.append((o + lo, o + hi, o + 4 + hi, o + 4 + lo))
-    xs = np.tile((1.0, 0.0, 0.0, -1.0), m + 1)
-    uv = np.column_stack([xs, np.repeat(ts, 4)])
+    xs = np.r_[np.tile((1.0, 0.0, 0.0, -1.0), m), 0.0, 0.0]
+    uv = np.column_stack([xs, np.repeat(ts, 4)[:k]])
     q, t3 = np.array(quads).reshape(-1, 4), np.array(tris_)
     b0 = b.add(V.reshape(-1, 3), (base[:, None] + q[None]).reshape(-1, 4), mat, np.repeat(u, len(q)), np.tile(uv[q].reshape(-1, 2), (n, 1)))
     b.faces((base[:, None] + t3[None]).reshape(-1, 3), mat, b0, np.repeat(u, len(t3)), np.tile(uv[t3].reshape(-1, 2), (n, 1)))
@@ -760,7 +762,7 @@ def litter(b: CloseBuf, c: Close, rng, ground, r0: float, outline: str, wide: fl
         L, wide = np.maximum(L * 0.35, 0.018), 0.28
     first = len(b.v)
     blades(b, at, way, nor * flip, L, wide, mat, u, rng, 4, outline, c.sickle, 0.25, 0.25, 0.10)
-    _settle(b, first, ground, 20)
+    _settle(b, first, ground, 4 * 4 + 2)
     m = max(n // 14, 4)                                          # sticks
     at, _n = spots(m)
     for k in range(m):
