@@ -1,5 +1,8 @@
 # 1052a · The map in the app
 
+**21:49 UTC** · GitHub passed the app window tests. Other groups flagged the packaged company guide, three reference lists and an unrelated web test selection. The fixes are running locally. Next, push them together.
+![Map test](corners.jpg)
+
 **20:36 UTC** · GitHub stopped at the missing times for three new tests. The editor and shape tests were timed separately. The clean window run measured 72 s. The branch timing check passes now. Next, rerun GitHub.
 ![Local window run](check.jpg)
 
