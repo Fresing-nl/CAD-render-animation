@@ -28,6 +28,7 @@ These are fit checks. They cannot clear individual roof triangles, every blade o
 | Place | km² | Details | Make s | Peak MiB | File MiB | Drone s | Steps/s | Two slowest timed stages in seconds |
 |---|---:|---|---:|---:|---:|---:|---:|---|
 | Airport | 1 | defaults | 33.4 | 1,838 | 9.0 | 9.9 | 58.34 | ground 8.8 · Sky, sea and cameras 6.2 |
+| Airport | 25 | defaults | 91.3 | 5,300 | 19.2 | 20.3 | 103.02 | ground 47.2 · Sky, sea and cameras 17.9 |
 
 ## Twelve one-kilometre squares
 
@@ -75,3 +76,4 @@ All warning kinds are in the last column, including the three totals.
 | survey | Airport | 1 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | survey | Airport | 1 | all | 54 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | scale | Airport | 1 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |
+| scale | Airport | 25 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |

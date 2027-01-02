@@ -1,5 +1,8 @@
 # 1050a · Twelve places
 
+**2 Jan · 17:14 UTC** · The 25 km² square took 91 s to make with defaults. Ground alone took 47 s. A tree proposed on the drive is now skipped and its neighbour kept. Next, check again from above.
+![after airport 5 defaults far](after-airport-5-defaults-far.jpg) ![suburb 1 all drone](suburb-1-all-drone.jpg)
+
 **2 Jan · 17:10 UTC** · The runway now has centre dashes and the timber perimeter became mesh. The suburb shows one tree in a drive. Next, check the last tree pass and the 25 km² square.
 ![after airport 1 defaults drone](after-airport-1-defaults-drone.jpg) ![after airport 1 defaults eye](after-airport-1-defaults-eye.jpg) ![suburb 1 all drone](suburb-1-all-drone.jpg)
 

@@ -15,10 +15,10 @@ import make_test_places as sample  # noqa: E402
 SECS = 10
 
 
-def fit(m, ways=True):
+def fit(m, ways=True, street="OFF"):
     data = mapdata.read(json.dumps(m.data()).encode())
     options = place_details.Options(frozenset(place_details.PARTS) if ways else place_details.DEFAULTS)
-    return place_fit.work_out(lambda: real_place.make(data, sample.LAT, sample.LON, 120), details=options)
+    return place_fit.work_out(lambda: real_place.make(data, sample.LAT, sample.LON, 120), details=options, street=street)
 
 
 def share(rd, x, y, kind):
@@ -50,6 +50,7 @@ def test_referred_footbridge_keeps_its_paint_and_says_why():
     m.way([(-47, 15), (47, 15)], highway="path", surface="sand")
     rd = fit(m)
     assert any("way/1" in note and "60 m" in note for note in rd.notes)
+    assert not any("1035" in note for note in rd.notes)
     assert share(rd, 0, -15, "concrete") == 1
     assert share(rd, 0, 15, "grass") == 1
     assert [p.name for p in rd.details.meshes] == ["way/2"]
@@ -65,11 +66,11 @@ def test_lifting_a_path_does_not_remove_the_other_strip(tags):
     assert share(rd, 24, 0, "grass") == 1
 
 
-def home():
+def home(street="OFF"):
     m = sample._new(1)
     m.street([(-90, 0), (90, 0)], "residential")
     m.put(m.box(1, 16, 10, 9), building="house")
-    return fit(m, False)
+    return fit(m, False, street)
 
 
 def test_moving_the_path_to_the_door_also_moves_the_garden_threshold():
@@ -206,3 +207,19 @@ def test_a_marked_crossing_and_a_through_path_stay_whole():
     a, b = fit(m).details.meshes
     assert abs(np.max(np.asarray(a.vertices)[:, 1])) < .01
     assert np.max(np.asarray(b.vertices)[:, 1]) > 50
+
+
+def test_the_late_street_trees_respect_the_drive(monkeypatch):
+    from fresing_render.core import place_street
+
+    drive, = [p for p in home().details.meshes if p.name.endswith("/drive")]
+    x, y = np.asarray(drive.vertices)[:, :2].mean(0)
+
+    def plan(*args, **kwargs):
+        return {"pieces": [dict(id=key, kind="tree", place=(u, y, 0), turn=0, variant=1, size=(2, 2, 6))
+                           for key, u in (("drive", x), ("verge", x+15))]}
+
+    monkeypatch.setattr(place_street, "build", plan)
+    rd = home("MANY")
+    assert [p.id for p in rd.things] == ["verge"]
+    assert any("1 street tree" in note for note in rd.notes)

@@ -271,14 +271,17 @@ def painted(top, piece) -> tuple:
     return (x, y, foot), np.column_stack([V, z - foot + 0.006]), F
 
 
-def street(pl, sc, source, amount: str, country: str = "", water=None) -> Done:
+def street(pl, sc, source, amount: str, country: str = "", water=None, access=None) -> Done:
     """The things along the streets of ``pl``, ``amount`` = "FEW" / "USUAL" / "MANY". ``sc``: the plants as they stand."""
     done = Done()
     top = getattr(pl.raw, "support", None) or _Top(pl.terrain)
     got = place_street.build(dataclasses.replace(pl, scatter=sc), source=source, country=country or "", amount=amount.capitalize(),
                              waters=water)
+    grid = P.Grid.of(pl.terrain) if access is not None else None
     for p in got["pieces"]:
         kind, x, y = p["kind"], *p["place"][:2]
+        if kind == "tree" and grid is not None and access[grid.cell(x, y)]:
+            continue
         if kind in LATER:
             done.later[kind] += 1
             continue

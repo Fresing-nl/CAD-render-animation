@@ -302,7 +302,8 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
     W.sync(t, out.water)
     pl.raw.water = out.water.get("water")
     if street != "OFF" and pl.raw.map is not None:
-        got = TH.street(pl, out.scatter, pl.raw.map, street, pl.raw.country, out.water.get("water"))
+        got = TH.street(pl, out.scatter, pl.raw.map, street, pl.raw.country, out.water.get("water"),
+                        access=out.details.access if out.details else None)
         out.things += got.things
         out.notes += got.notes()
     pl.counts["trees"] = place_land.tree_count(out.scatter, out.things)

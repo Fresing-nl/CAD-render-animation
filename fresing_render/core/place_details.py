@@ -132,6 +132,7 @@ class Drawing:
         self.reaches, self.houses, self.canals, self.doors = {}, {}, {}, {}
         self.skip, self.skip_roads, self.skip_houses = set(), set(), set()
         self.off = np.zeros(self.t.shape, bool)
+        self.access = None
         self.sea = self.rocks = self.treeline = None
         self.edits = options.edits
         self.t.detail_far = "far" in self.on
@@ -141,7 +142,7 @@ class Drawing:
     def note(self, name, reason):
         self.rd.notes.append(f"{name} – {reason}")
 
-    def reserve(self, line, width):
+    def reserve(self, line, width, mask=None):
         q = np.asarray(line)[:, :2]
         r = width / 2 + self.t.step
         win = self.t.window(*(q.min(0)-r), *(q.max(0)+r))
@@ -149,7 +150,8 @@ class Drawing:
             y, x = win
             origin = (self.t.origin[0]+x.start*self.t.step, self.t.origin[1]+y.start*self.t.step)
             grid = P.Grid(origin, self.t.step, self.off[win].shape)
-            self.off[win] |= np.isfinite(P.near(grid, q[:-1], q[1:], r))
+            target = self.off if mask is None else mask
+            target[win] |= np.isfinite(P.near(grid, q[:-1], q[1:], r))
 
     def waters(self):
         from . import river_data, river_shape, water_kinds as K
@@ -606,7 +608,10 @@ class Drawing:
 
     def paving(self, plan, kind):
         for row in plan["left_out"]:
-            self.note(row["id"], row["reason" if kind == "way" else "why"])
+            reason = row["reason" if kind == "way" else "why"]
+            if reason == "span over 60 m to 1035e":
+                reason = "The span is over 60 m. Only a separate bridge can carry this path"
+            self.note(row["id"], reason)
         for p in plan["pieces"]:
             m = p["mesh"]
             vertices = np.asarray(m["verts"], float)
@@ -906,21 +911,28 @@ class Drawing:
             if not plan["ends"]:
                 continue
             self.paving(plan, "drive")
+            if self.access is None:
+                self.access = np.zeros_like(self.off)
             # Wear marks cover only wheel tracks and scuffs. Keep growth off
             # the full paved footprint, including aprons wider than the lane.
             for piece in plan["pieces"]:
                 if "line" in piece:
-                    self.reserve(piece["line"], piece["width"])
+                    self.reserve(piece["line"], piece["width"], self.access)
                 elif piece["kind"] in {"apron", "playground", "farmyard", "forecourt", "drop_off",
                                        "delivery", "square", "filling", "margin"}:
                     rings = [np.asarray(r) for r in piece["rings"]]
                     y, x, mask = P.fill(self.g, rings)
-                    self.off[y, x] |= mask
+                    self.access[y, x] |= mask
             for mark in plan["marks"]:
                 line = np.asarray(mark["line"])[:,:2]
                 self.reserve(line, mark["width"])
                 if "wear" in self.on:
                     ground_wear._stroke(self.t,self.t.channel(ground_wear.TRACE),line,mark["width"],.65)
+
+        # The later street planner needs just the approaches. The full
+        # plant exclusion mask also covers roadside rock and bridge work.
+        if self.access is not None:
+            self.off |= self.access
 
     def plants(self):
         from . import green_plan
