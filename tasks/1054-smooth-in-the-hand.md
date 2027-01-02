@@ -31,8 +31,13 @@
 | **1054c** | Every click and panel at once, in a real place | now | `task/1054c-quick-interface` |
 | **1054d** | What his recordings show, worst first | after 1054a is on his PC and he has sent one | `task/1054d-from-his-pc` |
 | **1054e** | Start, open, first click, save | after 1053a (1050e's work) | `task/1054e-start-and-open` |
+| **1054f** | Pictures and films render quicker | now | `task/1054f-quicker-render` |
+| **1054g** | Playing, scrubbing and Build in a real place | now | `task/1054g-quick-play` |
+| **1054h** | Lighter models: every truck, house, plant and machine | after 1052c's page on the truck | `task/1054h-lighter-models` |
+| **1054i** | Make a place in half the time | after 1052b | `task/1054i-quicker-make` |
+| **1054k** | It stays quick: a budget every new function must meet | after 1054a to c | `task/1054k-stays-quick` |
 
-**Borders.** 1052c has: the card, the preview's settings, the PC at rest, memory, our handlers while the view turns. 1052d: the two menus. 1052b: Make. 1054a: new files only, and one call at the places it listens to. 1054b: what is shown in the view, new module `blender/view_level.py`, and how Live preview draws **while it moves**; it does not touch `ui_header.apply_preview` (gives 1052c's author the two lines it needs, in the report). 1054c: panels, lists, windows, hover, handlers at a change.
+**Borders.** 1052c has: the card, the preview's settings, the PC at rest, memory, our handlers while the view turns. 1052d: the two menus. 1052b: Make. 1054a: new files only, and one call at the places it listens to. 1054b: what is shown in the view, new module `blender/view_level.py`, and how Live preview draws **while it moves**; it does not touch `ui_header.apply_preview` (gives 1052c's author the two lines it needs, in the report). 1054c: panels, lists, windows, hover, handlers at a change. 1054f: the settings and steps of a final picture or film (`queue.py`, `render.prepare_still` and what it calls), not the preview. 1054g: handlers at a frame change, Build, the time line.
 
 ## 1054a – The speed recorder
 
@@ -76,3 +81,30 @@ Brief later (lead), from his files. Nothing is guessed here.
 ## 1054e – Start, open, first click, save
 
 Starts from `main` with 1053a. 1050e's table says: 2,164 of our modules are loaded at every start, also without a place, a truck or a boat, and the start took 5 to 10 s on the web machine. Load the catalogues when they are first asked for (saved names, menus and search must not notice) · open a place in pieces: the view first, the rest while one looks · the first click ready · saving beside the work where that is safe, else with a bar. Aims on the web machine: start half, opening the farm half. Full brief after 1053a.
+
+## 1054f – Pictures and films render quicker
+
+**His word again, 2 January:** "We need to do a lot of optimizations."
+
+1. Three public projects: the test machine in the studio, the wind-farm demo, 1054b's place with the truck. A still at 4K and 50 pictures of a film each. **Where does the time go, per picture:** our own steps before it, Blender's update, building the scene for the card, sampling, noise removal, colours and labels, writing, the time between two pictures? Without a card the shares differ: say which part is the processor's on his PC too. 0151 is the old study; much has changed since.
+2. **Between two pictures** first: in a film in which only the camera moves, nothing of ours and nothing of the scene may be made anew. Count what is sent again at each picture and why (a handler that writes the same value, lamps, grounds, plants chosen anew).
+3. What cannot be seen is not sent: inside of closed houses, parts under 1 dot, plants behind the camera. Shadows and reflections must stay; a picture is compared with the old one, and a person who did not build it looks at both side by side.
+4. Settings: samples, bounces, threshold, noise removal by kind of scene, each with the picture beside it. What changes the look is a choice for him, not a change.
+5. A row for 1054a's check: one 4K picture and ten film pictures in the place, with the same shares, for his RTX 3090.
+
+**Done when:** a table before and after per share · films and stills the same to the eye, and dot for dot where nothing but our own work was cut · aim: a third off a film's time on the web machine, or the reason why not.
+
+## 1054g – Playing, scrubbing and Build in a real place
+
+1. The demo film, the test crane's film and a truck that drives through 1054b's place: pictures a second while it plays in the plain view, the time of one step of the playhead, Build from nothing and Build after one small change, adding and moving a step, each in an empty project and in the place.
+2. **A frame costs only what moves.** What stands still is not worked out: list what runs at each frame with its time (about 11 of our handlers did in December), and what is worked out again although it is the same. Joints, cables, wheels on the ground, sea, people, plants in the wind, labels.
+3. **Build after a small change** works out only what hangs on it.
+4. While the playhead is dragged: rough at once, exact when it rests.
+
+**Done when:** the table before and after · aim: 25 pictures a second in the plain view for the crane and the truck in the place, as far as the web machine lets one see it · films the same picture for picture (places compared, not by eye).
+
+## 1054h, i, k – later
+
+- **1054h:** every model of ours in numbers, at each level: triangles, MB, number of parts. The heaviest first: what nobody can see (inside closed things, threads of bolts, round edges too fine), what could be shared between two of a kind. The same picture at 2 m. Full brief from 1052c's findings.
+- **1054i:** 1050a measured 33, 66 and 91 s for 1, 4 and 25 km²; the ground was half of it. Beside the work, the view shown as it grows. Full brief after 1052b.
+- **1054k:** the numbers of 1054a's check as a limit in the automatic tests (counts, not clocks): a new function that makes the view, a click or a frame slower in the large place is red. Full brief after 1054a to c.
