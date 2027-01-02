@@ -1,6 +1,6 @@
 # 1048a · Near and Distant by design
 
-104 of 188 default designs measured on Linux, Intel Xeon Platinum 8573C, four CPU cores, Blender 5.2.3. The list includes hidden designs. Cars have a category but no design in this checkout.
+107 of 188 default designs measured on Linux, Intel Xeon Platinum 8573C, four CPU cores, Blender 5.2.3. The list includes hidden designs. Cars have a category but no design in this checkout.
 
 * Near and Distant count triangles, including repeated parts. **mm** rounds up the largest distance a corner moves in the bake. A point between corners moves by at most that much. A face that shrinks to a line or point must still lie on a remaining edge or vertex. The same 3D bound applies from every direction.
 * The five columns give the equivalent size of that bound in **pixels** at the indicated depth, rounded up. The scale is 1,920 pixels across a 36 mm sensor with a 35 mm lens. These are geometric comparisons at five scales. The strip shows the perspective views of one example. Build can keep Near at any distance, depending on the closest approach, picture size and lens.
@@ -73,7 +73,7 @@
 | machine_trailer_lift | 48731 | 39652 | 22.0 | 1.64 | 0.82 | 0.41 | 0.21 | 0.11 | -5.3 to -2.4 | 0 |
 | machine_walker | 55789 | 52158 | 19.2 | 1.43 | 0.72 | 0.36 | 0.18 | 0.09 | -9.93 | 24 |
 | machine_wheel_loader | 27530 | 23410 | 19.0 | 1.42 | 0.71 | 0.36 | 0.18 | 0.09 | -9 | 904 |
-| spmt | 21052 | 20412 | 16.9 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | 5.72 | 756 |
+| spmt | 20604 | 19964 | 16.9 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | 0 | 756 |
 | rail_box_four | 23948 | 23458 | 18.0 | 1.35 | 0.68 | 0.34 | 0.17 | 0.09 | – | 0 |
 | rail_box_short | 19268 | 18628 | 18.0 | 1.35 | 0.68 | 0.34 | 0.17 | 0.09 | – | 0 |
 | rail_box_two | 19664 | 19081 | 18.1 | 1.35 | 0.68 | 0.34 | 0.17 | 0.09 | – | 0 |
@@ -94,7 +94,7 @@
 | rail_diesel_six | 47730 | 45468 | 18.0 | 1.35 | 0.68 | 0.34 | 0.17 | 0.09 | – | 246 |
 | rail_diesel_two_cabs | pending | | | | | | | | | |
 | rail_double_end | pending | | | | | | | | | |
-| rail_double_mid | pending | | | | | | | | | |
+| rail_double_mid | 33371 | 32515 | 17.9 | 1.34 | 0.67 | 0.34 | 0.17 | 0.09 | – | 24 |
 | rail_dual_four | pending | | | | | | | | | |
 | rail_dual_six | pending | | | | | | | | | |
 | rail_electric | pending | | | | | | | | | |
@@ -187,8 +187,8 @@
 | heavy_transport | 88823 | 87501 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 2953 |
 | heavy_transport_open | 100358 | 98840 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 2656 |
 | hopper_dredger | 96886 | 95174 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 2656 |
-| inland_ship | pending | | | | | | | | | |
-| landing_craft | pending | | | | | | | | | |
+| inland_ship | 41861 | 40481 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 1253 |
+| landing_craft | 25692 | 23433 | 18.3 | 1.37 | 0.69 | 0.35 | 0.18 | 0.09 | – | 3262 |
 | production_ship | pending | | | | | | | | | |
 | rib_console | 24084 | 22405 | 19.9 | 1.48 | 0.74 | 0.37 | 0.19 | 0.1 | – | 1758 |
 | roro | pending | | | | | | | | | |

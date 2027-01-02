@@ -16,6 +16,10 @@ The same framing within each pair, using the catalogue renderer on the actual pl
 
 ![Near and Distant for five assembled vehicles](fleet.jpg)
 
+**Road contact.** The modular transporter had 5.72 mm of daylight under its tyres at both levels. The original 18 sides left a flat chord above the ground. Using 16 puts a corner at the bottom. The failing test now passes and all 16 sampled axle ends reach the road at both levels. Enlarged section below.
+
+![Modular transporter tyre, original and repaired meshes](transporter.jpg)
+
 ## Checks in progress
 
 The original cache test failed with a missing Distant key. The new one passed on the first version. Three existing Blender checks passed for the live switch, shared paint and working lamps. The film test also checked the actual displayed instances on three frames. The remaining catalogue checks and the second parking scene are running.

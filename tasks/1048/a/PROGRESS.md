@@ -1,5 +1,8 @@
 # 1048a · The level for far away
 
+17:03 UTC · The modular transporter now touches the road at all 16 measured points in both shapes. Next, finish the rail and ship checks and the parking test.
+![Magnified road contact, before and after](transporter.jpg)
+
 17:01 UTC · Compared five more models and kept the old switch on projects without the extra meshes. Found a 5.72 mm gap under the transporter. Next, check the repair.
 ![Town truck, flat trailer, bus, box wagon and lift](fleet.jpg)
 

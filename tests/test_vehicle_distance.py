@@ -138,3 +138,16 @@ def test_distant_boat_keeps_parts_and_attachment(tmp_path):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         if mine:
             fresing_render.unregister()
+
+
+def test_modular_transporter_reaches_the_road(tmp_path):
+    from fresing_render.core.vehicles import assembly
+
+    sp = spec.new("spmt", design="spmt")
+    frame = spec.design_of(sp).frame
+    layout = frame.layout(sp)
+    w = assembly.put_together(frame.drawn(sp, False).pieces(), layout.axle_list(), layout.size(), *frame.limits, str(tmp_path))
+    for level in ("near", "distant"):
+        low = min(w.shapes[r.shape].data[level]["V"][:, 2].min() + r.at[2]
+                  for r in w.rows["body"] if level in w.shapes[r.shape].data)
+        assert abs(low) < .001
