@@ -1,5 +1,9 @@
 # 1050e – The joined app measured
 
+2 Jan, 21:14 UTC · All three builds in turn at 3,000 parts. On the farm, median save took 2.80 s, 8.73 s and 2.94 s. Next, finish the 25,000-part repeat and check save without a place.
+![3,000 parts, final builds in turn](last3.jpg)
+![3,000 parts on the farm, final builds in turn](lastfarm3.jpg)
+
 2 Jan, 20:48 UTC · All 60 large runs are in. On the farm, save went from 9.15 s to 16.26 s to 8.86 s. Next, retest the two smaller sizes in turn with the same repairs.
 ![100,000 parts with a place](farm100.jpg)
 
