@@ -92,7 +92,7 @@ class FRCableLiftRow(bpy.types.PropertyGroup):
 class FRCableLift(bpy.types.PropertyGroup):
     """The cables one step lifts, and by what."""
     name: StringProperty(default="")
-    crane: PointerProperty(type=bpy.types.Object)                            # the crane's model
+    crane: PointerProperty(type=bpy.types.Object)                            # model, or a hook part for a shared model
     rack: PointerProperty(type=bpy.types.Object)
     gear: EnumProperty(
         name="Held by", default="TWO", update=_changed,
@@ -133,8 +133,29 @@ def step_of(scene, item):
 
 
 def crane_of(scene, item):
+    return _owner(scene, item.crane) if item is not None and item.crane is not None else None
+
+
+def _owner(scene, ob):
+    """The carrier can hold several cranes. Never take the first crane on a shared root."""
     from . import lifting
-    return lifting.crane_of_root(scene, item.crane) if item is not None and item.crane is not None else None
+    root = build.model_root_of(ob) or ob
+    placed = lifting.crane_of_root(scene, root)
+    if placed is not None:
+        return placed
+    matches = [c for c in lifting.plan(scene).cranes if c.in_ship and c.root == root
+               and ob != root and not any(r.obj == ob for r in c.foot) and ob in lifting.crane_objects(scene, c)]
+    return matches[0] if len(matches) == 1 else None
+
+
+def crane_reference(scene, crane):
+    if not crane.in_ship:
+        return crane.root
+    from . import lifting_path
+    hook = lifting_path._hook_part(scene, crane)
+    if hook is None or _owner(scene, hook) != crane:
+        raise CableLiftError(f"Cannot identify the hook of '{crane.name}'. Check its hook block in Lifting.")
+    return hook
 
 
 def _name(ob) -> str:
@@ -404,6 +425,8 @@ def work_out(scene, item, fps: float, now: dict | None = None, times: bool = Fal
     crane = out.crane = crane_of(scene, item)
     skip = {r.part for r in item.rows if r.part is not None}
     more = set(GD.members(scene, [item.rack, item.crane, *skip])) | {o.name for o in gear_of(scene)}
+    if crane.in_ship:
+        more.update(o.name for o in lifting.crane_objects(scene, crane))
     lays, solved, seats = {}, {}, {}
     for r in item.rows:
         it = paths.find(scene, r.name)
@@ -633,9 +656,7 @@ def _of_machine(scene, ob, rack=None) -> bool:
 
 def crane_at(scene, ob):
     """The crane a clicked part belongs to; ``CableLiftError`` in words when it is none."""
-    from . import lifting
-    root = build.model_root_of(ob) or ob
-    c = lifting.crane_of_root(scene, root)
+    c = _owner(scene, ob)
     if c is None:
         raise CableLiftError(f"'{_name(ob)}' belongs to no crane. Place one from Lifting (Place a crane…) or set yours up there first.")
     return c
@@ -643,8 +664,7 @@ def crane_at(scene, ob):
 
 def lifting_root(scene, ob) -> bool:
     """Does the part belong to a crane?"""
-    from . import lifting
-    return lifting.crane_of_root(scene, build.model_root_of(ob) or ob) is not None
+    return _owner(scene, ob) is not None
 
 
 def _distance(rack, wheel) -> float:
@@ -738,7 +758,7 @@ def _try_pick(scene, a, b, rack, crane, it, on_rack, item=None):
                 raise CableLiftError(f"{cable_label(scene, r)} lies there already: click another place on the rack.")
     row = SimpleNamespace(name=it.name, part=part, spot=spot, clear=FRCableLiftRow.bl_rna.properties["clear"].default)
     defaults = FRCableLift.bl_rna.properties
-    trial = SimpleNamespace(name=_new_name(scene), rack=rack, crane=crane.root, rows=[*rows, row],
+    trial = SimpleNamespace(name=_new_name(scene), rack=rack, crane=crane_reference(scene, crane), rows=[*rows, row],
                             gear=item.gear if item else defaults["gear"].default, leg=item.leg if item else defaults["leg"].default)
     with lifting.on_still_sea(scene):
         w = work_out(scene, trial, animation.fps_of(a) if a is not None else 25.0, times=True, ahead=paths_ground.lay_of(scene, it))
@@ -766,6 +786,7 @@ def add(scene, on_rack, rack, crane, quadrant, step=None):
     it = _check_cable(scene, None, *quadrant)
     a, b = step if step is not None else (animation.active(scene), None)
     pick, work = _try_pick(scene, a, b, rack, crane, it, on_rack)
+    ref = crane_reference(scene, crane)
     s = scene.fresing
     if a is None:
         a = s.animations.add()
@@ -779,7 +800,7 @@ def add(scene, on_rack, rack, crane, quadrant, step=None):
         a.blocks_index = len(a.blocks) - 1
     name = _new_name(scene)
     item = sets(scene).add()
-    item.name, item.crane, item.rack = name, crane.root, rack
+    item.name, item.crane, item.rack = name, ref, rack
     b.cable_lift = name
     _accept(scene, item, it, pick, work)
     return item, work.notes
@@ -1039,7 +1060,7 @@ def bake(k, b, f0: int, _f1: int) -> None:
         r.until, r.problem = f0 + one.until, " ".join(w.split(": ", 1)[-1] + "." for w in words)
         lay = paths_ground.lay_of(scene, paths.find(scene, r.name))
         machine = paths_ground.mover(scene, lay)
-        _READY[scene.name, r.name] = _Built(one, f0, item.crane.name, {}, paths._world(machine)[:3, 3].copy())
+        _READY[scene.name, r.name] = _Built(one, f0, crane.name, {}, paths._world(machine)[:3, 3].copy())
         if _alive(scene, r.part):                           # the CAD cable gives way to the one that is lifted
             k.vkeys[r.part.name] = [(1, True, "CONSTANT", "AUTO")]
     k.last_key = max(k.last_key, f0 + p.pictures - 1)
@@ -1281,7 +1302,7 @@ def load_key(scene, crane) -> tuple:
     from . import animation, paths
     rows = []
     for item in sets(scene):
-        if item.crane != crane.root:
+        if crane_of(scene, item) != crane:
             continue
         for row in item.rows:
             if not row.until:
@@ -1314,9 +1335,9 @@ def hook_load(scene, crane, frame=None):
     for name, label in held:
         item = get(scene, name)
         built = _READY.get((scene.name, label))
-        if item is not None and item.crane != crane.root:
+        if item is not None and crane_of(scene, item) != crane:
             continue
-        if item is None and built is not None and built.crane != crane.root.name:
+        if item is None and built is not None and built.crane != crane.name:
             continue
         row = item.rows.get(label) if item is not None else None
         it = paths.find(scene, label)

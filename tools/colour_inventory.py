@@ -217,6 +217,8 @@ PLACES = {
         "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
     B + "ui_cable_lift.py": row("Lift a cable over (task 0870d): `alert` on the line that says why the step cannot run",
         "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
+    B + "quick_crane.py": row("Hook and folding crane picks (task 1044b) show a refused pick in the view",
+        "on the picker's line", "no", FINE, "Uses the same theme alert as Draw cable route."),
     B + "ops_cable_lift.py": row("Lift a cable over (task 0870d): the picker's line of text turns alert red when a click is refused",
         "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
     B + "ui_paths_ground.py": row("From / into the ground (task 0870b): `alert` on the line that says why the cables cannot be laid",

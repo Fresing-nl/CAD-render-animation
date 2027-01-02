@@ -214,7 +214,7 @@ def spot(ob, polygon: int, location, normal) -> dict:
                         "part it is fixed to.")
     w = _np(ob.matrix_world)
     loc = np.asarray(location, dtype=float)
-    o, d, desc = joints.axis_from_hit(ob, polygon, location, normal)
+    o, d, desc = joints.axis_from_hit(ob, polygon, location, normal, shaft_ends=False)
     o, d = np.asarray(o, dtype=float), np.asarray(d, dtype=float)
     d = d / (np.linalg.norm(d) or 1.0)
     n, starts, tris, co = hover._mesh(ob.data)

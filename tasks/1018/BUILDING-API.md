@@ -186,6 +186,19 @@ everything laid together (never change what comes back). `ST.fitting(kind, place
 - Buildings of your own outlines (OSM): `G.make(…, outline, fronts, neighbours)`; `G.near(outline, yards, neighbours)` → `[[wall, u0, u1, height, m away]]`. Under
   0.3 m = a shared wall, under 2 m no window looks at it, above the neighbour's height it does.
 
+### All five sets on a new house (1036g)
+
+Pass `varied=True` to `row`, `street` or `block` for the numbered windows,
+doors, roofs, walls, fences, shops and close finishes together. Without it
+the original drawing remains available. The planner uses the fitted choices
+on each storey. A deliberate shared design can change as a group.
+
+For a separate plot, keep `b = building_gen.varied(b)` after setting its
+forecourt and before growth or planning. For tiled streets, use
+`varied=True, plan=False`, then `plan_area` once for the whole place. Keep
+the returned houses. The existing recipe carries the selection through a
+file and Again. Never select a catalogue on load or from the camera.
+
 ### 6a. Plan new fronts before drawing (1018x)
 
 `row`, `street` and `block` plan the finished placement once by default. A street

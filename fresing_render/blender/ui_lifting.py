@@ -170,6 +170,10 @@ class FRESING_PT_lifting(_Panel, bpy.types.Panel):
             primary(layout, "fresing.lifting_hook_here", "Hook to here", "TRACKER").where = "main"
         else:
             primary(layout, "fresing.lifting_place", "Place a crane…", "IMPORT")
+        if context.scene.fresing.model_count:
+            layout.operator("fresing.crane_from_hook", icon="EYEDROPPER")
+            layout.operator("fresing.crane_fold", icon="CON_ROTLIKE")
+            layout.operator("fresing.crane_carry", icon="EMPTY_ARROWS")
         said(layout, context, "main", lines=2)
 
 

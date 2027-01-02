@@ -120,7 +120,7 @@ def canopy(m, r, top, which, cloth, count=8):
                 m.tube(hem, .005, CREAM, n=6, caps=CAPS)
 
 
-def parasol(m, diameter, h, which, shut=False):
+def parasol(m, diameter, h, which, shut=False, roof=None):
     """Pole model, including its foot and crank. No building or Blender state required."""
     _foot(m, which % 2)
     m.lathe([(.024, .32), (.024, h-.04), (.038, h-.04), (.038, h-.015), (.016, h)],
@@ -131,6 +131,8 @@ def parasol(m, diameter, h, which, shut=False):
     cloth = ("cloth", ("cream", "red", "green", "blue", "yellow")[which % 5])
     if shut:
         _cover(m, diameter/2, h, cloth)
+    elif roof is not None:
+        _hip(m, diameter, h-.08, roof, cloth)
     else:
         canopy(m, diameter/2, h-.105, which, cloth)
 
@@ -234,12 +236,15 @@ def board(m, x, y):
     m.tube([(x-.22, y-.14, .26), (x-.22, y+.14, .26)], .006, BLACK)
 
 
-def terrace(op, width, which, old):
+def terrace(op, width, which, old, plan=0, furniture=0, roof=0, closed=False):
     """One bay of paving, clear of the door. Keep the table clear of the parasol's base."""
     if not op.close:
         return
     op.tag("chairs")
     m = op.shared
+    if plan:
+        _layout(op, width, which, old, plan, furniture, roof, closed)
+        return
     cx = width/2
     shut = which % 5 == 0
     q = Mesh(m.tag)
@@ -273,6 +278,15 @@ def _setting(m, cx, y, shut, old):
     if shut:
         return
     chair(m, cx+.64, y+.035, -1.42, 1, old)
+    _cups(m, cx, y)
+
+
+def _cups(m, cx, y, height=.732):
+    if height != .732:
+        q = Mesh(m.tag)
+        _cups(q, 0, 0)
+        m.add(q, (cx, y, height-.732))
+        return
     for side in (-1, 1):
         x = cx+.157*side
         m.lathe([(.065, .732), (.079, .741), (.076, .746)], ("frame", "plastic white"), (x, y), 20)
@@ -280,3 +294,181 @@ def _setting(m, cx, y, shut, old):
         m.lathe([(.039, .797), (.039, .798)], BLACK, (x, y), 20)
         m.tube([(x+.04*side+.022*side*math.sin(math.pi*i/8), y, .781+.019*math.cos(math.pi*i/8)) for i in range(9)],
                .004, ("frame", "plastic white"), n=6)
+
+
+def _hip(m, diameter, top, roof, cloth):
+    """Square hip, two-ended ridge or six radial ribs. Fall to a free, piped edge."""
+    r = min(diameter/2, (1.1, 1.4, .95)[roof])
+    d = .9 if roof == 1 else r
+    ridge = .45 if roof == 1 else 0
+    tips = [(-r, -d), (r, -d), (r, d), (-r, d)]
+    if roof == 2:
+        tips = [(r*math.cos(i*math.pi/3), r*math.sin(i*math.pi/3)) for i in range(6)]
+    runner = top-.59
+    for z in (runner, top-.026):
+        m.lathe([(.034, z-.048), (.06, z-.032), (.06, z+.012), (.033, z+.018)], BLACK, n=16)
+    if ridge:
+        m.tube([(-ridge, 0, top-.026), (ridge, 0, top-.026)], .028, METAL, caps=CAPS)
+        for s in (-1, 1):
+            m.tube([(0, 0, runner), (s*ridge, 0, top-.026)], .013, METAL)
+    for i, (x, y) in enumerate(tips):
+        u, v = tips[(i+1) % len(tips)]
+        a, b = math.copysign(ridge, x), math.copysign(ridge, u)
+        start = (a, 0, top-.026)
+        end = (x, y, top-.39)
+        m.tube([start, end], .015, METAL, n=6, caps=CAPS)
+        m.tube([(0, 0, runner), ((x+a)/2, y/2, top-.208)], .012, METAL, n=6)
+        dx, dy = (x-a)/math.hypot(x-a, y), y/math.hypot(x-a, y)
+        for s in (-1, 1):
+            m.tube([(a+.032*dx-s*.013*dy, .032*dy+s*.013*dx, top-.03),
+                    (a+.083*dx-s*.013*dy, .083*dy+s*.013*dx, top-.05)], .01, BLACK, n=6)
+        m.tube([(a+.064*dx-s*.026*dy, .064*dy+s*.026*dx, top-.044) for s in (-1, 1)],
+               .006, METAL, n=8, caps=CAPS)
+        # One strip per gore. Close the tiny apex separately to avoid zero-area quads.
+        rows = []
+        for j in range(9):
+            f = j/8
+            row = []
+            for t in (.018, .25, .5, .75, .95, 1):
+                z = top-.375*t-.043*4*f*(1-f)*t
+                row.append(((a+(b-a)*f)*(1-t)+(x+(u-x)*f)*t, (y+(v-y)*f)*t, z))
+            rows.append(row)
+        shade = cloth if i % 2 == 0 or ridge else CREAM
+        skin(m, rows, shade, sides=False)
+        m.face([(a, 0, top), rows[0][0], rows[-1][0]]+([(b, 0, top)] if a != b else []), shade)
+        m.tube([row[-1] for row in rows], .007, CREAM, n=6)
+        m.tube(rows[0], .004, CREAM, n=5)
+        m.tube([end, (x-.045*dx, y-.045*dy, top-.368)], .022, CREAM, n=8, caps=CAPS)
+        m.face([(u, v, z+.003) for u, v, z in (rows[0][-2], rows[0][-1], rows[1][-1])], CREAM)
+
+
+def _screen(m, x, y):
+    for v in (y, y-1.4):
+        m.box(x-.065, x+.065, v-.065, v+.065, 0, .032, BLACK)
+        m.box(x-.025, x+.025, v-.023, v+.023, .032, 1.32, METAL)
+        m.box(x-.01, x+.01, v-.032, v+.032, .15, 1.27, BLACK)
+    for z in (.12, 1.27):
+        m.box(x-.015, x+.015, y-1.377, y-.023, z, z+.03, BLACK)
+    m.face([(x, v, h) for v, h in ((y-1.37, .15), (y-.03, .15), (y-.03, 1.27), (y-1.37, 1.27))], ("panel", "glass"))
+
+
+def _top(m, x, y, kind, cups):
+    if kind == 2:
+        for t in (-.22, .22):
+            for s in (-1, 1):
+                m.lathe([(.018, 0), (.018, .016)], BLACK, (x+t+s*.015, y+s*.269), 8)
+                m.tube([(x+t+s*.015, y+s*.269, .016), (x+t+s*.015, y-s*.269, .71)], .015, OAK, n=4, caps=CAPS)
+            m.tube([(x+t-.04, y, .361), (x+t+.04, y, .361)], .009, BLACK, caps=CAPS)
+    elif kind == 3:
+        m.lathe([(.249, 0), (.244, .032), (.078, .08), (.043, .16), (.05, .574), (.119, .702)], BLACK, (x, y), 18)
+    else:
+        n = 3 if kind else 4
+        for i in range(n):
+            angle = i*math.tau/n+math.pi/4
+            a, b = x+.26*math.cos(angle), y+.26*math.sin(angle)
+            m.tube([(a, b, .018), (x, y, .17 if kind else .044)], .018, BLACK, n=6, caps=CAPS)
+            m.lathe([(.021, 0), (.021, .018)], BLACK, (a, b), 8)
+        m.lathe([(.038, .024), (.032, .651), (.11, .702)], BLACK, (x, y), 14)
+    if kind in (0, 2):
+        r = .35 if kind else .31
+        for j in range(6):
+            a = x-r+2*r*j/6
+            m.box(a, a+2*r/6-.003, y-r, y+r, .702, .732, OAK)
+        for v in (y-.19, y+.19):
+            m.box(x-r+.03, x+r-.03, v-.018, v+.018, .67, .702, BLACK)
+        m.box(x-.044, x+.044, y-.21, y+.21, .654, .702, BLACK)
+    else:
+        r = .29 if kind == 1 else .325
+        m.lathe([(r-.01, .702), (r, .706), (r, .728), (r-.006, .732)], METAL, (x, y), 28, caps=CAPS)
+        m.lathe([(r-.012, .731), (r-.012, .7325)], ("sill", "stone cream") if kind == 3 else OAK, (x, y), 28)
+    if cups:
+        _cups(m, x, y)
+
+
+def _seat(m, x, y, turn, kind, old):
+    if kind == 0:
+        chair(m, x, y, turn, old=old)
+        return
+    q = Mesh(m.tag)
+    wood = OAK if kind == 3 else METAL
+    for s in (-1, 1):
+        for t in (-1, 1):
+            u, v = s*.176, t*.161
+            q.lathe([(.016, 0), (.016, .01)], BLACK, (u, v), 8)
+            q.tube([(u, v, .009), (s*.14, t*(-.14 if kind == 2 else .14), .44)], .014, wood, caps=CAPS)
+    q.lathe([(.18, .423), (.199, .434), (.192, .46)], OAK, n=20, caps=CAPS)
+    path = [(-.146, .123, .427)]+[(.185*math.cos(i*math.pi/12), .18, .634+.20*math.sin(i*math.pi/12))
+                                 for i in range(12, -1, -1)]+[(.146, .123, .427)]
+    q.tube(path, .014, wood, caps=CAPS)
+    if kind == 1:
+        for i in range(-4, 5):
+            u = .029*i
+            q.tube([(u, .18, .62), (u, .18, .83-3*u*u)], .009, OAK, n=5)
+        q.tube([(-.18, .18, .62), (.18, .18, .62)], .013, METAL)
+        for i in range(9):
+            a = 1.31+i*.064
+            q.tube([((.185+.016*math.cos(t))*math.cos(a), .18+.016*math.sin(t),
+                     .634+(.2+.016*math.cos(t))*math.sin(a)) for t in (j*math.pi/4 for j in range(9))], .002, OAK, n=4)
+    elif kind == 3:
+        q.tube([(.18*math.cos(i*math.pi/10), .18, .63-.136*math.sin(i*math.pi/10)) for i in range(11)], .011, OAK)
+    else:
+        q.box(-.18, .18, .154, .182, .66, .737, OAK)
+    m.add(q, (x, y, 0), (math.cos(turn), math.sin(turn)))
+
+
+def _layout(op, w, seed, old, plan, furniture, roof, closed):
+    """Keep a passage at the street edge. No seat shares the footprint of a canopy foot."""
+    m, c = op.shared, w/2
+    y = (-1.12, -.36, -1.69, -1.02, -1.76, -1.68)[plan-1]
+    if plan == 1:
+        for j in range(6):
+            v = -.26-j*.075
+            m.box(.24, w-.24, v-.068, v, .41, .445, OAK)
+        for x in (.31, w-.31):
+            m.box(x-.025, x+.025, -.67, -.26, 0, .41, BLACK)
+            m.box(x-.026, x+.026, -.283, -.25, .41, .94, BLACK)
+        for z in (.55, .68, .81):
+            m.box(.24, w-.24, -.302, -.281, z, z+.104, OAK)
+    if plan == 2:
+        m.box(.16, w-.16, -.51, -.19, 1.008, 1.05, OAK)
+        for x in (.25, w-.25):
+            m.box(x-.024, x+.024, -.48, -.22, 0, 1.008, BLACK)
+        for x in (c-.65, c, c+.65):
+            m.lathe([(.178, 0), (.177, .018), (.025, .076), (.025, .73)], BLACK, (x, -.89), 16)
+            m.lathe([(.167, .73), (.173, .768)], OAK, (x, -.89), 18, caps=CAPS)
+            m.tube([(x-.14, -1.02, .29), (x, -.89, .29), (x+.14, -1.02, .29)], .014, METAL)
+        if not closed:
+            _cups(m, c, y, 1.05)
+    else:
+        if plan == 5:
+            for x in (.09, w-.09):
+                _screen(m, x, -1.05)
+        # Allow for the spread of a turned chair beside the foot slabs.
+        gap = .57 if plan in (3, 5, 6) else .51
+        for i, x in enumerate((c-gap, c+gap)):
+            kind = (1, 3)[furniture % 2] if plan == 3 else furniture
+            _top(m, x, y, kind, not closed and (i == seed % 2 or seed % 3 == 1))
+            if closed:
+                if i == 0:
+                    chair(m, x, y-.69, math.pi, 2+seed%3, old)
+            else:
+                pull = .03*((seed+3*i)%4)
+                angle = .082+.042*((seed+i)%4)
+                _seat(m, x, y-.62-pull, math.pi+angle*(-1)**i, kind, old)
+                if plan != 1:
+                    _seat(m, x, y+.61+pull*.6, -angle*(-1)**i, kind, old)
+    if plan in (3, 5, 6):
+        q = Mesh(m.tag)
+        parasol(q, min(w-.18, 2.8), 2.58, seed, closed, roof)
+        m.add(q, (c, -2.93, 0))
+    if plan in (1, 4):
+        q = Mesh(m.tag)
+        board(q, 0, 0)
+        m.add(q, (.42 if seed % 2 else w-.42, -2.52, -min(p[2] for p in q.V)))
+    if plan == 6:
+        op.tag("plants")
+        for a in (c-.912, c+.012):
+            q = Mesh(m.tag)
+            planter(q, .9, seed)
+            m.add(q, (a, -3.55, 0))
+        m.box(c-.04, c+.04, -3.67, -3.62, .12, .17, BLACK)

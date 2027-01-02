@@ -177,6 +177,35 @@ class FRESING_OT_print_try(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_print_eye(bpy.types.Operator):
+    """Tries a wider eye in this print or prints the joint fixed. The original model keeps its shape and movement"""
+
+    bl_idname = "fresing.print_eye"
+    bl_label = "Hinge on the print"
+    bl_options = {"INTERNAL", "UNDO"}
+
+    joint: StringProperty(options={"HIDDEN"}, description="Which hinge to print")
+    choice: EnumProperty(items=[("FIXED", "Print it fixed", "Join the two sides in the print"),
+                                ("THICK", "Thicker on the print only", "Try a wider hinge eye and check the movement again")])
+
+    def execute(self, context):
+        j = context.scene.fresing.joints.get(self.joint)
+        if j is None or j.frame is None:
+            self.report({"WARNING"}, "The hinge is gone. Press Look again in Model for 3D printing.")
+            return {"CANCELLED"}
+        key = j.frame.session_uid
+        if self.choice == "FIXED":
+            j.print_moves = False
+            print_model.WIDER.discard(key)
+        elif key in print_model.WIDER:
+            print_model.WIDER.remove(key)
+        else:
+            print_model.WIDER.add(key)
+        stop_trial()
+        _redraw(context)
+        return {"FINISHED"}
+
+
 class FRESING_OT_print_colour(bpy.types.Operator):
     """Prints this colour with the other one of the two spools: light becomes dark, dark becomes light"""
 
@@ -234,9 +263,9 @@ def before_words(scene, r) -> dict:
         for name, loop in r.loops.items()]
     look = [f"{j['name']}: moves, but {j['warn']}" for j in tried["joints"] if j["warn"]] + tried["look"] if tried else []
     for j in print_model.ticked(scene):
-        f = r.joint_factor(j, n, eye)
+        f, room = r.eye_room(j, n, eye)
         if f > 1.0 and tried is None and j.name not in r.loops:
-            small.append(f"{j.name}: too small for an eye of {eye:.1f} mm, works from about 1 : {core.round_scale(n / f)}")
+            small.append(f"{j.name}: eye needs {eye:.1f} mm, {room}. Try about 1 : {core.round_scale(n / f)}")
     return {"thick": thick, "pins": tried["pins"] if tried else [], "gone": gone, "joints": small, "look": look,
             "still": [f"{n}: {why}" for n, why in r.still], "left": [f"{n}: {why}" for n, why in r.left]}
 
@@ -261,6 +290,7 @@ class FRESING_OT_print_model(bpy.types.Operator):
         if why:
             self.report({"WARNING"}, why)
             return {"CANCELLED"}
+        print_model.WIDER.clear()
         reading(context, again=True)
         STATE["opens"] = time.monotonic() + 20.0
         if not bpy.app.background and not bpy.app.timers.is_registered(_trial_timer):
@@ -388,12 +418,25 @@ def draw_form(layout, context) -> None:
     if js:
         head.label(text=f"{len(print_model.ticked(scene))} of {len(js)}")
     box = col.column(align=True)
+    st = core.settings(print_model.settings(scene, r.longest))
+    eye = print_model.eye_needed(st)
+    trial = trial_now(scene, r)
+    refused = dict(trial.got["stiff"]) if trial and trial.got else {}
     for j in js[:24]:
         row = box.row(align=True)
         row.prop(j, "print_moves", text=j.name)
         sub = row.row(align=True)
         sub.enabled = j.print_moves
         sub.prop(j, "print_style", text="")
+        if j.print_moves and j.kind == "ROTATE" and j.print_style in ("AUTO", "HINGE", "LOOSE"):
+            factor, room = r.eye_room(j, st["ratio"], eye)
+            wide = print_model.wider(j)
+            if wide or (j.name in refused if trial and trial.got else factor > 1):
+                ui.hint(box, context, f"{j.name} needs a {eye:.1f} mm eye. {room}.")
+                buttons = box.row(align=True)
+                for choice, label in (("FIXED", "Print it fixed"), ("THICK", "Thicker on the print only")):
+                    op = buttons.operator("fresing.print_eye", text=label, depress=wide and choice == "THICK")
+                    op.joint, op.choice = j.name, choice
     if len(js) > 24:
         box.label(text=f"… and {len(js) - 24} more joints, as they are ticked")
     if not js:
@@ -601,5 +644,5 @@ def menu_line(layout) -> None:
 
 
 atexit.register(stop_trial)
-CLASSES = (FRESING_OT_print_model, FRESING_OT_print_look, FRESING_OT_print_try, FRESING_OT_print_colour, FRESING_OT_print_cancel, FRESING_OT_print_result,
+CLASSES = (FRESING_OT_print_eye, FRESING_OT_print_model, FRESING_OT_print_look, FRESING_OT_print_try, FRESING_OT_print_colour, FRESING_OT_print_cancel, FRESING_OT_print_result,
            FRESING_OT_print_open)

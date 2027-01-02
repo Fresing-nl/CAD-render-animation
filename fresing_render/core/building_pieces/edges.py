@@ -92,7 +92,7 @@ def e_gutter(sh, c, i, E, ze, left, right, look=GUTTER) -> None:
     if not sh.near:
         return
     if sh.close:
-        RP.gutter(sh, i, E, o, z, left, right, look)
+        c.gutter[i] = RP.gutter(sh, i, E, o, z, left, right, look) or c.gutter[i]
         return
     if sh.full:
         n = 6

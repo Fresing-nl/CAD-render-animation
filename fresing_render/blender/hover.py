@@ -837,7 +837,9 @@ def look(scene, depsgraph, origin, direction, refuse=None) -> Hover:
     if desc.startswith("round"):
         radial = Vector(loc) - o
         radial -= d * radial.dot(d)
-        if radial.length < 1e-9:
+        if abs(Vector(normal).dot(d)) > 0.99999:
+            kind = "shaft"                              # the flat end of a shaft
+        elif radial.length < 1e-9:
             kind = "round"
         else:
             kind = "hole" if Vector(normal).dot(radial) < 0 else "shaft"

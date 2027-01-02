@@ -1,4 +1,8 @@
 [
+ ["how do i rig a folding crane", ["built-in-crane"]],
+ ["how do i find a crane from its hook", ["built-in-crane"]],
+ ["how do i carry a part", ["carry-part"]],
+ ["more wheel pairs like these two", ["wheel-pairs"]],
  ["upend a monopile through a gripper", ["foundation-tools"]],
  ["how do i add an overhead crane in my hall", ["overhead-crane"]],
  ["where is the overhead crane in the workshop maker", ["overhead-crane"]],

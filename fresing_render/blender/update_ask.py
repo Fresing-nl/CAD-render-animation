@@ -4,7 +4,7 @@ Update to new revision reads the new file first. When something of the user's wo
 new ones equally well, this window opens before anything changes: what would go (``update_losses.preview``), and for every
 old part with work on it a choice which new part it is now. A choice is worked in at once: the list gets shorter, and what
 hangs on the answer (the other row, everything in it) is found by itself. **Update** goes on with the choices, **Cancel**
-leaves the project as it is. Nothing lost, nothing to ask: no window. A scripted or background update never asks; its
+leaves the project as it is. The window also shows the motion carried along. A scripted or background update never asks; its
 report says what was lost.
 
 ``first(op, context, root, job)`` is called by both import operators when the file is read: True = the window opens, stop
@@ -62,7 +62,8 @@ def first(op, context, root, job) -> bool:
     except Exception as exc:  # noqa: BLE001 – a look ahead that fails never stops an update: the update says why itself
         print("Fresing Render: the look before the model update failed:", exc)
         return False
-    if p.quiet:
+    # Import adds a still camera. Its presence alone must not interrupt a change of import settings.
+    if p.quiet and all(kind == "Camera" and state == "kept" for kind, _, state, _ in p.motion):
         return False
     STATE.clear()
     STATE.update(root=root.name, folder=job.cache_dir, preview=p, answers={}, order=[r.uid for r in p.rows], items={},
@@ -261,6 +262,7 @@ class FRESING_OT_update_look(bpy.types.Operator):
             return
         root = bpy.data.objects[STATE["root"]]
         layout.label(text=f"{root.get(build.PROP_NAME, root.name)}: update to {STATE['file']}", icon="FILE_REFRESH")
+        layout.label(text="Parts")
         wrap(layout, context, update_losses.counted(p) + ". Nothing has changed yet")
         rows = shown()
         if rows:
@@ -290,7 +292,9 @@ class FRESING_OT_update_look(bpy.types.Operator):
             if len(p.lines) > LINES:
                 wrap(box, context, f"… and {plural(len(p.lines) - LINES, 'more line')}")
         else:
-            box.label(text="Nothing of your work is lost with these choices", icon="CHECKMARK")
+            box.label(text="No other work on missing parts found", icon="CHECKMARK")
+        from . import update_motion
+        update_motion.draw(layout, context, p.motion, lanes=p.lanes)
         wrap(layout, context, WAY_BACK)
 
     def execute(self, context):

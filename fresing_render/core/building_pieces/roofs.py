@@ -9,7 +9,7 @@ from .. import building as B
 from .. import building_roof as BR
 from .. import building_shape as S
 from . import find, opening, roof_parts as RP
-from .mesh import _cross, _unit, normal
+from .mesh import Mesh, _cross, _unit, normal
 from .shell import Shell
 
 ROOF = ("roof", "{roof}")
@@ -432,6 +432,7 @@ def _edges(sh, drawn, lift, hips=None) -> set:
     word = sh.det.get("ridge", "tile")
     seen: dict = {}
     valleys = set()
+    junctions = {}
 
     def key(q):
         return round(q[0], 2), round(q[1], 2), round(q[2], 2)
@@ -465,7 +466,10 @@ def _edges(sh, drawn, lift, hips=None) -> set:
                               tuple(q[i] + s[i] * .11 + W[i] * e for i in range(3)), tuple(p[i] + s[i] * .11 + W[i] * e for i in range(3))]
                         if _dot3(normal(f4), W) < 0:
                             f4.reverse()
-                        sh.m.face(f4, LEAD)
+                        if sh.close and RP.enabled(sh.b):
+                            RP.valley(sh.m, p, q, s, W)
+                        else:
+                            sh.m.face(f4, LEAD)
                         if sh.close:
                             sh.m.tube([tuple(v[i] + s[i] * .068 + W[i] * .015 for i in range(3)) for v in (p, q)],
                                       .008, LEAD, 8, RP.CAPS)
@@ -478,6 +482,13 @@ def _edges(sh, drawn, lift, hips=None) -> set:
             spans = RP.ridge_spans(sh, p, q) if sh.close else [(p, q)]
             for start, end in spans:
                 _cap(sh, start, end, left, right, up, word)
+                if sh.close and RP.enabled(sh.b) and word != "cap":
+                    for v, other in ((start, end), (end, start)):
+                        junctions.setdefault(key(v), []).append((v, other))
+    for arms in junctions.values():
+        if len(arms) == 3:
+            sh.tag("ridge", sh.p.id)
+            RP.saddle(sh, arms, RIDGE)
     return valleys
 
 
@@ -551,12 +562,18 @@ def _cap(sh, p, q, left, right, up, word) -> None:
             f = list(A)
             if _dot3(normal(f), d) > 0:
                 f.reverse()
-            m.face(f, RIDGE)
+            if k == 0 and sh.close and RP.enabled(sh.b) and len(f) > 3 and s > .15:
+                RP.end_plate(m, f, d, RIDGE)
+            else:
+                m.face(f, RIDGE)
         if k == n - 1:
             f = list(C)
             if _dot3(normal(f), d) < 0:
                 f.reverse()
-            m.face(f, RIDGE)
+            if sh.close and RP.enabled(sh.b) and len(f) > 3 and s > .15:
+                RP.end_plate(m, f, tuple(-v for v in d), RIDGE)
+            else:
+                m.face(f, RIDGE)
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -715,7 +732,22 @@ def _dormer(sh, c, k, d, i, tan) -> None:
         z1 -= t  # the dated height includes the roof skin
     ov, front = (.12, .16) if form == "flat" else (.12, .18)
     cx = d["at"]
-    if form == "flat":
+    model = RP.choice(sh, RP.brow, d, k) if not item else None
+    if model == "M08":
+        # The common tangent between two 350 mm arcs leaves thickness on the steep fold.
+        t, front = 0.09, 0.12
+        steps = 5 if full else 3 if near else 1
+        bend = math.atan2(h - 0.70, 0.80) + math.asin(0.70 / math.hypot(0.80, h - 0.70))
+        arc = [(math.sin(j * bend / steps) * 0.35, (1 - math.cos(j * bend / steps)) * 0.35) for j in range(steps + 1)]
+        wing = [(a, z1 - h) for a, h in arc] + [(0.80 - a, z0 + h) for a, h in reversed(arc)]
+        line = [(x0 - a, z) for a, z in reversed(wing)] + [(x1 + a, z) for a, z in wing]
+    elif model in ("M03", "M04"):
+        t, front = 0.11, 0.21
+        rise = min(0.38, w * 0.17)
+        line = [(x0 - ov, z1), (cx, z1 + rise), (x1 + ov, z1)]
+        if model == "M03":
+            line[1:2] = [(cx - w / 4, z1 + rise), (cx - 0.08, z1), (cx + 0.08, z1), (cx + w / 4, z1 + rise)]
+    elif form == "flat":
         line = [(x0 - ov, z1), (x1 + ov, z1)]
     elif form == "round":
         r = w / 2 + ov
@@ -728,7 +760,17 @@ def _dormer(sh, c, k, d, i, tan) -> None:
         z1 = max(z1 - rise * .35, z0 + .4)
         dz = math.tan(p) * ov
         line = [(x0 - ov, z1 - dz), (cx, z1 + rise), (x1 + ov, z1 - dz)]
+    if model == "M02":
+        front = 0.24
+    slope = min(0.15, 0.3 * tan) if model == "M01" else 0.025 if model == "M03" else 0
+    # The fall starts at the jamb line. Drop the leading edge by its overhang.
+    if slope:
+        line = [(x, z - slope * front) for x, z in line]
+
     def cap(x, z):
+        if slope:
+            run = (z - e - lift + 0.02 - tan * (s - front)) / (tan - slope)
+            return sh.on(i, x, s - front + run, z + slope * run)
         if not fall:
             return sh.on(i, x, max(back(z), s - front + .02), z)
         run = item["detail"]["run"]
@@ -738,8 +780,13 @@ def _dormer(sh, c, k, d, i, tan) -> None:
     side = ("gable", "{gable}") if form in ("gable", "hip", "round") and sh.house.look(sh.p, "gable").startswith(("render", "lime", "boards", "wall_tiles")) else ("frame", "{frame}")
     y0 = s
     zf = z0 - .02
-    for x, flip in ((x0, False), (x1, True)):                             # the cheeks
-        q = [sh.on(i, x, max(back(zf), 0.0) if back(zf) > y0 else y0, zf), sh.on(i, x, y0, zf), sh.on(i, x, y0, z1), cap(x, z1)]
+    if model == "M08":
+        for x, sign in ((x0, -1), (x1, 1)):
+            for (a, z), (b, h) in zip(wing, wing[1:]):
+                q = [sh.on(i, x + sign * u, s, level) for u, level in ((a, zf), (b, zf), (b, h), (a, z))]
+                m.face(q if sign > 0 else q[::-1], side)
+    for x, flip in (() if model == "M08" else ((x0, False), (x1, True))):  # the cheeks
+        q = [sh.on(i, x, max(back(zf), 0.0) if back(zf) > y0 else y0, zf), sh.on(i, x, y0, zf), sh.on(i, x, y0, z1), cap(x, z1 - slope*front)]
         q = [a for j, a in enumerate(q) if math.dist(a, q[j - 1]) > 1e-4]
         sh.m.face(q if not flip else q[::-1], side)
     # the front: a window in a frame
@@ -759,7 +806,10 @@ def _dormer(sh, c, k, d, i, tan) -> None:
         for x in ("box", "balcony", "over", "beside", "recess"):
             words.pop(x, None)
         words = {k2: v for k2, v in words.items() if k2 not in ("kind", "w", "h", "sill", "share", "else")}
-        key, piece = opening("window", round(ww, 2), round(hh, 2), sh.level, words, use=sh.house.use)
+        if model == "M03":
+            words["leaves"] = 2
+        variant = sh.house.variant(sh.p, slot, sh.level) if RP.enabled(sh.b) else {}
+        key, piece = opening("window", round(ww, 2), round(hh, 2), sh.level, words, use=sh.house.use, **variant)
         sh.house.put(sh, i, key, piece, x0 + fw, z0 + fz, slot, y=y0, looks={})
     else:
         m.face([sh.on(i, x, y0, z) for x, z in P], look)
@@ -770,6 +820,37 @@ def _dormer(sh, c, k, d, i, tan) -> None:
         sh.tag("dormer", slot)
     # its roof
     yf = y0 if fall else y0 - front
+    if model in ("M02", "M03", "M04"):
+        casing = Mesh(m.tag)
+        if model in ("M02", "M04"):
+            width = 0.15 if model == "M02" else 0.08
+            for a, b in ((x0 + 0.08 - width, x0 + 0.08), (x1 - 0.08, x1 - 0.08 + width)):
+                # The wider box fins project past the cheeks, so their backs are exposed.
+                casing.box(
+                    a,
+                    b,
+                    yf,
+                    y0 + 0.004,
+                    zf,
+                    z1 - 0.07 if model == "M04" else z1,
+                    look,
+                    skip="u" if model == "M02" else "bu",
+                )
+            if model == "M04":
+                casing.box(x0 - 0.008, x1 + 0.008, yf - 0.01, y0 + 0.005, z1 - 0.07, z1 + 0.025, look, skip="b")
+        if model in ("M03", "M04"):
+            for j in range(0, len(line) - 1, 3):
+                casing.slab(
+                    [(line[j][0], z1), (line[j + 2][0], z1), (line[j + 1][0], z1 + rise)],
+                    y0,
+                    y0 + 0.032,
+                    look,
+                    back=True,
+                    open_=(0,),
+                )
+            if model == "M03":
+                casing.box(cx - 0.035, cx + 0.035, y0 - 0.058, y0 + 0.01, z0, z1, look)
+        m.add(casing, sh.on(i, 0, 0, 0), sh.d[i])
     cover = LEAD if form in ("flat", "round") else ROOF
     hip = form == "hip"
     under, over = line, [(x, z + t) for x, z in line]
@@ -806,6 +887,12 @@ def _dormer(sh, c, k, d, i, tan) -> None:
         q = [cap(x, za), sh.on(i, x, yf, za), sh.on(i, x, yf, zb), cap(x, zb)]
         m.face(q if not flip else q[::-1], trim)
     if sh.close:
+        if model in ("M03", "M04"):
+            for (x, z), (u, h) in zip(over, over[1:]):
+                m.tube([sh.on(i, x, yf, z), sh.on(i, u, yf, h)], 0.016, LEAD, 4, RP.CAPS)
+        if model:
+            for x in (x0, x1):
+                m.tube([sh.on(i, x, y0 - 0.008, z) for z in (z0, z1)], 0.013, trim, 4, RP.CAPS)
         RP.dormer(sh, c, i, x0, x1, y0, z1, yf, over, slot)
         return
     if full:                                                               # lead where it stands on the tiles
@@ -855,7 +942,10 @@ def _chimney(sh, c, k, x0, x1, y0, y1, z0, z1) -> None:
         m.face(lid, look)
         return
     fn = find("chimney", word, sh.house.said)
-    if sh.close and word in ("plain", "tall_pots", "band", "pots"):
+    treatment = RP.choice(sh, RP.terminal, slot) if sh.close and not added else None
+    if treatment and min(w, d) >= 0.26:
+        RP.stack(sh, slot, (x0, x1, y0, y1), z1, treatment, look)
+    elif sh.close and word in ("plain", "tall_pots", "band", "pots"):
         RP.pots(sh, slot, x0, x1, y0, y1, z1, word, look)
     elif fn:
         fn(sh, m, look, x0, x1, y0, y1, z1, w, d)

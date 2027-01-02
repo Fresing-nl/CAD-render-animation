@@ -125,7 +125,7 @@ def test_the_set_up_reads_both_ropes(moving):
     assert paths._stored_let_go(it) == {}                   # (a frame not built yet: its place is read at Build)
     for x in (it, w):
         assert ok(sc, x), paths.status(sc, x)
-    assert "winch pays out 0.00 m" in paths.status(sc, w)[0]
+    assert "length change 0.00 m" in paths.status(sc, w)[0] and "winch" not in paths.status(sc, w)[0]
     assert paths_sea.numbers(sc, it)["hang_off"] == "HORN" and "left" not in paths_sea.numbers(sc, it)
     # the free length: the drawn path from its start to its end, or (into the sea) to where it arrives on the horn
     assert paths.free_length(sc, w) == pytest.approx(paths.free_length(sc, w, cad=True), abs=1e-5)
@@ -187,7 +187,7 @@ def test_keep_tight_at_build_keys_every_frame(moving):
         worst = max(worst, abs(paths.free_length(sc, w) - pays[-1] - free0))
     assert worst < paths.TIGHT_TOL, worst                                             # 0.5 mm
     assert max(pays) > 18.0 and pays[0] == pytest.approx(0.0, abs=1e-5)               # 10.5 m travel + 9 m lowered
-    assert "winch pays out" in paths.status(sc, w)[0]
+    assert "length change" in paths.status(sc, w)[0]
     # what Build drew is what was solved for those places: the drawn line's length is the free length
     sc.frame_set(200)
     line = paths.shape_now(sc, wire(sc))
@@ -207,7 +207,7 @@ def test_keep_tight_is_skipped_when_a_step_moves_the_speed(moving):
     b.kind, b.joint, b.start, b.duration, b.easing = "MOTOR", w.joint, 0.0, 2.0, "LINEAR"
     b.speed_mmin = 6.0
     warnings = build_it(sc)
-    assert any("does not keep it tight" in t for t in warnings), warnings
+    assert any("Keep it tight" in t and "winch" not in t.lower() for t in warnings), warnings
     j = joints.find(sc, wire(sc).joint)
     assert paths.TIGHT not in j.motion
     assert paths.status(sc, wire(sc))[1] == "WARN" and "not kept tight" in paths.status(sc, wire(sc))[0]
@@ -262,6 +262,7 @@ def test_a_spool_drum_turns_with_the_keep_tight_payout(folder):
     w = paths.find(sc, "Wire")
     assert w.a_kind == "SPOOL"
     assert not paths.set_keep_tight(sc, w, True)
+    assert "winch pays out" in paths.status(sc, w)[0]
     a = sc.fresing.animations.add()
     a.name, a.tail, a.fps = "Lower the weight", 0.0, "25"
     b = a.blocks.add()

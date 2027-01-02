@@ -283,6 +283,45 @@ One `[full run]`, "READY FOR THE LEAD: 1018r". The lead shows him.
 7. **Pictures** `tasks/1018_page/w<n>/`: each new kind at 1 m; ten fronts at 3 m; a street of 40 seen while walking; before and after from the same place; sun and overcast; photo links; an agent that did not build it compares. **For his OK.**
 "READY FOR THE LEAD: 1018w<n>". The lead shows him all five on one page.
 
+## Report 1018w2 · Roofs · 31 Dec 2026
+
+[Pictures for the owner's OK](1018_page/w2/README.md) · [Progress](1018/w2/PROGRESS.md) · [How to choose the roofs](1018/DRAW-API.md#numbered-roof-fittings-1018w2)
+
+**Result.** All 31 new choices turned up in the six walks. On the first four streets, eight tile sections or edge cuts appear by house 40 and nine by 200, up from four. The five support types now carry 22 distinct eaves assemblies. The main slopes stayed with 1018u. R01–03 require approved water planes and none were supplied.
+
+**How a house gets them.** Use `b = roof_parts.varied(b)` when the caller wants the new set for a new number, then draw and keep that building. A new and a stored number can be identical. The choice lives in the existing extra data, including the source of a grown house. There is no automatic conversion on load, change to the generator or new button. This opt-in is the integration point for the lead. One design shares a covering and trough. The address supplies the pipe, top, hood, light and mast. An explicit edit wins. The dormer uses the same opening, sill and cap outline through the four levels. The close version takes its own window number. The small fittings and cut tile meshes are close details.
+
+**What changed.** G01–04 and G10 have formed sections and falls to the actual pipe position. P01–04 add a square funnel, tangent bends, a gully connection and an oval drop. The joints, stop ends, straps, wall fixings and discharge sit with them. T01–05 add double lap, clipped and pointed cuts, pan and roll, and a twin channel with a side lock. Repairs, valley laps, inset ridge ends, hip saddles and stepped lead finish the cuts. C01–05, C08, C10 and detail 47 include open throats, returned lips, supported caps and separate beds. M01–04 and M08 keep the window under a shed, recessed box, paired gables, pediment or curved shoulders. L01, L02 and L04 get side soakers, a bar, a shared channel or a grid. Detail 48 straps the aerial to a tall stack. These are models for pictures. Grates sit in the surface finish. They do not cut a hole in the separate pavement mesh. The fixtures use the existing material families. Corrugated sheet weathering needs a suitable surface and belongs with the finish work.
+
+### What appeared on the walks
+
+[Repeat the count](1018_page/w2/measure.py) with 1018u `f1dd1c527` on the Python path, then with this branch and `--new`. Straight 3,000 m line, number 1018, one side, width 9 m. The two sets have the same 1,200 house numbers and positions. Each cell gives **first 40 / first 200, before → after**. Four and Six are unions, counting a construction once wherever it occurs. NL, GB, IT and P are the Dutch row, British semis, Italian row and plain row. PS and IS are the plain and Italian shops.
+
+| Street | Main roof | Tile | Eaves | Trough | Pipe | Stack | Dormer | Light | Aerial |
+|---|---|---|---|---|---|---|---|---|---|
+| NL | 2/2 → 2/2 | 1/1 → 1/2 | 1/1 → 2/2 | 1/1 → 2/2 | 1/1 → 5/5 | 2/2 → 8/8 | 1/1 → 4/6 | 1/1 → 3/4 | 1/1 → 2/2 |
+| GB | 1/1 → 1/1 | 1/1 → 4/4 | 1/1 → 5/5 | 1/1 → 5/5 | 1/1 → 5/5 | 1/1 → 4/4 | 0/0 → 0/0 | 1/1 → 3/4 | 1/1 → 2/2 |
+| IT | 1/1 → 1/1 | 1/1 → 2/2 | 3/3 → 11/15 | 1/1 → 5/5 | 1/1 → 5/5 | 0/1 → 0/1 | 0/0 → 0/0 | 1/1 → 1/4 | 1/1 → 1/1 |
+| P | 2/2 → 2/2 | 1/1 → 1/2 | 1/1 → 3/4 | 1/1 → 3/4 | 1/1 → 5/5 | 2/2 → 8/8 | 1/1 → 4/6 | 1/1 → 4/4 | 1/1 → 2/2 |
+| PS | 2/2 → 2/2 | 1/1 → 2/2 | 1/1 → 4/5 | 1/1 → 4/5 | 1/1 → 4/5 | 2/2 → 6/8 | 0/0 → 0/0 | 1/1 → 2/2 | 1/1 → 1/2 |
+| IS | 2/2 → 2/2 | 1/1 → 2/2 | 3/3 → 12/14 | 1/1 → 5/5 | 1/1 → 5/5 | 0/0 → 0/0 | 0/0 → 0/0 | 1/1 → 1/4 | 1/1 → 1/1 |
+| Four | 3/3 → 3/3 | 4/4 → 8/9 | 5/5 → 18/22 | 2/2 → 7/7 | 2/2 → 6/6 | 4/5 → 12/13 | 1/1 → 4/6 | 1/1 → 4/4 | 1/1 → 2/2 |
+| Six | 3/3 → 3/3 | 4/4 → 9/9 | 5/5 → 20/22 | 2/2 → 7/7 | 2/2 → 6/6 | 4/5 → 12/13 | 1/1 → 4/6 | 1/1 → 4/4 | 1/1 → 2/2 |
+
+Counted the first main course in the drawing, support with fitted section, trough by itself, front pipe, first stack, first front dormer, roof light and aerial where present. The course key carries the actual section or cut. For fittings the picking tag confirms presence and the drawing's selection gives the form. Stack bands and cowls count, height, colour, wear, mirror and size do not. Five bare eaves support types remain five. The rarest addition, the curved dormer, occurred twice. Some streets have no eligible dormers or chimney at all.
+
+Across the six runs the number of immediately adjacent matching roof assemblies went from 272 to 47 out of 1,194 pairs. Within 30 m it went from 922 to 116 pairs. A Dutch pair still matches at 6.15 m. Keeping a continuous row is deliberate. No rule enforces a 30 m exclusion here. On a separate 95 × 78 m mixed block with 45 houses, 15 of 182 pairs within 30 m matched before and seven after. The test uses the same columns together for each house, including absent parts.
+
+### Limits and checks
+
+* All 1,200 reached close without warnings. The largest own house mesh was 210,476 triangles, the largest shared piece anywhere 19,530. The busiest roof was GB 162, number 283291322, with 59,434 own triangles and 5.99 MiB of arrays. The largest roof course was 800 triangles and 0.057 MiB. Largest increase for a roof was 23,320 triangles. The mixed block exposed an existing 101,054-triangle roof on a corner shop. Testing the whole strip against the notch allows safe sharing there. The final block peak is 49,420 roof triangles. An extra test keeps that case.
+* The same 200 Dutch houses, 152 block, 38 light, eight full, two close. Fresh processes, Blender 5.2.3 Cycles CPU, four threads, 720 × 480, five samples, three pictures with persistent data. 1018u took 6.21, 4.67 and 5.06 s. This branch took 6.09, 4.76 and 4.61 s. **Median 4.76 vs 5.06 s, 0.94×** against the 1.15× limit. Scene build 23.80 → 21.54 s. In a separate pass drawing and counting all live packed arrays once took 1.318 → 1.326 s and 28.51 → 28.73 MiB. Peak process RSS 1,593.02 → 1,604.02 MiB, **+11.00 MiB** against 20. No GPU measurement. One machine and camera, no general speed claim.
+* 36 roof tests and 524 surrounding tests passed locally (recipe, draw breaker, dated close, close API and combined styles). 1018q passed 5,000 rows, 35,061 steps, seed 101817. Its first row for all 344 kind/style groups also passed with the new catalogue enabled. All 684 block, light and full drawings in `tools/building_same.py` matched. Sixteen unmarked detached close drawings across four styles also matched 1018u, including their placed meshes, arrays and looks.
+* [1023g](1018_page/w2/check.py) at `cf568e1eb` compared detached numbers 0–9 in the four styles, with the other geometry retained as support. No new rows. Dutch number 2 still has the original garage roof and main gutter overlap. Extra ray checks found an exposed back on a deep dormer fin. Closing the return cleared the dormer finding. Existing party wall and stack contacts remain.
+* [Picture settings](1018_page/w2/pictures.py) give all 31 details at 1 m, eleven front pairs at 3 m, and two pairs walking past 40 houses at 1.65 m. The same camera and light are used within each pair. The close cameras omit distant geometry for speed. The independent photo agent `photo_comparison` compared with the linked street and detail photos. Its findings led to corrections at the outlet, pot beds, slate finish, tile wear and framing. Grain on zinc and highlights on clay still differ from the photos. No borrowed fronts, signs or photo files. Owner's decision pending.
+
+**Handoff.** Branch `task/1018w2-roofs` from 1018u. Production changes confined to roofs, edges and roof_parts. Builder instructions in DRAW-API. No version, no queue, no merge. The only main change was the running line. The final push requests the full run. Its result is outside this report. The brief specified GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex and does not expose the exact picker label or effort. High was appropriate for the geometry, old-house comparisons and measurements.
+
 # 1018x – No two alike beside one another (31 Dec; waits for 1018u)
 
 **Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1018x-no-twins`, from 1018u's · **Area:** `core/building_rows.py`, `building_gen.py`, new `core/building_twins.py`, tests, `tasks/1018/BUILDING-API.md` · beside w1 – w5 (they do not touch these files)
@@ -332,6 +371,66 @@ The figures below give pairs before → after. Next door means consecutive house
 5. Growth on all fifteen without a chimney on a silo or a dormer in a stack (g4 `ROOF_EXCLUSIONS`, g1's list).
 6. **Pictures** `tasks/1018_page/u/`: each style at 12 m, 3 m and in its street, by day; where something changed, before beside after.
 One `[full run]`, "READY FOR THE LEAD: 1018u".
+
+## Report 1018w1
+
+[Pictures for the owner](1018_page/w1/README.md) · [Progress](1018/w1/PROGRESS.md) · [Drawing call](1018/DRAW-API.md#1018w1--choosing-the-extended-window-and-door-set) · [Street inventory](1018_page/w1/count.py) · [Checker](1018_page/w1/check.py) · [Pictures and timing](1018_page/w1/make.py)
+
+**What changed.** On top of 1018u `f1dd1c527`, the five j families now draw W01–08, D01–07, S01–04, B01–03, I01–10, O01–04 and F01–03 from the two lists. A further window pairs one divided leaf with a new plain leaf. Only the change in bars counts here. The inventory excludes colour, size, mirror, wear, blind height and open angle. An inward leaf turns its frame, catch and glass together about the rear hinge. Sashes slide on the second track. The bay support and head follow the footprint at each level. Each bay has one room. Separate stable choices by slot give its treatment, drop, furniture, object and side. One in four sill choices is empty. Home furniture stays out of displays.
+
+**Adoption.** Keep `windows.for_number(b)` on a newly numbered house, preferably before growth. This leaves the choice of which new houses to enrol with the lead and 1018x. There is no automatic change to an ordinary `G.make` or to a loaded house. The returned copy carries the choice in the existing extra fields and through Again. The two small changes to `building_draw.py` supply temporary opening words and the roller guide flag in j’s existing number context. It respects hand changes to a slot or opening letter. Generation, the style vocabulary, neighbours and the app controls stay with their owners. No version, queue or merge.
+
+**What actually appears.** Each cell gives 1018u → w1, with 40 / 200 houses, then two unions at 200 per street. Same path from (0,0) to (3000,0), width 9, number 1018 and one side. NL row, GB semi, IT row, plain row, plain shop, IT shop. Each run placed just the real front openings at close through the house drawing code, using the same fitted divisions as full. It read keys and face tags after fitting, including partly hidden objects. A shop display and balcony door are outside this count. The set compares sorted sets of divisions, entrances, bays and shutters per house. The major row drops small bars and leads. The residential baseline has one more division than v1, a single Italian light with four vertical and two horizontal bars. Both columns use 1018u as the starting point.
+
+| Construction | NL | GB | IT | Plain | Plain shop | IT shop | First four | All six |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Window divisions | 3/3 → 6/8 | 3/4 → 9/10 | 3/3 → 8/8 | 1/1 → 7/10 | 1/1 → 9/10 | 2/2 → 7/7 | 9 → 18 | 9 → 18 |
+| Major divisions | 3/3 → 6/8 | 3/3 → 9/9 | 2/2 → 5/5 | 1/1 → 6/9 | 1/1 → 9/9 | 1/1 → 5/5 | 5 → 12 | 5 → 12 |
+| Door leaves | 1/1 → 5/5 | 3/3 → 7/7 | 3/4 → 5/6 | 1/1 → 8/8 | 1/1 → 8/8 | 4/4 → 6/6 | 7 → 14 | 7 → 14 |
+| Entrances | 2/2 → 9/10 | 3/3 → 7/7 | 8/10 → 11/20 | 2/2 → 11/16 | 2/2 → 13/16 | 8/10 → 14/19 | 17 → 53 | 17 → 53 |
+| Bay plans | 1/1 → 2/4 | 2/2 → 4/5 | 0/0 → 0/0 | 0/0 → 0/0 | 0/0 → 0/0 | 0/0 → 0/0 | 2 → 5 | 2 → 5 |
+| Shutters | 0/0 → 0/0 | 0/0 → 0/0 | 2/2 → 6/6 | 0/0 → 0/0 | 0/0 → 0/0 | 2/2 → 6/6 | 2 → 6 | 2 → 6 |
+| Curtains and blinds | 9/9 → 19/19 | 9/9 → 19/19 | 9/9 → 19/19 | 9/9 → 19/19 | 9/9 → 19/19 | 9/9 → 19/19 | 9 → 19 | 9 → 19 |
+| Furniture | 3/3 → 6/6 | 3/3 → 6/6 | 3/3 → 6/6 | 3/3 → 6/6 | 0/0 → 0/0 | 0/0 → 0/0 | 3 → 6 | 3 → 6 |
+| Sill objects | 3/3 → 7/7 | 3/3 → 7/7 | 3/3 → 7/7 | 3/3 → 7/7 | 0/0 → 0/0 | 0/0 → 0/0 | 3 → 7 | 3 → 7 |
+| Opening sets | 5/10 → 24/109 | 7/14 → 32/118 | 23/44 → 40/198 | 2/2 → 24/112 | 3/3 → 36/147 | 18/39 → 40/198 | 70 → 537 | 80 → 846 |
+
+<details>
+<summary>First repeated kind in metres from the start, on another house</summary>
+
+| Construction | NL | GB | IT | Plain | Plain shop | IT shop |
+| --- | --- | --- | --- | --- | --- | --- |
+| Window divisions | 6.15 → 6.15 | 7.05 → 7.05 | 5.55 → 5.55 | 6.15 → 6.15 | 5.95 → 5.95 | 5.55 → 5.55 |
+| Major divisions | 6.15 → 6.15 | 7.05 → 7.05 | 5.55 → 5.55 | 6.15 → 6.15 | 5.95 → 5.95 | 5.55 → 5.55 |
+| Door leaves | 6.15 → 18.45 | 7.05 → 32.4 | 12.0 → 17.35 | 6.15 → 6.15 | 13.55 → 38.55 | 17.35 → 22.85 |
+| Entrances | 6.15 → 18.45 | 7.05 → 32.4 | 12.0 → 41.35 | 6.15 → 6.15 | 13.55 → 45.3 | 17.35 → 22.85 |
+| Bay plans | 6.15 → 6.15 | 7.05 → 7.05 | – → – | – → – | – → – | – → – |
+| Shutters | – → – | – → – | 12.0 → 5.55 | – → – | – → – | 12.0 → 5.55 |
+| Curtains and blinds | 12.3 → 6.15 | 7.05 → 22.95 | 5.55 → 5.55 | 6.15 → 6.15 | 5.95 → 5.95 | 5.55 → 5.55 |
+| Furniture | 6.15 → 6.15 | 7.05 → 7.05 | 5.55 → 5.55 | 6.15 → 6.15 | – → – | – → – |
+| Sill objects | 6.15 → 18.45 | 7.05 → 7.05 | 5.55 → 5.55 | 6.15 → 6.15 | – → – | – → – |
+| Opening sets | 6.15 → 18.45 | 7.05 → 55.0 | 46.7 → 778.9 | 6.15 → 6.15 | 13.55 → 32.2 | 33.3 → 599.55 |
+
+At 40 houses, adjacent pairs with any common division were 38, 22, 26, 38, 20, 34 in column order. Pairs with the same opening set were 9, 7, 0, 9, 1, 0. These include designed matches. 1018x makes the neighbour decisions and resolves the 30 m margin. No claim of a street without repeats here.
+
+</details>
+
+**Fit and cost.** The 1023g checker at `cf568e1eb` grouped faces by persistent place and part using the l adapter. It checked the first four style and kind pairs at numbers 0–9, full and close. No additional finding by kind and part names in 80 comparisons. Existing findings remain, including wall against roof. The most expensive close house had 391,588 own triangles. Largest shared piece across all trades was 14,392. Counting all faces on window, shutter and door slots gives at most 22,350 own triangles, bounded by 4.09 MiB at v2's 192 bytes each, with 5,665 triangles and 0.39 MiB for one such shared piece. The corresponding six-street front peaks were 11,995 and 1.15 MiB, 5,759 and 0.39 MiB. Median whole close drawing took 1.84 CPU seconds. These are sample peaks. The reserve of 80,000 is for the combined allocation. Some existing whole houses already exceed 320,000 before combining trades.
+
+**Picture time.** 200 Dutch houses with 2 close, 8 full, 38 light and 152 block. The same eye at 1.62 m in Cycles CPU, Blender 5.2.3, 640 × 360, three samples, denoising, two threads per process. First picture and three retained-scene pictures include JPEG writing. Scene build is outside the picture time. Peak process memory includes the renderer. The array sum counts own meshes and each shared key once. No separate GPU allocation was measured.
+
+| Set | First s | Next three s | Median s | Median CPU s | Peak RSS MiB | Arrays MiB | Shared keys |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1018u | 72.004 | 58.184, 73.014, 48.766 | 58.184 | 21.795 | 1539.8 | 45.98 | 203 |
+| w1 | 83.55 | 57.765, 56.463, 78.283 | 57.765 | 21.268 | 1542.0 | 46.04 | 233 |
+
+Median ratio **0.993×** against 1.15×. Packed arrays changed by +0.06 MiB and peak RSS by +2.3 MiB. The processes shared the machine with other work. The first pair alone was **1.160×**, above the limit, so I also timed three renders with scene retention off and exchanged the CPU assignments. Times were 21.264, 29.113, 16.859 s before and 23.934, 17.574, 17.141 s after. The median wall ratio was **0.826×** and median CPU ratio **1.023×**. Both median comparisons fit. The spread is too large to infer an improvement.
+
+**What the pictures establish.** The page has a one-metre example of each construction, ten paired fronts from three metres, grey geometry, and a 40-house walk in sun and overcast. The original street and detail photos are linked, including the curtain pole, forged grip, stop, door hardware, cut section and bay. No maker, lettering or copied frontage. An independent viewer preferred the depth in front 4 and the curtains in front 5. We revised the gathers, added clear outer glass, exposed the low bowl, lined the test reveals and corrected the test wall's brick direction. No picture was judged a photographic equal. Reflections remain subdued and some rooms dark. Hardware shows fitted poses, without a motion simulation. The chair back and sink are shallow views in the 580 mm room. The sizing in v1 is modelling guidance. It was not measured on site.
+
+**Checks.** Before the implementation the first w1 test failed on the missing entry point. 144 passed in the joint w1, close j, close API, drawing, recipe and drawing breaker run. The focused run with four further cases passed all 40, giving 148 distinct tests. The 23 existing Blender material warnings remain. The new tests caught a leaf changing width when turned and a raised shutter losing its foot. Both were fixed. The 1018q breaker passed 5,000 histories and 35,061 steps, seed 101817. A second pass wrapping the initial make with the new set checked the saved flag across 344 groups and 2,430 steps. The 15 grown 1018u examples also drew at all four levels. All 684 block, light and full drawings matched the pre-change baseline. Eight close drawings at numbers 2 and 8 across the four style and kind pairs also matched 1018u byte for byte in the meshes and looks. Local CI precheck passed with the version compared against main. The sandbox blocked its release lookup, which succeeded separately with network access.
+
+**Handoff.** `task/1018w1-windows-doors`. The branch requests one final `[full run]`. This report accompanies that push, so no remote result is claimed here. The brief specifies GPT-6.3 Astra · High. The session identifies GPT-6 Codex and does not expose a separate picker or effort readout. High was appropriate for the geometry and replay checks.
 
 ## Report 1018u · 31 Dec 2026
 
@@ -774,6 +873,75 @@ Both streets met 1.10× averaged over the two skies. The Italian sun pair alone 
 
 Only the findings went to main. No queue or merge. The lead shows the pictures and handles integration.
 
+### 1018w5 · Looks
+
+31 December 2026 · second AI · [task/1018w5-looks](https://github.com/Fresing-nl/CAD-render-animation/tree/task/1018w5-looks) from 1018u `f1dd1c527` · [pictures and source photographs](1018_page/w5/README.md) · [progress](1018/w5/PROGRESS.md). Assigned **GPT-6.3 Astra · High**. This session identifies itself as GPT-6 Codex. The exact picker label and effort are unavailable to verify. High was appropriate for tracing the real surfaces through the joined mesh, comparing photographs and measuring cost.
+
+**What changes when you walk up to a house**
+
+- X01–03 and details 45–48. Recessed, flush and weather-struck mortar follow the bond. The flush bed is 12 mm. Salt starts on selected damp courses. Smooth render can keep its float, take comb marks at 10 mm centres or show overlapping trowel strokes. Dash has exposed aggregate and occasional empty sockets. Limewash has broad brush laps.
+- X04–06. Stone gets tool marks and short veins on the existing cut faces. No second procedural joint runs across a bevel. The board pitch in concrete is 140 mm. Timber can have a filled knot inside a short splice. The rectangular sample blocks measure 300 × 600 mm. Actual houses retain their own stone sizes and courses.
+- X07–10, details 31, 49–52 and v1 details 53–54. Scraped paint follows narrow frame sections. Abrasion uses the real lock plate. Shutters can have one newer leaf where there are two banks of boards. Plastic has groups of fine scratches. Brush direction turns on narrow metal returns. A wipe cuts the zinc bloom. The outlet supplies the centre for the repair in a physical tile course and the trail down the metal. The bright strip is a surface repair, with no tile cut or change to the water path.
+- X11–12 and details 04–05, 10 and 34. Awning seams and repairs use the unrolled cloth coordinates, including the actual panel pitch. Clear glass keeps the stock visible, with foot dirt, streaks and occasional traces of a sticker. A bowed sheet uses one set of coordinates across the triangles. A second sheet 20 mm behind stays clean. A guard has splash at its foot. The room behind a pane keeps its lighting without another dirty reflection.
+- These are close finishes. No physical rosettes, bolts, pipe bends, projecting mineral fingers, missing stone noses or new roof fixings. Their outlines, support and clearances belong to w1–w4. A shaded edge cannot change the silhouette. No new UI, saved keys, release note, version, queue entry or merge. Other levels and the shared piece library retain their original materials.
+
+**What turned up**
+
+[Count script](1018_page/w5/count.py) · v1’s four streets are the first four of v2’s six. Number 1018, one side of 3,000 m, 9 m road. The 40 are the first 40 of the 200. The last walk is v2’s 1000–1199 with the same kind and style cycle, including its two forecourt changes per ten. The measure is distinct wall constructions and finishes, as requested for w5. Require the family and matching material on an emitted close main/0 wall. The stone cutter supplies individual plain stones and a bed. Half-timber has plaster between its beams. Count the applied treatment once per family, excluding colour, size, mirror, care, individual repairs and hidden stock choices. These are walks past successive close houses, with no test of visibility through intervening objects. Nothing earns credit just from a sample board.
+
+Street | First 40, 1018u → w5 | All 200, 1018u → w5 | Largest own / one shared, triangles
+---|---:|---:|---:
+Dutch row | 1 → 3 | 1 → 3 | 125,534 / 18,704
+British semi | 2 → 5 | 2 → 5 | 119,982 / 14,392
+Italian row | 2 → 4 | 2 → 4 | 182,697 / 14,844
+Plain row | 3 → 6 | 3 → 8 | 111,172 / 14,392
+Plain shop | 3 → 8 | 3 → 8 | 68,207 / 19,530
+Italian shop | 2 → 4 | 2 → 4 | 210,176 / 14,844
+Mixed | 7 → 14 | 7 → 16 | 395,409 / 30,250
+
+Plain row has just one concrete front in 40. Its second concrete finish earns credit only on the longer walk. The mixed first-edge lengths on 1018u total 372.70 and 1,806.15 m. The earlier m snapshot in v2 reported 375.85 and 1,843.10 m. Kept the prescribed house numbers on the requested base. Both sides of this comparison use exactly the same houses.
+
+The separate v2 inventory of assigned words stays unchanged on both mixed walks. Wall 7, base 4, trim 5, roof 5, flat 2, frame 4, door 2, shutter 2, gutter 4, rail 2 and chimney 3 on all 40/200. Four gable choices on 16/82 and one ground choice on 7/23. No change to a stored choice is needed.
+
+Repeated wall finishes among 200 | First repeat from start, m | Like the previous front | Like a front within 30 m
+---|---:|---:|---:
+Dutch row | 6.15 → 6.15 | 199 → 76 | 199 → 170
+British semi | 7.05 → 7.05 | 134 → 65 | 174 → 121
+Italian row | 5.55 → 12.00 | 167 → 81 | 187 → 171
+Plain row | 6.15 → 6.15 | 162 → 70 | 171 → 129
+Plain shop | 13.55 → 13.55 | 31 → 6 | 165 → 87
+Italian shop | 5.55 → 12.00 | 181 → 82 | 191 → 181
+Mixed | 6.00 → 6.00 | 115 → 44 | 144 → 90
+
+A repeated finish can have different weathering. No duplicate single-precision building noise offset within 20 m on any walk. The Cycles colour test also checks the actual brick patch across 20 m, and the paint checks cover different slats. This does not constitute a pixel comparison of every surface on 1,400 houses.
+
+**Cost on this Linux CPU**
+
+No new meshes, packed arrays, triangles or attribute layers. The measured close copy reuses the three existing local, section and member attributes. The first Italian material measurement grew by 24.9 MiB. Sharing the paint, stone and tile calculations between tints removed that excess. The same one-metre timber, latch and gutter comparisons rendered identically before and after sharing, with zero mean absolute channel difference in the three sun pictures.
+
+[Street driver](1018_page/w5/pictures.py) · 960 × 540, Cycles CPU, eight samples, identical camera, sky and seed, nearest houses only at close. Dutch levels close/full/light/block 1/8/40/151, Italian 5/7/35/153. Separate material runs built only the close houses of those 200 and saved all close materials including their referenced groups as a single temporary uncompressed library. Dutch 27.43 → 17.79 MiB, Italian 70.14 → 51.47 MiB. Both fall below the old baseline, covering the 8 MiB v1 allowance inside w5’s 16 MiB. Close-only process peaks including temporary work were 476,664 → 425,908 and 896,728 → 827,400 KiB. File sizes measure shared data separately from process memory. No GPU or owner-PC measurement.
+
+One fresh process per version and street after the other jobs stopped. Wall seconds from the street driver. Picture time excludes drawing and includes writing the JPEG.
+
+200 houses | Draw 1018u → w5 | Sun 1018u → w5 | Overcast 1018u → w5 | Both pictures | Peak process KiB 1018u → w5
+---|---:|---:|---:|---:|---:
+Dutch | 61.987 → 66.476 | 22.637 → 16.374 (0.723×) | 22.884 → 15.407 (0.673×) | 0.698× | 1,350,492 → 1,289,484
+Italian | 108.169 → 81.232 | 39.131 → 30.999 (0.792×) | 25.657 → 28.139 (1.097×) | 0.913× | 2,446,804 → 2,459,680
+
+Both skies on both streets were inside 1.10× when isolated. The Italian cloud view has little headroom. The largest increase in whole-process peak was 12.57 MiB. Earlier, with other CPU work running, the two-core overcast times varied widely. Dutch 55.206 → 68.999 s, then 59.128 → 51.458 s with order reversed. Italian 58.783 → 150.362 s, overlapping the repository precheck. Reran both entire streets without competing jobs for the table. The table applies to this machine and camera only.
+
+**Verification and limits**
+
+- 411 area cases passed across the looks, Blender, close API and recipe suites, including nine new cases. The original implementation failed the initial two new tests. The checks caught a metal socket type, the awning coordinate buffer length and a spare cloth slot. Fixed and reran the affected suites. Blender reports API deprecation warnings. The local CI precheck passed with release lookup unavailable. All 684 comparisons in `tools/building_same.py` matched the pre-change baseline.
+- 1018q breaker · seed 101817, 344 groups, 5,000 sequences, 35,061 steps including 11,823 hand edits and 3,947 file round trips. No assertion failed. Its normal counters reported 14,377 steps with unplaced wishes and 1,321 with dropped edits. These are tracked outcomes of changing the design.
+- [1023g comparison](1018_page/w5/check.py) using `cf568e1eb` on the body and placed parts of Dutch row 24 and Italian shop 75. Same vertex and triangle digests, same checker output for 122 and 145 parts. One pre-existing “no floor” on Dutch door 8, zero Italian rows, zero new rows. Coverage is limited to these two assemblies.
+- An independent agent compared both skies with the photographs. It caught the repeated white triangles under brick joints, strong wear at the foot of every door panel, a gap in the gutter sample and noise on glass. I localised salts and handle wear, restored a granular mortar edge, kept wear off raised panel feet, continued the gutter lip and raised glass sampling. The repeat comparison confirmed the grid and speckles were gone, the patched cloth and brass read in both skies and the 3 m brickwork was clean. The first shop example drew doors, so the final comparison uses a fixed display. The plug is round, the gutter mouth has a dark shadow and fine glass and trowel marks fade under cloud. Grey shows the common outline. The lead will take the pictures to the owner for approval.
+
+
+**Full run and correction.** [The first run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52995120201) at `5bc77efca` found two inventory failures. Moved the existing brass tint to the core palette. Removed two redundant saved material properties and read the recipe and finish from the existing look key and cache name. No changes to the compatibility list. The local reruns passed all 59 focused tests, all 759 tests in group 52 and 1,429 in group 60 with one skip. The picture measurements above precede this metadata correction. The shader calculations are unchanged.
+
+**Handover.** [Corrective full run on this branch](https://github.com/Fresing-nl/CAD-render-animation/actions?query=branch%3Atask%2F1018w5-looks). Only the running line went to main. No queue entry or merge.
+
 ### 1018r · The close-up house made one · 31 December 2026
 
 **Second AI** · `task/1018r-list-is-picture` · [Ten houses at three distances](1018_page/r/README.md) · [Progress](1018/r/PROGRESS.md) · [Drawing contract](1018/DRAW-API.md#what-houses-grow-1018i-q-r)
@@ -885,6 +1053,95 @@ No version change, queue or merge. Use `--no-version`.
 **Handover.** One final `[full run]` push. This environment permits Git over HTTPS and blocks the Actions API. The lead needs the [GitHub verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1018g3-offices-flats) and the owner's picture approval before queueing with `--no-version`. Only the running row went to main. No queue or merge into main.
 
 **Model and effort.** The brief specified GPT-6.3 Astra · Medium. The session identifies itself as GPT-6 Codex and does not expose the exact picker variant or effort. Medium suited this data and rendering work. One independent photo reader, no parallel edits.
+
+## Report 1018w4 · Shops, awnings and terraces · 31 Dec 2026
+
+[Pictures for the owner's OK](1018_page/w4/README.md) · [Local page](1018_page/w4/index.html) · [Progress](1018/w4/PROGRESS.md) · [Measurements](1018_page/w4/check.py) · [Cameras](1018_page/w4/pictures.py)
+
+**On the walk.** The 200 numbered fronts show 11 shop constructions, 9 shade mechanisms and 6 terrace plans. A second entrance can now sit back behind the glass. The tables stay off its approach. The empty window has taped paper, the bakery has some open trays and some covers, and the books can stand or lie on blocks. A closing choice rolls the shade in, lowers a fitted shutter, clears the cups and folds the parasol where present.
+
+**How to call it.** Based on 1018u `f1dd1c527`. For a new building use `b = life.numbered(b, B.number_of(b))` after generation, including after Again, with the real plot already set. A different non-negative number selects another frontage. Save the returned building normally. Its choices travel in the existing opening words. A style can also specify `shopfront`, `stock` and `shade` directly. No change to the file format, generator, street code, version or merge queue. The ordinary generator by itself does not opt in. Old and new buildings can have exactly the same house number. Choosing which houses receive new fronts, including the 30 m rule, belongs to the lead and 1018x. One deliberate correction also applies to the old close drawing. A low segmental shop pane routed to the door drawing no longer puts tables or a bin in its way.
+
+**What changed.** S01–06 give centre and side lobbies, a panelled riser, high lights, pilasters and a serving hatch. A01–05 add the bound apron, fixed wedge, roller guides, cassette and spring arm. The moving arms use the selected extension at all drawn distances. T01–06 give a bench, counter, two free rounds, paired tables under a blind, end screens and linked tubs. Z01–04 change the table supports and chairs. U01–03 change the roof and ribs. Y01–05 change the display. E01–06 add a cable loop, pot ring, basket, meter cover, mailboxes and a pulley. The sign blade, service loops, dish joint and box drains use the existing carriers. Close furniture still needs a single main part, a front bay at least 2.4 m wide and 4.3 m clear depth. The numbered version also excludes fences, papered windows and entrance bays. The shared windows, doors, materials and placement files stay with their owners.
+
+### What the same streets give
+
+Each pair is **first 40 / first 200**. Same 1018 street, 3,000 m, width 9, one side, one kind and style, v1's four followed by v2's two more. The first two columns are the original v2 instructions. They remain identical. The next columns distinguish shop sections on the same action and head, and the selected mechanism on an awning request. They measure instructions before drawing. The Italian row has only round shop doors in this count. None of the six offers ground for a terrace.
+
+Street | Shop action × head | Awning request | Shop section 1018u → w4 | Shade request 1018u → w4
+---|---:|---:|---:|---:
+Dutch row | 0/0 | 0/0 | 0/0 → 0/0 | 0/0 → 0/0
+British semi | 0/0 | 0/0 | 0/0 → 0/0 | 0/0 → 0/0
+Italian row | 1/1 | 0/0 | 1/1 → 1/1 | 0/0 → 0/0
+Plain row | 0/0 | 0/0 | 0/0 → 0/0 | 0/0 → 0/0
+Plain shop | 1/1 | 0/0 | 1/1 → 5/5 | 0/0 → 0/0
+Italian shop | 3/3 | 1/1 | 3/3 → 8/9 | 1/1 → 7/7
+
+**Placed constructions.** The four-style mixed walk follows v2 in order, seeds 1000–1199. Positions four and six in each ten have a 4.5 m forecourt and no fence. These are the only plots changed. Both runs read the front placements at close. Counts use the final section and emitted tags. Twenty bays actually get a terrace in w4, including two closed settings. A mirror, different size, condition, extension or colour adds nothing. Paper does not count as merchandise. Covered parasols earn no new roof kind. Rows overlap.
+
+Family | 1018u 40 / 200 | w4 40 / 200
+---|---:|---:
+Shop sections including the door routes | 4 / 5 | 10 / 11
+Shade mechanisms | 4 / 4 | 8 / 9
+Goods | 2 / 2 | 5 / 6
+Display constructions | 1 / 1 | 4 / 5
+Terrace plans | 1 / 1 | 5 / 6
+Open parasol structures | 1 / 1 | 2 / 3
+Furniture sets including the counter | 1 / 1 | 3 / 5
+
+### Checks and limits
+
+**Physical checks.** The low segmental entry test failed on 1018u. A later test caught a foot below paving. The cable ends now enter two sockets. A counter moved away from a shutter must also clear the long blind, checked on 1173. The 1023g checker at `cf568e1eb` ran on the 40 examples from m plus the 80 mixed shops at full and close. A wedge crossed a lintel in example 56 on the first pass. The numbered choice now excludes that combination. The comparison fell from 687 rows to 685, with no new row by example, level, fault and unordered part names. Two unsupported shutter reports disappeared at 63 and 68. I rechecked sixteen close examples after adjusting the sockets, paper, clothes, bracket and blind clearance, including the affected shop 1173 at index 109. Those also gave no new rows. The check groups by placement, slot and tag, so it cannot certify every screw or moving clearance. The inherited unsupported sign in example 47 at full is on both sides.
+
+**Size.** Peak own geometry on the 200 close drawings was 395,409 triangles on both branches. The shop-only screen using standard clearances charged all the shop panes and door bodies to w4. The largest sum on one building was 241 triangles, 0.0211 MiB. The other new parts are shared. Largest shared front piece went from 30,250 triangles and 2.152 MiB to 33,602 triangles and 2.457 MiB. Summing unique front packs across the successive drawings gave 254.792 → 225.785 MiB. This sum is separate from the simultaneous camera test. No fallback warning on the walk. The 80,000 common reserve and division among parts still need checking on the five-way integration.
+
+**Time.** Linux, AMD EPYC 9V74, four CPU quota, Blender 5.2.3. The 200 close drawings took 257.627 → 295.707 CPU seconds (1.148×). This measures the drawing calls alone in successive walks, with other jobs running. It excludes selecting the fronts. The margin is small. The paired street picture has 100 shops on each side, the same daylight and camera, nearest at close up to 8 m, full to 17, light to 72, then block. Cycles CPU, 880 × 528, five samples, two render threads. **On separate cores the median picture took 50.023 → 49.199 s, 0.984× against the 1.15× limit.** Each process had a dedicated core, with the other jobs pinned elsewhere. All three paired renders were within the limit. Peak process RSS fell from 2,294 to 2,239 MiB and the packed drawing cache at the end of building the scene from 14.695 to 10.445 MiB. No new resident memory was needed against the 36 MiB allowance on that view.
+
+Run | 1018u elapsed render seconds | w4 elapsed render seconds
+---|---:|---:
+Shared CPUs, first attempt | 56.094 | 72.446
+Shared CPUs, processor assignments exchanged | 63.780 / 54.959 / 67.776 | 79.621 / 54.963 / 49.219
+Separate cores, same scene | 46.146 / 50.023 / 53.036 | 45.916 / 49.199 / 53.471
+
+The first two cold frames on shared CPUs exceeded the time limit. Other jobs were running on the same cores. For example, the first pair used 32.585 and 32.671 CPU seconds respectively. The separate-core build before the render took 55.052 → 53.474 s. No GPU measurement.
+
+**Pictures.** The independent reader compared the renders to Wikimedia photographs. They found the bakery too dark and regular and café tables at clothing shops. I brightened the shelves, changed their levels, mixed trays with covered cakes, turned the seats separately and kept clothes off the café fronts. The second look found the recessed doors, joints and ribs convincing and caught hanger wires through clothing and a bracket over a bell. I moved the garments around the hangers and lifted the bracket. Shop goods still have regular shapes. The photographs are linked, and the rendered examples carry no brand or copied façade. These are static positions. The supplemental close shots use test walls so a neighbouring front cannot hide the part. A wind-driven tuck, a separate free-standing shade mast, a recess cut into another part's arch stone and material wear such as drain trails are outside these drawings.
+
+**Reproduction.** Run the w4 scripts with the checkout being measured on `PYTHONPATH`. Use `check.py streets` for the six rows, `check.py` for the mixed walk, `check.py panes` for the shop bodies. Put 1023g's `build_check.py` on that path as `checker.py` and save `check.py inspect` on each side. Run `check.py compare before.log after.log`. Use `pictures.py out time0-sun` for the picture test. Use the other picture names without the suffix .jpg as shot arguments.
+
+**Local results.** 515 distinct pytest cases passed. The recipe, terrace, close API and w4 group passed 433, the drawing and drawing breaker group 81, and the final w4 rerun 38 including one additional test for shop 1173. The 23 warnings concern Blender's future removal of Material.use_nodes. The separate 1018q breaker passed 5,000 recipes and 35,061 steps in 344 groups, seed 101817. Its unplaced wishes and dropped edits are reported by the breaker as expected outcomes. It exercises the original generation path. The w4 tests also check that the numbered copy survives JSON, the original stays untouched and the next house can be numbered again. All 684 stored block, light and full drawings matched. The local CI plan passed, with release lookup unavailable in the sandbox. [Full run on the task branch](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1018w4-shops-awnings-terraces). Owner approval, queue and merge remain with the lead.
+
+**Model and effort.** Requested GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex, with no exact picker label or effort setting visible. High suited the clearance, compatibility and drawing checks. One independent photo reader took two looks.
+
+### 1018w3 · Walls, steps and fences · 31 December 2026
+
+[Picture pairs for the owner](1018_page/w3/README.md) · [Progress](1018/w3/PROGRESS.md) · `task/1018w3-walls-steps-fences` from 1018u `f1dd1c527`
+
+**Result.** Each of the six streets more than doubled its construction count. The first four are also v1’s streets. A plot can have a different gate leaf, opening angle and guard while the row keeps the same courses. A stored house keeps the previous drawing. Use `shell.new_front(b)` on a newly numbered house to select these variants. It copies the plot and sets `construction=1`, which survives save, load and Again. The lead needs to call this when combining the five parts for new numbers. Unmarked calls and the user interface remain as in 1018u.
+
+**Counts on the front and plot.** Number 1018 on the same one-sided 3 km line, 9 m wide. Each 40 is the start of its 200. Last row uses v2’s mixed walk, numbers 1000–1199. Columns count distinct kinds summed across the 18 wall-to-gate rows of v2. Each house was drawn at close. The [counter](1018_page/w3/count.py) matches tags, material and placement words, checks the actual tread depth and checks for emitted wall relief. It counts partly hidden details, excludes colours, wear, dimensions, mirrors, swing positions and the two edited deck examples. This is a geometry inventory with some sections inferred from the placed words, without a line-of-sight test.
+
+Street | 1018u 40 | w3 40 | 1018u 200 | w3 200 | w3 own / shared triangles at most
+---|---:|---:|---:|---:|---:
+Dutch row | 19 | 44 | 20 | 56 | 44,992 / 3,794
+British semi | 15 | 38 | 15 | 42 | 46,059 / 1,406
+Italian row | 15 | 38 | 15 | 39 | 54,150 / 5,830
+Plain row | 11 | 31 | 11 | 35 | 35,604 / 1,406
+Plain shop | 8 | 19 | 8 | 19 | 15,448 / 1,520
+Italian shop | 15 | 38 | 15 | 40 | 46,506 / 5,830
+Mixed | 31 | 65 | 32 | 80 | 123,946 / 5,790
+
+At 200 on the mixed walk, fences rose from 3 to 10, gates 2 to 5, balcony arrangements 2 to 7, guards 2 to 6, steps 1 to 4, feet 2 to 5, wall systems and panels 2 to 8, corner and band sections each 1 to 4, stone 2 to 5, heads 3 to 8 and sills 2 to 5. Ground treatment, brick returns, vents, band positions, surrounds and paving were unchanged in number. A shop with no forecourt still has no garden gate.
+
+**Cost.** On the 1,400 close houses, the largest complete body was 353,826 triangles and largest complete shared piece 30,250. For the w3 share the [measurement](1018_page/w3/measure.py) groups wall, opening trim, paving, boundary and guard tags, including inherited fittings. At v2’s 192 bytes per triangle the separate maxima allow 22.70 and 1.07 MiB. Over the camera’s 200 houses, distinct live packed arrays fell from 35.47 to 27.59 MiB. The walk used 3 close, 2 full, 9 light and 186 block. Distant facing on tall buildings gives way to the continuous wall material above 7.5 m at the front and 3.25 m elsewhere. The lower return and pavement stay. Large runs simplify repeated tile joints, soldier courses and hidden ties. The combined close drawing CPU sample took 745 s against 793 s. Italian shops were the outlier at 106 s against 91 s. These CPU totals include instrumentation and concurrent work.
+
+**200-house picture.** Same Dutch street and eye at (14, 3.5, 1.65), close radius 8 m, four CPU threads, Cycles at 800 × 500 and four samples. In separate processes with other jobs idle, 1018u took 8.444, 7.347 and 7.401 s. W3 took 7.991, 6.640 and 6.593 s. Median render and write time fell to **0.90×** against the 1.15× limit. Assembly was 26.90 → 23.61 s. Peak process memory was 2,033 → 1,980 MiB. No GPU measurement.
+
+**Picture check.** The [photo study](1018/close/REF-l.md) and 28 accessible reference images informed the shapes. Some linked originals were unavailable. The page shows the first batch from F through M, twin outriggers, the bay apron and the 12 mm landing fall. It includes 52 details at 1 m, 14 fronts at 3 m, a grey deck and three positions on a walk past 40 houses. The independent viewer compared the photographs with paired Cycles renders. The clearest differences were the gates, grate, clipped deck, courses and joined balconies. I corrected vertical brick beds on piers, repeated mortar inside individual tiles, side paving, obstructed views and an outrigger through a bay roof. After a second comparison I changed the camera on the privacy screen and chose a plain wall to show the V joints. The reviewer confirmed both changes. The glass remains grainy and M02 is subtle at 3 m. Masonry is still more regular than in the photographs. Wall panels stay within free spans. B03 and B06 need adjacent empty bays and are shown on matching edited houses. The British brick pitch follows the existing material. The later ranked shapes are outside this first batch. The lead coordinates shared placement and w5 owns finishes.
+
+**Checks.** The first persistence test failed on the missing selector. Local runs passed 188 checks on the area, then 44 drawing and w3 checks, then 33 including the five remaining Blender checks and all 28 final w3 cases. These runs overlap. All 684 block, light and full drawings matched the saved 1018u reference. Sixteen unmarked close houses also matched in every packed array and look. The 1018q breaker completed 5,000 histories with 35,061 actions at seed 101817. On 1018l’s 40 paired cases, 1023g `cf568e1eb` reported 79 findings before and 68 after, with zero new rows by kind and object pair. This comparison retains inherited findings. Local precheck passed with release lookup unavailable. One `[full run]` requested on the final push. [GitHub verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1018w3-walls-steps-fences) still to verify. Only the running line went to main. No queue, merge, version or release entry.
+
+**Model and effort.** The brief specified GPT-6.3 Astra · High. The session identifies itself as GPT-6 Codex and does not expose the exact picker variant or effort. High was appropriate for the geometry, compatibility and paired measurements. The lead shows the pictures for the owner’s OK.
 
 # 1018y1 – y3 – Many more types of everything, with their real sizes (findings only; 31 Dec, lead)
 

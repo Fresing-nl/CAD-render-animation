@@ -130,3 +130,50 @@ level: a window about 25 triangles, no bevels; full level: a window under 1,200.
 - Corners: `sh.past`, `sh.goes_on` and `_round` decide whether a band turns the corner; one that ends there needs its end drawn.
 - `B.covers` says a part's height with its roof: too high for cutting the wall behind it. `_shared_walls` cuts at the eaves.
 - Seen from outside every face shows its front: `tests/test_building_draw.py` shoots rays at the drawings and fails on a back.
+
+## 1018w1 · Choosing the extended window and door set
+
+For a **new number** the caller can keep a house with the extended opening set.
+
+```python
+from fresing_render.core import building_gen as G, building_draw as D
+from fresing_render.core.building_pieces import windows
+
+b = windows.for_number(G.make("row", 8, "nl_thirties"))
+picture = D.draw(b, "close")
+```
+
+Keep the returned house. The existing extra fields carry `opening_set=1` through saving, loading and
+Again. Prefer to choose it before growth. For a grown house the function checks the recorded source and
+reapplies the recorded options. Opening the drawing of an existing house never enables this choice.
+No version change. The caller that owns new numbers can adopt it independently of the drawing code.
+
+`_holes` supplies temporary words for front windows and entrance doors. Hand-edited slots and edited
+opening letters take precedence. One design selects a bay footprint for all storeys. The house number and
+slot choose the leaf, shutters and occupation. These choices do not move a hole. 1018x owns comparisons
+between neighbours. Use the actual fitted choices when comparing openings.
+
+| Draw-time word | Values and fit |
+| --- | --- |
+| `division` | 1–8 follow [W01–08](variety/v1.md). 9 is a divided pair with a plain replacement on the right. Flat clear lights only. `ajar` swings the opening casement about its pivot at close. |
+| `joinery` | 1–7 follow D01–07. `doors.layout` checks the fitted leaf after fan and side lights. A short or narrow door keeps its original panel. |
+| `shutters` | `half vent`, `brace`, `split`, `bifold` attach to a shutter jamb. The roller takes an optional final guide flag at close. |
+| `box.form` | `splayed`, `half cant`, `nose` use the same plan from block to close and reuse the supported bay and apron. |
+| `interior` | Five integers in order. Treatment 0–9 as in 1018j, 10–19 for I01–10. Furniture 0–2 as before, 3–5 for F01–03. Sill −1 empty, 0 books, 1 pot, 2 jug, 3–6 for O01–04. Drop 0–2 and side 0–1. All lights in one bay share the room. |
+
+These are private drawing choices, outside the style file vocabulary. Close-only choices stay out of the
+other level keys. A shop display remains a shop display. See the [picture key](../1018_page/w1/README.md).
+
+## Numbered roof fittings (1018w2)
+
+For a **new** number, a caller can choose the first roof catalogue with
+`b = roof_parts.varied(b)` from `core.building_pieces`. It returns a building to use at **all** levels.
+Keep the returned building. The existing extra data dictionary carries `roof_set=1` through a file and
+another number, including the source of a dated building. Never apply this to every house on load.
+Without that choice, the old drawing and course keys remain in use.
+
+`covering(b, kind)` and `trough(b)` follow the row design. `drop(b, wall)`, `terminal(b, slot)`,
+`brow(b, dormer, index)`, `light(b)` and `mount(b)` follow the address. These return a construction
+code from [the study](variety/v1.md) or `None` for the previous fitting. Consider them only where the
+part exists. A dated replacement or removal takes precedence. The main water planes stay with the
+generator. The drawing keeps the original daylight opening even when it changes the dormer cap.

@@ -253,7 +253,7 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
             return AGAIN_TIP
         if properties.update_root:
             return ("Read a new revision of this model's STEP file. Parts are matched with the old ones and keep "
-                    "their groups, painted faces, joints, poses and scenes; a report lists what is new or missing")
+                    "their groups, painted faces, joints, poses and scenes; check Parts and Motion before Update and reopen the report under Import")
         return cls.__doc__.replace("\n    ", " ")
 
     _timer = None

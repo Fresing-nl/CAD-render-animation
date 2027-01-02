@@ -319,6 +319,8 @@ class Outline:
             out[:] = np.asarray(self.box, dtype=np.float32).reshape(-1)
 
     def __init__(self, meta: dict, arrays, mid: int):
+        self.axes = [v for a in meta.get("axes", ()) for v in a]
+        self.arrays, self.mid = arrays, mid
         box = meta.get("bbox")
         if not box:
             pos = np.asarray(arrays[f"p{mid}"], dtype=np.float32).reshape(-1, 3)

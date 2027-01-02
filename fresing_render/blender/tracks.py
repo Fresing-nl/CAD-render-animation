@@ -140,6 +140,7 @@ def key_of(item) -> str:
 
 def _new_key(scene) -> str:
     keys = {key_of(x) for x in scene.fresing.tracks}
+    keys.update(j.motion.get(TAG) for j in scene.fresing.joints if j.motion)
     n = 1
     while f"track {n}" in keys:
         n += 1
@@ -1462,6 +1463,14 @@ def summary(scene, item) -> str:
 # model update
 # ---------------------------------------------------------------------------
 
+def leftovers(scene, wheels):
+    """Only orphan maker tags on the clicked wheels. Names and coupling alone never prove ownership."""
+    live = {key_of(t) for t in items(scene)}
+    orphan = [j for j in scene.fresing.joints if j.motion and j.motion.get(TAG) and j.motion[TAG] not in live]
+    keys = {j.motion[TAG] for j in orphan if j.kind == "ROTATE" and any(o.name in wheels for o in joints.members(j))}
+    return [j.name for j in orphan if j.motion[TAG] in keys]
+
+
 def after_model_update(scene, by_uid: dict, mapping: dict) -> list[str]:
     """The model was replaced: every track is set up again on the new parts (found by part ID), keeping its name,
     speed joint, direction and on/off."""
@@ -1510,7 +1519,7 @@ def after_model_update(scene, by_uid: dict, mapping: dict) -> list[str]:
                 add(scene, wheels, chain, [r for r in riders if r is not None], joint=joint, name=k["name"],
                      key=k["key"], grip=False)
         except TrackError as exc:
-            notes.append(f"Track '{k['name']}': {exc}")
+            notes.append(f"Track '{k['name']}' could not be rebuilt. {exc} Make it again on the new wheels.")
             continue
         with flex._quiet(it):
             it.reverse = k["reverse"]
