@@ -929,10 +929,11 @@ def png_heights(data) -> np.ndarray:
     return z.astype(np.float32)
 
 
-def _png(data: bytes) -> np.ndarray:
+def _png(data: bytes, *, indexed=False) -> np.ndarray:
     cut = "This height tile is cut off or damaged"
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise HeightFileError("This height tile is not a PNG picture")
+    palette = None
     at, w, ch, body, ended = 8, 0, 0, [], False
     while at + 12 <= len(data):
         n = int.from_bytes(data[at:at + 4], "big")
@@ -947,9 +948,13 @@ def _png(data: bytes) -> np.ndarray:
             w, h, depth, colour, _, _, laced = struct.unpack(">IIBBBBB", chunk)
             if w != h or not 0 < w <= 1024:
                 raise HeightFileError(f"This is not a height tile: it is {w:,} x {h:,} points")
-            if depth != 8 or colour not in (2, 6) or laced:
+            if depth != 8 or (colour not in (2, 6) and not (indexed and colour == 3)) or laced:
                 raise HeightFileError("This is not a height tile: its colours are stored in another way")
-            ch = 3 if colour == 2 else 4
+            ch = {2: 3, 3: 1, 6: 4}[colour]
+        elif indexed and kind == b"PLTE" and colour == 3:
+            if not 0 < n <= 768 or n % 3:
+                raise HeightFileError(cut)
+            palette = np.frombuffer(chunk, np.uint8).reshape(-1, 3)
         elif kind == b"IDAT":
             body.append(chunk)
         elif kind == b"IEND":
@@ -982,6 +987,10 @@ def _png(data: bytes) -> np.ndarray:
         else:
             raise HeightFileError(cut)
         out[i] = before
+    if ch == 1:
+        if palette is None or out.max() >= len(palette):
+            raise HeightFileError(cut)
+        return palette[out]
     return out.reshape(w, w, ch)
 
 

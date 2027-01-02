@@ -1052,3 +1052,55 @@ def test_a_list_of_roofs_without_an_end_is_left(srv, monkeypatch):
     j = fetch(P.wants(sq, F.policy()), sq)
     assert j.state == "done" and "stopped before it was done" in j.note and "The roofs are a guess" in j.note
     assert len(srv.paths("nl_roofs")) == 2 and not any("3DBAG" in c for c in j.kept.credits())
+
+
+def test_interactive_map(srv, monkeypatch, tmp_path):
+    from fresing_render.core.web3d import png
+    real = srv.servers
+    srv.servers = lambda: {**real(), **{k: f"{srv.url}/{k}/" for k in P.VIEW}}
+    F.agree()
+    pol, keys, off, ask = F.map_access()
+    assert ask and not off
+    with pytest.raises(F.Refused):
+        F.MapReader(scene(), pol, keys)
+    assert not srv.seen
+    F.agree(keys)
+    reader = F.MapReader(scene(), pol, keys)
+    tile = png(np.zeros((256, 256, 3), np.uint8))
+
+    def reply(h, body):
+        if h.path.startswith("/search/"):
+            answer = dict(properties=dict(name="Harbour", country="Norway", osm_value="town"),
+                          geometry=dict(coordinates=[8, 58]))
+            srv.send(h, 200, json.dumps(dict(features=[answer] * 10)).encode())
+        elif "If-None-Match" in h.headers:
+            srv.send(h, 304, headers={"Cache-Control": "max-age=120"})
+        elif h.path.endswith("/0.png"):
+            srv.send(h, 200, b"damaged")
+        else:
+            srv.send(h, 200, tile, {"Cache-Control": "max-age=0", "ETag": "test"})
+
+    srv._do = reply
+
+    def request(key):
+        assert reader.start(key)
+        reader.thread.join(3)
+        return reader.poll()[1]
+    result = request("Båten & pier")
+    assert len(result) == 8 and result[0] == ("Harbour · Norway · town", 58, 8)
+    assert "B%C3%A5ten+%26+pier" in srv.seen[0][1]
+    assert request((3, 1, 0)) is None
+    for _ in range(3):
+        assert request((3, 1, 2)).shape == (256, 256, 4)
+    assert len(srv.seen) == 4 and srv.seen[-1][2]["If-None-Match"] == "test"
+    assert all("FresingRender/" in h["User-Agent"] and "Referer" not in h for _, _, h, _ in srv.seen)
+    monkeypatch.setattr(F, "MAP_LIMIT", len(tile) + 150)
+    assert request((3, 1, 3)) is not None
+    assert len(list(Path(reader.folder).glob("*.tile"))) == 1
+    srv.use = "off"
+    assert F.map_access()[2]
+    with pytest.raises(F.Refused):
+        F.MapReader(scene(), pol, keys)
+    srv.servers = real
+    srv.use = "on"
+    assert F.map_access()[2]

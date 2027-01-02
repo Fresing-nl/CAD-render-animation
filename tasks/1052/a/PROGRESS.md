@@ -1,5 +1,8 @@
 # 1052a · The map in the app
 
+**20:04 UTC** · The test server answered only after permission. Eight results, cache reuse, damaged pictures and oldest-first removal passed. Here is the invented harbour for the app test.
+![Port Alder test map](harbour.jpg)
+
 **20:01 UTC** · Seven outline tests pass. Yellow shows the part of a line inside each area. Next, search and pictures.
 ![Rectangle, circle and inlet](areas.jpg)
 

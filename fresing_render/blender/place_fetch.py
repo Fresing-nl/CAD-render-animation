@@ -21,6 +21,7 @@ from __future__ import annotations
 import base64
 import datetime as _dt
 import email.utils
+import hashlib
 import http.client
 import json
 import os
@@ -67,7 +68,8 @@ WAITS = (15.0, 30.0)                    # when it does not say how long
 WAIT_MOST = 180.0                       # longer than this is not waited for: the sentence names the time
 FILES = "or take a downloaded file with From files…"
 
-_NAMES = {"weather": "weather server", "map": "map server", "heights": "server for the heights", "cover": "server for the land cover",
+_NAMES = {"tiles": "map picture server", "search": "place search server",
+          "weather": "weather server", "map": "map server", "heights": "server for the heights", "cover": "server for the land cover",
           "coast_land": "server for the Dutch land heights", "coast_bed": "server for the Dutch sea bed",
           "nl_land": "server for the Dutch ground heights", "nl_roofs": "server for the Dutch roofs",
           "nl_photo": "server for the Dutch photo from above",
@@ -1463,3 +1465,150 @@ def unregister():
     for lst, fn in ((bpy.app.handlers.save_post, _on_save_post), (bpy.app.handlers.load_post, _on_load_post)):
         if fn in lst:
             lst.remove(fn)
+
+
+# Interactive map. These two permissions never follow from getting the terrain, even under "on".
+def map_access():
+    pol = policy()
+    keys = tuple(k for k in place_store.VIEW if not pol.servers or pol.own(k))
+    off = _off(pol) or ("Map pictures are off in this set-up." if "tiles" not in keys else "")
+    yes = agreed()
+    return pol, keys, off, any((k, pol.base(k)) not in yes for k in keys)
+
+
+def map_folder():
+    return os.path.join(os.path.dirname(_yes_path()), "place_map")
+
+
+def map_search(job, text):
+    url = job.policy.base("search") + "?" + urllib.parse.urlencode({"q": text, "limit": 8})
+    status, _, data = _request(job, "search", url, most=256000, total=10)
+    if status != 200:
+        raise Refused("Search is unavailable. Move the map or paste a link.")
+    found = []
+    for item in json.loads(data)["features"][:8]:
+        p = item["properties"]
+        lon, lat = map(float, item["geometry"]["coordinates"])
+        if abs(lat) <= 85 and abs(lon) <= 180:
+            kind = p.get("osm_value") or p.get("type") or "place"
+            name = p.get("name") or p.get("street") or p.get("postcode") or kind
+            country = p.get("country") or p.get("countrycode") or "country unknown"
+            label = " · ".join(dict.fromkeys(str(v)[:70] for v in (name, p.get("city"), country, kind) if v))
+            found.append((label, lat, lon))
+    return found
+
+
+MAP_LIMIT = 200_000_000
+
+
+def _keep_tile(path, meta, data):
+    """One bounded record per address. Oldest first, even across a server change."""
+    record = json.dumps(meta).encode() + b"\n" + data
+    path.parent.mkdir(parents=True, exist_ok=True)
+    total = len(record)
+    files = []
+    for other in path.parent.glob("*.tile"):
+        if other != path:
+            st = other.stat()
+            files.append((st.st_mtime, other, st.st_size))
+            total += st.st_size
+    if total > MAP_LIMIT:
+        for _, other, size in sorted(files):
+            other.unlink()
+            total -= size
+            if total <= MAP_LIMIT:
+                break
+    if total <= MAP_LIMIT:
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+            f.write(record)
+        os.replace(f.name, path)
+
+
+def _pixels(data):
+    import numpy as np
+    if data[16:24] != b"\0\0\1\0" * 2:
+        raise ValueError("Wrong map picture size")
+    rgb = geotiff._png(data, indexed=True)
+    out = np.full((256, 256, 4), 255, np.uint8)
+    out[:, :, :rgb.shape[2]] = rgb[::-1]
+    return out
+
+
+def map_tile(job, folder, key):
+    """XYZ. Fetch in the worker, decode there too. No Blender image or packed data."""
+    from pathlib import Path
+    z, x, y = key
+    url = job.policy.base("tiles") + f"{z}/{x}/{y}.png"
+    path = Path(folder, hashlib.sha256(url.encode()).hexdigest() + ".tile")
+    meta, old = {}, None
+    try:
+        with path.open("rb") as f:
+            cached = json.loads(f.readline(8192))
+            old = f.read(1 << 20)
+        pixels = _pixels(old)
+        if float(cached["until"]) > time.time():
+            return pixels
+        meta = cached
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    headers = {h: meta[k] for h, k in (("If-None-Match", "etag"), ("If-Modified-Since", "last-modified")) if meta.get(k)}
+    code, hd, data = _request(job, "tiles", url, headers=headers, total=10)
+    if code == 304 and headers:
+        data = old
+        hd = {**meta, **hd}
+    elif code != 200:
+        raise Refused("A map picture is missing.")
+    pixels = _pixels(data)
+    control = hd.get("cache-control", "").lower()
+    age = re.search(r"max-age=(\d+)", control)
+    until = time.time() + (int(age[1]) if age else 7 * 86400)
+    if not age and hd.get("expires"):
+        try:
+            until = email.utils.parsedate_to_datetime(hd["expires"]).timestamp()
+        except (ValueError, TypeError, OverflowError):
+            pass
+    try:
+        if "no-store" in control:
+            path.unlink(missing_ok=True)
+        else:
+            keep = {k: hd[k] for k in ("etag", "last-modified", "cache-control") if k in hd}
+            _keep_tile(path, dict(keep, until=0 if "no-cache" in control else until), data)
+    except OSError:
+        pass
+    return pixels
+
+
+class MapReader:
+    """One outstanding request. The main thread chooses the next visible picture after each result."""
+
+    def __init__(self, scene, pol, keys):
+        current, allowed, off, ask = map_access()
+        if ask or off or current != pol or keys != allowed:
+            raise Refused(off or "Please check the map servers again.")
+        self.keys = keys
+        self.job = Job(scene, None, (), "", pol, "", False, True)
+        self.folder = map_folder()
+        self.thread = None
+
+    def start(self, key):
+        search = isinstance(key, str)
+        if ("search" if search else "tiles") not in self.keys or self.thread or not self.job.running:
+            return False
+
+        def read():
+            try:
+                result = map_search(self.job, key) if search else map_tile(self.job, self.folder, key)
+            except Exception:  # malformed reply, refused connection, timeout or cancellation
+                result = None
+            self.answer = key, result
+
+        self.job.asked.clear()
+        self.thread = threading.Thread(target=read, daemon=True, name="Fresing map")
+        self.thread.start()
+        return True
+
+    def poll(self):
+        if self.thread and not self.thread.is_alive():
+            self.thread = None
+            return self.answer
+        return None
