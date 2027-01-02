@@ -255,3 +255,10 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+## Workwear references for 1050c
+
+Two 500 px US Navy photographs in the review notes only, both public domain under PD-USGov-Military-Navy, checked at source on 2 January 2027.
+
+- [Cargo loading, Jack Georges](https://commons.wikimedia.org/wiki/File:Cargo_loading%2C_Operation_Deep_Freeze_2007_070208-N-4868G-323.JPEG) in `tasks/1050/c/quay.jpg`
+- [Construction site, Robert O'Dell](https://commons.wikimedia.org/wiki/File:US_Navy_040310-N-0130O-002_Photographers_Mate_3rd_Class_Elizabeth_Acosta%2C_from_Delano%2C_Calif.%2C_documents_work_being_done_at_a_construction_site.jpg) in `tasks/1050/c/site.jpg`

@@ -1,0 +1,13 @@
+# 1050c · What to draw
+
+Looked at before drawing on 2 January. Lengths below are estimates for the 1.7835 m rest figure of 0157. No body, scan, texture or likeness taken from elsewhere.
+
+* [Fairbanks, front and side](https://commons.wikimedia.org/wiki/File:Drawing_of_proportions_of_the_male_and_female_figure%2C_1936.jpg), [head study](https://commons.wikimedia.org/wiki/File:Male_Head_proportions.jpg) and [second head study](https://commons.wikimedia.org/wiki/File:Female_Head_proportions.jpg). Eyes about halfway up, the ear from brow to nose base, chin narrower than temples. Allow roughly 150 mm across the head, 62 mm between pupils, 215–245 mm chin to crown. Change the jaw, cheek, waist, hip and shoulder proportions independently of height.
+* [Helmet in profile](https://commons.wikimedia.org/wiki/File:US_Navy_040310-N-0130O-002_Photographers_Mate_3rd_Class_Elizabeth_Acosta%2C_from_Delano%2C_Calif.%2C_documents_work_being_done_at_a_construction_site.jpg), [front](https://commons.wikimedia.org/wiki/File:Cologne_Germany_Industrial-work-with-Personal-Protective-Equipment-04.jpg) and [crew](https://commons.wikimedia.org/wiki/File:011217-N-9769S-207_Ready_for_Working_Party.jpg). Peak projects beyond the nose, brim nearly over the eyebrows, ears clear, hair low behind. Guess 215 mm shell width and 35 mm extra peak.
+* [Quay](https://commons.wikimedia.org/wiki/File:Cargo_loading%2C_Operation_Deep_Freeze_2007_070208-N-4868G-323.JPEG), [viaduct](https://commons.wikimedia.org/wiki/File:Viaduct_construction_%288683442563%29.jpg) and [flat vest](https://commons.wikimedia.org/wiki/File:Warnweste_gelb.jpg). Broad sleeves gather into tight cuffs. Loose outer layer, two parallel belts of tape and strips over both shoulders. Use 50 mm tape as in 0599. Trousers bunch above the boots.
+* [At the wheel](https://commons.wikimedia.org/wiki/File:Driver_Dave_Marshall_The_Friendly_Bus_Driver.jpg). The thighs run almost level, forearms reach forward, elbows remain bent. Check against the actual cushion and rim in the app.
+* [Film, Kobuleti boardwalk](https://commons.wikimedia.org/wiki/File:Kobuleti2025ispani-walking.webm), first three seconds sampled four times a second, alongside [contact through push-off](https://commons.wikimedia.org/wiki/File:Walking_gait_cycle.png). Heel rises well before toe-off. Seen from behind the shoulders counter the swing, hands pass close to the hips, cloth keeps its bulk. Keep the existing walk and check sleeves and soles on it.
+
+The two photos below are public domain US Navy works, checked on their file pages. All other references are links only.
+
+![Cargo handling by Jack Georges](quay.jpg) ![Profile by Robert O'Dell](site.jpg)
