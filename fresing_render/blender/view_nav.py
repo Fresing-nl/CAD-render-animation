@@ -39,6 +39,7 @@ import math
 import time
 
 import bpy
+from .redraw import regions as redraw_regions
 from bpy.props import EnumProperty
 
 from ..core import view_nav as core
@@ -561,7 +562,7 @@ class FRESING_OT_view_turn(bpy.types.Operator):
                 self._rv3d.view_perspective = self._persp0
                 self._rv3d.view_rotation = self._rot0
                 self._rv3d.view_location = self._loc0
-                self._area.tag_redraw()
+                redraw_regions(self._area, "WINDOW")
             except ReferenceError:
                 pass
             return {"CANCELLED"}
@@ -586,7 +587,7 @@ class FRESING_OT_view_turn(bpy.types.Operator):
             rv3d.view_location = core.turn_about(self._loc0, self._rot0, rot, self._pivot)
             if rv3d.is_orthographic_side_view:
                 rv3d.is_orthographic_side_view = False       # "User", as Blender's turn sets it
-            self._area.tag_redraw()
+            redraw_regions(self._area, "WINDOW")
         except ReferenceError:
             pass
 

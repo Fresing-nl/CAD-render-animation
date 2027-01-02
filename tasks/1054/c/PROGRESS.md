@@ -1,5 +1,8 @@
 # 1054c – Every click and panel at once
 
+**20:20 UTC** · Draw just the view while turning. The drag and Escape checks pass. Next comes hover in two windows.
+![Draw just the view while turning](01.jpg)
+
 **20:20 UTC** · Measured the first unnecessary redraw. A turn asks for both side panels too. Next I’ll isolate the view.
 ![Measured the first unnecessary redraw](setup.jpg)
 
