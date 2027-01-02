@@ -509,9 +509,9 @@ def write_mesh(me, part: W.Part) -> None:
 MADE_OR_DROPPED = [0]               # task 0700: goes up whenever a part's object is made or removed (a drag asks it)
 
 
-def _new_object(coll, name: str, part: W.Part):
+def _new_object(coll, name: str, part: W.Part, *, mesh=None):
     MADE_OR_DROPPED[0] += 1
-    me = _new_mesh(PREFIX + name)
+    me = mesh if mesh is not None else _new_mesh(PREFIX + name)
     write_mesh(me, part)
     ob = bpy.data.objects.new(PREFIX + name, me)
     ob[TAG] = name

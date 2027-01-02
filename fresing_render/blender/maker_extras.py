@@ -296,10 +296,11 @@ def _fill(ob, s: X.Shape, new: bool) -> bool:
     return True
 
 
-def new_object(coll, t, st, s: X.Shape):
+def new_object(coll, t, st, s: X.Shape, *, copies=None):
     """A piece's object, drawn (a user's change, or a place being put down)."""
     name = f"FR piece {st.id}"
-    ob = bpy.data.objects.new(name, bpy.data.meshes.new(name))
+    mesh = copies.mesh(name, [_look(k) for k in s.looks]) if copies else bpy.data.meshes.new(name)
+    ob = bpy.data.objects.new(name, mesh)
     ob[TAG] = st.id
     ob.hide_select = True
     ob.location = _origin(st)

@@ -1,4 +1,5 @@
 """From the repository root with the Blender Python module. Set KM=1 for one district."""
+import hashlib
 import os
 import sys
 import time
@@ -31,17 +32,37 @@ def sample():
                 continue
             frames = traceback.extract_stack(sys._current_frames()[t.ident])
             if frames:
-                print(' '.join(Path(f.filename).stem+':'+f.name for f in frames[-9:]), file=log, flush=True)
+                print(' '.join(Path(f.filename).stem+':'+f.name + ':' + str(f.lineno) for f in frames[-9:]), file=log, flush=True)
+
+
+def shapes(scene):
+    """Include actual face boundaries, UVs and material assignments, even for coincident meshes."""
+    rows = []
+    for ob in scene.objects:
+        if ob.type != 'MESH':
+            continue
+        me = ob.data
+        h = hashlib.sha256(np.asarray(ob.matrix_world, np.float32).tobytes())
+        for data, key, width, dtype in ((me.vertices, "co", 3, np.float32), (me.loops, "vertex_index", 1, np.int32),
+                                        (me.polygons, "loop_start", 1, np.int32), (me.polygons, "material_index", 1, np.int32),
+                                        *((uv.data, "uv", 2, np.float32) for uv in me.uv_layers)):
+            a = np.empty(len(data)*width, dtype)
+            if a.size:
+                data.foreach_get(key, a)
+            h.update(a.tobytes())
+        h.update(str([m.name if m else None for m in me.materials]).encode())
+        rows.append((ob.name, h.hexdigest()))
+    return sorted(rows)
 
 
 def run():
     scene = bpy.context.scene
     maker = scene.fresing.maker
     maker.place_street, maker.place_gardens, maker.place_land, maker.place_far = 'MANY', True, True, True
-    sq = place_store.Square.of(tc.LAT, tc.LON, km*1000.)
+    sq = place_store.Square.of(tc.LAT, tc.LON, km*1000. or 220.)
     far = far_world.World(tc.LAT, tc.LON, lambda x, y: np.zeros_like(x)).kept(sq)
     print('start', mb(), flush=True)
-    job = mp.start(scene, lambda: tc.town(km), sq, 'NL', on_done=ops_real_place._made, far=(far, False))
+    job = mp.start(scene, lambda: tc.town(km), sq, 'NL', on_done=ops_real_place._made, far=(far, False) if km else None)
     last = ''
     while job.running:
         if job.words != last:
@@ -51,7 +72,12 @@ def run():
             time.sleep(.05)
         else:
             mp.step(job)
-    print(job.state, job.error, job.result, mp.TIMES, mb(), flush=True)
+    print(job.state, job.error, job.result.get("words"), mp.TIMES, mb(), flush=True)
+    if job.state != "done":
+        raise RuntimeError(job.error)
+    rows = shapes(scene)
+    Path(os.environ["TRACE"] + ".shapes").write_text("\n".join(f"{h} {k}" for k, h in rows))
+    print(len(rows), hashlib.sha256(str(rows).encode()).hexdigest(), flush=True)
 
 
 if __name__ == '__main__':

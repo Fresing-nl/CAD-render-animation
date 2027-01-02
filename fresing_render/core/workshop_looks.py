@@ -487,11 +487,12 @@ class Context:
         # task 0820b: what a set gave each room (``OWN``); a part of no one room takes it when every room says the same
         self.own = {r.id: own_looks(r) for r in ws.rooms}
         said = list(self.own.values())
+        self.has_own = any(said)
         self.common = said[0] if said and all(o == said[0] for o in said) else {}
 
     def own_of(self, part_name: str) -> dict:
         """What the building of a part says of its own (``OWN``): its frame's colours, its ceiling, its age."""
-        if not any(self.own.values()):
+        if not self.has_own:
             return {}
         head, _, ident = part_name.partition(" ")
         if head in ("yard", "apron", "markings"):

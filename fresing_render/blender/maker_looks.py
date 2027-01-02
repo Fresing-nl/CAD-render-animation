@@ -428,6 +428,25 @@ def _ours_or_stand_in(m) -> bool:
     return m is None or "fr_ws_key" in m or MW.KIND_TAG in m
 
 
+def _face_materials(part_name, slots, ctx, age):
+    out = part_name.startswith(("yard ", "apron "))      # task 0630b: their surfaces are no floor's choice
+    faces = [ctx.face(part_name, k, m) if out or ours(m) else None for k, m in slots]
+    return [material(r, r.age or age) if r is not None else None for r in faces]     # task 0820b: a building's own age
+
+
+def shell_mesh(copies, name, part, ctx, age):
+    """Same slots in the order write_mesh and apply would add them, even for a room with its own age."""
+    from . import maker_workshop as MW
+    if name.startswith("yard "):
+        return None
+    base = [MW._kept_look(k, "") for k in MW.W.KIND_IDS]
+    slots = list(dict.fromkeys(zip(part.K, part.M)))
+    want = [MW._look_of_part(part.name, k, c) or MW._kept_look(k, c) for k, c in slots]
+    want.extend(_face_materials(name, slots, ctx, age))
+    extra = [m for m in dict.fromkeys(want) if m is not None and m not in base]
+    return copies.mesh(MW.PREFIX + name, base + extra)
+
+
 def apply(ob, part_name: str, part: "W.Part", ctx: "WL.Context", age: str = "used") -> bool:
     """Give every face of a workshop object the look of its place. ``part`` = the core's part the object was made from
     (face for face). Faces whose choice is not ours keep what they have. True when a slot had to be added."""
@@ -437,9 +456,7 @@ def apply(ob, part_name: str, part: "W.Part", ctx: "WL.Context", age: str = "use
         return False
     pairs = list(zip(part.K, part.M))
     slots = list(dict.fromkeys(pairs))
-    out = part_name.startswith(("yard ", "apron "))      # task 0630b: their surfaces are no floor's choice
-    faces = [ctx.face(part_name, k, m) if out or ours(m) else None for k, m in slots]
-    want = [material(r, r.age or age) if r is not None else None for r in faces]     # task 0820b: a building's own age
+    want = _face_materials(part_name, slots, ctx, age)
     have = list(me.materials)
     new = [m for m in dict.fromkeys(w for w in want if w is not None) if m not in have]
     for m in new:                                     # a slot of its own: Blender rebuilds relations once

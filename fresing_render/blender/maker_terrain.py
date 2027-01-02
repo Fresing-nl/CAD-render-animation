@@ -349,6 +349,28 @@ class _Blank:
             self.me = None
 
 
+class SlotCopies:
+    """Empty mesh templates for one Make. Keep only common slot layouts, never a user's mesh."""
+
+    def __init__(self):
+        self.templates = {}
+
+    def mesh(self, name, mats):
+        key = tuple(mats)
+        if key not in self.templates:
+            if len(self.templates) >= 128:
+                return bpy.data.meshes.new(name)  # ordinary writer will add the slots
+            self.templates[key] = _Blank(list(key))
+        return self.templates[key].mesh(name)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        for blank in self.templates.values():
+            blank.done()
+
+
 def _new_tile(coll, t: T.Terrain, tx: int, ty: int, mats, blank: _Blank | None = None, view=None):
     arr = _arrays(t, tx, ty)
     name = tile_name(tx, ty)

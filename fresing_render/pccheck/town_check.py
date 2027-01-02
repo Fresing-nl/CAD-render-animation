@@ -1,7 +1,7 @@
 """Invented flat town for Stress. No downloads or real addresses."""
 import numpy as np
 
-from ..core import geo, mapdata, real_place
+from ..core import geo, mapdata, place_far, real_place
 
 LAT, LON = 44., -30.
 
@@ -33,14 +33,31 @@ def blocks(km=2):
                     yield 'water', 'water', box(left+430, y+37, 76, 19)
 
 
+def sample():
+    """Two rows and a pond for the small Stress run."""
+    for kind, what, xy in blocks(1):
+        if -105 <= xy[0][0] <= 80 and -100 <= xy[0][1] <= 99:
+            yield kind, what, xy
+
+
 def town(km=2):
     local = geo.Local(LAT, LON)
     points, things = {}, []
-    for n, (kind, what, xy) in enumerate(blocks(km)):
+    for n, (kind, what, xy) in enumerate(blocks(km) if km else sample()):
         ids = tuple(points.setdefault(p, len(points)+1) for p in xy)
         line = np.column_stack(local.ll(*np.array(xy).T))
         key = dict(road="highway", water="natural", building="building")[kind]
         data = dict(points=line, nodes=ids) if kind == "road" else dict(rings=[line])
         things.append(mapdata.Thing(f"w{n+1}", kind, what, {key: what}, **data))
-    side = km * 1000
+    side = km * 1000 or 220
     return real_place.make(mapdata.MapData(things), LAT, LON, side, step=1.)
+
+
+class Flat(place_far.Invented):
+    """Grass to the horizon. No files outside the check."""
+
+    def height(self, x, y):
+        return np.zeros(np.broadcast(x, y).shape, np.float32)
+
+    def kind(self, x, y):
+        return np.full(np.broadcast(x, y).shape, place_far.GRASS, np.uint8)

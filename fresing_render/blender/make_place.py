@@ -451,12 +451,14 @@ def _put(scene, j: Job):
     # ---- bridges, quays, fences, gardens (task 1015a)
     if rd.pieces:
         xc = MX._make_coll(tmp)
-        MX.looks(rd.pieces.values())
-        yield W2, clock.now
-        for st in MX.X.pieces(t):
-            if st.id in rd.pieces:
-                MX.new_object(xc, t, st, rd.pieces[st.id])
-                yield W5, clock.up("pieces")
+        for kind in dict.fromkeys(k for s in rd.pieces.values() for k in s.looks):
+            MX._look(kind)
+            yield W5, clock.now
+        with MT.SlotCopies() as copies:
+            for st in MX.X.pieces(t):
+                if st.id in rd.pieces:
+                    MX.new_object(xc, t, st, rd.pieces.pop(st.id), copies=copies)
+                    yield W5, clock.up("pieces")
     # ---- water
     MA._SYNC[MT._key(tmp, coll)] = rd.water
     for _ in MA.refresh_steps(tmp, sea=(rd.place.sea, sea_spec(_scene(j), rd.place))
@@ -485,15 +487,18 @@ def _put(scene, j: Job):
         hc = MW.collection(tmp)
         ctx = ML.WL.Context(ws)
         age = ws.weather if ws.weather in ML.AGE else "used"
-        with bpy.context.temp_override(scene=tmp), MW.looks_kept(tmp):
+        with bpy.context.temp_override(scene=tmp), MW.looks_kept(tmp), MT.SlotCopies() as copies:
             hidden = rd.details.hidden_parts() if rd.details else set()
-            shells = [(name, part) for name, part in rd.parts.items() if name.split()[-1] not in hidden]
+            shells = [name for name in rd.parts if name.split()[-1] not in hidden]
             if shells:                                      # a place with only detailed homes needs no shell materials
                 for kind in MW.W.KIND_IDS:
                     MW._kept_look(kind, "")
                     yield W4, clock.now
-            for name, part in shells:
-                ob = MW._new_object(hc, name, part)
+            for name in shells:
+                part = rd.parts[name]
+                mesh = ML.shell_mesh(copies, name, part, ctx, age)
+                ob = MW._new_object(hc, name, part, mesh=mesh)
+                rd.parts[name] = None  # the switch needs only the presence of the workshop
                 ML.apply(ob, name, part, ctx, age)
                 yield W4, clock.up("parts")
     if rd.details:

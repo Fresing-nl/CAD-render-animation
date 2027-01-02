@@ -1,5 +1,8 @@
 # 1054i · A quicker Make
 
+**21:09 UTC** · Houses and gardens now start with their material slots in place. All 657 meshes in two streets matched bit for bit on the fields checked. Next I am testing a PC check that runs in its own window.
+![The mesh comparison](shapes.jpg)
+
 **21:05 UTC** · I brought in 1052b through f3148fed5. All ten outline and neighbour checks passed together. Next I am testing how much it costs to give each house its materials.
 ![Checks on the combined branch](integration.jpg)
 
