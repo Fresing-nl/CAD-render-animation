@@ -1,4 +1,7 @@
 """Street check through the real place maker, including rebuild and Review."""
+SECS = 70
+
+import bpy
 import pytest
 
 from fresing_render.blender import make_place as MP, maker_workshop as MW, review_changes, street_fronts as S, workspaces
@@ -12,7 +15,7 @@ def make():
     MP.make_now(scene(), street, place_store.Square.of(TP.LAT, TP.LON, 150))
 
 
-def test_hand_and_review():
+def test_hand_and_review(tmp_path):
     make()
     sc = scene()
     check = S.Street(sc)
@@ -22,7 +25,10 @@ def test_hand_and_review():
                                 roof="gable", cap="dark", wall="brick", colour="yellow", dormers=2).items():
             card.set(name, value)
         card.confirm()
+    bpy.ops.ed.undo_push(message="Before checking the street")
     assert check.apply(sc) == 10
+    # In background mode mark the boundary normally made by the modal operator's UNDO flag.
+    bpy.ops.ed.undo_push(message="Check this street")
     assert not MP.changes(sc)
     assert len(MW.get(sc).openings) == 110
     with pytest.raises(ValueError, match="changed"):
@@ -32,6 +38,16 @@ def test_hand_and_review():
     assert len(layer.runs) == 1 and not layer.notes
     changes = review_changes.read(sc)[0]
     assert len([r for r in changes if r["run"] in layer.runs]) == len(layer.rows)
+    assert bpy.ops.ed.undo() == {"FINISHED"}
+    assert not S.history(scene()) and not MW.get(scene()).openings
+    assert bpy.ops.ed.redo() == {"FINISHED"}
+    assert len(S.history(scene())) == len(layer.rows)
+    path = str(tmp_path / "Harbour Lane.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    sc = scene()
+    assert len(S.history(sc)) == len(layer.rows)
+    assert not MP.changes(sc)
     make()
     assert not MP.made(sc)["world"]["waits"]
     assert len(MW.get(sc).openings) == 110
@@ -48,7 +64,7 @@ def test_suggestions_are_temporary_and_permission_bound(monkeypatch):
     pl = street()
     book = E.catalogue(pl, pl.raw.map)
     st = S.Street.__new__(S.Street)
-    st.street = st.index = st.house = 0
+    st.index = st.house = 0
     st.scene = sc.session_uid
     st.snapshot = sc.get(MP.MADE)
     st.names = ["road"]
@@ -83,5 +99,10 @@ def test_suggestions_are_temporary_and_permission_bound(monkeypatch):
         assert not st.current.changed and not inbox.received
         ai_level.write(H.PICTURES, False, "")
         assert "refused" in ask()
+        inbox.allow(sc)
+        assert ask()["state"] == "draft"
+        inbox.edit("colour", "blue")
+        inbox.stop()
+        assert st.current.values == {**st.current.original, "colour": "blue"}
     finally:
         inbox.stop()

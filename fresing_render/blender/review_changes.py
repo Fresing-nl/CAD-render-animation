@@ -711,6 +711,8 @@ def _plan(scene, ids, put):
     chosen = set(ids)
     if not chosen or not chosen <= {r["id"] for r in all_rows}:
         raise Refused("Pick a change that is still in the list")
+    if any(r["id"] in chosen and r.get("street") for r in all_rows):
+        raise Refused("Use Check this street to revise a front, or Ctrl+Z just after applying the street")
     notes, edits, made, bundle = [], [], [], None
     if animation.has_keys(scene):
         notes.append("The built animation comes off. Build it again afterwards")

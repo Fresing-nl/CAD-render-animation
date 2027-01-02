@@ -237,7 +237,7 @@ For a close view, make the square larger to include the spot. The far land adds 
 Paste the copied request into that app. Give it your observations in house order. The app can only use evidence
 it has separately. Anything you give it there can go to its provider. No street pictures are fetched here.
 Check **sure** and **unsure** answers on each house. A blank label means there was no answer or you changed it.
-**Stop AI** clears its drafts, including corrections on those cards. Hand entry works without a link or picture.
+**Stop AI** clears its suggestions. Your hand corrections stay. Hand entry works without a link or picture.
 
 <a id="world-ai"></a>
 #### Improve the place with an AI app

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 
-from . import world_edits as E, world_looks as looks, world_rules
+from . import world_edits as E, world_rules
 
 OPTIONS = {
     "levels": tuple(range(1, 21)), "upper": tuple(range(13)), "ground": tuple(range(13)),
@@ -14,7 +14,8 @@ OPTIONS = {
 FAMILIES = {"render": "render_smooth", "boards": "boards_upright"}
 OPENINGS = {"ground", "upper", "door", "shop"}
 MEASURED = {"levels": ("storeys", "eaves"), "roof": ("roof", "pitch", "roof_look"), "cap": ("roof_look",),
-            "wall": ("walls",), "colour": ("walls",), "dormers": ("pitch", "roof"), "door": ("windows",)}
+            "wall": ("walls",), "colour": ("walls",), "dormers": ("pitch", "roof"), "door": ("windows",),
+            "ground": ("windows",), "upper": ("windows",), "shop": ("windows", "shop")}
 
 
 def _pattern(lines):
@@ -92,7 +93,12 @@ class Card:
         if self.changed & {"ground", "door", "shop"}:
             row = ("S" if v["shop"] else "W") * v["ground"]
             if v["door"] != "none":
-                i = {"left": 0, "centre": (len(row)+1)//2, "right": len(row)}[v["door"]]
+                # A blank bay keeps a door on the selected side even without a window.
+                if v["door"] == "centre" and len(row) % 2:
+                    row += "-"
+                elif v["door"] != "centre" and not row:
+                    row = "-"
+                i = {"left": 0, "centre": len(row)//2, "right": len(row)}[v["door"]]
                 row = row[:i] + "D" + row[i:]
             lines[0] = row or "-"
         if "upper" in self.changed:

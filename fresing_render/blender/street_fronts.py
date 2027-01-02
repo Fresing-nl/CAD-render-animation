@@ -118,7 +118,8 @@ def history(scene):
         out.append(dict(id=f"{r.run}-{r.no}", run=r.run, key=("building", "", r.piece, r.field),
                         when=info.get("when", ""), title=E.title(r, book.piece(r.piece)), ask=info.get("ask", "Check this street"),
                         kind="building", name=r.piece, who="you", helper="", why="From the street check",
-                        op="make", field=r.field, state="applied", now=None, external=status, checks=[], card=""))
+                        op="make", field=r.field, state="applied", now=None, external=status, checks=[], card="",
+                        needs=[], missing=False, thing={"kind": "building", "id": r.piece}, street=True))
     return out
 
 
@@ -148,6 +149,21 @@ class Inbox:
         self.code = ""
         self.received = set()
         self.pending = set()
+        self.manual = {}
+
+    def edit(self, field, value):
+        """Keep hand corrections separate, so stopping the link only removes its own answers."""
+        self.street.current.set(field, value)
+        i = self.street.house
+        if i in self.received:
+            self.manual.setdefault(i, {})[field] = value
+
+    def reset(self):
+        i = self.street.house
+        self.street.current.reset()
+        self.pending.discard(i)
+        self.received.discard(i)
+        self.manual.pop(i, None)
 
     def allow(self, scene):
         if not permitted(scene) or self.street.scene != scene.session_uid:
@@ -160,7 +176,11 @@ class Inbox:
         if ACTIVE[0] is self:
             ACTIVE[0] = None
         for i in self.received:
-            self.street.cards[i].reset()
+            card = self.street.cards[i]
+            card.reset()
+            for field, value in self.manual.get(i, {}).items():
+                card.set(field, value)
+        self.manual.clear()
         self.code = ""
         self.received.clear()
         self.pending.clear()

@@ -254,10 +254,9 @@ class FRESING_OT_check_street(bpy.types.Operator):
             field, step = action[:2]
             opts = F.OPTIONS[field]
             v = c.values[field]
-            c.set(field, opts[((opts.index(v) if v in opts else -1)+step) % len(opts)])
+            self.inbox.edit(field, opts[((opts.index(v) if v in opts else -1)+step) % len(opts)])
         elif action in ("reset", "skip"):
-            c.reset()
-            self.inbox.pending.discard(st.house)
+            self.inbox.reset()
             if action == "skip":
                 st.move(1)
         elif action == "ai":

@@ -129,7 +129,7 @@ class FRESING_OT_review_changes(bpy.types.Operator):
             elif action == "detail":
                 S["detail"] = key
             elif action == "all":
-                S["selected"] = {r["id"] for r in _members() if r["status"] not in ("waiting", "skipped")}
+                S["selected"] = {r["id"] for r in _members() if not r.get("street") and r["status"] not in ("waiting", "skipped")}
             elif action == "tick":
                 S["selected"].symmetric_difference_update([key])
             elif action == "clear":
@@ -173,6 +173,10 @@ def button(layout, action, text, key="", **kw):
 def _detail(layout, context, r):
     box = layout.box()
     ui.wrap(box, context, r["title"], inset=16)
+    if r.get("street"):
+        box.label(text=r["status"], icon="INFO")
+        ui.wrap(box, context, "Edit again in Real place > Check this street. Ctrl+Z undoes a street just after Apply.", inset=16)
+        return
     if r.get("note"):
         ui.wrap(box, context, "Film note · " + r["note"], inset=16)
     box.label(text=f"{r['who']} · {C.when(r['when'])}")
@@ -276,7 +280,8 @@ def draw(layout, context):
         else:
             row = col.row(align=True)
             rid = item["id"]
-            button(row, "tick", "", rid, icon="CHECKBOX_HLT" if rid in S["selected"] else "CHECKBOX_DEHLT")
+            if not item.get("street"):
+                button(row, "tick", "", rid, icon="CHECKBOX_HLT" if rid in S["selected"] else "CHECKBOX_DEHLT")
             button(row, "detail", item["title"], rid, depress=S["detail"] == rid)
     if not items:
         ui.hint(layout, context, "Apply a change or use Find joints to start the list")

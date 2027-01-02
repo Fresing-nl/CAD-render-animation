@@ -56,3 +56,28 @@ def test_confirm_and_remake():
     part = workshop.parts(ws, "simple")["wall " + wall.id]
     assert "glass" in part.K
     assert F.cards(base, layer, ws)[0].values == c.values
+
+
+def test_peak_and_door_positions():
+    pl = street()
+    book = E.catalogue(pl, pl.raw.map)
+    layer = E.Layer()
+    card = F.cards(book, layer, pl.workshop)[0]
+    for count in range(4):
+        for door in F.OPTIONS["door"]:
+            card.set("ground", count)
+            card.set("door", door)
+            assert F._pattern(card.pattern())["door"] == door
+    card.set("levels", 3)
+    card.confirm()
+    card.set("levels", 4)
+    assert card.pending() == ["levels"]
+    card.reset()
+    card.set("roof", "peak")
+    card.confirm()
+    F.batch(book, layer, [card], "fronts-peak")
+    E.write(E.lay(book, layer), pl)
+    ws = pl.workshop
+    wall, = [w for w in ws.walls if w.more.get("front_gable_end")]
+    assert "glass" in workshop.parts(ws, "simple")["wall " + wall.id].K
+    assert F.cards(book, layer, ws)[0].values["roof"] == "peak"
