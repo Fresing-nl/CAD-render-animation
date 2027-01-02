@@ -1381,11 +1381,73 @@ def stress_orbit(ctx):
     return text
 
 
+def _during_render(write, *args, **kwargs):
+    """Time the app's registered handlers inside write_frame, without replacing them."""
+    import bpy
+    monitor = getattr(sys, "monitoring", None)
+    tool = next((i for i in (3, 4) if monitor and monitor.get_tool(i) is None), None)
+    if tool is None:
+        write(*args, **kwargs)
+        return None
+    package = __package__.rsplit(".", 1)[0] + "."
+    codes = {f.__code__ for group in bpy.app.handlers if isinstance(group, list) for f in group
+             if hasattr(f, "__code__") and (getattr(f, "__module__", "") or "").startswith(package)}
+    depth, start, elapsed = 0, 0., 0.
+
+    def enter(*_):
+        nonlocal depth, start
+        if not depth:
+            start = time.perf_counter()
+        depth += 1
+
+    def leave(*_):
+        nonlocal depth, elapsed
+        depth -= 1
+        if not depth:
+            elapsed += time.perf_counter() - start
+
+    monitor.use_tool_id(tool, "Fresing Draft check")
+    events = monitor.events
+    try:
+        monitor.register_callback(tool, events.PY_START, enter)
+        monitor.register_callback(tool, events.PY_RETURN, leave)
+        for code in codes:
+            monitor.set_local_events(tool, code, events.PY_START | events.PY_RETURN)
+        write(*args, **kwargs)
+    finally:
+        for code in codes:
+            monitor.set_local_events(tool, code, 0)
+        monitor.register_callback(tool, events.PY_START, None)
+        monitor.register_callback(tool, events.PY_RETURN, None)
+        monitor.free_tool_id(tool)
+    return elapsed if depth == 0 else None
+
+
+def _draft_times(render, scene, s, path):
+    """Only in the PC check's own process. Keep the existing Draft render and clock."""
+    write = render.write_frame
+    times = []
+
+    def timed(*args, **kwargs):
+        before = time.perf_counter()
+        handlers = _during_render(write, *args, **kwargs)
+        times.append((before, time.perf_counter(), handlers))
+
+    render.write_frame = timed
+    try:
+        start = time.perf_counter()
+        info = render.render_still(scene, s, "draft", filepath=path)
+        end = time.perf_counter()
+    finally:
+        render.write_frame = write
+    (before, after, handlers), = times
+    return info, before - start, after - before, end - after, handlers
+
+
 @stress_line("stress.live", "Stress model: Live preview's first picture", 5, 15, requires=("stress.import_normal",),
-             what="A Cycles picture at the Live preview's size and samples (960 x 540, 4 samples), on the graphics card "
-                  "when there is one: what you wait for before Live preview shows the model",
-             shows="The start-up of Cycles on a big model: building its scene (BVH) and the first samples",
-             not_shown="The picture getting sharper afterwards, a final render (see the 4K line)")
+             what="A Draft still as a stand-in for the first Live picture. See the picture for its actual size.",
+             shows="Setup before the old clock, the render call including callbacks and writing, and finishing",
+             not_shown="The on-screen preview, GPU time alone or later samples")
 def stress_live(ctx):
     from ..blender import render
     scene = ctx.scene_of("stress.import_normal")
@@ -1396,8 +1458,14 @@ def stress_live(ctx):
     s.out_custom_w, s.out_custom_h = 960, 540
     s.use_gpu = ctx.has_gpu
     path = os.path.join(ctx.work, "live.png")
-    info = render.render_still(scene, s, "draft", filepath=path)
+    info, setup, draw, finish, handlers = _draft_times(render, scene, s, path)
     ctx.metric("first picture", info["seconds"], "s")
+    ctx.metric("Draft sample limit", scene.cycles.samples)
+    ctx.metric("setup before first picture clock", setup, "s")
+    ctx.metric("render including callbacks and file write", draw, "s")
+    if handlers is not None:
+        ctx.metric("of which Fresing handlers", handlers * 1000, "ms")
+    ctx.metric("finish after render", finish, "s")
     ctx.picture(path, "stress_live", "Stress model, first Live-preview picture", model_check=False, width=760,
                 settings=f"{info['size'][0]} × {info['size'][1]}, Cycles Draft, {info['device']}")
     return f"{info['seconds']:.1f} s on {info['device']}"

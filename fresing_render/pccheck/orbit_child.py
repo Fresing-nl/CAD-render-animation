@@ -142,6 +142,13 @@ def summary(ms: list[float]) -> dict:
             "max_ms": round(s[-1], 2), "pictures_per_s": round(1000.0 / med, 2) if med > 0 else 0.0}
 
 
+def overlay_check():
+    check = next((m for key, m in tuple(sys.modules.items()) if key.endswith("fresing_render.pccheck.overlays")), None)
+    if check is None:
+        raise RuntimeError("Fresing Render did not start in the test window")
+    return check
+
+
 def measure() -> dict:
     import gpu
     scene = bpy.context.scene
@@ -163,10 +170,7 @@ def measure() -> dict:
     warm = [draw_once(w, a, r) for _ in range(WARM_UP)]
     ans["warm_up_ms"] = [round(x, 1) for x in warm]
     if os.environ.get("FRESING_OVERLAY_CHECK") == "1":
-        check = next((m for key, m in tuple(sys.modules.items()) if key.endswith("fresing_render.pccheck.overlays")), None)
-        if check is None:
-            raise RuntimeError("Fresing Render did not start in the test window")
-        ans["cases"] = check.cases((w, a, r), lambda n: summary(turned(w, a, r, n, 0.0))["median_ms"])
+        ans["cases"] = overlay_check().cases((w, a, r), lambda n: summary(turned(w, a, r, n, 0.0))["median_ms"])
         if STATE["pixel"] is None:
             raise RuntimeError("The graphics card did not return a picture")
         return ans
@@ -218,6 +222,10 @@ def tick():
     if time.perf_counter() - STATE["first_draw"] < WAIT_AFTER_DRAWN:
         return 0.2
     try:
+        if os.environ.get("FRESING_OVERLAY_CHECK") == "1" and "FRESING_VIEW_INDEX" in os.environ and not STATE.get("fit"):
+            STATE["fit"] = True
+            overlay_check().fit(main_view())
+            return .5                                  # let the new layout draw before reading the size
         answer = measure()
     except Exception as exc:  # noqa: BLE001 - the answer says why, the PC check shows it
         answer = {"error": f"{type(exc).__name__}: {exc}", "trace": traceback.format_exc()[-2000:]}

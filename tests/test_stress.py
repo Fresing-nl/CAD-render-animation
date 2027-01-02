@@ -479,6 +479,8 @@ def test_overlay_check_measures_the_switch_off_and_the_drawing_callback(monkeypa
 
     cases = O.cases((None, SimpleNamespace(spaces=SimpleNamespace(active=space)), None), turn)
     assert [c["objects"] for c in cases] == [4, 2]
+    assert cases[0]["selected"] == 4
+    assert all(c["pictures"] == 9 for c in cases)
     for case in cases:
         assert case["normal"] == case["repeat"] == 20
         assert case["saved"]["extras off"] == 7
@@ -490,3 +492,53 @@ def test_saving_more_time_is_not_a_slowdown():
                 for v in (4., 14.)]
     core.compare(new, _history(old))
     assert "slower" not in new.results[0].flags
+
+
+def test_draft_clock_splits_the_original_call_and_restores_it_on_failure(monkeypatch):
+    from types import SimpleNamespace
+    from fresing_render.pccheck import stress
+
+    def write(scene):
+        assert scene == "test"
+
+    def render_still(scene, settings, quality, filepath):
+        assert (settings, quality, filepath) == ("settings", "draft", "out")
+        render.write_frame(scene)
+        return {"seconds": 5}
+
+    render = SimpleNamespace(write_frame=write, render_still=render_still)
+    monkeypatch.setattr(stress, "_during_render", lambda fn, scene: fn(scene) or .1)
+    ticks = iter([1., 3., 7., 8., 10., 11.])
+    monkeypatch.setattr(stress, "time", SimpleNamespace(perf_counter=lambda: next(ticks)))
+    assert stress._draft_times(render, "test", "settings", "out") == ({"seconds": 5}, 2., 4., 1., .1)
+    assert render.write_frame is write
+    with pytest.raises(AssertionError):
+        stress._draft_times(render, "wrong", "settings", "out")
+    assert render.write_frame is write
+
+
+def test_draft_check_gives_the_monitor_back_even_if_render_fails():
+    bpy = pytest.importorskip("bpy")
+    from fresing_render.pccheck import stress
+    monitor = getattr(sys, "monitoring", None)
+    if not monitor or all(monitor.get_tool(i) for i in (3, 4)):
+        pytest.skip("No free local monitoring tool")
+    tools = [monitor.get_tool(i) for i in (3, 4)]
+
+    def callback(*_):
+        time.sleep(.002)
+
+    def fail():
+        callback()
+        raise RuntimeError("no picture")
+
+    callback.__module__ = "fresing_render.blender.test"
+    group = bpy.app.handlers.render_pre
+    group.append(callback)
+    try:
+        assert stress._during_render(callback) >= .001
+        with pytest.raises(RuntimeError, match="no picture"):
+            stress._during_render(fail)
+        assert tools == [monitor.get_tool(i) for i in (3, 4)]
+    finally:
+        group.remove(callback)

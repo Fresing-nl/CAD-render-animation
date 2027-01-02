@@ -9075,13 +9075,13 @@
    "requires": [
     "stress.import_normal"
    ],
-   "what": "A Cycles picture at the Live preview's size and samples (960 x 540, 4 samples), on the graphics card when there is one: what you wait for before Live preview shows the model",
+   "what": "A Draft still as a stand-in for the first Live picture. See the picture for its actual size.",
    "expected": 5,
-   "shows": "The start-up of Cycles on a big model: building its scene (BVH) and the first samples",
-   "not_shown": "The picture getting sharper afterwards, a final render (see the 4K line)",
+   "shows": "Setup before the old clock, the render call including callbacks and writing, and finishing",
+   "not_shown": "The on-screen preview, GPU time alone or later samples",
    "limit": 15,
    "fn": "stress_live",
-   "code": "8025cf89c80f716e"
+   "code": "8cc1350055df8879"
   },
   {
    "id": "stress.joint_chain",
@@ -9153,7 +9153,7 @@
    "not_shown": "Drawing the view and rendering (the sea's look is the same)",
    "limit": 45,
    "fn": "stress_sea",
-   "code": "27a6e295ef7b5c3e"
+   "code": "77f773f3c755442c"
   },
   {
    "id": "stress.drag",
@@ -9297,7 +9297,7 @@
    "not_shown": "Blender's own drawing of the view while it is dragged",
    "limit": 30,
    "fn": "stress_ground_drag",
-   "code": "4fd20835bf9e4fdc"
+   "code": "8ddb10c3334eb299"
   },
   {
    "id": "stress.find_in",

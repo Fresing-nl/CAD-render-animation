@@ -1,5 +1,8 @@
 # 1054d – What the owner’s PC shows, worst first
 
+**21:36 UTC** · The two-window check kept the view layers apart. The guide and Client view checks passed. Next I’ll follow the full GitHub run.
+![Local checks that passed](checks.jpg)
+
 **21:33 UTC** · The first picture matched pixel for pixel. Fresing callbacks took 7.3 ms inside the render. The new check reads the actual size and sample limit. Next I’ll check both window sizes.
 ![Where the first Draft picture took time](live.jpg) ![Same Draft picture before and after](draft.jpg)
 

@@ -10,6 +10,7 @@ from . import core
 from .core import Line as line
 
 WINDOWS = ((1920, 1080), (3840, 2040))
+VIEWS = ((1134, 893), (3050, 1820))
 SWITCHES = {
     "all overlays": ("show_overlays",),
     "outline": ("show_outline_selected",),
@@ -84,16 +85,20 @@ def check(window, ctx):
     cmd[4:6] = map(str, window)
     env = stress.orbit_env()
     env[_CHILD] = "1"
+    env["FRESING_VIEW_INDEX"] = str(WINDOWS.index(window))
     remaining = ctx.overlay_deadline - time.monotonic()
     if remaining < 5:
         raise RuntimeError("The ten minutes ran out before the window opened")
-    ans = stress.run_orbit_child(cmd, answer, answer + ".log", timeout=min(remaining, 215), env=env)
+    # Reserve most of what is left for the larger view, which draws five times as many pixels.
+    budget = min(remaining * .4, 180) if window == WINDOWS[0] else remaining
+    ans = stress.run_orbit_child(cmd, answer, answer + ".log", timeout=budget, env=env)
     if ans.get("error"):
         raise RuntimeError(ans["error"])
     for key in ("view", "renderer", "backend"):
         ctx.metric(key, "x".join(map(str, ans[key])) if key == "view" else ans[key])
     for case in ans["cases"]:
         prefix = str(case["objects"]) + " parts · "
+        ctx.metric(prefix + "pictures per turn", case["pictures"])
         ctx.metric(prefix + "as opened", case["normal"], "ms")
         ctx.metric(prefix + "repeat", case["repeat"], "ms")
         if "selected" in case:
@@ -146,6 +151,23 @@ def listen():
     view.draw_handler_add = staticmethod(install)
 
 
+def fit(view):
+    """Match the view itself, allowing for different panel widths and Windows scaling.
+    Blender rounds the dividers and can refuse to move one. Always report the actual pixels.
+    """
+    import bpy
+    w, area, region = view
+    width, height = VIEWS[int(os.environ["FRESING_VIEW_INDEX"])]
+    with bpy.context.temp_override(window=w, area=area, region=region):
+        move = bpy.ops.screen.area_move
+        if not move.poll():
+            return
+        if abs(width - region.width) > 4:
+            move(x=area.x + area.width, y=area.y + area.height // 2, delta=width - region.width)
+        if abs(height - region.height) > 4:
+            move(x=area.x + area.width // 2, y=area.y, delta=region.height - height)
+
+
 def cases(view, turn):
     """Keep the original framing and rotation. No changes survive the child process."""
     import bpy
@@ -156,19 +178,24 @@ def cases(view, turn):
     def cost():
         return sum(ms for key, ms in log.work_ms.items() if key.startswith("drawing "))
 
+    pictures = 9
+
     def measure():
         turn(1)  # discard switch setup and shader compilation
-        return turn(9)
+        return turn(pictures)
 
     def one(count):
+        nonlocal pictures
         _called.clear()
-        turn(1)
+        warm = turn(1)
+        if count == len(parts):  # use the same angles on the two object counts
+            pictures = 3 if warm > 250 else 9
         if log is not None:
             start = cost()
-        normal = turn(9)
-        result = dict(objects=count, normal=normal)
+        normal = turn(pictures)
+        result = dict(objects=count, normal=normal, pictures=pictures)
         if log is not None:
-            result["recorder"] = round((cost() - start) / 9, 3)
+            result["recorder"] = round((cost() - start) / pictures, 3)
         callbacks = sorted(_called)
         if not callbacks:
             raise RuntimeError("No Fresing drawing functions ran in the test window")
@@ -204,17 +231,17 @@ def cases(view, turn):
     result = [one(len(parts))]
     # The saved project can have nothing selected. Exercise the outline and
     # origin passes on the same 300 selected objects in both sizes as well.
-    extra = [o for o in parts[:300] if not o.select_get()]
-    for ob in extra:
-        ob.select_set(True)
+    changed = [(o, i < 300) for i, o in enumerate(parts) if o.select_get() != (i < 300)]
+    for ob, selected_state in changed:
+        ob.select_set(selected_state)
     bpy.context.view_layer.update()
     selected = measure()
     for name in ("outline", "origins"):
         with switched(space, name) as label:
             result[0]["saved"]["selection · " + label] = round(selected - measure(), 2)
     result[0]["selected"] = sum(o.select_get() for o in parts)
-    for ob in extra:
-        ob.select_set(False)
+    for ob, selected_state in changed:
+        ob.select_set(not selected_state)
     for ob in parts[::2]:
         ob.hide_set(True)
     bpy.context.view_layer.update()
