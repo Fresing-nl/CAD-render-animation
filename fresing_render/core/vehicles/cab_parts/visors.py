@@ -5,7 +5,7 @@ import numpy as np
 
 from ..parts import round_lamp
 from ..slots import Part
-from ._draw import Draw, blocks, bowl, colours, loft, rbox, sheet, smoothstep
+from ._draw import Draw, blocks, bowl, colours, loft, rbox, sheet, smoothstep, studs, tube
 
 ASKS = ("outline", "bow", "lean")
 
@@ -29,7 +29,13 @@ def blade(d, name, mat, line, thick=.012, end=.55, short=.0, node="body"):
 
 
 def feet(d, places, out=.05, b=.06):
-    d.put(blocks("SUN VISOR FOOT", "black", [(k * a, b) for a in places for k in (1, -1)], (out + .03, .030, .050), out / 2 - .012, .006, 1))
+    points = [(k*a, b) for a in places for k in (1, -1)]
+    d.put(blocks("SUN VISOR FOOT", "black", points, (out+.03, .030, .050), out/2-.012, .006, 1))
+    if d.v.close:
+        d.put(blocks("VISOR GASKET", "rubber", points, (.012, .091, .061), 0, .003, 1),
+              blocks("VISOR FLANGE", "steel", points, (.006, .084, .055), .008, .002, 1))
+        d.put([p.moved(t=(.011, 0, 0)) for p in studs("VISOR SCREW", "steel",
+               [(y+dy, z) for y, z in points for dy in (-.03, .03)], .007, .005)])
 
 
 def flat(v):
@@ -80,6 +86,12 @@ def lamps(v):
         g = d.put(rbox("SUN VISOR END LAMP", "white_lamp", (.012, .090, .018), (.186, a, .045), .004, 1))
         d.glow(nm, "outline_front", g)
     feet(d, (.33 * d.wide, .02 * d.wide), .08, .135)
+    if v.close:
+        for k in (-1, 1):
+            a = k*.33*d.wide
+            d.put(tube("VISOR LOOM", "rubber", [(-.02, a, .115), (.10, a, .115),
+                                                (.13, a, .061), (.16, a, .047),
+                                                (.16, k*.115*d.wide, .047)], .005, 7))
     return d.done()
 
 

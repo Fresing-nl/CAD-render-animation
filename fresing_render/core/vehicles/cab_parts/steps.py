@@ -5,7 +5,7 @@ import numpy as np
 
 from ..slots import Part
 from ..spec import Field, Option
-from ._draw import Draw, blocks, cross, cup, inset, m3, rbox, rect, ring, rounded, soft, span
+from ._draw import Draw, blocks, cross, cup, inset, m3, rbox, rect, ring, rounded, soft, span, studs, tube
 
 ASKS = ("outline", "bow", "lean")
 LIT = Field("lit", "Light", (Option("no", "None", 3), Option("yes", "Lit")))
@@ -41,7 +41,17 @@ def stairs(kind):
                             k = 1 if (i_ + j) % 2 else -1
                             R = np.array([[c, -k * s, 0], [k * s, c, 0], [0, 0, 1.0]])
                             d.put(rbox("STEP TREAD", "steel", (.034, .009, .005), (0, 0, 0), 0, 0).moved(R, (x + (j - (m - 1) / 2) * deep / (m + .4), mid + (i_ - (n - 1) / 2) * w / (n + .4), b + .006)))
+            if v.close:
+                tabs = [(mid+k*(w/2-.024), b-.019) for k in (-1, 1)]
+                d.put(blocks("STEP ANGLE", "chassis", tabs, (.297-deep/2, .034, .012),
+                             (-.299+x)/2, .003, 1),
+                      blocks("STEP FLANGE", "steel", tabs, (.011, .046, .066), -.29, .004, 1))
+                d.put([p.moved(t=(-.285, 0, 0)) for p in studs("STEP BOLT", "steel",
+                       [(a, h-.019) for a, h in tabs], .007, .006)])
             if v.lit == "yes" and i == 0:
+                if v.close:
+                    d.put(tube("STEP LIGHT LEAD", "rubber", [(-.285, mid, d.b1-.045),
+                              (-.291, mid+.08, d.b1-.06), (-.316, mid+.08, d.b1-.06)], .003, 6))
                 a = mid
                 g = d.put(rbox("STEP LAMP", "white_lamp", (.006, .60 * w, .012), (-.285, a, d.b1 - .045), .002, 1))
                 d.glow("step.L", "cab", g)

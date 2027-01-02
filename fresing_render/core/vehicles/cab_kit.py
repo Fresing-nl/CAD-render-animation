@@ -1489,6 +1489,14 @@ class Cab:
                 if at[2] < self.door_line[:, 1].min() + .75 * np.ptp(self.door_line[:, 1]):
                     at = (max(at[0], self.doors["door_fl"].pivot[0]-.004), at[1], at[2])
             L.append(soft_box("MIRROR FOOT", mat, size, at, near=self.near, r=.014))
+            if self.close:
+                w, d, h = size
+                foot = np.asarray(at)
+                L.append(rbox("MIRROR FOOT SEAL", "rubber", (w+.006, .010, h+.006),
+                              foot-[0, d/2, 0], .004, 1))
+                for dx in (-.34*w, .34*w):
+                    L.append(tube("MIRROR FOOT SCREW", "steel", [foot+[dx, d/2-.002, 0],
+                                                                foot+[dx, d/2+.005, 0]], .006, 6))
             if self.full and at[1] < self.door_axis + .10:
                 L.extend(self.spreader((at[0], at[1]-size[1]/2, at[2]), min(.062, size[0]*.63)))
         self.pair(L)
@@ -1539,6 +1547,12 @@ class Cab:
         for y in [q * k for q in feet for k in (1, -1)]:
             P, _N = front_line(s.S, [(y, z)])
             self.out.append(rbox("VISOR FOOT", "black", (off + .05, .03, .03), P[0] + [off / 2, 0, .006], .008, 1))
+            if self.close:
+                self.out.append(rbox("SUN VISOR FOOT PAD", "rubber", (.014, .078, .049),
+                                     P[0]+[0, 0, .006], .004, 1))
+                for dy in (-.028, .028):
+                    self.out.append(tube("SUN VISOR FOOT BOLT", "steel",
+                                         [P[0]+[0, dy, .006], P[0]+[.013, dy, .006]], .006, 6))
 
     def roof_deflector(self, s: Shell, x, top, half, mat="body"):
         """The fairing on a low roof: a bowed shield that leads the air over the trailer, cheeks turned back at its ends, open behind, on stays."""
@@ -1582,6 +1596,11 @@ class Cab:
     def antenna(self, s: Shell, x, y, h=.42):
         P, _N = on_line(s.S, [(x, y, 9)], (0, 0, -1), 0)
         self.out.append(revolve("ANTENNA FOOT", "black", [(0, .05), (.012, .05), (.030, .012), (.034, 0)], 14, "z").moved(t=P[0] - [0, 0, .006]))
+        if self.close:
+            self.out.append(revolve("ANTENNA SEAL", "rubber", [(.037, -.008), (.037, .004), (.031, .005)],
+                                    16, "z").moved(t=P[0]))
+            self.out.append(tube("ANTENNA NUT", "steel", [P[0]+[0, 0, .041], P[0]+[0, 0, .053]], .013, 6))
+            self.out.append(tube("ANTENNA LEAD", "black", [P[0]-[0, 0, .025], P[0]+[0, 0, .014]], .004, 6))
         if self.near:
             self.out.append(tube("ANTENNA", "black", [P[0] + [0, 0, .04], P[0] + [-.10 * h, 0, h]], .0035, 5))
 

@@ -56,7 +56,7 @@ def foot(d, x, z):
     return np.array([x, y + .02, z])
 
 
-def two(v):
+def two(v, guard=False):
     """Two heads on one arm: the main mirror tall above, the wide-angle one under it."""
     d = Draw(v, "side")
     z1, z0 = d.b0 + .83 * d.high, d.b0 + .06 * d.high
@@ -66,25 +66,21 @@ def two(v):
            tube("MIRROR ARM", "black", [(.12, y, z1 - .02), (.12, y, z0 + .06)], .012, 8))
     mid = z1 - .10 - .19
     d.free(at(head(v, .40, .235, .115, v.caps, taper=.10), (.055, y, mid + .02), -8), at(head(v, .205, .220, .105, v.caps), (.055, y, mid - .315), -8))
+    if guard:
+        _guard(d, z1, z0+.09)
     return d.done()
 
 
-def guarded(v):
-    """Split mirrors with a replaceable protective loop clamped to the upright."""
-    m = two(v)
-    d = Draw(v, "side")
-    top = d.b0 + .83*d.high
-    z = top-.29
+def _guard(d, top, bottom):
+    """Clamp both ends to the upright, even on a short town door."""
     d.free(tube("MIRROR GUARD", "steel", [(.12, .215, top-.056), (.192, .223, top-.06),
                                             (.21, .316, top-.085), (.21, .352, top-.137),
-                                            (.21, .352, z-.35), (.21, .316, z-.407),
-                                            (.175, .226, z-.44), (.12, .215, z-.44)], .012, 10))
-    if v.near:
-        for h in (top-.056, z-.44):
+                                            (.21, .352, bottom+.09), (.21, .316, bottom+.033),
+                                            (.175, .226, bottom), (.12, .215, bottom)], .012, 10))
+    if d.v.near:
+        for h in (top-.056, bottom):
             d.free(rbox("GUARD CLAMP", "black", (.052, .044, .044), (.13, .215, h), .008, 1),
                    tube("CLAMP PIN", "steel", [(.14, .19, h), (.14, .241, h)], .008, 6))
-    m.parts.extend(d.parts)
-    return m
 
 
 def one(v):
@@ -138,7 +134,7 @@ def camera(v):
 
 MIRROR = dict(slot="mirrors", asks=ASKS, fits=("truck", "now"), fields=(CAPS,))
 MODULES = (
-    Part("mirror_guard", "With steel guards", guarded, **MIRROR, weight=0),
+    Part("mirror_guard", "With steel guards", lambda v: two(v, guard=True), **MIRROR, weight=0),
     Part("mirror_two", "Two heads", two, **MIRROR, weight=3),
     Part("mirror_one", "In one housing", one, **MIRROR, weight=2),
     Part("mirror_long", "On a long arm, for wide loads", long, **{**MIRROR, "fits": ("truck", "now", "long_arm")}, weight=.7),

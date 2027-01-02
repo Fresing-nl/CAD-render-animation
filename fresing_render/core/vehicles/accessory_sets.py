@@ -52,12 +52,14 @@ def fit(sp, key, locks=()):
         if field in locks:
             continue
         for item in items:
-            if sp.get("permit") == "yes" and item in WARNING | {"boards_front"}:
-                continue  # the permit supplies these
             why = FRAME.why_not(new, field, item)
             if why and item == "beacons":
                 item = "front_beacons"
                 why = FRAME.why_not(new, field, item)
+            if not why and field == "roof" and sp.get("permit") == "yes":
+                roof = FRAME.value({**new, field: new[field]+[item]}, field)
+                if not any(spec.entry(e)[0] in WARNING for e in roof):
+                    why = "Keep the roof clear for the permit beacons."
             if why:
                 said.append(why)
             else:

@@ -118,3 +118,34 @@ def test_brackets_follow_the_cab_or_frame():
                                 points = part.V - [0, 0, lay.drop]
                                 error = points[:, 2]-lay.room.body.roof_at(points[:, 0], points[:, 1])
                                 assert error.min() < 0 < error.max() and np.abs(error).max() < .017
+
+
+def test_sleeper_ladder_uses_the_metal_between_flap_and_glass():
+    sp = V.change(V.new("truck", design="truck_long_round"), side=["ladder"])
+    lay = F.FRAME.layout(sp)
+    pane = min(z for x, z in lay.room.cut("QUARTER WINDOW")[0][2])
+    flap = max(z for x, z in lay.room.cut("LOCKER FLAP")[0][2])
+    for piece in [p for p in lay.pieces() if p.module.id == "ladder"]:
+        pads = [q for q in drawing(piece).parts if q.name == "LADDER PAD"]
+        assert len(pads) == 4
+        for pad in pads:
+            z = pad.V[:, 2]-lay.drop
+            assert z.max() < pane-.025 and z.min() > flap+.025
+
+
+def test_a_permit_leaves_the_warning_lamps_on():
+    from fresing_render.core.vehicles import page, accessory_sets
+    for cab in ("long_square", "site"):
+        sp = V.change(V.new("truck", design="truck_"+cab), permit="yes")
+        for key in ("heavy", "fleet", "night"):
+            p = page.Page(sp)
+            p.accessories(key)
+            assert p.sp["permit"] == "yes" and not V.problems(p.sp)
+            assert len([e for e in V.value(p.sp, "roof") if V.entry(e)[0] in accessory_sets.WARNING]) == 1
+
+
+def test_deflectors_tilt_and_the_rack_stays_put():
+    sp = V.change(V.new("truck", design="truck_site"), behind=["rack", "deflectors"])
+    pieces = F.FRAME.layout(sp).pieces()
+    assert next(p.node for p in pieces if p.module.id == "deflectors") == "cab"
+    assert next(p.node for p in pieces if p.module.id == "rack") == "body"

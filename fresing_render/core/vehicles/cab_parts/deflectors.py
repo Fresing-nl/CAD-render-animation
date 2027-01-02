@@ -46,6 +46,12 @@ def side(d, reach, top=None, mat="body"):
     if v.near:
         for z in (foot + .35, (foot + t) / 2, t - .35):
             y = d.at(0, z)[0]
+            if v.close:
+                d.free(tube("FAIRING PIN", "steel", [(-.62*reach, y-.034, z-.04),
+                                                    (-.62*reach, y-.034, z+.04)], .012, 8),
+                       rbox("FAIRING CLEVIS", "chassis", (.042, .057, .045),
+                            (-.62*reach, y-.044, z), .005, 1),
+                       rbox("FAIRING PAD", "rubber", (.014, .075, .076), (.002, y-.30, z), .004, 1))
             d.free(tube("FAIRING STAY", "black", [(-.02, y - .30, z), (-.62 * reach, y - .055, z)], .011, 7), rbox("FAIRING STAY FOOT", "black", (.02, .06, .06), (-.012, y - .30, z), .004, 1))
     return d
 

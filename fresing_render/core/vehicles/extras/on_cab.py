@@ -110,16 +110,17 @@ def boards(v):
 
 def ladder(v):
     b = Bench(v)
+    low, high = v._got.get("seats", (-.43, .43))
     for i, x in enumerate((-.14, .14)):
-        for j, z in enumerate((-.43, .43)):
+        for j, z in enumerate((low, high)):
             y = v._got.get("skin", (0.,)*4)[2*i+j]
             b.rail("LADDER STANDOFF", "alu", [(x, y-.009, z), (x, .115, z)], .017)
             if v.close:
                 b.block("LADDER PAD", "rubber", (.075, .016, .10), (x, y, z), .005, 1)
                 b.block("LADDER CLEAT", "alu", (.07, .010, .095), (x, y+.011, z), .004, 1)
                 b.add(steel.bolts("LADDER BOLT", "steel", [(x, y+.016, z+d) for d in (-.032, .032)], (0, 1, 0), .014, .008))
-        b.rail("LADDER", "alu", [(x, .115, -.55), (x, .115, .55)], .013, 8)
-    for z in np.linspace(-.45, .45, 5):
+        b.rail("LADDER", "alu", [(x, .115, low-.06), (x, .115, high+.06)], .013, 8)
+    for z in np.linspace(low, high, 1+round((high-low)/.225)):
         b.rail("LADDER", "alu", [(-.14, .115, float(z)), (.14, .115, float(z))], .010, 6)
     return b.done()
 
@@ -132,5 +133,5 @@ MODULES = (
           fields=(Number("height", "Height", .20, 1.10, .05),), high=lambda v: v.height or .55, area=lambda v: ((-v.half, v.half, -v.deep, v.deep),)),
     Thing("bull_bar", "Bull bar", bull, weight=1, where="front", mount="bumper", room=lambda v: .20, area=lambda v: ((-1.0, 1.0, -.15, .30),)),
     Thing("boards_front", "Marker boards", boards, weight=0, where="front", mount="grille", gives=("marks",), area=lambda v: ((-1.05, -.60, -.22, .22), (.60, 1.05, -.22, .22)), room=lambda v: .06),
-    Thing("ladder", "Ladder behind the door", ladder, weight=1, where="door", mount="door", area=lambda v: ((-.16, .16, -.55, .55),)),
+    Thing("ladder", "Ladder behind the door", ladder, weight=1, where="door", mount="door", area=lambda v: ((-.18, .18, -.55, .55),)),
 )

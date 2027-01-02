@@ -6,6 +6,21 @@ import numpy as np
 from ..chassis import _steel as steel
 
 
+def ladder_seats(lay):
+    """Bolt both rails to the strip of solid sheet below the quarter window."""
+    x, _, z = lay.seam.mounts["door"].at
+    low, high = -.43, .43
+    for name, look, outline, _ in lay.room.cut("QUARTER WINDOW", "LOCKER FLAP"):
+        line = np.asarray(outline)
+        if look != "side" or line[:, 0].max() < x-.18 or line[:, 0].min() > x+.18:
+            continue
+        if name == "LOCKER FLAP":
+            low = max(low, line[:, 1].max()-z+.09)
+        else:
+            high = min(high, line[:, 1].min()-z-.09)
+    return round(float(low), 4), round(float(high), 4)
+
+
 def measured(lay, mount, v):
     from ..modular import Values
 
@@ -27,9 +42,10 @@ def measured(lay, mount, v):
             face.append((dz, row))
         return Values(v._module, dict(v._got, face=face))
     if mount == "door":
-        return Values(v._module, dict(v._got, skin=tuple(
+        seats = ladder_seats(lay)
+        return Values(v._module, dict(v._got, seats=seats, skin=tuple(
             round(float(r.body.side_at(x + dx, z + dz)) - y, 4)
-            for dx in (-.14, .14) for dz in (-.43, .43))))
+            for dx in (-.14, .14) for dz in seats)))
     cx, length, _ = r.blocks[0].vent
     # Keep even the rear of a lamp bowl forward of the 30 mm hatch surround.
     return Values(v._module, dict(v._got, advance=round(max(0, cx + length/2 + .14 - x), 4),

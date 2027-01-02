@@ -18,6 +18,16 @@ def _head(v, h, w, d, mat, panes):
     return Cab.mirror_head(SimpleNamespace(near=True, close=v.close), h, w, d, mat, panes)
 
 
+def _foot(b, x, y, z, size, mat):
+    b.add(rbox("MIRROR FOOT", mat, size, (x, y, z), .010))
+    if b.v.close:
+        w, d, h = size
+        b.add(rbox("MIRROR SEAL", "rubber", (w+.01, .012, h+.01), (x, y-d/2, z), .004, 1))
+        for sign in (-1, 1):
+            a = x+sign*(w/2-.014)
+            b.add(tube("FOOT SCREW", "steel", [(a, y, z), (a, y+d/2+.006, z)], .007, 6))
+
+
 def painted(v):
     """One tall head in the cab's colour with its indicator on the front, a dark shell behind it, on two short arms."""
     b = Bench(v)
@@ -25,7 +35,11 @@ def painted(v):
     b.add(*[p.moved(t=(x, y, .05)) for p in _head(v, .66, .225, .150, "body", ((-.47, .18), (.20, .47)))])
     b.add(tube("MIRROR ARM", "black", [(-.045, -.012, .27), (.02, .07, .285), (.05, .16, .275)], .020, v.pick(9, 7, 4)), tube("MIRROR ARM", "black", [(.0, -.004, -.24), (.03, .07, -.250), (.05, .16, -.225)], .020, v.pick(9, 7, 4)))
     if v.near:
-        b.add(rbox("MIRROR FOOT", "black", (.12, .05, .10), (-.045, .008, .27), .014), rbox("MIRROR FOOT", "black", (.12, .05, .10), (.0, .014, -.24), .014))
+        _foot(b, -.045, .008, .27, (.12, .05, .10), "black")
+        _foot(b, 0, .014, -.24, (.12, .05, .10), "black")
+        if v.close:
+            b.add(tube("INDICATOR LOOM", "rubber", [(-.078, -.02, .25), (-.078, .046, .25),
+                                                     (-.04, .058, .26), (.02, .07, .285)], .004, 6))
     b.lamp("MIRROR INDICATOR", "turn_mirror.L", "indicator", (.010, .080, .018), (x + .070, y - .004, .16), (1, 0, 0), .004, "lens_amber", function="left")
     return b.done()
 
@@ -38,7 +52,8 @@ def frame(v):
     for z, h in ((.075, .42), (-.235, .15)):
         b.add(*[p.moved(t=(.052, .225, z)) for p in _head(v, h, .200, .070, "chrome", ((-.47, .47),))])
     if v.near:
-        b.add(rbox("MIRROR FOOT", "chrome", (.10, .04, .07), (-.04, .004, .30), .010), rbox("MIRROR FOOT", "chrome", (.10, .04, .07), (.0, .010, -.27), .010))
+        _foot(b, -.04, .004, .30, (.10, .04, .07), "chrome")
+        _foot(b, 0, .010, -.27, (.10, .04, .07), "chrome")
     return b.done()
 
 
@@ -56,6 +71,11 @@ def _sheet(f, mat, half, reach, drop, sag=.012, up=.0, thick=.007, off=.045):
         for k in (.25, .85):
             for s in (1, -1):
                 q = f.at(s * k * half, up, 0).reshape(3)
+                if f.v.close:
+                    f.add(rbox("VISOR PAD", "rubber", (.014, .08, .054), (q[0], q[1], q[2]-.032), .005, 1),
+                          rbox("VISOR RETURN", "black", (.016, .03, .04), (q[0]+off, q[1], q[2]-.018), .004, 1))
+                    for dy in (-.029, .029):
+                        f.add(tube("VISOR BOLT", "steel", [q+[0, dy, -.032], q+[.013, dy, -.032]], .007, 6))
                 f.add(rbox("VISOR FOOT", "black", (off + .05, .03, .024), (q[0] + off / 2, q[1], q[2] - .032), .006, 1))
 
 
@@ -75,6 +95,10 @@ def lit(v):
     for i, k in enumerate((.28, .72)):
         at = f.at(k * a, -.012, .045 + .118).reshape(3)
         p = rbox("VISOR LAMP HOUSING", "gloss", (.030, .200, .060), (at[0] - .008, at[1], at[2]), .010, 1 if f.near else 0)
+        if v.close:
+            mount = f.at((.25 if i == 0 else .85)*a, .018, 0).reshape(3)
+            f.pair([tube("VISOR WIRE", "rubber", [mount- [.012, 0, 0], mount+[.064, 0, 0],
+                                                  at-[.046, 0, .01], at], .004, 6)])
         f.pair([p])
         f.lamp("VISOR LAMP", f"visor_{i + 1}.L", "main", (.010, .180, .042), (at[0] + .010, at[1], at[2]), (1, 0, 0), .004, "lens_white", both=True)
     return f.done()

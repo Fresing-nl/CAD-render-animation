@@ -25,6 +25,11 @@ def deflectors(v):
     if v.near:
         out += [bar("FAIRING EDGE", "rubber", [(x1 + .100, y - .014, .10), (x1 + .004, y - .014, h - .08)], [(-.030, -.006), (.004, -.008), (.004, .008), (-.030, .006)], [1.0, 0, 0], angle=30)]
         for z in (h * .18, h * .52, h * .86):
+            if v.close:
+                out.extend([rbox("FAIRING PAD", "rubber", (.018, .095, .08), (.003, y-.26, z), .005, 1),
+                            rbox("FAIRING PLATE", "steel", (.010, .090, .074), (-.01, y-.26, z), .004, 1),
+                            S.bolts("FAIRING SCREW", "steel", [(-.015, y-.26+dy, z) for dy in (-.032, .032)],
+                                    (-1, 0, 0), .013, .008)])
             out += [tube("FAIRING ARM", "chassis", [(-.01, y - .26, z), (x1 * .55, y - .034, z)], .014, 8 if v.close else 5), rbox("FAIRING STAY", "chassis", (-x1 * .80, .016, .045), (x1 * .52, y - .036, z), .004, 1)]
         if v.close:
             out += [S.bolts("FAIRING BOLT", "steel", [(x, y - .044, z) for x in (x1 * .25, x1 * .75) for z in (h * .18, h * .52, h * .86)], (0, -1, 0), .016, .010), *[tube("FAIRING HINGE", "steel", [(-.012, y - .035, z - .05), (-.012, y - .035, z + .05)], .009, 8) for z in (h * .18, h * .52, h * .86)]]
@@ -170,7 +175,7 @@ def hydrogen(v):
 
 
 MODULES = (
-    Thing("deflectors", "Air deflectors", deflectors, weight=5, where="behind", asks=("gap", "cab_roof", "cab_width", "frame_z"), high=lambda v: v.cab_roof - v.frame_z - .35,
+    Thing("deflectors", "Air deflectors", deflectors, weight=5, where="behind", mount="back_wall", asks=("gap", "cab_roof", "cab_width", "frame_z"), high=lambda v: v.cab_roof - v.frame_z - .35,
           needs=(("-side_fairings", "This cab brings its own side fairings, as long as there is room for them"),)),
     Thing("stack", "Upright exhaust", stack, weight=2, where="behind", asks=("cab_roof", "frame_z"), room=lambda v: .32, high=lambda v: v.cab_roof - v.frame_z, mass=.12),
     Thing("intake", "Raised air intake", intake, weight=2, where="behind", asks=("cab_roof", "frame_z"), room=lambda v: .28, needs=(("-air_intake", "This cab has its raised air intake already"),)),

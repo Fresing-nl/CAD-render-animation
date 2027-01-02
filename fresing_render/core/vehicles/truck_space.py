@@ -591,6 +591,13 @@ class Layout:
                         self.clash(f"{t.label}: there is no room on this cab" if out else already(t, hit),
                                    name, *(("cab", *(f.slot.id for f in self.parts)) if out else (hit.slot,) if hit.role == "part" else ()), entry=(name, k))
                     continue
+                if i == "ladder":
+                    from .extras._mounts import ladder_seats
+                    low, high = ladder_seats(self)
+                    if high-low < .45:
+                        if k < mine:
+                            self.clash("Ladder: too little space between the window and locker", name, "cab", entry=(name, k))
+                        continue
                 taken.append((t, rects))
                 at = (M.at[0], M.at[1], M.at[2] + self.drop)
                 self.puts.append(Put(t, name, k, own, tuple(round(c, 4) for c in at)))
@@ -607,7 +614,14 @@ class Layout:
         got, chosen = self.many(name)
         tag = self.brings.get(name)
         if tag and not any(tag in F.module("thing", i).gives for i, _o in got):
-            t = next((m for m in F.modules("thing") if tag in m.gives and m.where == name), None)
+            if tag == "beacon":
+                # Keep the front rail free where the normal rear feet fit.
+                # A low sleeper can have a fairing instead of a rear mount.
+                rear = "roof_rear" in self.seam.mounts and "roof_rear" not in self.parts.held
+                rear = rear and not any(i == "spoiler" for i, _ in got)
+                t = F.module("thing", "beacons" if rear else "front_beacons")
+            else:
+                t = next((m for m in F.modules("thing") if tag in m.gives and m.where == name), None)
             if t is not None:
                 got = [*got, (t.id, {})]
         return got, chosen
