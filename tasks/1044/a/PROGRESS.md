@@ -1,5 +1,7 @@
 # 1044a – A changed model keeps its motion
 
+2 Jan 00:04 UTC · The packaged Update window passed. Fixed the extra window during paint updates and regenerated the two PC check references. 44 local checks pass. Windows install timed out in the previous run. Requesting the full checks again.
+
 1 Jan 23:32 UTC · GitHub stopped at precheck for missing test times. Measured the three new files with the repository tool. All 14 passed again and the branch timing check now passes. Requesting the corrected full run.
 
 1 Jan 23:28 UTC · The guide and report are ready. The local browser found tall Motion and Scene contents, identical in markup to main. The packaged desktop check needs Blender 5.2. Requesting the full GitHub run with this push.

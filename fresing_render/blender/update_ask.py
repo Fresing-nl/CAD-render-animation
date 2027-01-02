@@ -62,7 +62,8 @@ def first(op, context, root, job) -> bool:
     except Exception as exc:  # noqa: BLE001 – a look ahead that fails never stops an update: the update says why itself
         print("Fresing Render: the look before the model update failed:", exc)
         return False
-    if p.quiet and not p.motion:
+    # Import adds a still camera. Its presence alone must not interrupt a change of import settings.
+    if p.quiet and all(kind == "Camera" and state == "kept" for kind, _, state, _ in p.motion):
         return False
     STATE.clear()
     STATE.update(root=root.name, folder=job.cache_dir, preview=p, answers={}, order=[r.uid for r in p.rows], items={},

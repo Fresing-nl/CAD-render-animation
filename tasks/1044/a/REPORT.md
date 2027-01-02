@@ -43,9 +43,17 @@ A picked axis now has its part ID on the joint. The joint frame at zero and the 
 
 - A STEP file gives geometry and placements. A single round feature replaced by an unrelated single feature may look like a move. A moved flat face that cannot be confirmed at its old local point needs another pick. A warning does not stop playback. Forcing a turn with a known bad axis can still give large drift. Check marked joints first.
 - The lane offer needs all saved clicks to match new parts with one common transform and a unique nearest neighbour. Partial patterns, equal neighbours and cables without saved clicks need manual routing. The report stores the most recent update. It records the update. Check safety again after subsequent edits.
-- The packaged extension built. The local desktop Blender 4.3.2 refused the extension's 5.2 minimum, and this machine lacks xvfb-run. The packaged test in `tools/ui_test_update_look.py` now checks Motion before the choices and after Update as part of the existing click, cancel, apply and Undo flow. Its result and the desktop picker and confirmation controls still need verification on a supported desktop. The final push requests the full GitHub run. This report precedes the verdict.
+- The packaged extension built. The local desktop Blender 4.3.2 refused the extension's 5.2 minimum, and this machine lacks xvfb-run. The packaged test in `tools/ui_test_update_look.py` now checks Motion before the choices and after Update as part of the existing click, cancel, apply and Undo flow. The packaged update-window test passed in GitHub job r32. The new axis-picker shortcut and the cleanup dialog were not separately mouse-tested here. The final push requests the full GitHub run. This report precedes the verdict.
 - The brief specified GPT-6.3 Astra · High. This session identifies itself as Codex based on GPT-6. The exact variant and effort are unavailable here. High is appropriate for the geometry and recovery risks.
 
 ### GitHub precheck correction
 
 [Run 53216365838](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53216365838) stopped before the test jobs. The local precheck had passed in checks-only mode. The push check also requires measured times on new test files. Ran `tools/ci_status.py --time` on all three files. All 14 passed again. Planner times are 42 s for lanes, 21 s for loops and 28 s for motion. The branch-specific timing check now reports no errors. The correction requests a fresh full run.
+
+### Full run corrections
+
+[Run 53216845622](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53216845622) passed precheck and the packaged Update window with its new motion assertions (real app r32). It caught two outdated test references and a paint-only update waiting for a second window because of the default still camera. The same interruption affected the packaged import settings test (r40).
+
+- Regenerated `tests/data/functions_dump.json` and `tests/data/pccheck_dump_0585d1.json` with the respective split tests' `--write` commands. Only the new PC check and its registration were added.
+- An unchanged camera alone no longer opens a second window. The report retains the camera. The failed settings cases reproduced locally and now pass. Ten update-related import settings tests and 34 function list, PC check, model update and motion tests passed with these corrections.
+- Windows install i hit its 15-minute timeout. Its missing self-test report and incomplete uninstall were also reported. No installer changes on this task. All six Linux follow-up jobs passed. The new push requests the full checks again after the failures above.
