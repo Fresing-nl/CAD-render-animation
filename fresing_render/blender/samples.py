@@ -105,7 +105,15 @@ def add(scene, kind):
 def remove(scene, pieces=None):
     tokens = {r[TAG] for r in (roots(scene) if pieces is None else pieces)}
     owned = {o for o in scene.objects if o.get(TAG) in tokens}
-    from . import joints
+    from . import joints, machining
+    mill = machining.settings(scene)
+    for index in reversed(range(len(mill.bits))):
+        if mill.bits[index].obj in owned:
+            machining.remove_bit(scene, index)
+    if mill.finished in owned:
+        machining.set_finished(scene, None)
+    if mill.workpiece in owned:
+        machining.set_workpiece(scene, None)
     gone = []
     for joint in scene.fresing.joints:
         members = set(joints.members(joint))

@@ -263,10 +263,7 @@ def test_empty_tabs_have_no_import_warning(fresh, monkeypatch):
     said = []
     monkeypatch.setattr(ui_top, "hint", lambda layout, context, text, *a, **k: said.append(text))
     assert bpy.context.scene.fresing.model_count == 0
-    try:
-        ui_top.FRESING_PT_tabs.draw(type("P", (), dict(layout=_Rec([])))(), bpy.context)
-    except Exception:  # noqa: BLE001
-        pass
+    ui_top.FRESING_PT_tabs.draw(type("P", (), dict(layout=_Rec([])))(), bpy.context)
     assert not any(t.startswith("Import a model first") for t in said), said
 
 

@@ -9,7 +9,7 @@ MACHINE, MODEL, ANYTHING = "machine", "model", "anything"
 # Make's outputs (``ui_top.OUTPUTS`` keys) that work on the place alone; every other one needs a machine
 PLACE_OUTPUTS = ("still", "anim", "queue")
 
-NO_MODEL = "Import a model first (1 Import)."
+NO_MODEL = "This output needs an imported machine. Add one in 1 Import."
 NEXT_PLACE = "Next: 1 Import – bring in the machine, or render the place as it is."
 
 
@@ -95,10 +95,9 @@ def output_why(scene, key: str) -> str:
     if output_ok(scene, key):
         return ""
     if key in PLACE_OUTPUTS:
-        return NO_MODEL
+        return "Open a project to use this output."
     if has(scene, ANYTHING):
-        return "This one is made of the machine: import a model first (1 Import). Picture and Animation can show " \
-               "the place as it is."
+        return NO_MODEL + " Picture and Animation can show the place as it is."
     return NO_MODEL
 
 

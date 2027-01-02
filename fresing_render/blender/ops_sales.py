@@ -39,14 +39,7 @@ class FRESING_OT_brochure(bpy.types.Operator):
         b = core.BROCHURES.get(properties.preset)
         if b is None:
             return cls.__doc__
-        return f"{b.tip}. Frame the selection or machine in this light. Check the view before rendering"
-
-    @classmethod
-    def poll(cls, context):
-        if not _has_model(context):
-            cls.poll_message_set("Import a model first")
-            return False
-        return True
+        return f"{b.tip}. Frame the selection, machine or scene in this light. Check the view before rendering"
 
     def execute(self, context):
         try:

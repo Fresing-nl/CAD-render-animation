@@ -33,8 +33,6 @@ def apply_brochure(scene, bid: str, camera: bool = True) -> dict:
     weather only – the e-mail clip fits its own). Returns {"camera", "fitted"}. Raises RuntimeError in plain words."""
     from . import animation, cameras, props, view_colours, weather, world
     s = scene.fresing
-    if s.model_count <= 0:
-        raise RuntimeError("Import a model first")
     b = core.BROCHURES[bid]
     cleared = animation.has_keys(scene)
     if cleared:                                  # a built animation would put its own camera and weather back
@@ -73,6 +71,10 @@ def apply_brochure(scene, bid: str, camera: bool = True) -> dict:
         s.last_message = f"Light: {b.label}" + (TOOK_OFF if cleared else "")
         return {"camera": None, "fitted": None}
     cam = cameras.turntable_camera(scene, 0.0, 20.0, lens=b.lens, tag=TAG, name=CAMERA)
+    if s.model_count <= 0:
+        scene.camera = cam
+        s.last_message = f"Brochure picture: {b.label} – check the scene in camera view." + (TOOK_OFF if cleared else "")
+        return {"camera": cam, "fitted": None}
     fitted, warning, selected = cameras.fit_brochure(cam, scene, b)
     scene.camera = cam
     subject = "selection" if selected else "machine"

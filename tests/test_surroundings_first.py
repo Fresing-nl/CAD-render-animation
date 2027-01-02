@@ -180,6 +180,9 @@ def test_empty_project_opens_every_section_and_scene_output(scene):
     from fresing_render.blender import ui_top
     assert not SF.has(scene, SF.ANYTHING) and SF.place_kinds(scene) == []
     assert _sections(scene) == ALL
+    for section in ALL:
+        assert ui_top.shows_section(bpy.context, section), section
+        assert getattr(bpy.types, section).poll(bpy.context), section
     assert SF.import_status(scene) == ""
     assert ui_top.next_step(scene)[0].startswith("Start here")
     for key in ("still", "anim", "queue"):
@@ -200,7 +203,7 @@ def test_the_gates_of_point_1(scene):
     for key in ("still", "anim", "queue"):
         assert SF.output_ok(scene, key) and SF.output_why(scene, key) == ""
     for key in ("web", "product", "turn"):
-        assert not SF.output_ok(scene, key) and "import a model first" in SF.output_why(scene, key)
+        assert not SF.output_ok(scene, key) and "imported machine" in SF.output_why(scene, key)
     # the section panels' own polls agree with the tabs
     assert ui_top.shows_section(bpy.context, "FRESING_PT_scene")
     assert ui_top.shows_section(bpy.context, "FRESING_PT_structure")
@@ -255,6 +258,14 @@ def test_samples_are_parts_but_never_the_first_import(scene):
     assert {p.name for p in build.iter_parts(scene)} == parts
     assert _sf().machines(scene) == [machine] and not samples.roots(scene)
     assert not bpy.ops.fresing.sample_remove.poll()
+
+
+def test_brochure_before_import(scene):
+    from fresing_render.core.sales import BROCHURE_ORDER
+    for preset in BROCHURE_ORDER:
+        assert bpy.ops.fresing.brochure(preset=preset) == {"FINISHED"}
+        assert scene.camera and scene.camera.get("fr_brochure")
+        assert "check the scene" in scene.fresing.last_message
 
 
 def test_scene_jobs_before_import(scene):
@@ -332,3 +343,15 @@ def test_remove_sample_takes_its_joint_with_it(scene):
     assert bpy.ops.fresing.sample_remove() == {"FINISHED"}
     assert not scene.fresing.joints
     assert not list(scene.objects)
+
+
+def test_remove_sample_milling_parts(scene):
+    from fresing_render.blender import machining, samples
+    bit = samples.add(scene, "cylinder").children[0]
+    stock = samples.add(scene, "box").children[0]
+    machining.add_bit(scene, bit)
+    machining.set_workpiece(scene, stock)
+    mill = machining.settings(scene)
+    assert mill.bits and mill.workpiece == stock
+    assert bpy.ops.fresing.sample_remove() == {"FINISHED"}
+    assert not mill.bits and not mill.workpiece and not mill.workpiece_uid

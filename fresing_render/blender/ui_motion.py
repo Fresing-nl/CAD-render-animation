@@ -1265,7 +1265,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         layout = self.layout
         scene = context.scene
         s = scene.fresing
-        steps(layout, context, [f"Make joints and poses in {where('motion')}",
+        steps(layout, context, [f"Start with a camera move, or set up joints in {where('motion')}",
                                 "+ below adds an animation",
                                 "Add steps: joint moves, poses, camera, show/hide",
                                 "Build & play, then Render animation"],

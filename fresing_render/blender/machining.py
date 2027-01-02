@@ -341,7 +341,7 @@ def set_workpiece(scene, ob) -> None:
     if old is not None:
         _give_back(scene, old)
     s.workpiece = ob
-    s.workpiece_uid = ob.get(build.PROP_UID, "")
+    s.workpiece_uid = ob.get(build.PROP_UID, "") if ob is not None else ""
     if ob is not None and s.enabled:
         _take_workpiece(scene, ob)
     mark_stale(scene)
