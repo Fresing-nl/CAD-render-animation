@@ -18,7 +18,7 @@ SCENE_PROPS = {
 
 
 class FRESING_OT_life(bpy.types.Operator):
-    """Read the scene and put animals where there is room. Build checks their paths again for the whole film"""
+    """Put animals where there is room. Build checks the film again. Leave fish out of survey work. Viewers may think they were seen there"""
     bl_idname = "fresing.life"
     bl_label = "Add life"
     bl_options = {"UNDO", "INTERNAL"}

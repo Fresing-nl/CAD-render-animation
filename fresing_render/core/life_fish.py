@@ -160,6 +160,10 @@ def swim(xyz, fps, length, phase, roll=0.):
     return Track(xyz, np.column_stack((np.broadcast_to(roll, yaw.shape), pitch, yaw)), pose)
 
 
+class MarineKind(Kind):
+    """Uses the underwater finish in the Blender player."""
+
+
 def fish(key, label, paths):
-    return Kind(key, label, lambda w: w.sea and "mackerel" in w.extra, partial(paths, key),
+    return MarineKind(key, label, lambda w: w.sea and "mackerel" in w.extra, partial(paths, key),
                 partial(shape, key), FISH[key][0]*.54, 7., camera_min=1.5)

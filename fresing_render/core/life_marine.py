@@ -3,8 +3,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .life import Track, distance
-from .life_fish import FISH, STEPS, TAU, swim
+from .life import Batch, Track, clear, distance
+from .life_fish import FISH, STEPS, TAU, MarineKind, swim
 
 
 @dataclass
@@ -186,7 +186,40 @@ def plaice(key, w, amount, rng):
         pos = xy+travel[:, None]*[np.cos(yaw), np.sin(yaw)]
         phase = travel/(.65*FISH[key][0]*scale)
         pose = np.where((u > 0) & (u < 2.3), (phase*STEPS).astype(int) % STEPS, STEPS)
-        track = bottom(w, pos, yaw, pose, scale, lift)
+        track = bottom(w, pos, yaw, pose, scale, lift+.003*scale)
         if track is not None:
             track.rot[:, 1] -= .26*ease(u/.15)*ease((.42-u)/.26)
+            if (u > 0).any():
+                origin = np.tile(track.xyz[0], (w.frames, 1))
+                if w.extra["mackerel"].slide is not None:
+                    origin += w.extra["mackerel"].slide
+                dust = Track(origin, np.tile(track.rot[0], (w.frames, 1)),
+                             np.where(u < 2.4, (u*12).astype(int), 0), scale)
+                if clear(w, dust, .41*scale, 1.5):
+                    track.cloud = dust
             yield track
+
+
+def sand(pose, far):
+    """A low puff left at take-off. Grains fan out, lift and settle at different rates."""
+    rng = np.random.default_rng(180)
+    n = 68 if far else 245
+    t = pose/29.
+    v = rng.uniform(-1, 1, (n, 3))
+    u = np.minimum(1., t*rng.uniform(1., 2.3, n))
+    p = v*[.16+.1*t, .074+.14*t, 0]
+    p[:, 2] = .006 + (.085+.08*v[:, 2])*np.sin(np.pi*u**.68)
+    size = rng.uniform(.007, .033, n)*(1.55 if far else 1.)*(u < 1)*(pose != 0)
+    points = p[:, None]+size[:, None, None]*np.array([[1, 0, 0], [-.5, .86, 0], [-.5, -.86, 0], [0, 0, 1]])
+    faces = [(j, j+1, j+2) for j in range(0, n*4, 4)]
+    for j in range(0, n*4, 4):
+        faces.extend([(j, j+1, j+3), (j+1, j+2, j+3), (j+2, j, j+3)])
+    c = np.tile([.54, .416, .26, .21], (n, 1))
+    c[:, 3] *= (1-u)**1.4
+    return points.reshape(-1, 3), faces, np.repeat(c, 4, axis=0)
+
+
+def sand_batch(batch):
+    # Only emit for fish which passed ALL checks, including competition for the same place.
+    return Batch(MarineKind("sand", "Disturbed sand", None, None, sand, .41, 7., 1.5),
+                 batch.far, [t.cloud for t in batch.tracks if hasattr(t, "cloud")])

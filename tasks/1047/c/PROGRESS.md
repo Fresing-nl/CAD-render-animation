@@ -1,5 +1,8 @@
 # 1047c · Under water
 
+**16:41 UTC** · Two plaice in a Cycles check. The left one has just left the sand. Add life repeats after saving and reopening. Next come the films and the other animals.
+![A plaice rises behind the cable, low sample count](bed.jpg)
+
 **16:35 UTC** · Six fish drawn. The shoal opens and closes for a moving cable in the path test. Next come the sea reader and sand cloud.
 ![Horse mackerel, pouting, cod, sprat, wrasse and plaice at different scales](fish.jpg)
 

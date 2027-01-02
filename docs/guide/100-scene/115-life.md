@@ -13,3 +13,10 @@ Birds are off when you start. For a picture or film outdoors, choose the backgro
 Gulls glide and land on water. A moving vehicle can flush a row of birds. Watch from at least four metres away.
 Check your shot before sending it to a customer. Birds are scenery. They stay out of the parts list, clash check,
 Client view, lifting plans and the **3D web page**. For a lifting plan with a picture, remove life and render a fresh picture.
+
+For an underwater shot, choose **Open sea** and put the camera under the surface. Keep at least 1.5 metres
+between the camera and fish. Horse mackerel, pouting and sprat swim in groups. Cod and wrasse stay close to
+cover. Look for plaice on sand. A plaice may dart away and lift a little sand.
+
+**Leave life off for survey work.** Someone watching could take the fish for animals seen at the site.
+Click **Remove life** before making the survey picture or film. The same exclusions apply to fish and birds.

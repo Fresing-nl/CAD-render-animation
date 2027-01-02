@@ -123,15 +123,25 @@ def table(scene, name, col, pos, rot, pose, scale, first):
 
 
 def draw(scene, batches):
+    from ..core.life_fish import MarineKind
+    from ..core.life_marine import sand_batch
+    from .life_mackerel import finish
     for batch in batches:
         kind, tracks = batch.kind, batch.tracks
         name = "Life " + kind.label + (" far" if batch.far else "")
         numbers, index = np.unique(np.stack([t.pose for t in tracks], 1), return_inverse=True)
         poses = (kind.shape(int(n), batch.far) for n in numbers)
-        col = shapes(name, poses, material())
+        mat = material()
+        if isinstance(kind, MarineKind):
+            finish(mat, kind.id)
+        col = shapes(name, poses, mat)
         table(scene, name, col, np.stack([t.xyz for t in tracks], 1),
               np.stack([t.rot for t in tracks], 1), index.reshape(-1, len(tracks)),
               [t.scale for t in tracks], scene.frame_start)
+        if kind.id == "plaice":
+            clouds = sand_batch(batch)
+            if clouds.tracks:
+                draw(scene, [clouds])
 
 
 def remove(scene):
@@ -311,7 +321,7 @@ def _read(scene, world):
     static, moving, model = [], [], []
     vessel = None
     for ob in scene.objects:
-        if ob.type not in {"MESH", "CURVE"} or ob.get("fr_life"):
+        if ob.type not in {"MESH", "CURVE"} or ob.get("fr_life") or ob.get("fr_uw_role"):
             continue
         if ob.hide_render and not ob.animation_data:
             continue
