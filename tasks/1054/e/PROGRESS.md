@@ -1,5 +1,8 @@
 # 1054e – Start, open, first click, save
 
+**21:48 UTC** • Clicking a hedge now finishes one shape in the test instead of all 37. Choosing Full plants in the view fills the other 36. Next I’ll finish the save and guide checks.
+![Shapes needed for the hedge click](pick.jpg)
+
 **21:46 UTC** • The farm and coast return sooner. The farm still takes longer to finish. All four projects matched after save and backup. Next I’ll check the first hedge click and full plant detail.
 ![Open time in seconds on the farm and the coast](times.jpg)
 

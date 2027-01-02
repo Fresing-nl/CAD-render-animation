@@ -175,6 +175,10 @@ How the wheel and the drag follow the pointer: [Zoom and turn where the pointer 
 7. A render window opens and the picture builds up. Wait for **Saved: …**. **Open** and **Show in folder**
    appear under **Render image**. If it says **Not saved: …**, click **Save picture…** and choose a folder and name.
 
+When you reopen a **Real place**, the ground can appear while fences, gardens and plant detail
+are still coming in. The bar at the top of the 3D view shows how many shapes are left. You can
+move around straight away. If you save or start a picture or film, the app finishes those shapes first.
+
 For a better picture: Quality **Final**, another camera angle (**3/4 hero, low** under **Camera**, or
 turn the view and click **Where I look now**), and **Live preview** to judge the light first.
 
