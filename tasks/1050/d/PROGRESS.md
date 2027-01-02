@@ -1,5 +1,8 @@
 # 1050d – An animator’s day
 
+**16:54 UTC · [Yard film](yard.mp4)** — The box lands and follows the flatbed using the editor workaround. All three films decoded. Next I’ll finish the guide checks and send the full run.  
+![Crane picking up and loading the box and truck leaving the yard](yard.jpg)
+
 **16:50 UTC · [Box label](named.jpg)** — All 36 crane and pointer checks passed, including a renamed load. The latest brief from main is on this branch. Next I’ll finish the report and check the exported films.  
 ![Before and after the change to the lift point list](names.jpg)
 
