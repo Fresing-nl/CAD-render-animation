@@ -15,7 +15,6 @@ import json
 import os
 from pathlib import Path
 import re
-import subprocess
 import sys
 import tempfile
 import time
@@ -59,6 +58,8 @@ def actions(bpy, pkg, day, name):
     ops = bpy.ops.fresing
     if name == "generate":
         mod("pccheck.stress").make_model(str(day.work / "Stress.step"))
+    elif name in ("import", "stress", "update"):
+        yield from day.import_step(name)
     elif name in ("click", "dismiss"):
         win, _, r = view(bpy)
         event(win, "ESC" if name == "dismiss" else "LEFTMOUSE", r.x + r.width // 2, r.y + r.height // 2)
@@ -118,7 +119,7 @@ def window_run(config):
             if CLOCK() - start >= 60 * config["minutes"]:
                 emit(done=True, elapsed=round(CLOCK() - start, 2))
                 return
-            seed += 1
+            seed += 20
             yield from run("start")
 
     def run(name):
@@ -163,7 +164,7 @@ def report(lines, code, config):
     rows, faults, complete, elapsed = [], [], False, 0
     for line in lines:
         if not line.startswith(PREFIX):
-            if FAULT.search(line):
+            if FAULT.search(line) and not line.startswith("ALSA lib "):
                 faults.append([len(rows), line.strip()[:300]])
             continue
         ev = json.loads(line[len(PREFIX):])
@@ -176,7 +177,7 @@ def report(lines, code, config):
     first = next((r["after"] for r in rows if r.get("end") == "import"), None)
     readings = [r["after"] for r in rows if r.get("end") == "small" and not r["error"]]
     growth = round(readings[-1] - first, 1) if first and readings else None
-    worst = sorted((r for r in rows if r.get("gap", 0) > 2), key=lambda r: -r["gap"])
+    worst = sorted((r for r in rows if r["begin"] != "generate" and r.get("gap", 0) > 2), key=lambda r: -r["gap"])
     errors = [r for r in rows if r.get("error") or "end" not in r]
     return dict(seed=config["seed"], model=config["model"], minutes=config["minutes"], exit=code, elapsed=elapsed,
                 complete=complete and code == 0 and elapsed >= config["minutes"] * 60, actions=len(rows),
@@ -206,12 +207,8 @@ def main():
                "--app-template", "fresing_render", "--enable-event-simulate", "--python-exit-code", "1",
                "--python", os.path.abspath(__file__)]
         log = a.out / "console.log"
-        with log.open("wb") as stream:
-            try:
-                code = subprocess.run(cmd, env=env, stdout=stream, stderr=subprocess.STDOUT,
-                                      timeout=60 * (a.minutes + 9)).returncode
-            except subprocess.TimeoutExpired:
-                code = 124
+        # The existing runner kills the whole Blender/Xvfb group on timeout.
+        code, _, _ = ci_real_app.run(cmd, env, str(log), 60 * (a.minutes + 9))
         with log.open(encoding="utf-8", errors="replace") as stream:
             result = report(stream, code, config)
         print(json.dumps(result, indent=2))

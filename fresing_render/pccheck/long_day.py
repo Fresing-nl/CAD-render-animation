@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 import random
+import time
 from pathlib import Path
 
 
@@ -47,7 +48,7 @@ def finished(result):
     check(result == {"FINISHED"}, f"operator returned {result}")
 
 
-def state(scene):
+def state(scene, previous=None):
     """Compare actual scene membership, placement, looks and animation, not just counts."""
     from ..blender import build, joints
     s = scene.fresing
@@ -58,6 +59,7 @@ def state(scene):
     result = dict(looks=groups, steps=steps, joints=motors, copies=copies, sea=(s.background, s.sea.type),
                   camera=scene.camera and scene.camera.name)
     objects = {}
+    prior = previous["objects"] if previous else {}
     for ob in scene.objects:
         # Blender may not evaluate a hidden floor's matrix. Underwater helpers are
         # built lazily for cameras. Ignore only the invisible, inactive helpers.
@@ -65,11 +67,16 @@ def state(scene):
                 (ob.name == "FR Floor" and ob.get("fr_helper"))):
             continue
         mesh = ob.data if ob.type == "MESH" else None
-        objects[ob.name] = (ob.type, ob.parent and ob.parent.name, ob.get(build.PROP_GROUP),
-                            tuple(round(v, 4) for row in ob.matrix_world for v in row),
-                            (len(mesh.vertices), len(mesh.polygons)) if mesh else None,
-                            tuple(slot.material and slot.material.name for slot in ob.material_slots),
-                            ob.hide_render, ob.hide_viewport, ob.instance_collection and ob.instance_collection.name)
+        item = (ob.type, ob.parent and ob.parent.name, ob.get(build.PROP_GROUP),
+                tuple(round(v, 4) for row in ob.matrix_world for v in row),
+                (len(mesh.vertices), len(mesh.polygons)) if mesh else None,
+                tuple(slot.material and slot.material.name for slot in ob.material_slots),
+                ob.hide_render, ob.hide_viewport, ob.instance_collection and ob.instance_collection.name,
+                round(ob.data.lens, 4) if ob.type == "CAMERA" else None)
+        # Reuse the immutable Python record for an unchanged object. Keeping ten
+        # complete Stress scenes in the probe would inflate the app's memory reading.
+        old = prior.get(ob.name)
+        objects[ob.name] = old if old == item else item
     result["objects"] = objects
     return result
 
@@ -101,7 +108,8 @@ class Day:
     def snapshot(self):
         import bpy
         bpy.context.view_layer.update()
-        return state(bpy.context.scene)
+        previous = self.history[self.position] if self.history else self.saved.get(self.base)
+        return state(bpy.context.scene, previous)
 
     def store(self, path, save=None):
         import bpy
@@ -119,20 +127,42 @@ class Day:
         finished(bpy.ops.wm.open_mainfile(filepath=str(path), load_ui=False))
         compare(self.saved[path], self.snapshot())
 
-    def prepare(self, action):
+    def import_step(self, action):
+        """Cold reads in the app are modal. Yield until Blender has handled the last timer event."""
         import bpy
-        from ..blender import maker_terrain as ground, maker_workshop, workspaces
-        from . import checks, estate
+        from ..blender import joints, ops_import, workspaces
+        from . import checks
         scene = bpy.context.scene
         if action == "import":
             workspaces.use_all(scene)
             scene.fresing.out_folder = str(self.work)
-            finished(bpy.ops.fresing.import_step(filepath=checks.CRANE_A, quality="draft"))
+        paths = {"import": checks.CRANE_A, "stress": str(self.work / "Stress.step"), "update": checks.CRANE_B}
+        result = bpy.ops.fresing.import_step(filepath=paths[action], quality="draft",
+                                             update_root="TEST.CRANE" if action == "update" else "")
+        if result == {"RUNNING_MODAL"}:
+            job = ops_import._ACTIVE_JOB
+            yield from wait_import(job)
+        else:
+            finished(result)
+        if action == "import":
+            checks._ob(scene, "BOOM")
             self.store(self.small)
         elif action == "stress":
-            finished(bpy.ops.fresing.import_step(filepath=str(self.work / "Stress.step"), quality="draft"))
             check(len(scene.objects) > 11000, "Stress model missing")
-        elif action == "place":
+        else:
+            s = scene.fresing
+            checks._ob(scene, "BOOM.LAMP")
+            j = s.joints.get("Boom")
+            check(j and joints.is_valid(j) and abs(joints.get_value(j) - math.radians(20)) < 1e-5, "lost boom joint")
+            check(s.animations["Lift"].blocks[0].joint == j.name, "lost step")
+            self.checkpoint(action)
+
+    def prepare(self, action):
+        import bpy
+        from ..blender import maker_terrain as ground, maker_workshop
+        from . import estate
+        scene = bpy.context.scene
+        if action == "place":
             t = ground.make(scene, 1000, 1000, 2.0)
             t.hills(amp=4, scale=120, seed=4, keep_flat=40, centre=ground._middle(t))
             ground.update(scene)
@@ -171,19 +201,17 @@ class Day:
             from ..blender import world
             s.background, s.sea.type = "SEA", "NORTH_SEA"
             world.apply(scene, s)
-        elif action == "update":
-            finished(bpy.ops.fresing.import_step(filepath=checks.CRANE_B, quality="draft", update_root="TEST.CRANE"))
-            checks._ob(scene, "BOOM.LAMP")
-            j = s.joints.get("Boom")
-            check(j and joints.is_valid(j) and abs(joints.get_value(j) - math.radians(20)) < 1e-5, "lost boom joint")
-            check(s.animations["Lift"].blocks[0].joint == j.name, "lost step")
         else:
             raise ValueError(action)
 
     def action(self, name):
         import bpy
-        from ..blender import lock
-        if name in ("import", "base", "stress", "place"):
+        from ..blender import lock, workspaces
+        if name in ("import", "stress", "update"):
+            # PC check runs in background and the import returns synchronously.
+            for _ in self.import_step(name):
+                raise RuntimeError("an interactive import needs the window driver")
+        elif name in ("base", "place"):
             self.prepare(name)
         elif name == "start":
             self.load(self.base)
@@ -204,11 +232,19 @@ class Day:
             self.project.unlink()
             self.saved.pop(self.project)
         elif name in ("client", "leave"):
-            lock.apply(bpy.context.scene, name == "client")
-            check(lock.ON[0] == (name == "client"), "Client view did not switch")
+            scene = bpy.context.scene
+            if name == "client":
+                self.workspace = workspaces.name_of(scene)
+                finished(bpy.ops.fresing.workspace_pick(name="Client view"))
+            else:
+                finished(bpy.ops.fresing.client_unlock())
+                check(workspaces.name_of(scene) == self.workspace, "wrong workspace after Client view")
+            check(lock.ON[0] == workspaces.locked(scene) == (name == "client"), "Client view did not switch")
         elif name in ("undo", "redo"):
-            self.position += -1 if name == "undo" else 1
+            target = self.position + (-1 if name == "undo" else 1)
+            check(0 <= target < len(self.history), "action outside the recorded history")
             finished(getattr(bpy.ops.ed, name)())
+            self.position = target
             compare(self.history[self.position], self.snapshot())
         else:
             if not self.history:
@@ -216,11 +252,26 @@ class Day:
                 self.history.append(self.snapshot())
                 self.position = 0
             self.edit(name)
-            snap = self.snapshot()
-            check(snap != self.history[-1], f"{name} changed nothing")
-            finished(bpy.ops.ed.undo_push(message=name))
-            self.history.append(snap)
-            self.position += 1
+            self.checkpoint(name)
+
+    def checkpoint(self, name):
+        import bpy
+        snap = self.snapshot()
+        check(snap != self.history[-1], f"{name} changed nothing")
+        finished(bpy.ops.ed.undo_push(message=name))
+        self.history.append(snap)
+        self.position += 1
+
+
+def wait_import(job, timeout=600):
+    # Do not call poll() here. The app's own modal operator must poll the
+    # reader and finish building the objects before we take the snapshot.
+    until = time.monotonic() + timeout
+    while not job.done:
+        check(time.monotonic() < until, "STEP reader did not finish")
+        yield
+    check(not job.error, job.error)
+    yield
 
 
 def short(ctx):

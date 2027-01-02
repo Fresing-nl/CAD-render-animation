@@ -1,5 +1,8 @@
 # 1055b – A whole working day without a fault
 
+**2 Jan, 22:37 Amsterdam** · The app reads STEP in the background. The robot now waits for it. Three local visits to the place left 925, 1,070 and 1,078 MiB extra.
+![After three visits to the place](place-returns.jpg)
+
 **2 Jan, 22:31 Amsterdam** · Retrying the ten-minute trial with the corrected collection of results.
 
 **2 Jan, 22:31 Amsterdam** · The first trial returned an empty report. I tested the collector with twenty sample records, one missing its file. On the local crane test, the third return used 250 MiB extra.

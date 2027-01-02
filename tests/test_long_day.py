@@ -69,3 +69,20 @@ def test_console_crash_and_memory():
     assert result["console_count"] == 1 and result["freezes"] == 1 and result["growth_mb"] == 305
     assert not report(lines[:4], 0, config)["complete"]
     assert report(lines[:4] + ['LONG_DAY {"done":true,"elapsed":3600}'], 0, config)["complete"]
+
+
+def test_modal_reader_does_not_finish_before_the_event_loop():
+    from types import SimpleNamespace
+    from fresing_render.pccheck.long_day import wait_import
+    job = SimpleNamespace(done=False, error="")
+    wait = wait_import(job)
+    next(wait)
+    next(wait)
+    job.done = True
+    assert list(wait) == [None]
+    job.error = "read failed"
+    with pytest.raises(RuntimeError, match="read failed"):
+        list(wait_import(job))
+    job.done = False
+    with pytest.raises(RuntimeError, match="did not finish"):
+        list(wait_import(job, timeout=0))

@@ -3122,6 +3122,22 @@
    "code": "ee429c0997a48fa4"
   },
   {
+   "id": "project.long_day",
+   "title": "A short working day with the test crane",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Change the look, add a joint, a step, a camera and copies. Undo and redo twice, update the model, enter and leave Client view, save, change projects and come back. Check the objects and settings after each undo, redo and reopen. Measure the slowest action and memory back at the small project.",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "project_long_day",
+   "code": "301958c34291da16"
+  },
+  {
    "id": "project.in_use_save",
    "title": "Never save over a colleague's open project",
    "since": "0.2.299",
@@ -9927,6 +9943,7 @@
   "place_remove",
   "place_use_setup_on",
   "project_in_use_save",
+  "project_long_day",
   "project_newer",
   "project_read_only",
   "project_reopen",
@@ -10285,6 +10302,7 @@
    "model.update_safe",
    "model.two_copies",
    "project.reopen",
+   "project.long_day",
    "project.in_use_save",
    "project.read_only",
    "project.newer",
@@ -11017,6 +11035,7 @@
     "model.update_safe",
     "model.two_copies",
     "project.reopen",
+    "project.long_day",
     "project.in_use_save",
     "project.read_only",
     "project.newer",
@@ -11976,6 +11995,7 @@
    "model.update_safe",
    "model.two_copies",
    "project.reopen",
+   "project.long_day",
    "project.in_use_save",
    "project.read_only",
    "project.newer",
