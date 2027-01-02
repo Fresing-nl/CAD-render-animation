@@ -154,6 +154,20 @@ def test_keyed_path_matches_evaluated_blender_and_tracks_zoom():
     for f in [1, 5]:
         cam.data.lens = f*10
         cam.data.keyframe_insert(data_path="lens", frame=f)
+    sc.frame_set(2)
+    for kind in ("PERSP", "ORTHO"):
+        cam.data.type = kind
+        if kind == "ORTHO":
+            for f in [1, 5]:
+                cam.data.ortho_scale = f*3
+                cam.data.keyframe_insert(data_path="ortho_scale", frame=f)
+            sc.frame_set(2)
+        simple = list(town._simple(sc, cam))
+        actual = list(town._evaluated(sc, cam))
+        for (_, projection), (_, lens) in zip(simple, actual):
+            np.testing.assert_allclose(projection, lens, atol=.00001)
+    cam.parent = bpy.data.objects.new("Camera trolley", None)
+    sc.collection.objects.link(cam.parent)
     assert town._simple(sc, cam) is None
     views = town.path(sc)
     assert len(views) == 5 and not np.allclose(views[0][1], views[-1][1])
@@ -195,3 +209,41 @@ def test_distant_look_still_uses_the_same_colour_and_glass():
         assert tuple(original.diffuse_color) == tuple(far.diffuse_color)
         assert original["fr_porous"] == far["fr_porous"]
     assert looks.distant("glass", "glass_home", "old") == looks.material("glass", "glass_home", "old")
+
+
+def test_build_sees_the_last_camera_cut(tmp_path):
+    bpy = pytest.importorskip("bpy")
+    import addon_utils
+    import fresing_render
+    from fresing_render.blender import animation, building_town as town
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    fresing_render.register()
+    try:
+        sc = bpy.context.scene
+        sc.fresing.out_folder = str(tmp_path)
+        sc.frame_end = 1
+        for x in (1000., 0.):
+            cam = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
+            sc.collection.objects.link(cam)
+            cam.location = (x, 5, 90)
+            sc.camera = cam
+        near = G.make("row", 10, "nl_thirties")
+        far = copy.copy(near)
+        far.at = [1000, 0]
+        first, = town.make(sc, [near, far])
+        assert first[town.ADDRESS] == 0
+        anim = sc.fresing.animations.add()
+        anim.name, anim.tail = "Two views", .1
+        sc.fresing.animations_index = 0
+        other = next(ob for ob in sc.objects if ob.type == "CAMERA" and ob != sc.camera)
+        for t, camera in ((0., sc.camera), (.2, other)):
+            block = anim.blocks.add()
+            block.kind, block.camera_mode, block.camera = "CAMERA", "CUT", camera
+            block.start_rule, block.start = "AT", t
+        animation.bake(sc, anim)
+        assert sorted(ob[town.ADDRESS] for ob in town.towns(sc)[0].objects) == [0, 1]
+        assert sc.frame_current == 1
+    finally:
+        fresing_render.unregister()

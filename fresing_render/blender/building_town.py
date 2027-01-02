@@ -61,14 +61,30 @@ def _film_projection(dg, cam, anim):
     return proj
 
 
-def _simple(scene, cam):
-    """Fixed lens and ordinary transform keys: evaluate just the camera, not every machine part."""
-    from mathutils import Matrix
+def _curves(owner, paths):
+    """Ordinary F-curves only. Anything else needs the whole scene evaluated."""
     from . import animation
 
-    ad = cam.animation_data
+    ad = owner.animation_data
+    if not ad:
+        return []
+    if ad.drivers or ad.nla_tracks or ad.action_influence != 1 or ad.action_blend_type != "REPLACE":
+        return None
+    if not ad.action:
+        return []
+    bag = animation._bag(owner)
+    if bag is None or len(ad.action.layers) != 1:
+        return None
+    keys = [fc for fc in bag.fcurves if not (fc.mute or (fc.group and fc.group.mute) or fc.is_empty)]
+    return keys if all(fc.data_path in paths for fc in keys) else None
+
+
+def _simple(scene, cam):
+    """Read ordinary camera keys without moving every machine part on every frame."""
+    from mathutils import Matrix
+
     r = scene.render
-    if (cam.parent or cam.constraints or cam.data.animation_data or any(m.camera for m in scene.timeline_markers)
+    if (cam.parent or cam.constraints or any(m.camera for m in scene.timeline_markers)
             or r.frame_map_old != r.frame_map_new or cam.rotation_mode == "AXIS_ANGLE"
             or any(cam.delta_location) or any(cam.delta_rotation_euler)
             or tuple(cam.delta_rotation_quaternion) != (1., 0., 0., 0.)
@@ -76,28 +92,34 @@ def _simple(scene, cam):
         return None
     rotation = "rotation_quaternion" if cam.rotation_mode == "QUATERNION" else "rotation_euler"
     values = {"location": cam.location.copy(), rotation: getattr(cam, rotation).copy()}
-    keys = []
-    if ad:
-        if ad.drivers or ad.nla_tracks or ad.action_influence != 1 or ad.action_blend_type != "REPLACE":
-            return None
-        if ad.action:
-            bag = animation._bag(cam)
-            if bag is None or len(ad.action.layers) != 1:
-                return None
-            for fc in bag.fcurves:
-                if fc.mute or (fc.group and fc.group.mute) or fc.is_empty:
-                    continue
-                if fc.data_path not in values or fc.array_index >= len(values[fc.data_path]):
-                    return None
-                keys.append(fc)
+    keys = _curves(cam, values)
+    data = cam.data
+    optics = _curves(data, {"lens", "ortho_scale", "dof.focus_distance", "dof.aperture_fstop"})
+    if keys is None or optics is None or any(fc.array_index >= len(values[fc.data_path]) for fc in keys):
+        return None
     projection = _projection(scene, cam)
+    field = "ortho_scale" if data.type == "ORTHO" else "lens"
+    zoom = next((fc for fc in optics if fc.data_path == field), None)
+    base = getattr(data, field)
+    prop = data.bl_rna.properties[field]
 
     def frames():
         for frame in range(scene.frame_start, scene.frame_end+1):
             for fc in keys:
                 values[fc.data_path][fc.array_index] = fc.evaluate(frame)
-            yield Matrix.LocRotScale(values["location"], values[rotation], None), projection
-            if not keys:
+            proj = projection
+            if zoom is not None and projection is not None:
+                # A lens change scales the field but leaves clip planes and sensor shift alone.
+                value = max(prop.hard_min, min(prop.hard_max, zoom.evaluate(frame)))
+                proj = projection.copy()
+                ratio = base/value if field == "ortho_scale" else value/base
+                proj[0, 0] *= ratio
+                proj[1, 1] *= ratio
+            rot = values[rotation]
+            if rotation == "rotation_quaternion":
+                rot = rot.normalized()
+            yield Matrix.LocRotScale(values["location"], rot, None), proj
+            if not keys and zoom is None:
                 break
     return frames()
 

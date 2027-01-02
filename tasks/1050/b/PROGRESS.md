@@ -1,5 +1,8 @@
 # 1050b – A town stays quick
 
+**16:48 UTC** – Build now checks the last camera cut. The test visits two houses a kilometre apart. Moving lenses and map zooms match Blender. Next, check saves after Undo and work in two windows.
+![Crane and 500 houses with shared finishes](street.jpg)
+
 **16:42 UTC** – First 10,000-house file including the crane was 5.2 MB. Making it took 109 seconds. The next run shares more distant finishes. Upright film framing and the colour checks pass.
 ![Old street with 500 houses](old.jpg) ![First pass with 10,000 houses](first.jpg)
 
