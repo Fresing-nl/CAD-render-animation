@@ -6,7 +6,7 @@ import bpy
 from bpy.props import StringProperty, FloatVectorProperty, IntProperty
 
 from ..core import brand, ral
-from ..core.vehicles import cab_sets as C, cab_room, paint, spec, page as PG
+from ..core.vehicles import cab_sets as C, paint, spec, page as PG
 from ..core.vehicles.looks.cab_materials import linear
 from . import ops_vehicles as O, ops_truck_page as T, vehicle_pictures as VP
 
@@ -27,15 +27,18 @@ def colour(path):
         palette = C.palette(sp)
         if path in C.COLOURS:
             return linear(palette[C.COLOURS.index(path)])
-        value = sp.get(path) or ""
-        return linear(value if C.HEX.fullmatch(value) else palette[0])
+        return linear(C.piece_palette(sp, slot)[index])
 
     def put(_wm, rgb):
         if O.page():
             O.page().choose(path, ral.rgb_to_hex([brand.linear_to_srgb(c) for c in rgb]))
             O.ready()
 
-    return FloatVectorProperty(name="Cab colour", size=3, subtype="COLOR", min=0., max=1.,
+    if path in C.COLOURS:
+        slot, index = "", C.COLOURS.index(path)
+    else:
+        slot, index = next((s, i) for s in C.CHANNELS for k, i in C.swatches(s) if k == path)
+    return FloatVectorProperty(name=C.COLOURS[index][4:].capitalize(), size=3, subtype="COLOR", min=0., max=1.,
                                description="Pick a trim colour. Your choice stays when you move the refit slider",
                                get=get, set=put)
 
@@ -205,10 +208,15 @@ def draw(layout, context, p, fs):
             row.label(text=f.label)
             _menu(row, f.id, PG.label(f, sp.get(f.id)) or "Standard", menu="FRESING_MT_cab_piece")
             _pictures(row, f.id, "")
-            if f.id in cab_room.INSIDE and sp.get(f.id) not in (None, "standard"):
-                row.prop(wm, O.prop_of(f.id+"_dye"), text="")
-                op = row.operator("fresing.veh_set", text="", icon="LOOP_BACK")
-                op.path, op.act = f.id+"_dye", "AUTO"
+            if f.id in C.CHANNELS and sp.get(f.id) not in (None, "standard"):
+                colours = body.row(align=True)
+                for path, i in C.swatches(f.id):
+                    cell = colours.row(align=True)
+                    cell.label(text=C.COLOURS[i][4:].capitalize())
+                    cell.prop(wm, O.prop_of(path), text="")
+                    if sp.get(path):
+                        op = cell.operator("fresing.veh_set", text="", icon="LOOP_BACK")
+                        op.path, op.act = path, "AUTO"
     for line in p.said:
         for text in textwrap.wrap(line, 62):
             layout.label(text=text, icon="INFO")

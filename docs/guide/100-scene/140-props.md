@@ -189,7 +189,7 @@ Move the slider through **As delivered**, **Set up for work**, **Retrimmed**, **
 Try **Main**, **Second** and **Accent**. Move the slider again and your colours stay.
 
 Open **More** for the material, stitch pattern and thread. The number beside a material tells how many fittings can take it.
-Pick the driver's seat cover separately or use the colour beside that seat. **Reset hand picks** returns to the pictured interior.
+Pick the driver’s seat cover separately. Use the colours below the seat to change its centre, sides, piping and thread. **Reset hand picks** returns to the pictured interior.
 **Random in this style** varies the upholstery and the arrangement. Set the amount of personal things, wear and dirt separately.
 **Save as mine…** keeps the truck in your library. On another Full truck choose **Use saved interior** to bring over just
 the inside, even in a different project. Typed names stay behind.

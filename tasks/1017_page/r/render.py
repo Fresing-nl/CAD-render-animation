@@ -141,3 +141,12 @@ elif __name__ == "__main__":
         view(name, order, name)
     view("night-eye", order, "eye", night=True)
     view("grey", order, grey=True)
+    if not sys.argv[1:] or "personal" in sys.argv:
+        from fresing_render.core.vehicles import page
+        p = page.Page(order)
+        for channel, colour in zip(C.SUFFIX, ("#BD6934", "#202941", "#F4D797", "#FFF6DC")):
+            assert p.choose("in_driver_seat"+channel, colour)
+        assert p.choose("in_driver_seat_sewing", "pipes")
+        assert p.choose("cab_load", "lived")
+        assert p.interior(step=2)
+        view("personal", p.sp, "door")

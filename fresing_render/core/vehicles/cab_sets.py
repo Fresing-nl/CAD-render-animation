@@ -58,6 +58,34 @@ PREFIX = tuple(k+"_" for k in room.INSIDE)
 HEX = re.compile("#[0-9A-Fa-f]{6}")
 
 
+# Only offer colour channels used by that kind of trim. Switches, instruments,
+# lamps, plates and cold storage keep the maker-independent hardware finishes.
+CHANNELS = {
+    "in_driver_seat": (0, 1, 2, 3), "in_passenger_seat": (0, 1, 2, 3),
+    "in_dashboard": (0, 2), "in_wheel": (0, 2), "in_levers": (0,),
+    "in_floor": (1,), "in_tunnel": (0, 1), "in_linings": (0, 2, 3),
+    "in_roof": (0, 1, 2), "in_lockers_front": (0, 1), "in_lockers_rear": (0,),
+    "in_bunk_low": (0, 2, 3), "in_bunk_high": (0, 2), "in_back_wall": (2,),
+    "in_curtains": (0,), "in_table": (0,),
+}
+SUFFIX = ("_dye", "_second_dye", "_accent_dye", "_thread_dye")
+
+
+def swatches(slot):
+    return [(slot+SUFFIX[i], i) for i in CHANNELS.get(slot, ())]
+
+
+def piece_palette(sp, slot):
+    colours = list(palette(sp))
+    for k, i in swatches(slot):
+        value = sp.get(k)
+        if isinstance(value, str) and HEX.fullmatch(value):
+            colours[i] = value
+        elif i == 3 and not sp.get("cab_thread"):
+            colours[i] = colours[2]
+    return tuple(colours)
+
+
 def fields(sp):
     """Optional fields in the vehicle text. An untouched truck writes none of these."""
     for k in META:
@@ -66,9 +94,10 @@ def fields(sp):
     for k in COLOURS:
         if k in sp or sp.get("quality") == "full":
             yield spec.Text(k, k[4:].capitalize(), 7, room.GROUP, shape=True, letters="#0123456789abcdefABCDEF")
-    for slot in room.INSIDE:
-        if slot+"_dye" in sp or sp.get(slot) not in (None, "standard"):
-            yield spec.Text(slot+"_dye", "Piece colour", 7, room.GROUP, shape=True, letters="#0123456789abcdefABCDEF")
+    for slot in CHANNELS:
+        for k, i in swatches(slot):
+            if k in sp or sp.get(slot) not in (None, "standard"):
+                yield spec.Text(k, COLOURS[i][4:].capitalize(), 7, room.GROUP, shape=True, letters="#0123456789abcdefABCDEF")
 
 
 def palette(sp):
@@ -333,11 +362,7 @@ def dressed(sp, pieces):
     for p in pieces:
         slot = "in_linings" if p.kind == "cab" else getattr(p.module, "slot", "")
         if slot in room.INSIDE:
-            main, second, accent, thread = palette(sp)
-            own = sp.get(slot+"_dye")
-            if isinstance(own, str) and HEX.fullmatch(own):
-                main = second = own
-            dyes = (main, second, accent, thread)
+            dyes = piece_palette(sp, slot)
             p = replace(p, v=modular.Values(p.module, {**p.v._got, "cab_dyes": dyes}))
         out.append(p)
     return out

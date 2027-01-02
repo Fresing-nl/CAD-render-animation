@@ -81,3 +81,17 @@ def test_accessory_cannot_silently_replace_a_cab():
     before = spec.write(p.sp)
     assert not p.choose("cab_items", [["atlas", {"place": "bunk"}]])
     assert p.said and spec.write(p.sp) == before
+
+
+def test_piece_colours_survive_step_and_follow_the_accent():
+    p = page.Page(truck())
+    assert p.interior("pearl")
+    for key, value in (("second", "#664433"), ("accent", "#341230")):
+        assert p.choose("in_driver_seat_"+key+"_dye", value)
+    assert p.interior(step=2)
+    assert C.piece_palette(p.sp, "in_driver_seat")[1:] == ("#664433", "#341230", "#341230")
+    assert C.piece_palette(p.sp, "in_passenger_seat") == C.palette(p.sp)
+    assert p.choose("in_driver_seat_thread_dye", "#DD2233")
+    assert C.piece_palette(spec.read(spec.write(p.sp)), "in_driver_seat")[3] == "#DD2233"
+    assert p.choose("in_driver_seat_thread_dye", None)
+    assert C.piece_palette(p.sp, "in_driver_seat")[3] == "#341230"

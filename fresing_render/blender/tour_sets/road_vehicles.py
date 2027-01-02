@@ -128,7 +128,7 @@ def _check_interior(scene):
     return "The truck with hazard lamps has a fitted interior."
 
 
-stop("cab_interiors", LOOK, "road_vehicles", "Vehicles with a whole cab interior",
+stop("cab_interiors", LOOK, "road_vehicles", "Whole truck interiors",
      "Choose the truck with the hazard lamps. Press Change… and open Inside the cab. Pick a strong accent, "
      "then slide from As delivered to Fully redone. The accent stays. Under More try a different seat cover.",
      where=places.where("FRESING_PT_road_vehicles") + " > Change… > Inside the cab", since="next",

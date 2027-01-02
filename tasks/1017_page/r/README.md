@@ -23,6 +23,10 @@ Pick **Full detail** on a truck, open **Inside the cab** and choose **Pearl room
 ![Pearl room from the same camera](step5.jpg)
 ![Pearl room looking back](rear.jpg)
 
+**Keep a hand-picked seat.** Here I changed only the driver’s seat to copper and dark blue with sewn rolls. Then I moved back to step two and left **Personal things** on **Lived in**. Compare the seat across the cab and the plain dashboard.
+
+![The hand-picked seat stays in a working cab](personal.jpg)
+
 ## Ten choices
 
 The picture sets the starting step. The hand of the steering, cab and roof belong to your truck. A short cab can lose a bunk or take an open shelf in place of a deep locker.
