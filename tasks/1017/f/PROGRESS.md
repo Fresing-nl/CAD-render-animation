@@ -1,5 +1,9 @@
 # 1017f – Accessories fixed for real
 
+**17:06 UTC** · The [review page](README.md) is ready. Eight sets on four cabs and twelve close-ups, with all picture links checked. Waiting for your OK before the lead runs the full checks.
+
+![Site lights above the plate](night-site.jpg) ![Timber](timber-site.jpg) ![Plain fleet](fleet-old_bonnet.jpg)
+
 **17:05 UTC** · The town truck’s low lights now stand either side of the number plate. The clearance check also caught the electric cab. It passes now. Next I’ll verify all the review page links and picture sizes.
 
 ![Low lamps clear of the plate](night-town.jpg) ![Aerial and boot](aerial.jpg) ![Classic on the old cab](classic-old_bonnet.jpg)
