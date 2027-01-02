@@ -23,6 +23,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[long day]')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
+    outputs:
+      trial: ${{ steps.record.outputs.trial }}
     strategy:
       fail-fast: false
       max-parallel: 10
@@ -75,6 +77,7 @@ jobs:
             libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libvulkan1
 
       - name: Work in the installed app
+        id: app
         env:
           BLENDER_VERSION: ${{ steps.pin.outputs.version }}
         run: |
@@ -84,18 +87,37 @@ jobs:
           models=(small stress place)
           python tools/long_day.py --blender ~/blender/blender-$BLENDER_VERSION-linux-x64/blender \
             --wheels "$RUNNER_TEMP/wheels" --out result --seed "$((1055 + NUMBER))" \
-            --model "${models[NUMBER % 3]}" --minutes "$MINUTES"
+            --model "${models[NUMBER % 3]}" --minutes "$MINUTES" > launcher.log 2>&1
 
       - name: Keep a record even when setup or Blender failed
+        id: record
         if: always()
+        env:
+          APP: ${{ steps.app.outcome }}
         run: |
-          mkdir -p result
-          test -s result/shift.json || printf '{"complete":false,"error":"setup or process failed before report"}\n' > result/shift.json
+          python3 - <<'PY'
+          import json, os, pathlib
+          p = pathlib.Path("result/shift.json")
+          data = json.loads(p.read_text()) if p.is_file() else {"complete": False}
+          data["app_step"] = os.environ["APP"]
+          if not data["complete"]:
+              for log in ["launcher.log", "result/console.log"]:
+                  f = pathlib.Path(log)
+                  if f.is_file():
+                      with f.open("rb") as h:
+                          h.seek(max(f.stat().st_size - 4000, 0))
+                          data[log] = h.read().decode(errors="replace")
+          text = json.dumps(data, ensure_ascii=True)
+          pathlib.Path("shift-" + os.environ["NUMBER"] + ".json").write_text(text)
+          if os.environ["NUMBER"] == "0":
+              with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                  print("trial=" + text, file=out)
+          PY
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: shift-${{ matrix.number }}
-          path: result/shift.json
+          path: shift-${{ matrix.number }}.json
           retention-days: 3
 
   results:
@@ -115,8 +137,10 @@ jobs:
         with:
           pattern: shift-*
           path: incoming
+          merge-multiple: true
       - name: Publish only bounded JSON on the results branch
         env:
+          TRIAL: ${{ needs.shift.outputs.trial }}
           REF: refs/heads/task/1055b-long-day-results
           OUTCOME: ${{ needs.shift.result }}
         run: |
@@ -124,9 +148,9 @@ jobs:
           import json, os, pathlib
           dest = pathlib.Path("results")
           dest.mkdir()
-          records = {}
+          records = {0: json.loads(os.environ["TRIAL"])} if os.environ.get("TRIAL") else {}
           for n in range(20):
-              path = pathlib.Path(f"incoming/shift-{n}/shift.json")
+              path = pathlib.Path(f"incoming/shift-{n}.json")
               if path.is_file() and not path.is_symlink() and path.stat().st_size <= 200000:
                   records[n] = json.loads(path.read_text())
           doc = json.dumps(dict(commit=os.environ["GITHUB_SHA"], run=os.environ["GITHUB_RUN_ID"],
