@@ -15,7 +15,7 @@ CASES = [
     ("Harbour tower", "office", "quay_office", [box(0, 0, 21, 10, 7), box(13, 1, 21, 10, 19, 7)]),
     ("Corner house", "row", "nl_thirties", [box(0, 0, 11, 7, 9), box(5, 7, 11, 14, 9)]),
     ("School", "school", "town_campus", [box(0, 0, 22, 8, 7), box(2, 8, 10, 21, 7), box(14, 8, 22, 21, 7)]),
-    ("Offices in front", "industry", "sheet_depot", [box(0, 5, 24, 22, 9), box(0, 0, 16, 5, 6)]),
+    ("Offices in front", "industry", "sheet_depot", [box(0, 5, 24, 22, 9), dict(box(0, 0, 16, 5, 6), kind="office", style="town_ribbon")]),
     ("Passage", "office", "nl_today", [box(0, 0, 7, 9, 6), box(14, 0, 21, 9, 6), box(0, 0, 21, 9, 12, 6)]),
     ("Round corner", "shop", "nl_today", [box(0, 0, 15, 11, 9, radius=5)]),
     ("Sloping roof", "industry", "sheet_depot", [box(0, 0, 18, 12, 5, rise=3)]),
@@ -70,11 +70,15 @@ def picture(sc, me, blocks, path, view="above", size=(480, 340)):
     span = max(np.ptp(pts, axis=0))
     cam.data.lens = 38
     cam.location = to + mathutils.Vector((1.05, -1.65, 1.05)) * span
+    if view == "pulled":
+        cam.data.lens = 33
     if view == "eye":
         cam.location.z = 1.65
+        cam.data.lens = 32
     if view == "close":
-        cam.location = (to.x + 1, -5, 1.65)
-        to = (to.x, 0, 2)
+        x = min(to.x, max(p[0] for p in blocks[0]["v"])-1.5)
+        cam.location = (x, -5, 1.65)
+        to = (x, 0, 2)
         cam.data.lens = 26
     cam.rotation_euler = (mathutils.Vector(to)-cam.location).to_track_quat('-Z', 'Y').to_euler()
     sc.render.resolution_x, sc.render.resolution_y = size
@@ -107,7 +111,7 @@ def finished(sc, root, i, case, views):
 
 
 def edits(i):
-    return {1: {"1.0.0": "gate"}, 3: {"0.2.0": "shop"}, 5: {"1.0.0": "town_ribbon", "1.0.1": "town_ribbon"},
+    return {1: {"1.0.0": "gate"}, 3: {"0.2.0": "shop"}, 5: {"0.0.0": "gate"},
             6: {"2.0.0": "glass"}, 7: {"0.0.0": "shop"}}.get(i, {})
 
 

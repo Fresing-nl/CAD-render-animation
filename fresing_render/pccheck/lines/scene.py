@@ -5356,3 +5356,21 @@ def maker_area_line(ctx):
     down = M.workshop_down(scene)
     _check(bool(maker_site.buildings(scene)), "the hall is gone")
     return f"{words}; made in {', '.join(f'{k} {v:.1f} s' for k, v in made.items())}; {down}; render {info['seconds']} s"
+
+
+@line("maker.shape_building", "Outdoor building from two blocks", "next", order=2581.6,
+      what="Fit an office and a lower wing together, pull the front out and check the upper windows and loading gates")
+def shape_building(ctx):
+    from ...blender import maker_blocks as blocks
+    from ...core import block_body
+    scene = ctx.fresh(CRANE_A)
+    ob = blocks.example(scene)
+    data = blocks.read(ob)
+    before = len(ob.data.polygons)
+    start = time.perf_counter()
+    data["blocks"] = block_body.pull(data["blocks"], "0.0", 4)
+    blocks.build(scene, data, ob)
+    ctx.metric("buildings.pull", time.perf_counter() - start, "s")
+    _check(len(ob.data.polygons) != before, "The side did not change.")
+    _check(blocks.read(ob)["edits"] == {"1.0.0": "gate"}, "The gate choice moved.")
+    return blocks.check_example(scene)

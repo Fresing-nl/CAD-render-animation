@@ -368,6 +368,8 @@ def draw(layout, context) -> None:
     t = OPS.terrain(scene)
     from . import ui_maker_area
     ui_maker_area.generate(layout, context)       # task 0860h: Generate a yard, quay or field…
+    from . import ops_maker_blocks
+    ops_maker_blocks.draw(layout.box().column(), context, more)
     draw_area(layout.box().column(), context, t, more)
     if t is None:
         box = layout.box().column()

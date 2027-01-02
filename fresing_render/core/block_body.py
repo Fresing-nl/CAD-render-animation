@@ -48,7 +48,10 @@ def box(x0, y0, x1, y1, top, base=0., rise=0., radius=0.):
                 for t in np.linspace(0, math.pi/2, 9)]
     else:
         pts.append((b, c))
-    return prism(pts + [(b, d), (a, d)], top-base, base, rise)
+    block = prism(pts + [(b, d), (a, d)], top-base, base, rise)
+    if radius > 0:
+        block["radius"] = radius
+    return block
 
 
 def _planes(block):
@@ -129,7 +132,13 @@ def pull(blocks, key, distance):
     i, j = map(int, key.split("."))
     block = blocks[i]
     v, t, normals, ids = _planes(block)
-    v[np.unique(t[ids == j])] += normals[j] * distance
+    indices = np.unique(t[ids == j])
+    if block.get("radius") and j in (0, 18):
+        # The eight facets move together with either tangent wall.
+        n = len(v)//2
+        indices = np.r_[indices, 1:10, n+1:n+10]
+        indices = np.unique(indices)
+    v[indices] += normals[j] * distance
     moved = dict(block, v=v.tolist())
     _, _, after, _ = _planes(moved)
     if np.any((normals * after).sum(1) <= 0):

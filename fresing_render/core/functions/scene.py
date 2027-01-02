@@ -301,6 +301,10 @@ fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, sto
    tour=("outdoor_buildings",), pccheck=("maker.buildings",), since="0.2.626", changed="0.2.757", short="Buildings",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "level the ground for each building, model it with its door aprons and place it"))  # task 0630b
+fn(id="scene.shape_building", order=1518.15, title="Building from a shape", short="Shape building",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.shape_building_tool", guide="shape-building",
+   tour=("shape_building",), pccheck=("maker.shape_building",), since="next",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="scene.real_place", order=1519, title="Real place: a spot on the map made as ground, streets, water, plants and buildings",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.place_make", guide="real-place",
    tour=("real_place",), pccheck=("maker.real_place", "maker.place_things"), since="0.2.747", changed="0.2.750", short="Real place",

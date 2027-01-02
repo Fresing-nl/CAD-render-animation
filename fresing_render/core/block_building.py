@@ -195,12 +195,13 @@ def draw(blocks, kind="", style="", *, number=113, level="full", edits=None, cou
     skin = body.envelope(blocks)
     sources = [body._planes(b) for b in blocks]
     main = _design(kind, style, number, level)
-    designs = {style: main}
+    designs = {(kind, style): main}
     m0, panels, said = Mesh(), [], set()
     for f in skin:
         z = f.normal[2]
         if abs(z) < EPS:
-            rows, triangles = _walls(f, sources[int(f.key.split(".")[0])], kind, neighbours)
+            idx = int(f.key.split(".")[0])
+            rows, triangles = _walls(f, sources[idx], blocks[idx].get("kind", kind), neighbours)
             panels.extend(rows)
             slot, field, what = "wall", "wall", "wall"
         else:
@@ -225,13 +226,16 @@ def draw(blocks, kind="", style="", *, number=113, level="full", edits=None, cou
     for p in panels:
         seen.add(p.key)
         mode = edits.get(p.key, "")
-        h = main
+        block = blocks[int(p.key.split(".")[0])]
+        finish = block.get("style", style)
         if mode and mode in ST.ids():
-            if mode not in designs:
-                other = _design(kind, mode, number, level)
-                other.slots, other._slot = main.slots, main._slot
-                designs[mode] = other
-            h, mode = designs[mode], ""
+            finish, mode = mode, ""
+        design = block.get("kind", kind), finish
+        if design not in designs:
+            other = _design(*design, number, level)
+            other.slots, other._slot = main.slots, main._slot
+            designs[design] = other
+        h = designs[design]
         row = _row(h, p, mode, p is front, said)
         openings = _panel(h, p, row)
         entered |= any(o.kind in ("door", "gate") for o in openings)

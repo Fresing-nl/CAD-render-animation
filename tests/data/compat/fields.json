@@ -8886,6 +8886,73 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.block_kind": {
+   "default": "guess",
+   "file": "blender/ops_maker_blocks.py",
+   "items": {
+    "detached": 8,
+    "flats": 6,
+    "guess": 0,
+    "hotel": 7,
+    "industry": 2,
+    "office": 1,
+    "row": 3,
+    "school": 4,
+    "shop": 5
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.block_pick": {
+   "default": "",
+   "file": "blender/ops_maker_blocks.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMaker.block_radius": {
+   "default": 0.0,
+   "file": "blender/ops_maker_blocks.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.block_rise": {
+   "default": 0.0,
+   "file": "blender/ops_maker_blocks.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.block_side": {
+   "default": "",
+   "file": "blender/ops_maker_blocks.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMaker.block_style": {
+   "default": "guess",
+   "file": "blender/ops_maker_blocks.py",
+   "items": {
+    "coast_light": 1,
+    "es_andalucia": 2,
+    "field_shed": 3,
+    "gb_byelaw": 4,
+    "gb_thirties": 5,
+    "guess": 0,
+    "it_old_town": 6,
+    "liquid_store": 7,
+    "nl_seventies": 8,
+    "nl_thirties": 9,
+    "nl_today": 10,
+    "pt_azulejo": 11,
+    "quay_office": 12,
+    "round_store": 13,
+    "sheet_depot": 14,
+    "town_campus": 15,
+    "town_gallery": 16,
+    "town_ribbon": 17
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRMaker.car_park_accessible": {
    "default": 0,
    "file": "blender/maker_car_park.py",
@@ -20632,6 +20699,18 @@
    ],
    "kind": "derived"
   },
+  "fr_block_body": {
+   "files": [
+    "blender/maker_blocks.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_block_source": {
+   "files": [
+    "blender/maker_blocks.py"
+   ],
+   "kind": "choice"
+  },
   "fr_blur": {
    "files": [
     "blender/cameras.py"
@@ -26839,7 +26918,8 @@
   },
   "fr_slots": {
    "files": [
-    "blender/buildings.py"
+    "blender/buildings.py",
+    "blender/maker_blocks.py"
    ],
    "kind": "derived"
   },
