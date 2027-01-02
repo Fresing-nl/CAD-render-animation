@@ -55,3 +55,96 @@ def test_client_takes_over_mid_scrub(scene):
         assert not animation._bag(boom.motion).fcurves[0].mute
     finally:
         ops_anim_bars._before()
+
+
+def test_camera_build_only_reads_what_moved(scene, monkeypatch):
+    from fresing_render.blender import camera_path
+    a = lift_ride_back(scene)
+    animation.bake(scene, a)
+    from contextlib import contextmanager
+    reads = []
+    original = camera_path.reading
+
+    def record(sc, *_):
+        reads.append(sc.frame_current)
+
+    @contextmanager
+    def counted(*args):
+        with original(*args):
+            bpy.app.handlers.frame_change_post.append(record)
+            try:
+                yield
+            finally:
+                bpy.app.handlers.frame_change_post.remove(record)
+
+    monkeypatch.setattr(camera_path, "reading", counted)
+    a.blocks[2].duration += .2  # return trip starts after the camera stopped
+    animation.bake(scene, a)
+    assert reads == [1]  # refresh the bounds
+    reads.clear()
+    a.blocks[0].to_angle = math.radians(10)
+    animation.bake(scene, a)
+    assert 50 in reads
+
+
+def test_retiming_a_drive_reuses_the_ride_but_new_ground_does_not(monkeypatch):
+    from test_vehicle_ride_app import drives, floor, fresh, ridge
+    from fresing_render.blender import vehicle_ride
+    sc, root, rig = fresh("test_truck")
+    floor()
+    a, b = drives(sc, root, [(0, 0), (12, 0), (24, 0)])
+    calls = []
+    solve = vehicle_ride.R.solve
+
+    def count(*args, **kwargs):
+        calls.append(1)
+        return solve(*args, **kwargs)
+
+    monkeypatch.setattr(vehicle_ride.R, "solve", count)
+    animation.bake(sc, a)
+    b.start_rule, b.start = "AT", .4
+    animation.bake(sc, a)
+    assert len(calls) == 1
+    ridge(8, 3, .12)
+    bpy.context.view_layer.update()
+    animation.bake(sc, a)
+    assert len(calls) == 2
+
+
+def test_water_samples_are_the_same_as_reading_every_frame(scene):
+    import numpy as np
+    from fresing_render.blender import flex, tour
+    a = lift_ride_back(scene)
+    animation.bake(scene, a)
+    boom = tour._ob(scene, "BOOM")
+    scene.frame_set(9, subframe=.25)
+    offsets = np.array([0, 5, 10, 15, 17])
+    ref = flex.read_places(scene, [boom], 2, 18)
+    before = flex._STATE["steps"]
+    got = flex.read_places(scene, [boom], 2, 18, offsets=offsets)
+    assert flex._STATE["steps"] - before == len(offsets)
+    assert np.array_equal(got[boom.name], ref[boom.name][offsets])
+    assert scene.frame_current == 9 and scene.frame_subframe == .25
+    try:
+        partial = flex.read_places(scene, [boom], 2, 18, keep=True, offsets=offsets)
+        assert np.array_equal(partial[boom.name], got[boom.name])
+        assert np.array_equal(flex.read_places(scene, [boom], 2, 18)[boom.name], ref[boom.name])
+    finally:
+        flex.drop_read()
+
+
+def test_sea_reads_the_wave_table_once_and_sees_an_edit(monkeypatch):
+    from fresing_render.blender import underwater
+    import json
+    read, calls = json.loads, []
+
+    def count(s):
+        calls.append(s)
+        return read(s)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(underwater.json, "loads", count)
+        for f in range(10):
+            assert not underwater._in_waves(0., 0., 5., f, "[[0.125]]", 0.)
+        assert underwater._in_waves(0., 0., -5., 10, "[[0.25]]", 0.)
+    assert calls == ["[[0.125]]", "[[0.25]]"]

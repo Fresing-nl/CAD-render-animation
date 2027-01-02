@@ -491,10 +491,10 @@ def wet_places(scene, parts, first: int, n: int) -> tuple:
     own = _movers(parts)
     movers = {m.name: m for m in own.values()}
     links = _links(scene, parts, first, n)
-    got = flex.read_places(scene, list({**movers, **{c.name: c for c, _p in links.values()}}.values()), first, n)
+    got = flex.read_places(scene, list({**movers, **{c.name: c for c, _p in links.values()}}.values()), first, n, offsets=ks)
     now = {k: np.linalg.inv(np.array(logic.world(m), float)) for k, m in movers.items()}
-    P = np.stack([got[links[o][0].name][ks] @ links[o][1][ks] if o in links else
-                  got[own[o].name][ks] @ (now[own[o].name] @ np.array(logic.world(o), float)) for o in parts], 1)
+    P = np.stack([got[links[o][0].name] @ links[o][1][ks] if o in links else
+                  got[own[o].name] @ (now[own[o].name] @ np.array(logic.world(o), float)) for o in parts], 1)
     lo, hi = _raw_boxes(parts)
     tops = P[:, :, :3, 3] + np.einsum("npij,pj->npi", P[:, :, :3, :3], 0.5 * (lo + hi))
     water = np.full(P.shape[:2], np.nan)

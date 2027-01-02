@@ -88,6 +88,10 @@ def _rotation(m: Matrix) -> Matrix:
 # reading the parts over the frames
 # ---------------------------------------------------------------------------
 
+# The previous synchronous Build's samples, never objects or evaluated meshes.
+_SAMPLES = {}
+
+
 class Context:
     """Where the parts the new camera steps ride or watch are, at every frame they need (read once, at Build)."""
 
@@ -182,7 +186,21 @@ class Context:
             return
         for uid in need_one:
             frames[uid].add(1)
-        every = sorted(set().union(*frames.values()))
+        from . import animation
+        keys = {}
+        if animation._BAKING[0] and not places and not self._old and sum(map(len, frames.values())) <= 10000:
+            for uid, fs in frames.items():
+                ob = self.objects[uid]
+                samples = tuple(sorted(fs))
+                key = animation._joint_read_key(scene, {ob.name: ob}, set(), first, samples, samples=samples)
+                if key is None:
+                    continue
+                keys[uid] = key
+                if uid in _SAMPLES and _SAMPLES[uid][0] == key:
+                    self.mats[uid] = {f: m.copy() for f, m in _SAMPLES[uid][1].items()}
+                    fs.clear()
+        # Always revisit frame one under the same visibility guard for bounds.
+        every = sorted(set().union(*frames.values()) | ({1} if need_one else set()))
         with reading(scene, self.objects.values()):
             for f in every:
                 scene.frame_set(int(f))
@@ -190,8 +208,12 @@ class Context:
                     if f in fs:
                         ob = self.objects[uid]
                         self.mats.setdefault(uid, {})[f] = ob.matrix_world.copy()
-                        if f == 1 and uid not in self.at_build:
-                            self._first(uid)
+                    if f == 1 and uid not in self.at_build:
+                        self._first(uid)
+        if keys:
+            _SAMPLES.clear()
+            for uid, key in keys.items():
+                _SAMPLES[uid] = key, {f: m.copy() for f, m in self.mats[uid].items()}
 
     def _first(self, uid: str) -> None:
         """The part as it stands at Build: its place, its middle and the corners of its boxes in its own coordinates."""

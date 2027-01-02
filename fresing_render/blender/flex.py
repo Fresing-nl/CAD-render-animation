@@ -2342,7 +2342,7 @@ def _frame_work(scene) -> set:
     return out
 
 
-def read_places(scene, obs, first: int, frames: int, keep_shown: bool = True, also=(), keep: bool = False) -> dict:
+def read_places(scene, obs, first: int, frames: int, keep_shown: bool = True, also=(), keep: bool = False, *, offsets=None) -> dict:
     """Step through ``frames`` frames from ``first`` and read where these objects are: name -> (frames, 4, 4), world.
 
     Objects that are only drawn by nodes (hoses, links, cables, the toolpath, chips) are hidden meanwhile, so they
@@ -2350,8 +2350,9 @@ def read_places(scene, obs, first: int, frames: int, keep_shown: bool = True, al
     place is worked out from its parent's, see ``_world``). ``also``: more objects read in the same pass (never
     kept shown), not returned. ``keep``: everything read is remembered until ``drop_read`` or ``forget`` – a later
     call for the same frames whose objects were all read then is answered from that, without stepping (the hoses'
-    pass at Build reads for the cables too: blender/paths.py)."""
-    gen = read_steps(scene, obs, first, frames, keep_shown=keep_shown, also=also, keep=keep)
+    pass at Build reads for the cables too: blender/paths.py). With offsets, return only those rows.
+    Never put a partial read into the shared table or skip simulation steps."""
+    gen = read_steps(scene, obs, first, frames, keep_shown=keep_shown, also=also, keep=keep, offsets=offsets)
     while True:
         try:
             next(gen)
@@ -2385,11 +2386,15 @@ class ReadLost(RuntimeError):
     """An object the pass through the frames reads was deleted meanwhile (task 0192): the re-bake starts over."""
 
 
-def read_steps(scene, obs, first: int, frames: int, keep_shown: bool = True, also=(), keep: bool = False):
+def read_steps(scene, obs, first: int, frames: int, keep_shown: bool = True, also=(), keep: bool = False, *, offsets=None):
     """``read_places`` as a generator (task 0160: the re-bake after a sea change runs as a long job with progress and
     Cancel): yields how far it is (0 … 1) after each frame, returns the places. Closed early (Cancel), it puts the
     visibility and the frame back and keeps nothing."""
     from . import animation, clash, logic, paths
+    if offsets is not None and (keep or scene.rigidbody_world or _STATE["read"] is not None or
+                                animation._NOTED and animation._NOTED[-1].get("read_water")):
+        full = yield from read_steps(scene, obs, first, frames, keep_shown, also, keep)
+        return {name: rows[offsets] for name, rows in full.items()}
     ends = {ob.name: ob for ob in obs if ob is not None}
     names = sorted(ends)
     kept = _STATE["read"]
@@ -2416,8 +2421,9 @@ def read_steps(scene, obs, first: int, frames: int, keep_shown: bool = True, als
             else:
                 every.update((o.name, o) for o in water[1])
                 needed.update(o.name for o in water[1])
-    out = {n: np.empty((frames, 4, 4)) for n in every}
-    if not every or frames < 1:
+    rows = range(frames) if offsets is None else offsets
+    out = {n: np.empty((len(rows), 4, 4)) for n in every}
+    if not every or not len(rows):
         return {n: out[n] for n in names}
     keep_at = (scene.frame_current, scene.frame_subframe)
     used = depends_on(every.values()) if _STATE.get("closure", True) else None
@@ -2429,7 +2435,7 @@ def read_steps(scene, obs, first: int, frames: int, keep_shown: bool = True, als
     # hiding and showing it again only cost time (5.3 s for the 11,838 objects beside the stress model, 0 s saved)
     # For short joint Builds two relations rebuilds cost more than evaluating the
     # unrelated objects. Inspect just the parents and driver targets in that case.
-    short = animation._NOTED and animation._NOTED[-1].get("simple") and frames <= 32 and used is not None
+    short = offsets is None and animation._NOTED and animation._NOTED[-1].get("simple") and frames <= 32 and used is not None
     basis = set()
     if short:
         for name in used - needed:
@@ -2518,8 +2524,8 @@ def read_steps(scene, obs, first: int, frames: int, keep_shown: bool = True, als
     try:
         _again()
         with clash._Guard():
-            for k in range(frames):
-                scene.frame_set(first + k)
+            for k, offset in enumerate(rows):
+                scene.frame_set(first + int(offset))
                 _STATE["steps"] += 1
                 for n, ob in (every if k == 0 else moving).items():
                     try:
@@ -2530,7 +2536,7 @@ def read_steps(scene, obs, first: int, frames: int, keep_shown: bool = True, als
                             out[n][:] = value
                     except ReferenceError:      # (deleted meanwhile: the places read so far are of no use)
                         raise ReadLost(n) from None
-                yield (k + 1) / frames
+                yield (k + 1) / len(rows)
     finally:
         _STATE["pause"] = None
         _back()

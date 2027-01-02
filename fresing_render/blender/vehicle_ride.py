@@ -17,6 +17,8 @@ A kind of its own (a trailer, a crane) appends ``ride`` to ``drive.BAKE_HOOKS[it
 
 from __future__ import annotations
 
+import copy
+import hashlib
 import math
 import time
 
@@ -154,6 +156,44 @@ def _from_keyed(ob, rest, delta) -> np.ndarray:
     return B
 
 
+# Only numbers from the last few drives. Even an edit to a road mesh under
+# one tyre must take effect, so always sample the current ground first.
+_RIDES = {}
+
+
+def _ride_key(way, ground, spec, kind, limits, walls, driven):
+    """Everything Fine.height reads, and the inputs to the spring calculation."""
+    if type(ground) is not VG.Fine or len(way.x) > 5000 or ground.h.nbytes > 32_000_000:
+        return None
+    h = hashlib.sha256()
+    for a in (way.x, way.y, way.heading, way.z, way.along, way.across,
+              ground.first, ground.count, ground.level, ground.h):
+        h.update(str((a.shape, a.dtype.str)).encode())
+        h.update(np.ascontiguousarray(a))
+    return (h.digest(), way.at, way.fps, ground.x0, ground.y0, ground.cell, ground.cells,
+            ground.ni, ground.nj, spec, kind, limits, walls, driven)
+
+
+def _solve(scene, rig, item, sp, way, ground, js, go_on, walls, track):
+    kind, bounds = item_kind(item), limits(js)
+    stood, driven = _stood(item, track, sp), drive.read(item).as_driven
+    # A previous drive can leave the springs moving. Hand steering while
+    # stopped is a callback with its own inputs. Solve both cases afresh.
+    key = None
+    if go_on is None and stood is None:
+        key = _ride_key(way, ground, rig.made or rig.data, kind, bounds, walls, driven)
+    slot = (scene.session_uid, rig.uid, item.name)
+    if key is not None and slot in _RIDES and _RIDES[slot][0] == key:
+        return copy.deepcopy(_RIDES[slot][1])
+    result = R.solve(sp, way, ground, feel(rig), kind, bounds, go_on, walls=walls, stood=stood, driven=driven)
+    if key is not None:
+        if len(_RIDES) >= 4 and slot not in _RIDES:
+            del _RIDES[next(iter(_RIDES))]
+        # LAST and the after-hooks receive their own writable arrays.
+        _RIDES[slot] = (key, copy.deepcopy(result))
+    return result
+
+
 def ride(k, b, item, ob, track, f0: int) -> None:
     """The hook of a drive (``drive.BAKE_HOOKS``)."""
     from . import animation, vessel_motion
@@ -210,7 +250,7 @@ def ride(k, b, item, ob, track, f0: int) -> None:
     if before is not None and 0 <= f0 - before[0] < len(before[1][1]):
         go_on = (before[1][0], before[1][1][f0 - before[0]])
     walls = vehicle_tyres.before(k, scene, rig, sp, label)              # task 0847e: its tyres squash
-    r = R.solve(sp, way, ground, feel(rig), item_kind(item), limits(js), go_on, walls=walls, stood=_stood(item, track, sp), driven=drive.read(item).as_driven)
+    r = _solve(scene, rig, item, sp, way, ground, js, go_on, walls, track)
     t2 = time.perf_counter()
     k.rides[ob.name] = (last, r.state)
     more = max(min(r.tail, _film_end(k) - last), 0)
@@ -307,6 +347,7 @@ def unregister() -> None:
         if ride in drive.BAKE_HOOKS.get(kind, ()):
             drive.BAKE_HOOKS[kind].remove(ride)
     LAST.clear()
+    _RIDES.clear()
 
 
 for _what in ("load", "firm", "lean"):

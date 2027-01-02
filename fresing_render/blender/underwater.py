@@ -101,11 +101,16 @@ def _under(scene, depsgraph, ob):
 @functools.lru_cache(maxsize=1)
 def _in_waves(x, y, z, t, waves, chop):
     """Several updates per picture. Keep only the last exact wave query, never Blender references."""
+    return U.is_under(x, y, z, t, _wave_rows(waves), chop)
+
+
+@functools.lru_cache(maxsize=2)
+def _wave_rows(waves):
+    """Time and the camera move every frame. Only a new sea changes the wave table."""
     try:
-        rows = json.loads(waves)
+        return json.loads(waves)
     except ValueError:
-        rows = []
-    return U.is_under(x, y, z, t, rows, chop)
+        return []
 
 
 # ---- the look from inside --------------------------------------------------------------------------------------

@@ -1,5 +1,8 @@
 # 1054g – Playing, scrubbing and Build
 
+**20:31 UTC** · Build reads 92 frames for water on the truck route. All 455 frames matched the old film. Six checks passed for dragging, camera, wheels and water. Next I’ll check labels during playback.
+![Frames read for water along the drive](build.jpg)
+
 **20:22 UTC** · A second window entering Client view now releases the held motion. All 33 time line and Client checks passed. The coast is ready for the six film trials.
 ![The 1 km² test place in plain shading](coast.jpg)
 

@@ -2541,7 +2541,7 @@ def _weather_note(shot: str, before: str, after: str) -> str:
 _JOINT_READ: dict = {}
 
 
-def _joint_read_key(scene, obs, basis, first, frames):
+def _joint_read_key(scene, obs, basis, first, frames, *, samples=None):
     """Only plain object parenting and our own one-axis joint driver. All its
     inputs, not the current frame's evaluated world matrix, identify the read."""
     from . import moving_water
@@ -2579,8 +2579,18 @@ def _joint_read_key(scene, obs, basis, first, frames):
                     t = v.targets[0]
                     if v.type != "SINGLE_PROP" or t.id != ob or t.data_path != f'["{prop}"]' or prop not in ob:
                         return None
+                curve = _bag(ob).fcurves[0]
+                if samples is None:
+                    values = _print_of(_keys_of(curve))
+                else:
+                    # A camera only observes these frames. A later joint step can
+                    # change the curve without changing a single one of them.
+                    if (r.frame_map_old != r.frame_map_new or not len(curve.keyframe_points)
+                            or ad.action_influence != 1 or ad.action_blend_type != "REPLACE"):
+                        return None
+                    values = tuple(curve.evaluate(f) for f in samples)
                 key.append((fc.data_path, fc.extrapolation, _print_of(_keys_of(fc)), mod.coefficients[:],
-                            float(ob[joints.BIAS_PROP]), _print_of(_keys_of(_bag(ob).fcurves[0]))))
+                            float(ob[joints.BIAS_PROP]), values))
             ob = ob.parent
     return key
 
