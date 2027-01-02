@@ -16,6 +16,7 @@ from . import make_place as MP
 from . import ops_real_place as OP
 from . import place_far as PL
 from . import place_fetch as F
+from . import place_sources as sources
 from . import units_fields as UF
 
 
@@ -46,7 +47,7 @@ def draw(layout, context) -> None:
     row.enabled = not MP.busy()
     row.operator("fresing.place_page", text="Back to the Outdoor steps", icon="BACK").on = False
     fetching, making = F.busy(), MP.busy() or PL.busy()
-    still = not fetching and not making
+    still = not making
     sq = why = None
     try:
         sq = OP.square(scene)
@@ -111,7 +112,8 @@ def _get(col, context, ui, st, sq, got, same, fetching, making) -> None:
     if sq is None:
         ui.hint(col, context, "First pick the place.")
         return
-    q = F.question(sq, want)
+    sources.draw(col, context, sq)
+    q = sources.question(sq, want)
     if place_store.has_photo(sq, F.policy()):
         col.prop(context.scene.fresing.maker, "place_air")
     if same and (not missing or q["off"]):
@@ -209,7 +211,6 @@ def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
         ui.hint(col, context, "You can go on in the main window meanwhile." if not j.putting else
                 "Nearly there: the pieces are put down. Saving now would stop it.")
         return
-    col.enabled = not fetching
     col.prop(mk, "place_country")
     col.prop(mk, "place_gardens")
     col.prop(mk, "place_street")
@@ -233,7 +234,7 @@ def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
         _question(col, context, ui, st["sure"])
         return
     row = col.row()
-    row.enabled = same
+    row.enabled = same and not fetching
     ui.primary(row, "fresing.place_make", "Make it again" if made else "Make this place", "WORLD")
     j = MP.job()
     if j is not None and j.scene_uid == scene.session_uid and j.state in ("failed", "stopped") and j.error:

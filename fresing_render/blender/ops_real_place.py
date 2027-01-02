@@ -26,6 +26,7 @@ from . import make_place as MP
 from . import maker_window
 from . import place_far as PL
 from . import place_fetch as F
+from . import place_sources as sources
 from . import units_fields
 
 S: dict = {}                       # scene uid -> what the page shows (see ``state``)
@@ -189,7 +190,7 @@ def fetch(scene, agree: bool = False, again: bool = False, on_done=None):
         sq = square(scene)
         want = wants(scene, sq)
         if agree:
-            F.agree(want)
+            sources.agree(want)
         return F.start(scene, sq, want, again=again, on_done=lambda j: _fetched(j, on_done))
     except (F.Refused, place_store.PlaceStoreError) as ex:
         st["error"] = str(ex)
@@ -235,7 +236,7 @@ def from_files(scene, paths, metres: bool = False, on_done=None):
                             if not maps else "Pick one map file only: two maps cannot be put together")
         cover = [p for p in tifs if _is_cover(p)]
         st["files"] = list(paths)
-        return F.from_files(scene, square(scene), maps[0], [p for p in tifs if p not in cover], cover, metres=metres,
+        return sources.from_files(scene, square(scene), maps[0], [p for p in tifs if p not in cover], cover, metres=metres,
                             on_done=lambda j: _fetched(j, on_done))
     except (F.Refused, place_store.PlaceStoreError, OSError) as ex:
         st["error"] = str(ex)
@@ -741,7 +742,7 @@ class FRESING_OT_place_files(_Op, bpy.types.Operator):
     directory: StringProperty(subtype="DIR_PATH", options={"HIDDEN", "SKIP_SAVE"}, description="Its folder")
     files: CollectionProperty(type=bpy.types.OperatorFileListElement, options={"HIDDEN", "SKIP_SAVE"},
                               description="The files picked")
-    filter_glob: StringProperty(default="*.osm;*.json;*.gz;*.xml;*.tif;*.tiff", options={"HIDDEN"}, description="What is shown")
+    filter_glob: StringProperty(default="*.osm;*.pbf;*.json;*.gz;*.xml;*.tif;*.tiff", options={"HIDDEN"}, description="What is shown")
     metres: BoolProperty(name="The heights are metres", options={"SKIP_SAVE"},
                          description="Tick it when the app asked whether the height file is in metres and it is")
 
