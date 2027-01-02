@@ -1,5 +1,8 @@
 # 1043d · Canals and waterways
 
+**2 Jan 16:45 UTC** · The incline now rides on two continuous side frames with plates at the axles. [Both sections](../../1043_page/d/mechanisms.svg) show the directions of travel. Next are three matching views of the swing.
+![inclined](../../1043_page/d/inclined.jpg) ![running](../../1043_page/d/running.jpg) ![vertical](../../1043_page/d/vertical.jpg) ![weight](../../1043_page/d/weight.jpg) ![entry-0](../../1043_page/d/entry-0.jpg)
+
 **2 Jan 16:44 UTC** · From one camera the lock drops 1.8 m. The low canal stays still until the lower gates open onto matching water. Next are the corrected lift drawings and stronger wheel frames.
 ![pound-0](../../1043_page/d/pound-0.jpg) ![pound-50](../../1043_page/d/pound-50.jpg) ![pound-100](../../1043_page/d/pound-100.jpg)
 

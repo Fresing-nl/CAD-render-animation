@@ -154,6 +154,14 @@ def _inclined(make, site, state, a, b, start, w, depth, roof, detail):
                 x = start+.72+(length-1.44)*j/(count-1)
                 h = rail(x)+.24*math.hypot(1, grade)
                 top = state.level-depth-.31
+                # A continuous web ties the axle pedestals together, with
+                # a triangular plate where each diagonal meets the post.
+                if prev:
+                    bogies.loft('blue', [[(u,v+d,k+dz) for d,dz in
+                                          ((-.095,.08),(.095,.08),(.095,.39),(-.095,.39))]
+                                         for u,_,k in (prev,(x,v,h))])
+                    bogies.loft('steel', [[(x,v+d,h+.1), (x-.52,v+d,h+.21), (x,v+d,h+.55)]
+                                          for d in (sign*.09,sign*.15)][::sign])
                 bogies.rod('iron', (x,v-.105,h), (x,v+.105,h), .24, 16)
                 bogies.rod('steel', (x,v-sign*.14,h), (x,v-sign*.105,h), .29, 16)
                 bogies.rod('zinc', (x,v-sign*.17,h), (x,v+sign*.17,h), .096, 12)
@@ -162,7 +170,7 @@ def _inclined(make, site, state, a, b, start, w, depth, roof, detail):
                     bogies.box('rust', x, v+sign*.19, h-.09, .42, .075, .19, bevel=.025)
                     bogies.rod('zinc', (x,v+sign*.22,h), (x,v+sign*.25,h), .07, 8)
                 if prev:
-                    bogies.rod('steel', prev, (x,v,h), .145, 8)
+                    bogies.rod('steel', prev, (x,v,h), .12, 8)
                     bogies.rod('blue', (prev[0],v,top-.12), (x,v,top-.12), .17, 8)
                     bogies.rod('rust', prev, (x,v,top), .095)
                 prev = (x,v,h)

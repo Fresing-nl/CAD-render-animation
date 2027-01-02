@@ -27,8 +27,11 @@
     <use href="#pulley" transform="translate(277 181)"/>
     <path d="M149 352H277V384H149Z" fill="#4aabb8"/>
     <path d="M149 339V384H277V339" fill="none" stroke="#214f68" stroke-width="9"/>
-    <text x="213" y="370" text-anchor="middle" fill="#fff">5.3 m</text>
-    <path d="M124 325V260M302 325V260M213 248V329M657 343L811 373" stroke="#bc4c26" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+    <text x="213" y="370" text-anchor="middle" fill="#fff">5.3 m wide</text>
+    <g stroke="#bc4c26" stroke-width="3" fill="none" marker-end="url(#arrow)">
+      <path d="M124 325V260"/><path d="M302 325V260"/>
+      <path d="M213 248V329"/><path d="M657 343L811 373"/>
+    </g>
     <text x="213" y="230" text-anchor="middle">11 m drop</text>
     <text x="213" y="447" text-anchor="middle">The two weights rise</text>
     <text x="213" y="472" text-anchor="middle">as the trough descends.</text>
