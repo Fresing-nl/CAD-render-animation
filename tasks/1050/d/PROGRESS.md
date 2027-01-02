@@ -1,5 +1,8 @@
 # 1050d – An animator’s day
 
+**16:44 UTC · Desktop check** — With temporary 4.3 compatibility changes in the test harness, I used + twice in the actual panel. The second row says Together and shows 100% to 0%. Next I’ll check the job timings.  
+![Animation panel after two Explode to view picks](panel.jpg)
+
 **16:40 UTC · [Trench film](trench.mp4)** — The cutter goes down, travels five metres and comes back up. All five views reached the video. Next I’ll check the desktop buttons and finish the yard film.  
 ![The five shots from the MP4](trench.jpg)
 
