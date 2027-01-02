@@ -764,7 +764,14 @@ def go_on(action: str, filepath: str = "") -> set:
         return {"FINISHED"}                      # never quits a test
     if action == "NEW":
         from . import quiet
-        return bpy.ops.wm.read_homefile("EXEC_DEFAULT", app_template=quiet.template())
+        result = bpy.ops.wm.read_homefile("EXEC_DEFAULT", app_template=quiet.template())
+        if "FINISHED" in result and filepath == "START":
+            from . import scene_start
+            try:
+                scene_start.apply(bpy.context.scene)
+            except (OSError, KeyError, TypeError, ValueError, RuntimeError) as exc:
+                bpy.context.scene.fresing.last_message = f"Could not use your start scene: {exc}"
+        return result
     if action == "OPEN":
         if filepath:
             return bpy.ops.wm.open_mainfile("EXEC_DEFAULT", filepath=filepath)
@@ -845,21 +852,40 @@ class FRESING_OT_close_ask(bpy.types.Operator):
     action: EnumProperty(items=_ACTIONS, default="NEW", options={"HIDDEN", "SKIP_SAVE"})
     filepath: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
 
+    use_start: BoolProperty(name="Use my start scene", options={"SKIP_SAVE"},
+                            description="Use your saved camera, light, weather, looks and picture settings")
+    offer_start: BoolProperty(options={"HIDDEN", "SKIP_SAVE"})
+    clean: BoolProperty(options={"HIDDEN", "SKIP_SAVE"})
+
     def invoke(self, context, event):
-        if not bpy.data.is_dirty:
+        from . import scene_start
+        self.offer_start = self.action == "NEW" and scene_start.path().is_file()
+        self.clean = not bpy.data.is_dirty
+        if self.clean:
+            if self.offer_start:
+                return context.window_manager.invoke_props_dialog(self, width=340, title="New project", confirm_text="Create")
             return go_on(self.action, self.filepath)
         return context.window_manager.invoke_props_dialog(self, width=360, title="Save changes before closing?",
                                                           confirm_text="Save")
 
+    def destination(self):
+        return "START" if self.offer_start and self.use_start else self.filepath
+
     def draw(self, context):
         col = self.layout.column()
+        if self.offer_start:
+            col.prop(self, "use_start")
+        if self.clean:
+            return
         name = os.path.basename(bpy.data.filepath) or "This project"
         col.label(text=f"{name} has changes that are not saved.")
         op = col.operator("fresing.close_go", text="Don't save", icon="TRASH")
-        op.action, op.filepath = self.action, self.filepath
+        op.action, op.filepath = self.action, self.destination()
 
     def execute(self, context):
-        return save_then(self.action, self.filepath, self)
+        if self.clean and not bpy.data.is_dirty:
+            return go_on(self.action, self.destination())
+        return save_then(self.action, self.destination(), self)
 
 
 CLASSES = (FRESING_OT_close_ask, FRESING_OT_close_go, FRESING_OT_save, FRESING_OT_save_as, FRESING_OT_save_as_browse, FRESING_OT_model_rename,

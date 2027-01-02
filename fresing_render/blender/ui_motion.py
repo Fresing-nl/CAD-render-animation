@@ -1081,6 +1081,7 @@ class FRESING_PT_shots(_Panel, bpy.types.Panel):
         s = context.scene.fresing
         hint(layout, context, "Colours, pose, visibility, camera, background, weather and the picture's size and "
                               "quality under one name. + saves how it looks now; Use sets all of it.")
+        layout.operator("fresing.scene_start_save", icon="FILE_TICK")
         gap(layout)
         n = sum(1 for sh in s.shots if not sh.get("fr_queue_only"))
         row = layout.row()

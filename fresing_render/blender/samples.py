@@ -23,8 +23,13 @@ def roots(scene):
 
 def _mesh(scene, kind):
     if kind == "person":
-        from . import props_scale
-        return props_scale.make_mesh("PERSON", "Person", scene=scene)
+        from ..core import props_detail, surroundings
+        from .surroundings import _Mesh
+        # A regular part needs just one mesh, without the prop's distance modifier.
+        person = _Mesh()
+        for shape in surroundings.prop_shapes("PERSON", props_detail.DETAILED):
+            person.shape(shape, 0)
+        return person.to_mesh("Person")
     mesh = bpy.data.meshes.new(KINDS[kind])
     bm = bmesh.new()
     if kind == "box":
@@ -58,10 +63,7 @@ def _simple(scene, kind, token):
     root[build.PROP_ROOT] = True
     part = bpy.data.objects.new(name, _mesh(scene, kind))
     part.parent = root
-    if kind == "person":
-        from . import props_scale
-        props_scale.ensure_modifier(part, scene)
-    elif kind != "plate":
+    if kind in {"box", "cylinder"}:
         part.location.z = .5
     for ob, role in ((root, "assembly"), (part, "part")):
         scene.collection.objects.link(ob)
@@ -100,8 +102,8 @@ def add(scene, kind):
     return root
 
 
-def remove(scene):
-    tokens = {r[TAG] for r in roots(scene)}
+def remove(scene, pieces=None):
+    tokens = {r[TAG] for r in (roots(scene) if pieces is None else pieces)}
     owned = {o for o in scene.objects if o.get(TAG) in tokens}
     # Leave unrelated attachments where they were.
     for ob in scene.objects:

@@ -1,5 +1,9 @@
 # 1052f · Everything open before a model is there
 
+20:24 UTC · Tested keeping the original camera and placing the crane at a moved box. New project offers the saved settings. Next are the guide and checks.
+![After the first import](firstDialog.jpg)
+![Save this as my start scene](startDialog.jpg) ![New project](newDialog.jpg)
+
 20:20 UTC · Seven editable samples in 1 Import. One click removed all seven and kept the imported crane. Next is placement after import.
 ![Eight sections](tabs.jpg) ![Test menu](menu.jpg)
 Desktop pictures use Blender 4.3 with compatibility adjustments. Tests use Blender 5.2.3 as a Python module.

@@ -21726,6 +21726,7 @@
     "blender/lifting_deck.py",
     "blender/ops_import.py",
     "blender/reimport.py",
+    "blender/samples.py",
     "blender/tour_sets/import.py",
     "blender/update_losses.py",
     "pccheck/lines/importing.py",
@@ -25395,6 +25396,7 @@
   "fr_model_name": {
    "files": [
     "blender/project_name.py",
+    "blender/samples.py",
     "blender/ui.py"
    ],
    "kind": "choice"
@@ -28431,6 +28433,12 @@
     "blender/animation.py"
    ],
    "kind": "derived"
+  },
+  "fr_test_piece": {
+   "files": [
+    "blender/samples.py"
+   ],
+   "kind": "choice"
   },
   "fr_texture": {
    "files": [

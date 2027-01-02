@@ -268,3 +268,50 @@ def test_scene_jobs_before_import(scene):
     assert len(scene.fresing.queue) == 1
     assert bpy.ops.fresing.camera_move_add(move="ORBIT") == {"FINISHED"}
     assert bpy.ops.fresing.email_clip.poll()
+
+
+def test_first_placement_uses_footprint_and_keeps_old_camera(scene):
+    from fresing_render.blender import after_first as first, cameras, samples
+    assert first.before(scene, True) is None
+    assert first.mismatch(1, 100) and first.mismatch(100, 1)
+    assert not first.mismatch(1, 3)
+    cam = cameras.add_camera(scene, "HIGH", 42)
+    bpy.context.view_layer.update()
+    saved = cam.matrix_world.copy()
+    samples.add(scene, "plate")
+    box = samples.add(scene, "box")
+    box.location = (12., -5., 2.)
+    bpy.context.view_layer.update()
+    name, size, had = first.before(scene, True)
+    assert name == box.name and had and size == pytest.approx(1.)
+    _import(scene)
+    assert scene.camera == cam and cam.matrix_world == saved
+    root, = _sf().machines(scene)
+    assert first.before(scene, False) is None
+    assert bpy.ops.fresing.first_placement(root=root.name, sample=name, replace=True, had_camera=True,
+                                          fit=True) == {"FINISHED"}
+    assert first.foot(first.bounds(scene, root)) == pytest.approx((12., -5., 2.), abs=1e-4)
+    assert len(samples.roots(scene)) == 1
+    assert scene.camera != cam and cam.matrix_world == saved and cam.data.lens == 42
+
+
+def test_personal_start_uses_saved_scene_and_template(scene, tmp_path, monkeypatch):
+    from fresing_render.blender import cameras, scene_start
+    monkeypatch.setattr(scene_start, "path", lambda: tmp_path / "mine.json")
+    s = scene.fresing
+    s.live_update = False
+    s.background = "SKY"
+    s.weather.hour = 17.5
+    s.out_format, s.out_custom_w, s.out_custom_h = "custom", 1111, 555
+    cam = cameras.add_camera(scene, "HIGH", 42)
+    cam.location.x += 3
+    assert bpy.ops.fresing.scene_start_save() == {"FINISHED"}
+    location = tuple(cam.location)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene_start.apply(scene)
+    s = scene.fresing
+    assert s.background == "SKY" and s.weather.hour == 17.5
+    assert (s.out_custom_w, s.out_custom_h) == (1111, 555)
+    assert scene.camera.data.lens == 42 and tuple(scene.camera.location) == pytest.approx(location)
+    assert not s.model_count

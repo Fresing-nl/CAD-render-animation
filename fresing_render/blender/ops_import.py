@@ -53,11 +53,18 @@ def finish_import(context, cache_dir: str, up_axis: str = "Z") -> bpy.types.Obje
         build.put_on_floor_centred(scene, root)
     logic.lock_all(scene)
     template = prefs.default_template_path()
-    if template and not s.rule_set and len(s.rules) == 0:     # a new project: the template sets it up
+    if template and not s.rule_set and not s.rules and not s.groups and not s.schemes:
         from ..core.template import Template
         from .ops_main import apply_template
         try:
-            apply_template(scene, Template.load(template))
+            from . import states
+            defaults = Template.load(template)
+            # A default template fills an untouched scene. Keep deliberately chosen settings.
+            if scene.camera or s.shots or s.animations or any(s.is_property_set(k) for k in states.WORLD_KEYS):
+                defaults.background = {}
+            if any(s.is_property_set(k) for k in states.OUTPUT_KEYS):
+                defaults.output = {}
+            apply_template(scene, defaults)
         except (OSError, ValueError) as exc:
             print("Fresing Render: default template not loaded:", exc)
     logic.apply_rules(scene)
@@ -78,7 +85,7 @@ def finish_import(context, cache_dir: str, up_axis: str = "Z") -> bpy.types.Obje
     # script – a second model's import froze the app (task 0791)
     render._set(scene.render, "engine", "CYCLES")
     context.view_layer.update()
-    if not cameras.fr_cameras(scene):
+    if scene.camera is None and not cameras.fr_cameras(scene):
         cameras.add_camera(scene, "ISO")
     world.apply(scene, s)
     frame_views(context, scene)
@@ -455,6 +462,8 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         saved = _took_saved(job.step_path)
         from . import surroundings_first
         first = surroundings_first.machine_count(context.scene) == 0      # task 0746: the first machine here
+        from . import after_first
+        previous = after_first.before(context.scene, first)
         root = finish_import(context, job.cache_dir, self.up_axis)
         root["fr_quality"] = self.quality
         from . import project_name
@@ -490,6 +499,7 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         if found:
             s.last_message += f". {found}"
             self.report({"INFO"}, found)
+        after_first.offer(context, root, previous)
         return {"FINISHED"}
 
     def _cleanup(self, context):
@@ -855,6 +865,8 @@ class FRESING_OT_import_mesh(bpy.types.Operator, ImportHelper):
             return {"FINISHED"}
         from . import surroundings_first
         first = surroundings_first.machine_count(context.scene) == 0      # task 0746: the first machine here
+        from . import after_first
+        previous = after_first.before(context.scene, first)
         root = finish_import(context, job.cache_dir, "Z")
         root["fr_quality"] = "mesh"
         from . import project_name
@@ -877,6 +889,7 @@ class FRESING_OT_import_mesh(bpy.types.Operator, ImportHelper):
         if notice:
             s.last_message += f". {notice}"
             self.report({"WARNING"}, notice)
+        after_first.offer(context, root, previous)
         return {"FINISHED"}
 
     def draw(self, context):

@@ -123,6 +123,7 @@ FROZEN_POPUPS = [
     "fresing.backup_offer", "fresing.cable_end_off",    # task 0532g: the metres, one number
     "fresing.client_pin_set", "fresing.client_unlock", "fresing.close_ask", "fresing.colleague_workspace", "fresing.extra_change", "fresing.family_toggle",
     "fresing.film_answer", "fresing.film_note",  # 1040a: short questions beside the stopped film
+    "fresing.first_placement",
     "fresing.gear_leg_length", "fresing.gear_unit_numbers", "fresing.gpu_how", "fresing.gpu_notice",
     "fresing.ground_bundle",  # 1044c: the sizes of the picked cables, outside Client view
     "fresing.library_add_own_kind",
@@ -134,6 +135,7 @@ FROZEN_POPUPS = [
     "fresing.plants_region_list",    # task 0818d: a list to pick from
     "fresing.rule_set_switch", "fresing.save_as",
     "fresing.save_picture",        # task 0835b: that name is there already – Keep both / Replace it
+    "fresing.scene_start_save",
     "fresing.search_do",           # task 0852f: the question in the search window, narrow enough for it
     "fresing.server_files",        # 1013f: confirm before sending
     "fresing.toolbox_arrived",
