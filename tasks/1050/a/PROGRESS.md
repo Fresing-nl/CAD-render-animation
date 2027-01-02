@@ -1,5 +1,8 @@
 # 1050a · Twelve places
 
+**2 Jan · 18:29 UTC** · The [full run](REPORT.md#github-full-run) finished red. Five named failures also occur on the joined world. One remaining job supplied no test name and a rerun was refused. Next, the lead checks that job with 1041f.
+![after wood 1 all drone](after-wood-1-all-drone.jpg) ![after suburb 1 all drone](after-suburb-1-all-drone.jpg)
+
 **2 Jan · 17:46 UTC** · All [twelve places](PAGE.md), [measurements](MEASURED.md) and the [report](REPORT.md) are ready. The trail now meets the asphalt. Next, the full run and the lead’s review.
 ![wood 1 all drone](wood-1-all-drone.jpg) ![after wood 1 all drone](after-wood-1-all-drone.jpg)
 
