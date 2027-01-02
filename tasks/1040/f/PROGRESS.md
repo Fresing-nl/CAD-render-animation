@@ -1,5 +1,8 @@
 # 1040f · A colleague’s notes
 
+18:44 UTC · Both fixes and the new film tests passed. One Linux job for unfinished tests failed. GitHub denied the retry. The report links the job for the lead.
+![Second run on dba87d255 and the remaining failed job](ciresult.jpg)
+
 18:05 UTC · Corrected the PC check order and added Undo steps for both buttons that export the film. The failed tests now pass locally. Next, check the second full run.
 ![Both selected checks passed again after correcting the order](pcagain.jpg)
 
