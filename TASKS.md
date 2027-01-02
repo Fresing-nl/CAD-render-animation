@@ -978,7 +978,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1046a | **A block becomes a building** (owner 2 Jan, on Auto-Building) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start | tasks/1046-buildings-from-any-shape.md |
 | 1046b | **What grows, hangs and runs down on a wall: ivy, pipes, cables, cloth, nets, scaffolding** – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start | tasks/1046-buildings-from-any-shape.md |
 | 1046c | **My own window, door or balcony in a style** | second AI | GPT-6.3 Astra · High | waits: 1046a; brief later (lead) | tasks/1046-buildings-from-any-shape.md |
-| 1046d | **Study: what does the real house look like** – open photos and registers (findings) | second AI | GPT-6.3 Astra · Medium | open – can start | tasks/1046-buildings-from-any-shape.md |
+| 1046d | **Study: what does the real house look like** – open photos and registers (findings) | second AI | GPT-6.3 Astra · Medium | running (second AI) | tasks/1046-buildings-from-any-shape.md |
 | 1047a | **Plants that bend in the wind and when touched** (owner 2 Jan) – clips for his OK | second AI | GPT-6.3 Astra · High | open – can start | tasks/1047-nature-that-moves.md |
 | 1047b | **Life: the core, gulls in the air, birds that sit and fly up** (0806 L1, L2; owner 2 Jan) – clips for his OK | second AI | GPT-6.3 Astra · High | open – can start | tasks/1047-nature-that-moves.md |
 | 1047c | **Under water: shoals, fish, a seal, crabs** (0806 L4) – clips for his OK | second AI | GPT-6.3 Astra · High | waits: “CORE STANDS” of 1047b | tasks/1047-nature-that-moves.md |
