@@ -205,6 +205,8 @@ def _upgrade_steps():
 
 @persistent
 def _on_load(_dummy=None):
+    from . import building_town
+    building_town.watch()
     from . import queue
     queue.loaded()
     models_listing.forget()
@@ -260,6 +262,8 @@ def _on_load(_dummy=None):
 
 @persistent
 def _after_undo(_dummy=None):
+    from . import building_town
+    building_town.watch()
     models_listing.forget()
     from . import tagged
     tagged.bump()                            # task 0555
@@ -379,6 +383,8 @@ def register():
 
 
 def unregister():
+    from . import building_town
+    building_town.stop()
     import atexit
     bpy.msgbus.clear_by_owner(_OWNER)
     if _on_load in bpy.app.handlers.load_post:

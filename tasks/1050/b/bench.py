@@ -113,11 +113,14 @@ def run(folder, side, count):
     bpy.context.view_layer.update()
     opened = time.perf_counter()-start
     times = []
-    for _ in range(5):
+    # For long runs sample 3 x 25 consecutive frames across the lift.
+    spans = [(1, 100)]*5 if side == "before" and count < 10000 else [(1, 25), (38, 25), (76, 25)]
+    for first, length in spans:
         start = time.perf_counter()
-        for i in range(1, 101):
+        for i in range(first, first+length):
             scene.frame_set(i)
-        times.append(10*(time.perf_counter()-start))
+        times.append(1000*(time.perf_counter()-start)/length)
+        print("PASS", times[-1], flush=True)
     scene.frame_set(1)
     print("PLAY", opened, times, peak(), flush=True)
     scene.render.filepath = str(name.with_suffix(".jpg"))

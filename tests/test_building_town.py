@@ -92,3 +92,68 @@ def test_middle_frame_controls_the_whole_street_and_reopens(tmp_path):
     sc.camera.location.x = 1000
     town.after_build(sc)
     assert [ob[town.ADDRESS] for ob in town.towns(sc)[0].objects] == [4]
+
+
+def test_work_tile_is_temporary_and_never_part_of_the_film(tmp_path):
+    bpy = pytest.importorskip("bpy")
+    from fresing_render.blender import building_town as town
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    cam = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    sc.frame_end = 1
+    cam.location = (4, 5, 40)
+    bs = [G.make("row", 17, "nl_thirties") for _ in range(4)]
+    for h, x in zip(bs, [0, 60, 75, 120]):
+        h.at = [x, 0]
+    film, = town.make(sc, bs)
+    coll, = town.towns(sc)
+    assert town.work_tile(coll, "0,0", limit=1)
+    assert not town.work_tile(coll, "0,0", limit=1)
+    assert sorted(ob[town.ADDRESS] for ob in coll.objects) == [0, 1, 2]
+    for ob in coll.objects:
+        assert ob.hide_render == ob.is_runtime_data == (ob != film)
+    town.work_tile(coll, "1,0")
+    assert sorted(ob[town.ADDRESS] for ob in coll.objects) == [0, 3]
+    path = str(tmp_path / "Work.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    coll, = town.towns(bpy.context.scene)
+    assert [ob[town.ADDRESS] for ob in coll.objects] == [0]
+    town.work_tile(coll, "1,0")
+    assert len(coll.objects) == 2
+    town.work_tile(coll, None)
+    assert len(coll.objects) == 1
+
+
+def test_keyed_path_matches_evaluated_blender_and_tracks_zoom():
+    bpy = pytest.importorskip("bpy")
+    import numpy as np
+    from fresing_render.blender import building_town as town
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    cam = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    sc.frame_end = 5
+    cam.data.shift_x = .25
+    for f in [1, 3, 5]:
+        cam.location = (f*f, f, 10)
+        cam.rotation_euler.z = f*.3
+        cam.keyframe_insert(data_path="location", frame=f)
+        cam.keyframe_insert(data_path="rotation_euler", frame=f)
+    simple = list(town._simple(sc, cam))
+    actual = list(town._evaluated(sc, cam))
+    assert len(simple) == len(actual) == 5
+    for (world, projection), (expected, lens) in zip(simple, actual):
+        np.testing.assert_allclose(world, expected, atol=.00001)
+        np.testing.assert_allclose(projection, lens)
+    for f in [1, 5]:
+        cam.data.lens = f*10
+        cam.data.keyframe_insert(data_path="lens", frame=f)
+    assert town._simple(sc, cam) is None
+    views = town.path(sc)
+    assert len(views) == 5 and not np.allclose(views[0][1], views[-1][1])

@@ -1,5 +1,8 @@
 # 1050b – A town stays quick
 
+**16:33 UTC** – The 100 m square under the view opens for work. These houses stay out of the film and the saved file. The camera shortcut matched Blender frame by frame. Next, time the new streets.
+![A working square shown in Cycles for this example](tile.jpg)
+
 **16:28 UTC** – Across 126 pictures the crane camera needs 546 of 10,000 houses. Four tests pass, including the formerly red one and a house seen only halfway through a move. Next, open the square you work in.
 ![Which houses pass the camera test](path.jpg)
 

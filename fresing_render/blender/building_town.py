@@ -14,45 +14,92 @@ import bpy
 import numpy as np
 
 from ..core import building as B, building_town as T
-from . import buildings, compat
+from . import buildings, compat, live_made
 
 PLANS = "fr_town_plans"
 INDEX = "fr_town_index"
 ADDRESS = "fr_town_address"
 DRAWING = "fr_town_drawing"
+WORK = "fr_town_view"
 
 
 def towns(scene):
     return [c for c in scene.collection.children_recursive if c.library is None and PLANS in c]
 
 
-def path(scene):
-    """One view per different picture. Include cuts, animated lenses, parents and constraints."""
-    camera = scene.camera
-    if camera is None:
-        return []
+def _projection(scene, cam):
     r = scene.render
+    if cam.data.type in ("PERSP", "ORTHO"):
+        return np.asarray(cam.calc_matrix_camera(bpy.context.evaluated_depsgraph_get(),
+                                                 x=r.resolution_x, y=r.resolution_y,
+                                                 scale_x=r.pixel_aspect_x, scale_y=r.pixel_aspect_y))
+
+
+def _simple(scene, cam):
+    """Fixed lens and ordinary transform keys: evaluate just the camera, not every machine part."""
+    from mathutils import Matrix
+    from . import animation
+
+    ad = cam.animation_data
+    r = scene.render
+    if (cam.parent or cam.constraints or cam.data.animation_data or any(m.camera for m in scene.timeline_markers)
+            or r.frame_map_old != r.frame_map_new or cam.rotation_mode == "AXIS_ANGLE"
+            or any(cam.delta_location) or any(cam.delta_rotation_euler)
+            or tuple(cam.delta_rotation_quaternion) != (1., 0., 0., 0.)
+            or min(cam.scale) <= 0 or min(cam.delta_scale) <= 0):
+        return None
+    rotation = "rotation_quaternion" if cam.rotation_mode == "QUATERNION" else "rotation_euler"
+    values = {"location": cam.location.copy(), rotation: getattr(cam, rotation).copy()}
+    keys = []
+    if ad:
+        if ad.drivers or ad.nla_tracks or ad.action_influence != 1 or ad.action_blend_type != "REPLACE":
+            return None
+        if ad.action:
+            bag = animation._bag(cam)
+            if bag is None or len(ad.action.layers) != 1:
+                return None
+            for fc in bag.fcurves:
+                if fc.mute or (fc.group and fc.group.mute) or fc.is_empty:
+                    continue
+                if fc.data_path not in values or fc.array_index >= len(values[fc.data_path]):
+                    return None
+                keys.append(fc)
+    projection = _projection(scene, cam)
+
+    def frames():
+        for frame in range(scene.frame_start, scene.frame_end+1):
+            for fc in keys:
+                values[fc.data_path][fc.array_index] = fc.evaluate(frame)
+            yield Matrix.LocRotScale(values["location"], values[rotation], None), projection
+            if not keys:
+                break
+    return frames()
+
+
+def _evaluated(scene, camera):
+    """Cuts, driven lenses and cameras on moving machines need Blender's dependency graph."""
     old, sub = scene.frame_current, scene.frame_subframe
-    views = {}
     try:
         for frame in range(scene.frame_start, scene.frame_end+1):
             scene.frame_set(frame)
             cam = scene.camera
-            if cam is None or cam.type != "CAMERA":
-                return []
-            world = cam.matrix_world.normalized()
-            eye = tuple(world.translation)
-            clip = None
-            if cam.data.type in ("PERSP", "ORTHO"):
-                proj = cam.calc_matrix_camera(bpy.context.evaluated_depsgraph_get(),
-                                              x=r.resolution_x, y=r.resolution_y,
-                                              scale_x=r.pixel_aspect_x, scale_y=r.pixel_aspect_y)
-                clip = T.planes(np.asarray(proj) @ np.asarray(world.inverted_safe()))
-            views[eye, None if clip is None else clip.tobytes()] = (eye, clip)
+            yield cam.matrix_world.normalized(), _projection(scene, cam)
     finally:
         scene.frame_set(old, subframe=sub)
         if scene.camera != camera:
             scene.camera = camera
+
+
+def path(scene):
+    """One view per different picture. Include cuts, animated lenses, parents and constraints."""
+    camera = scene.camera
+    if camera is None or camera.type != "CAMERA":
+        return []
+    views = {}
+    for world, proj in _simple(scene, camera) or _evaluated(scene, camera):
+        eye = tuple(world.translation)
+        clip = T.planes(proj @ np.asarray(world.inverted_safe())) if proj is not None else None
+        views[eye, None if clip is None else clip.tobytes()] = (eye, clip)
     return list(views.values())
 
 
@@ -94,6 +141,7 @@ def _draw(coll, i, plan, level, key, shared):
 
 def _sync(coll, views):
     """Retain unchanged addresses. Finish drawing replacements before retiring old objects."""
+    _discard([ob for ob in coll.objects if WORK in ob])
     existing = {ob[ADDRESS]: ob for ob in coll.objects if ADDRESS in ob}
     shared = {ob[DRAWING]: ob for ob in existing.values() if DRAWING in ob}
     wanted = T.visible(json.loads(coll[INDEX]), coll[PLANS], views)
@@ -130,6 +178,7 @@ def make(scene, houses, name="Building", collection=None):
         del coll[PLANS], coll[INDEX]
         raise
     (collection or scene.collection).children.link(coll)
+    watch()
     return out
 
 
@@ -140,3 +189,80 @@ def after_build(scene):
     views = path(scene)
     for coll in found:
         _sync(coll, views)
+    watch()
+
+
+def work_tile(coll, key, limit=None):
+    """Fill just the missing addresses, never duplicate a film house or save a view mesh."""
+    _discard([ob for ob in coll.objects if WORK in ob and ob[WORK] != key])
+    if key is None or key not in coll[PLANS]:
+        return False
+    occupied = {ob[ADDRESS] for ob in coll.objects if ADDRESS in ob}
+    shared = {ob[DRAWING]: ob for ob in coll.objects if WORK in ob}
+    with live_made.updating():
+        for i, _, plan in T.decode(coll[PLANS][key]):
+            if i in occupied:
+                continue
+            if limit == 0:
+                return True
+            ob = _draw(coll, i, plan, "light", _shape(plan, "light", i), shared)
+            ob[WORK] = key
+            ob.hide_render = True
+            ob.is_runtime_data = ob.data.is_runtime_data = True
+            live_made.made("objects", ob)
+            live_made.made("meshes", ob.data)
+            if limit is not None:
+                limit -= 1
+    return False
+
+
+def _focus(window):
+    """Centre of the largest working 3D view. No extra houses in camera view."""
+    areas = [a for a in window.screen.areas if a.type == "VIEW_3D"]
+    if areas:
+        rv = max(areas, key=lambda a: a.width*a.height).spaces.active.region_3d
+        if rv and rv.view_perspective != "CAMERA" and rv.view_distance <= T.SIZE:
+            return T.tile(*rv.view_location[:2])
+    return None
+
+
+# A pause on one square before drawing. Never keep Blender references over undo or load.
+_seen = {}
+
+
+def tick():
+    if live_made.undoing() or bpy.app.is_job_running("RENDER"):
+        return .4
+    active = False
+    for win in bpy.context.window_manager.windows:
+        scene = win.scene
+        found = towns(scene)
+        if not found:
+            continue
+        active = True
+        if win.screen.is_animation_playing or compat.blocked(scene):
+            continue
+        key = _focus(win)
+        uid = scene.session_uid
+        if _seen.get(uid) == (key, True):
+            continue
+        if _seen.get(uid) != (key, False):
+            _seen[uid] = (key, False)
+            continue
+        for coll in found:
+            if work_tile(coll, key, limit=1):
+                return .05
+        _seen[uid] = (key, True)
+    return .4 if active else None
+
+
+def watch():
+    _seen.clear()
+    if not bpy.app.background and not bpy.app.timers.is_registered(tick):
+        bpy.app.timers.register(tick, first_interval=.4)
+
+
+def stop():
+    _seen.clear()
+    if bpy.app.timers.is_registered(tick):
+        bpy.app.timers.unregister(tick)
