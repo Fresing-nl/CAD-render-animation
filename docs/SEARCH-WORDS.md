@@ -71,6 +71,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | step in the river, river falls, height of the waterfall | #water-drop, #water-falls |
 | moving water, water round a part, splash, spray, bow wave, water follows, water simulation, fluid, foam behind a part, muddy water, wet parts, spray drops | #moving-water |
 | draw a yard, shed, store, office, warehouse, buildings, yard, apron, levelling, move a building, place a building | #outdoor-buildings |
+| wall details, ivy on a wall, climbers, tarpaulin, washing line, scaffolding, rain pipe | #wall-details |
 | open the garage door in the animation, garage door | #maker-doors |
 | concrete mixer, mixer truck, cement mixer, truck mixer, refuse collector, garbage truck, bin lorry, dustcart, own logo on a truck, company name on a truck, livery, paint scheme, vuilniswagen, betonmixer, Fahrmischer, Müllwagen | #vehicle-paint |
 | parking, car park, parking lot, parking garage, multi-storey, parking bay, lorry yard, truck parking, carpark, parkeerplaats, parkeergarage, Parkplatz, Parkhaus | #car-parks |

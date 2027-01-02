@@ -26839,7 +26839,8 @@
   },
   "fr_slots": {
    "files": [
-    "blender/buildings.py"
+    "blender/buildings.py",
+    "blender/wall_details.py"
    ],
    "kind": "derived"
   },
@@ -28364,6 +28365,18 @@
    "files": [
     "blender/surroundings.py",
     "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wall_detail": {
+   "files": [
+    "blender/wall_details.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wall_street": {
+   "files": [
+    "blender/wall_details.py"
    ],
    "kind": "derived"
   },

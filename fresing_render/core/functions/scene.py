@@ -573,3 +573,7 @@ fn(id="scene.blendkit", order=3060, short="Blendkit", title="Blendkit in the Ass
    "PC)\" with the licence their file gives; a company's set-up file can hide it", family="scene",
    panel="FRESING_PT_scene", button="fresing.blendkit_get", guide="blendkit", tour=("blendkit",), pccheck=("libraries.blendkit",),
    since="0.2.437", workspaces=_WORK + ("lifting",))          # task 0511
+fn(id="scene.wall_details", order=1518.1, title="Wall details, climbing plants, cables, site work and machine covers",
+   family="scene", panel="FRESING_PT_scene", button="fresing.wall_detail", guide="wall-details",
+   tour=("wall_details",), pccheck=("maker.wall_details",), since="next", short="Wall details",
+   task_ws=("houses",), workspaces=("cnc", "offshore", "product", "education", "lifting"))

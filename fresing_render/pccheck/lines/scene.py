@@ -5356,3 +5356,16 @@ def maker_area_line(ctx):
     down = M.workshop_down(scene)
     _check(bool(maker_site.buildings(scene)), "the hall is gone")
     return f"{words}; made in {', '.join(f'{k} {v:.1f} s' for k, v in made.items())}; {down}; render {info['seconds']} s"
+
+
+@line("maker.wall_details", "Wall details and a machine cover", "next",
+      what="Fit a tarpaulin to the spindle housing and motor of the test mill. Check the mounting and wind.",
+      order=2600.1)
+def wall_details(ctx):
+    import bpy
+    from ...blender import wall_details as details
+    from ...blender.tour_sets.wall_details import check_cover
+    scene = ctx.fresh(MILL)
+    _check(hasattr(bpy.ops.fresing, "wall_detail"), "The Wall details button is missing")
+    details.mill_cover(scene)
+    return check_cover(scene)

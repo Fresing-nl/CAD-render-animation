@@ -1,5 +1,8 @@
 # 1046b · What hangs on a wall
 
+**13:40 UTC** · The weather now moves loose edges. The public test mill has a cover over the head and motor. Next I’ll check the controls and picture page.  
+![mill](../../1046_page/b/mill.jpg) ![nl_thirties1](../../1046_page/b/nl_thirties1.jpg) ![it_old_town1](../../1046_page/b/it_old_town1.jpg) ![gb_thirties1](../../1046_page/b/gb_thirties1.jpg)
+
 **13:34 UTC** · The eight groups now have views from 1 m and 10 m. Next I’ll compare three streets and check the wind in Blender.  
 ![washing1](../../1046_page/b/washing1.jpg) ![scaffold10](../../1046_page/b/scaffold10.jpg) ![net1](../../1046_page/b/net1.jpg) ![rust1](../../1046_page/b/rust1.jpg) ![poster1](../../1046_page/b/poster1.jpg)
 

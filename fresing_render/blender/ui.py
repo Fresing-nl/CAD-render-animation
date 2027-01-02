@@ -1225,6 +1225,7 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
 
         # -- where the machine stands (choice first, then its settings)
         layout.label(text="Background & surroundings", icon="WORLD")
+        layout.operator("fresing.wall_detail", text="Wall details…", icon="MOD_BUILD")
         from . import ui_asset_picker                       # task 0508: Factory, Sea, Quay + the last used; More…
         ui_asset_picker.draw_strip(layout, context, "environment")
         col = split_props(layout)

@@ -83,6 +83,80 @@ def picture(kind):
         P.render(sc, str(OUT / f'{kind}{distance}.jpg'))
 
 
+def mill():
+    import tempfile
+    from fresing_render.blender import ops_import, wall_details as A
+    sc = stage()
+    with tempfile.TemporaryDirectory() as cache:
+        ops_import.use_cache_root(cache)
+        path = str(OUT.parents[2] / "tests/data/test_mill.step")
+        assert bpy.ops.fresing.import_step(filepath=path, quality="draft") == {"FINISHED"}
+        bpy.context.view_layer.update()
+        for ob in sc.objects:
+            if ob.name == "ground":
+                ob.hide_render = True
+        cover = A.mill_cover(sc)
+        bpy.context.view_layer.update()
+        print(cover.matrix_world, cover.dimensions, flush=True)
+        P.sky(sc)
+        sc.render.resolution_x, sc.render.resolution_y, sc.cycles.samples = 960, 720, 8
+        P.camera(sc, (3.4, -4.7, 2.45), (0., .38, .22), 45.)
+        P.render(sc, str(OUT / 'mill.jpg'))
+        ops_import.use_cache_root(None)
+
+
+def compare(style):
+    from fresing_render.blender import wall_details as A
+    sc = stage()
+    houses, wide, pave, soft = P.homes(style, 23., (1,))
+    P.ground(sc, wide, pave, soft)
+    obs = BL.street(houses, "full")
+    bpy.context.view_layer.update()
+    eye = (-4., wide/2+pave-10., 2.0)
+    P.camera(sc, eye, (0., wide/2+pave, 3.35), 21)
+    P.sky(sc)
+    P.render(sc, str(OUT / f'{style}0.jpg'))
+    added = A.street(sc, obs, 1., 7, eye)
+    print(style, [(o.parent.name, o.name) for o in added], flush=True)
+    P.render(sc, str(OUT / f'{style}1.jpg'))
+
+
+def measure():
+    import resource
+    import statistics
+    import tempfile
+    from fresing_render.blender import wall_details as A
+    from fresing_render.core import building_gen as G
+    sc = P.scene(640, 360, 3)
+    homes = []
+    for i in range(200):
+        b = G.make("row", i, list(P.STREETS)[i % 3])
+        b.at = [(i % 20-10)*10., (i//20)*15.]
+        homes.append(b)
+    obs = BL.street(homes, "light")
+    bpy.context.view_layer.update()
+    eye = (-38, -41, 22)
+    P.camera(sc, eye, (0, 40, 0), 26)
+    P.sky(sc)
+    with tempfile.TemporaryDirectory() as folder:
+        def run():
+            return P.render(sc, folder+"/picture.png")
+        run()
+        for enabled in (False, True):
+            if enabled:
+                print("added", len(A.street(sc, obs, eye=eye)), flush=True)
+            times = [run() for _ in range(3)]
+            print("measure", enabled, times, statistics.median(times),
+                  resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024, flush=True)
+
+
 if __name__ == '__main__':
     for arg in sys.argv[1:]:
-        picture(arg)
+        if arg == "mill":
+            mill()
+        elif arg == "measure":
+            measure()
+        elif arg in P.STREETS:
+            compare(arg)
+        else:
+            picture(arg)
