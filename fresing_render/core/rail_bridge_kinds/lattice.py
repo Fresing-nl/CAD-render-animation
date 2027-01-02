@@ -13,7 +13,7 @@ KIND = Kind("lattice", "Crossed lattice bridge", "Riveted crosses between the up
 
 
 def plan(long):
-    h = float(np.clip(long / 7., 8.6, 14.))
+    h = float(np.clip(long / 7., 9.6, 14.))
     n = max(8, T.panels(long, h))
     high = np.full(n + 1, h)
     high[[0, -1]] = 0.

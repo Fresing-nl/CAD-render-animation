@@ -17,12 +17,14 @@ def picture(country):
     rails.put(sc, net)
     # Show an electrified US approach too.
     RB.put(sc, W.Wire(kind="us_main" if country == "US" else ""))
+    hand = S.ST.signal(country).side
     side = S.Side(longs=(S.Long("p", "platform", "t1", 85, 151, 1, wide=5, ends=("wall", "wall")),
                          S.Long("w", "wall_local", "t1", 91, 145, -1)),
-                  own=(("signal", "t1", 78, -1, 1), ("speed", "t1", 82, 1, 1), ("house", "t1", 84, -1, 1)))
+                  own=(("signal", "t1", 78, -hand, 1), ("speed", "t1", 74 if country == "JP" else 82, hand, 1), ("house", "t1", 84, -1, 1)))
     b = rail_side.put(sc, side)
     print(country, b.problems, flush=True)
-    look(sc, (-14, -4.5, 3.9), (9., 0, 1.75), 33)
+    assert not b.problems
+    look(sc, (-14, -4.5, 3.9), (9., 0, 1.75), 29 if country == "US" else 33)
     shoot(sc, OUT / f"{country}.jpg", 920, 510, 5)
     print(country, time.monotonic()-start, flush=True)
 

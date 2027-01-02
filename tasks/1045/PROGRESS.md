@@ -1,5 +1,9 @@
 # 1045 – Rail by country
 
+**16:55 UTC** · All ten approaches are ready. The Japanese speed board is in clear view and the full US signal fits in the frame. The short lattice spans now clear the high American wire over one and two tracks. Next I’ll put the last cars on the picture page.
+
+![Japan](JP.jpg) ![Britain](GB.jpg) ![Sweden](SE.jpg) ![United States](US.jpg)
+
 **16:51 UTC** · Made a Swedish line and platform from an invented map in the app. It has the right power supply and remains editable. All four fitting buttons add and remove their parts, and the empty track collection is reused. Next I’ll finish the side views and check the boards in the left-running countries.
 
 ![A Belgian approach](BE.jpg) ![Norway](NO.jpg) ![Fjord](fjord.jpg) ![Cove](cove.jpg)
