@@ -963,7 +963,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1050e | **The joined app measured against 0.2.750, what got slower mended** | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/1050-the-week-to-9-january.md |
 | 1040f | **A colleague’s notes** (0749 RV5) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1040g | **The AI looks at the film and proposes a fix** (0749 RV8) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
-| 1050z | **Libraries: a reported weakness, and the STEP reader’s licence note** | second AI | GPT-6.3 Astra · Medium | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
+| 1050z | **Libraries: a reported weakness, and the STEP reader’s licence note** | second AI | GPT-6.3 Astra · Medium | running (second AI) | tasks/1050-the-week-to-9-january.md |
 | 1051a | **The train waits for the run, not the lead** – queue while the full run still goes | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan; lead review before merge) | tasks/1051-shorter-lead-turns.md |
 | 1051b | **Blender 5.2.3 on the second AI’s machine**, and one check that says READY | second AI | GPT-6.3 Astra · Medium | **can start** (brief complete, 2 Jan; lead review before merge) | tasks/1051-shorter-lead-turns.md |
 | 1051c | **Two entries at one place settle themselves** in the merge | second AI | GPT-6.3 Astra · High | open – after 1051a | tasks/1051-shorter-lead-turns.md |

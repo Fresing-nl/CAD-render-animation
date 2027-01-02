@@ -1,5 +1,8 @@
 # 1050z – Libraries
 
+16:37 UTC · The installed Linux extension contains all three added texts. The Windows staging test passed here on Linux. Next I’ll check the remaining STEP models.
+![Three licence files checked in the installed app](licences.jpg)
+
 16:35 UTC · Both wheels contain 71 Windows DLLs. The replacement adds licence files and grows by 1.74 MB to download. Next I’ll finish checking import speed and results.
 ![Windows wheel sizes](wheels.jpg)
 
