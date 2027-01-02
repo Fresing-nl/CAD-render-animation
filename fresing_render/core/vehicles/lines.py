@@ -372,12 +372,15 @@ def cooling(v):
 def truck(lay):
     result = Network()
     # The bonnet grille sets the installed depth of the cooler.
-    pieces = lay.full_pieces() if lay.cab.bonnets else lay.pieces(full=True)
+    pieces = lay.full_pieces() if lay.cab.bonnets or lay.sp.get("quality") == "full" else lay.pieces(full=True)
     for i, piece in enumerate(pieces):
         if piece.kind == "axle":
             result.install(axle_services(piece.v), piece.at, piece.prefix, piece.prefix)
         elif piece.kind == "rails":
             result.install(backbone(piece.v), piece.at)
+            if "installation" in piece.v._got:
+                from .chassis._circuits import network
+                result.install(network(piece.v), piece.at)
         elif piece.kind == "gearbox" and piece.v._got.get("pump"):
             result.install(take_off(piece.module.length, 1 if piece.v.transfer else -1, piece.v.tilt), piece.at)
         elif piece.kind == "exhaust":
@@ -414,6 +417,8 @@ def backbone(v):
     for x, kind in members(v):
         w, low = {"deep": (.05, -.23), "open": (.0375, -.185), "tube": (.057, -.192)}[kind]
         net.obstacles.append(("crossmember", (x-w, -.405, low), (x+w, .405, -.030)))
+    if "installation" in v._got:
+        return net
     source = v._got.get("power_source", "diesel")
     feeds = (("return", "fuel", .014, "black"), ("supply", "fuel", .018, "black"),
              ("auxiliary", "24 V", .018, "black"), ("dosing", "urea", .012, "black"))

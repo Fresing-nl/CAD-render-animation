@@ -8,18 +8,20 @@ from math import ceil
 from .chassis.rails import members
 from .drivelines.shafts import spans
 
-LOW, HIGH = -.246, -.123
+LOW, HIGH = -.243, -.076
 
 
 def path(boxes, side, rear, front):
     """Merge overlapping exclusions, leaving room for two 30 mm bends
     before lifting the loom back up. Keep straight lands at both ends.
     """
+    # The feet of the engine, motor tray and transmission stand on
+    # the bottom flange ahead of the first tie. Cross above them.
     cuts = []
     for _, lo, hi in boxes:
         if lo[1] > side*.38+.03 or hi[1] < side*.38-.03 or lo[2] > HIGH+.02 or hi[2] < HIGH-.02:
             continue
-        a, b = max(rear, lo[0]-.055), min(front, hi[0]+.055)
+        a, b = max(rear, lo[0]-.055), min(-1.465, hi[0]+.055)
         if b > a:
             cuts.append((a, b))
     spans = []
@@ -31,11 +33,11 @@ def path(boxes, side, rear, front):
     # Start and finish at the two low connector blocks.
     route = [(rear, LOW)]
     x = rear
-    for a, b in [*spans, (front, front)]:
-        if a-x > .43:
+    for a, b in [*spans, (-1.47, -1.47)]:
+        if a-x > .48 and x < -1.48:
             route.extend(((x+.055, LOW), (x+.18, HIGH), (a-.18, HIGH), (a-.055, LOW)))
         x = b
-    return tuple(route + [(front, LOW)])
+    return tuple(route + [(-1.47, LOW), (-1.285, HIGH), (front,HIGH)])
 
 
 def at(run, x):
@@ -112,6 +114,48 @@ def installation(lay, pieces):
     if not lay.tractor:
         for a,b in lay.body.beside(dict(lay.own("body",lay.body), length=lay.bed)):
             add("body fitting",lay.body_front-b,lay.body_front-a,-1.25,1.25,-.21,0.)
-    return dict(boxes=boxes, taps=taps, axles=axles, hand=lay.room.hand,
+    from .truck_drive import leaned, ports
+    def port(at):
+        _, x, y, z = leaned((("end", *at),))[0] if not motor.unit else ("end", *at)
+        return round(x+drive.joint(),4), y, round(z+drive.height(motor),4)
+
+    outlet = next((port(p[1:]) for p in ports(motor) if p[0] == "exhaust"), None)
+    if motor.unit:
+        feed = port((.80,.13,.225) if motor.sort == "fuel_cell" else (.214,-.283,.344))
+    elif motor.id == "v8_16":
+        feed = port((.030,.296,.010))
+    else:
+        from .drivelines.inline import KINDS, wall
+        feed = port((.04,wall(KINDS[motor.id], .1)+.135,.12))
+    # Register directed ports already built into side equipment. The
+    # through fitting can move along the inner face to miss a tie.
+    from .lines import side_pack
+    ports_out = []
+    for p in pieces:
+        if p.kind != "thing" or p.module.id not in {"tank", "battery", "adblue", "traction"}:
+            continue
+        sub = side_pack(p.v, p.module.id)
+        for key, line in sub.lines.items():
+            x,y,z = sub.ports[line.end].at
+            ports_out.append((p.module.id, key, line.kind, p.at[0]+x, p.turn[1], z))
+    return dict(boxes=boxes, outlets=ports_out, compressor=feed, outlet=outlet if not drive.run() else None, taps=taps, axles=axles, hand=lay.room.hand, pump=bool(drive.pump),
                 engine=motor.id, joint=drive.joint(), height=drive.height(motor),
                 runs=tuple(path(boxes,s,-rail.length+.16,.28) for s in (1,-1)))
+
+
+def reservoirs(v):
+    """Two air bottles together. Leave the second steering beam, pusher
+    and shaft bearing free. A short frame takes shorter bottles.
+    """
+    info = v._got.get("installation")
+    if info is None:
+        return min(-1.75, v.axles_x[0]+1.62), .72, .178
+    stations = [(-1.93 if info["pump"] else -1.60, -v.length+.32)]
+    for name, lo, hi in info["boxes"]:
+        if not (name.startswith("axle") or name in ("bearing", "tail_lift")):
+            continue
+        margin = .18 if name == "bearing" else .28
+        stations = [(a,b) for u,w in stations for a,b in
+                    ((u, max(w, hi[0]+margin)), (min(u, lo[0]-margin), w)) if a > b]
+    a,b = max(stations, key=lambda pair: min(.97, pair[0]-pair[1]))
+    return a-.02, min(.72, a-b-.20), .224

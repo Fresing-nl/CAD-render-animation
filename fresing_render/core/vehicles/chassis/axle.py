@@ -163,7 +163,7 @@ def services(b, v):
               S.bolts("MANIFOLD BOLT", "steel", [(.0775, .547, v.frame_z-q) for q in (.055, .095)], (0, 1, 0), .015, .009))
     if v.final == "electric":
         for s in (-1, 1):
-            b.add(rbox("AXLE INVERTER", "alu", (.172, .087, .108), (s*.294, -.3735, v.frame_z-.193), .009, 1),
+            b.add(rbox("AXLE INVERTER", "alu", (.172, .087, .082 if v._got.get("plumbed") else .108), (s*.294, -.3735, v.frame_z-.193), .009, 1),
                   *[rbox("INVERTER FIN", "alu", (.144, .010, .004), (s*.294, -.326, v.frame_z-z), 0, 0)
                     for z in (.155, .165, .22, .23)])
 

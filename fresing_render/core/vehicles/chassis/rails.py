@@ -108,6 +108,8 @@ def pipes(b, end):
         return
     a = lines.BUNDLE_START
     b.add(*(line.draw(6) for line in lines.backbone(b.v).lines.values()))
+    if "installation" in b.v._got:
+        return
     for s in (1, -1):
         for x in (a+.030, e-.030):
             b.add(rbox("DISTRIBUTION BLOCK", "black", (.060, .084, .054), (x, s*.301, -.245), .004, 1))
@@ -119,18 +121,23 @@ def pipes(b, end):
 
 def tanks(b):
     """Two compressed-air tanks between the rails, on their straps."""
-    a = min(-1.75, b.v.axles_x[0] + 1.62)
-    L, r = .72, .108
+    from ..frame_room import reservoirs
+    a, L, offset = reservoirs(b.v)
+    r = .108
     for s in (1, -1):
         p = [(0, 0), (r * .55, .006), (r * .88, .030), (r, .062), (r, L - .062), (r * .88, L - .030), (r * .55, L - .006), (0, L)]
-        b.add(S.turned("AIR TANK", "chassis", p, (a, s * .178, -.385), (a - 1, s * .178, -.385), 20 if b.v.close else 10))
+        b.add(S.turned("AIR TANK", "chassis", p, (a, s * offset, -.385), (a - 1, s * offset, -.385), 20 if b.v.close else 10))
         if b.v.close:
-            b.add(rbox("DRYER VALVE", "alu", (.085, .084, .061), (a-L-.19, s*.315, -.3005), .009, 1),
+            if "installation" in b.v._got:
+                from ._circuits import dryer
+                dryer(b, a-L-.10, s)
+            else:
+                b.add(rbox("DRYER VALVE", "alu", (.085, .084, .061), (a-L-.19, s*.315, -.3005), .009, 1),
                   S.bolts("VALVE STUD", "steel", [(a-L-.19, s*.34, -.331)], (0,0,-1), .016, .009))
-            for q in (.17, L - .17):
-                b.add(S.turned("AIR TANK STRAP", "steel", [(r, 0), (r + .004, 0), (r + .004, .028), (r, .028)], (a - q, s * .178, -.385), (a - q - 1, s * .178, -.385), 20),
-                      rbox("AIR TANK HANGER", "chassis", (.05, .105, .020), (a - q - .014, s * .335, -.285), .005, 1))
-            b.add(S.turned("DRAIN VALVE", "steel", [(0, 0), (.010, 0), (.010, .02), (.018, .022), (.018, .028), (0, .028)], (a - L / 2, s * .178, -.49), (a - L / 2, s * .178, -1), 8))
+            for q in (min(.17,L*.2), L-min(.17,L*.2)-.028) if "installation" in b.v._got else (.17, L-.17):
+                b.add(S.turned("AIR TANK STRAP", "steel", [(r, 0), (r + .004, 0), (r + .004, .028), (r, .028)], (a - q, s * offset, -.385), (a - q - 1, s * offset, -.385), 20),
+                      rbox("AIR TANK HANGER", "chassis", (.05, .124, .039) if "installation" in b.v._got else (.05, .105, .020), (a - q - .014, s * .335, -.285), .005, 1))
+            b.add(S.turned("DRAIN VALVE", "steel", [(0, 0), (.010, 0), (.010, .02), (.018, .022), (.018, .028), (0, .028)], (a - L / 2, s * offset, -.49), (a - L / 2, s * offset, -1), 8))
 
 
 def extensions(b, feet):
@@ -214,8 +221,13 @@ def rails(v):
         holes += [(float(x), -.215, .0068) for x in np.arange(-1.15, end + .10, -.10) if free(x, .13)]
     big = [(float(x), -.140, .021) for x in np.arange(-1.30, end + .15, -.45) if free(x, .13)]
     holes += big
+    from . import _circuits
+    net = _circuits.network(v) if "installation" in v._got else None
+    if net:
+        _circuits.fit(b, net)
     for s in (1, -1):
-        b.add(*S.channel("CHASSIS RAIL", "chassis", v.front, end, s * WIDE, s, HIGH, FLANGE, WEB, holes, 4 if v.close else 2))
+        drill = list(_circuits.ports(net, s)) if net else []
+        b.add(*S.channel("CHASSIS RAIL", "chassis", v.front, end, s * WIDE, s, HIGH, FLANGE, WEB, holes+drill, 4 if v.close else 2))
     for x, sort in ms:
         cross_member(b, x, sort)
     end_member(b, end)

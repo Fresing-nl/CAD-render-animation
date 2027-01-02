@@ -1,5 +1,9 @@
 # 1017d · On and under the frame
 
+2 Jan 16:34 UTC · The engine has a supported exhaust box and the dryer cartridges come off downwards. The route checks passed on all 15 axle sets. Next are wheel ends, steering and contact checks.
+
+![Engine and silencer](motor.jpg) ![Air reservoirs](air.jpg) ![Bare tractor rails](route.jpg)
+
 2 Jan 16:26 UTC · The map now follows the wheelbase, tank and crane feet. The teal line drops below the fixings. Next come the clips and connections. [Real examples](REF.md)
 
 ![Three installed routes, stretched vertically to show clearance](map.jpg)

@@ -53,3 +53,29 @@ def diagram():
 
 if __name__ == "__main__":
     diagram()
+
+
+def draw(name, parts, eye, title, caption, target=None, span=None, height=800):
+    from pictures import mesh, render
+    w = 1560
+    im, _ = render({"frame":mesh(parts)}, eye, (w*2,height*2), target, span)
+    page = Image.new("RGB",(w,height+92),INK)
+    page.paste(im.resize((w,height), Image.Resampling.LANCZOS),(0,92))
+    d = ImageDraw.Draw(page)
+    d.text((40,26),title,font=font(34,True),fill="white")
+    d.text((w-42,31),caption,anchor="ra",font=font(26),fill="#a5d7db")
+    for quality in range(92,59,-4):
+        path = DEST/(name+".jpg")
+        page.save(path, quality=quality, optimize=True)
+        if path.stat().st_size < 295000:
+            break
+
+
+def service():
+    from pictures import M
+    lay = example("long_round")
+    frame = [p for p in lay.full_pieces() if p.kind in ("engine","gearbox","cooling","shafts","rails","body")]
+    model = M.joined(frame, [], "full", True, F.BUDGET)
+    draw("motor",model.parts,(.57,-1,.49),"Road tractor   /   Diesel","Fan, turbo, exhaust and clutch housing",(-.48,0,.98),3.12,1020)
+    draw("air",model.parts,(-.57,.79,-.56),"Air and wiring","Reservoirs, cartridges and rail clips",(-2.20,0,.70),1.85,940)
+    draw("route", model.parts,(-.55,-.9,.8),"Open frame   /   4 × 2","Side equipment removed",height=860)

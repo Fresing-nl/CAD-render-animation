@@ -226,7 +226,11 @@ def stay(b, v, c):
     b.add(rbox("V-STAY SEAT", "castiron", (.15, .15, .06), (0, 0, on), .02, 1, "beam"))
     for s in (1, -1):
         b.add(*S.rod("V-STAY", "castiron", (.72, s * .33, zf - .315), (.03, s * .035, top[2]), .027, "stay", 12 if c else 6, .042, "z", c))
-        b.add(rbox("V-STAY BRACKET", "chassis", (.105, .10, .145), (.72, s * .36, zf - .272), .009, 1))
+        # On the fully plumbed truck the flange carries the bracket
+        # underneath. Its upper web must leave the cable channel open.
+        low = v._got.get("plumbed")
+        b.add(rbox("V-STAY BRACKET", "chassis", (.105, .10, .075 if low else .145),
+                   (.72, s * .36, zf - (.307 if low else .272)), .009, 1))
     b.add(S.turned("V-STAY EYE", "castiron", [(0, 0), (.058, 0), (.062, .006), (.062, .064), (.058, .07), (0, .07)], (0, 0, top[2] - .035), (0, 0, 9), 18 if c else 8, node="beam"))
     if c:
         b.add(S.bolts("V-STAY BOLT", "steel", [(0, 0, top[2] + .035)], (0, 0, 1), .046, .026, "beam"))
