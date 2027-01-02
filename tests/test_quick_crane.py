@@ -171,7 +171,7 @@ def test_box_picks_only_the_load_it_belongs_to():
     assert lifting.load_of_object(sc, one.box) == one
 
 
-def test_box_counts_for_the_load_pick_only():
+def test_box_counts_for_the_load_pick_only(monkeypatch):
     from types import SimpleNamespace
     import test_lifting_rigging as T
     from fresing_render.blender import hover, ops_lifting_rig, quick_crane
@@ -182,10 +182,20 @@ def test_box_counts_for_the_load_pick_only():
     picker = SimpleNamespace(_clicks=[])
     carry = quick_crane.FRESING_OT_crane_carry._also_point
     rig = ops_lifting_rig.FRESING_OT_lifting_point_add._also_point
-    assert hover.cast(*ray)[1] < 0 and not carry(picker, ld.box)
+    monkeypatch.setattr(hover, "_region_ray", lambda context, event: (None, *ray[2:]))
+
+    def click(ob):
+        return carry(picker, ob)
+
+    assert hover.pick(bpy.context, None, also=click) is None
     picker._clicks.append(None)
-    assert hover.look_point(*ray, also=lambda ob: carry(picker, ob)).part == ld.box.name
-    assert hover.cast(*ray, also=lambda ob: carry(picker, ob))[1] >= 0
+    ld.name = "Pump case"
+    preview = hover.look_point(*ray, also=click)
+    assert preview.part == ld.box.name and preview.text == ld.name
+    ob, face, location, _normal = hover.pick(bpy.context, None, also=click)
+    assert ob == ld.box and face >= 0 and location.z == pytest.approx(1.)
+    picker._clicks.append(None)
+    assert hover.pick(bpy.context, None, also=click) is None
     picker._mine = {ld.box.name}
     assert rig(picker, ld.box)
     picker._mine.clear()

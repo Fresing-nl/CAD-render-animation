@@ -1,5 +1,8 @@
 # 1050d – An animator’s day
 
+**16:48 UTC · One point on Box** — Two simulated clicks, one saved point. The [old label](point.jpg) exposed an internal name. The tooltip and row now agree. Next I’ll compare the finished video with the load positions.  
+![Lift point on Box and A on Box in the list](named.jpg)
+
 **16:44 UTC · Desktop check** — With temporary 4.3 compatibility changes in the test harness, I used + twice in the actual panel. The second row says Together and shows 100% to 0%. Next I’ll check the job timings.  
 ![Animation panel after two Explode to view picks](panel.jpg)
 

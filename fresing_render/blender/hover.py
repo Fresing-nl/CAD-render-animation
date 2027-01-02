@@ -880,6 +880,11 @@ def look_point(scene, depsgraph, origin, direction, note=None, refuse=None, also
         h.ms = (time.perf_counter() - t0) * 1000.0
         return h
     name, member = _name_of(ob, index)
+    if ob.get("fr_load_box"):
+        from . import lifting
+        load = lifting.load_of_object(scene, ob)
+        if load is not None:
+            name = load.name
     face, tris = -1, (index, index + 1)
     if ob.type == "MESH" and ob.data is not None:
         n, starts, _t, _c = _mesh(ob.data)

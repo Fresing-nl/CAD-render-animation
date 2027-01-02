@@ -617,6 +617,8 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
             col = layout.column(align=True)
             for i, p in enumerate(ld.points):
                 part = p.obj.get("fr_name", p.obj.name) if p.obj is not None else "(part gone)"
+                if ld.kind == "BOX" and p.obj is not None and p.obj == ld.box:
+                    part = ld.name
                 row = col.row(align=True)          # task 0852o: the X beside the point's name, not its leg
                 row.label(text=f"{p.name}: {part}", icon="DOT")
                 row.operator("fresing.lifting_point_remove", text="", icon="X").index = i
