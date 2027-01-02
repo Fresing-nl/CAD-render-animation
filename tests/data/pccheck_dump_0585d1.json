@@ -6894,6 +6894,22 @@
    "code": "70f586a3a578b783"
   },
   {
+   "id": "scene.before_import",
+   "title": "Set up the scene before importing a model",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Open all eight sections, add a camera and a test box, then remove the box and check the camera.",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_before_import",
+   "code": "a811908c88405ebe"
+  },
+  {
    "id": "maker.without_model",
    "title": "Surroundings maker without a model: the place first, the machine later",
    "since": "0.2.577",
@@ -6901,13 +6917,13 @@
     "full"
    ],
    "requires": [],
-   "what": "An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side panel's sections that light up (5 Scene & Render, not 2 Structure), Make > Picture of the workshop alone (processor, draft), then a 60 m terrain with a hill in the middle and the test crane imported: it stands inside the hall on a level pad made by the import; judge the empty hall in the picture",
+   "what": "An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side panel's sections (both 5 Scene & Render and 2 Structure open), Make > Picture of the workshop alone (processor, draft), then a 60 m terrain with a hill in the middle and the test crane imported: it stands inside the hall on a level pad made by the import; judge the empty hall in the picture",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "maker_without_model",
-   "code": "f7f22ccc7ca9e67b"
+   "code": "b13fe7c1209fee45"
   },
   {
    "id": "maker.roofs",
@@ -9957,6 +9973,7 @@
   "roads_line",
   "rules_switch",
   "scene_beach_waves",
+  "scene_before_import",
   "scene_bg_workshop",
   "scene_bg_workshop_small",
   "scene_blur",
@@ -10576,6 +10593,7 @@
    "scene.moving_water_ford",
    "scene.keep_open",
    "scene.vehicles",
+   "scene.before_import",
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_full",
@@ -11308,6 +11326,7 @@
     "scene.moving_water_ford",
     "scene.keep_open",
     "scene.vehicles",
+    "scene.before_import",
     "scene.vehicles_own",
     "scene.vehicles_row",
     "scene.vehicles_full",
@@ -11466,6 +11485,7 @@
     "tour.own_material",
     "tour.import_again",
     "tour.model_name",
+    "tour.test_pieces",
     "tour.painted",
     "tour.leave_out",
     "tour.ralscheme",
@@ -12267,6 +12287,7 @@
    "scene.moving_water_ford",
    "scene.keep_open",
    "scene.vehicles",
+   "scene.before_import",
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_full",

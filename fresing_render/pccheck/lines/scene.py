@@ -3896,9 +3896,31 @@ def maker_place_things(ctx):
     return f"{len(cars)} cars, {len(lamps)} lamps, {len(obs)} things in all; render {info['seconds']} s"
 
 
+@line("scene.before_import", "Set up the scene before importing a model", "next",
+      what="Open all eight sections, add a camera and a test box, then remove the box and check the camera.",
+      order=2581.5)
+def scene_before_import(ctx):
+    import bpy
+    from ...blender import samples, surroundings_first, ui_top, workspaces
+    from ...core import places
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    workspaces.use_all(scene)
+    for section in places.SECTIONS:
+        _check(ui_top.shows_section(bpy.context, section), f"{section} closed before import")
+    _check(bpy.ops.fresing.camera_add(view="ISO") == {"FINISHED"}, "Could not add a camera")
+    camera = scene.camera
+    _check(bpy.ops.fresing.sample_add(kind="box") == {"FINISHED"}, "Could not add a test box")
+    _check(samples.roots(scene) and not surroundings_first.machine_count(scene), "Test box counted as a machine")
+    _check(bpy.ops.fresing.sample_remove() == {"FINISHED"}, "Could not remove the test box")
+    _check(not samples.roots(scene) and scene.camera == camera, "Removal lost the camera or left a box")
+    return "Eight sections open. Test box removed, camera kept."
+
+
+
 @line("maker.without_model", "Surroundings maker without a model: the place first, the machine later", "0.2.577",
       what="An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side "
-           "panel's sections that light up (5 Scene & Render, not 2 Structure), Make > Picture of the workshop alone "
+           "panel's sections (both 5 Scene & Render and 2 Structure open), Make > Picture of the workshop alone "
            "(processor, draft), then a 60 m terrain with a hill in the middle and the test crane imported: it stands "
            "inside the hall on a level pad made by the import; judge the empty hall in the picture", order=2582)
 def maker_without_model(ctx):

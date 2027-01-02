@@ -172,6 +172,7 @@
 "import.again",
 "import.drop",
 "import.mesh",
+"import.samples",
 "import.settings",
 "import.step",
 "import.update",
@@ -213,6 +214,7 @@
 "scene.light",
 "scene.round_edges",
 "scene.save",
+"scene.start",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -333,6 +335,7 @@
 "scene.shots",
 "scene.shots_film",
 "scene.showroom",
+"scene.start",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -394,6 +397,7 @@
 "import.again",
 "import.drop",
 "import.mesh",
+"import.samples",
 "import.settings",
 "import.step",
 "import.up_axis",
@@ -524,6 +528,7 @@
 "help.windows",
 "import.again",
 "import.drop",
+"import.samples",
 "import.settings",
 "import.step",
 "joints.couplings",
@@ -652,6 +657,7 @@
 "scene.shots",
 "scene.shots_film",
 "scene.showroom",
+"scene.start",
 "scene.start_scene_save",
 "scene.still",
 "scene.surroundings",
@@ -799,6 +805,7 @@
 "import.again",
 "import.drop",
 "import.mesh",
+"import.samples",
 "import.settings",
 "import.step",
 "import.up_axis",
@@ -847,6 +854,7 @@
 "scene.round_edges",
 "scene.save",
 "scene.shapes",
+"scene.start",
 "scene.still",
 "scene.surroundings",
 "settings.assets",
@@ -921,6 +929,7 @@
 "import.drop",
 "import.from_project",
 "import.mesh",
+"import.samples",
 "import.settings",
 "import.step",
 "import.two_copies",
@@ -1038,6 +1047,7 @@
 "poses.pose",
 "scene.camera",
 "scene.render_view",
+"scene.start",
 "settings.assets",
 "settings.colours",
 "settings.exports",
@@ -2386,6 +2396,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Import STEP"
+},
+{
+"id": "import.samples",
+"title": "Test pieces before importing a model",
+"family": "import",
+"panel": "FRESING_PT_import",
+"fold": "",
+"button": "fresing.sample_add",
+"text": "",
+"prop": "",
+"guide": "before-import",
+"tour": [
+"test_pieces"
+],
+"pccheck": [
+"scene.before_import"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Test pieces"
 },
 {
 "id": "import.mesh",
@@ -10589,6 +10623,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.start",
+"title": "Save this as my start scene",
+"family": "scene",
+"panel": "FRESING_PT_shots",
+"fold": "",
+"button": "fresing.scene_start_save",
+"text": "",
+"prop": "",
+"guide": "my-start-scene",
+"tour": [
+"test_pieces"
+],
+"pccheck": [
+"scene.before_import"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Start scene"
 },
 {
 "id": "lifting.first_use",

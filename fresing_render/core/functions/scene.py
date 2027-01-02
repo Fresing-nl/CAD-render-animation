@@ -547,6 +547,9 @@ fn(id="scene.shapes", order=1700, task_ws=('sales', 'quick', 'animator', 'weldin
 fn(id="scene.save", order=1710, task_ws=('essentials', 'sales', 'animator', 'reviewer', 'welding', 'video', 'houses'), title="Saved scenes", family="scene", panel="FRESING_PT_shots", button="fresing.shot_save",
    guide="saved-scenes", tour=("still", "usebox"), pccheck=("states.poses", "scene.saved_sea"), lesson="crane:8", since="0.2.12",
    changed="0.2.676")                                     # task 0866d: the sea and its floor come back too
+fn(id="scene.start", order=1715, task_ws=('essentials', 'sales', 'animator', 'welding', 'builder'),
+   title="Save this as my start scene", short="Start scene", family="scene", panel="FRESING_PT_shots",
+   button="fresing.scene_start_save", guide="my-start-scene", tour=("test_pieces",), pccheck=("scene.before_import",), since="next")
 # task 0322: measuring in the 3D view – on the top bar in every workspace and in the Client view, keys M / Alt+M
 fn(id="view.measure", order=2330, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Measure", title="Measure in the 3D view: distance, edge, gap, angle, Ø, point to axis",
    family="scene", panel="TOPBAR_PT_fresing_measure", button="fresing.measure", guide="measure", tour=("measure",),

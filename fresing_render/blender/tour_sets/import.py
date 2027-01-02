@@ -100,3 +100,16 @@ stop("model_name", LOOK, "import", "A model named after its file",
      "name: \"Crane rev B\". 2 Structure's top rows say the same; the parts below keep the names from the CAD file.",
      where="1 Import: the model's name, its line and Rename…", since="0.2.373",
      shot="Import again and Up axis", check=_check_model_name, models=ALL, order=330)
+
+
+def _check_samples(scene):
+    from .. import samples
+    _check(len(samples.KINDS) == 7, "1 Import should offer seven test pieces")
+
+
+stop("test_pieces", LOOK, "import", "Try the scene before importing",
+     "Open Put in something to test with. These seven choices also work in an empty project. A box can mark "
+     "where the machine will stand. Remove test pieces leaves both imported cranes here. In 5 Scene & Render, "
+     "Saved scenes can keep the active camera and light for New project.",
+     where="1 Import > Put in something to test with", since="next",
+     shot="Import again and Up axis", check=_check_samples, models=ALL, order=335)

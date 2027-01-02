@@ -17,6 +17,9 @@ fn(id="import.step", order=320, task_ws=('essentials', 'quick', 'animator', 'wel
    pccheck=("import.crane", "import.machine", "import.materials", "import.shapes", "import.composite", "project.reopen"),
    lesson="crane:1", since="0.1.0",
    changed="0.2.593")                                  # task 0340: the import settings window; 0759: supplier files
+fn(id="import.samples", order=325, task_ws=('essentials', 'quick', 'animator', 'welding', 'builder'),
+   title="Test pieces before importing a model", short="Test pieces", family="import", panel="FRESING_PT_import",
+   button="fresing.sample_add", guide="before-import", tour=("test_pieces",), pccheck=("scene.before_import",), since="next")
 fn(id="import.mesh", order=330, task_ws=('essentials', 'quick', 'welding', 'builder'), short="Import mesh", title="Import a mesh model (glTF, OBJ, FBX)", family="import", panel="FRESING_PT_import",
    button="fresing.import_mesh", text="Import mesh model…", guide="mesh-models", tour=("mesh_import",),
    pccheck=("import.mesh", "import.mesh_fbx"), since="0.2.99")

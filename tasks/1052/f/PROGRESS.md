@@ -1,5 +1,8 @@
 # 1052f · Everything open before a model is there
 
+20:39 UTC · Live preview and ten camera presets worked before import. Added a tour stop and checked the function list. The local precheck passed. Next are the four brochure presets.
+![Live preview](live.jpg)
+
 20:36 UTC · The tester opened individual panels, tried Live preview and reopened six queue jobs. The guide now covers test pieces and New project. Next I’ll check the tour list.
 ![Panels before import](panels.jpg) ![Weather queue](queue.jpg)
 
