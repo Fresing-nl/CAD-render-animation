@@ -38,6 +38,7 @@ FACTS = {
     "house_from": "hull: where the house begins …", "house_to": "… and ends, seen from the stern", "bed": "metres along the ship it may take", "wide": "metres across it may take",
     "place": "house: aft, fore, middle or side", "tall": "how high above the water it stands", "side": "1 to port, -1 to starboard, 0 in the middle",
     "eye": "load: (x, height) of the bridge windows and x of her bow, from where the load stands: what must stay in sight; () = no bridge", "gap": "crane: metres to the next thing its boom would meet",
+    "leg": "crane: half the breadth of the leg it stands round, 0 = none", "seat": "crane round a leg: half the breadth of the house it stands on", "inboard": "crane: metres from her middle line", "ahead": "crane: metres to the house's back, ahead of it (behind: below 0)",
     "spots": "drive: (x, y, z, radius, height of the hull over it) of each", "stern": "x of her stern", "roof": "thing on the house: how wide the roof is", "up": "how high the house is",
     "behind": "house and funnel: 1 when the funnel stands right behind the house"}
 
@@ -79,6 +80,7 @@ class House(Part):
     roof: Callable = lambda v: (-1.0, 1.0, 1.0, 3.0)    # its free roof: from, to, half its breadth, height
     eye: Callable = lambda v: (1.0, 5.0)        # x and height of the bridge windows
     over: bool = False                  # its bridge may stand out over the side (task 0892e)
+    front: Optional[Callable] = None    # how far forward of its middle it must have deck under it; None = as far as anything of it reaches (task 0890e1: a helicopter deck stands out over the bow)
     role = "house"
 
 
@@ -109,6 +111,9 @@ class Thing(Part):
     spots: Optional[Callable] = None    # spots(v, room) -> ((x, y, turn), …) when it stands in several places; room = (from, to, edge(x0, x1) = half the deck's breadth there)
     over: bool = False                  # may stand out over the side
     grow: str = ""
+    holds: Optional[Callable] = None    # a crane may stand round it, on its house (task 0890e1): holds(v) -> (half the breadth of what goes up through the crane, half that house along and across, its height)
+    rides: bool = False                 # a crane that stands only so: round what ``holds``; its choice ``end`` says which of them (aft, fore)
+    onward: bool = False                # a crane whose boom lies towards the bow; ``likes`` says how far along the deck it wants to stand
     role = "thing"
 
 
@@ -454,6 +459,7 @@ def _readable(q):
     V, N = q.V.copy(), q.N.copy()
     V[:, a], N[:, a] = lo[a] + hi[a] - V[:, a], -N[:, a]
     return replace(q, V=V, N=N, T=q.T[:, ::-1])
+READ = ("LEG FIGURES",)
 
 
 def placed(m: Model, p: Piece, taken: set, lamps: set) -> Model:
@@ -461,8 +467,8 @@ def placed(m: Model, p: Piece, taken: set, lamps: set) -> Model:
     R, t, flip = np.diag([*p.turn, 1.0]), np.array(p.at, float), p.turn[0] * p.turn[1] < 0
     node, lamp = new_names(sorted(m.moves), taken), new_names([q.name for q in m.lamps], lamps)
     parts = []
-    for q in m.parts:
-        r = q.moved(R, t, node=node.get(q.node, q.node))
+    for q in m.parts:                                                  # (figures all round a leg stay readable: they are not mirrored)
+        r = q.moved(np.eye(3) if flip and q.name in READ else R, t, node=node.get(q.node, q.node))
         if flip and q.name in TEXTS:
             r = _readable(r)
         a, _, b = r.lamp.rpartition(":")

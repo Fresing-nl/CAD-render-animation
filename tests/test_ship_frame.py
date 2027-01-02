@@ -132,7 +132,7 @@ def test_a_ship_keeps_its_triangles(level, part):
 def _outside(p, level):
     """How far a module's shape stands out of the rooms it declares and the openings it has cut out of the hull: (metres, part)."""
     with kit.at_level(level):
-        parts = [q for q in p.module.make(p.v.at(level, False)).parts if ("RAIL" not in q.name or "COVER" in q.name) and q.name not in ("WATER JET", "SPLASH")]       # (water a cannon throws is in nobody's way)
+        parts = [q for q in p.module.make(p.v.at(level, False)).parts if "COVER" in q.name or not any(w in q.name for w in ("WATER JET", "SPLASH", "RAIL", "BOOM ROPE", "CRANE STAY", "CRANE TUB", "CRANE BED", "CRANE DECK", "CRANE RING", "LEG RING"))]   # (ropes run right above their boom; tub and rings go round a leg or lie in the hull)
     if not parts:
         return 0.0, ""
     V = np.concatenate([q.V for q in parts])
@@ -157,6 +157,6 @@ def test_nothing_stands_out_of_its_room(part):
 def test_shapes_are_shared():
     L = _lay(_new("wind_installer"))
     pieces = L.pieces()
-    legs = [p for p in pieces if p.module.id == "legs"]
+    legs = [p for p in pieces if p.module.id == "work_legs"]
     assert len(legs) == 4 and len({p.key for p in legs}) == 1
     assert {p.key for p in _lay(_new("wind_installer", paint={"scheme": "RED"})).pieces()} == {p.key for p in pieces}

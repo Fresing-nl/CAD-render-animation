@@ -31,6 +31,7 @@ GLASS = {"glass": (.36, .42, .42), "clear": (.93, .95, .95)}
 # task 0890b, big ships: the same paints on plates of real size (``blender/ship_looks.py``): the side with its underwater paint and boot-top, white steel, a casing's
 # side, the cargo deck; and rooms behind windows, timber, bare steel, a bridge's screens and lamps, people. The second word: which of her colours ("" = its own).
 SHIP = {"shell": "hull", "belly": "under", "topside": "hull", "upper": "house", "casing": "hull", "laydeck": "deck", "cabin": "", "timber": "", "rusty": "", "winch": "", "brow": "house",
+        "leg": "", "lamp_warm": "", "screen_blue": "", "screen_green": "",
         "display": "", "ceiling_lamp": "", "lining": "", "skin": "", "hair": "", "cloth": "", "shirt": "",
         "silver": "", "anthracite": "", "night_blue": "", "steel_blue": "", "tube_light": "",
         "workgear": "crane", "workpipe": "", "sand": "", "muddy": "",    # task 0890e2: a crane's paint where ropes and sand wear it, a pipe that sand runs through and that drags over the ground, wet sand, the brown water over it

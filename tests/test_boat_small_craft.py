@@ -1,4 +1,6 @@
 """Task 0892f: fishing, leisure and inland small craft – triangles per level, weight, sizes, set-ups, what moves, nothing through her skin."""
+
+SECS = 201      # until a run has recorded it (task 1022)
 import functools
 import json
 

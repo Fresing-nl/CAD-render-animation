@@ -768,7 +768,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0889f | **Transporters at random by use, on the page, twelve ready sets** (owner 25 Dec) | worker | Opus · Medium | open – after 0883l, m, 0889b and d | tasks/0889-heavy-transporters-you-put-together.md |
 | 0890c | **Semi-submersible platforms: crane vessel, drilling, living quarters** (owner 25 Dec) | worker | Opus · High | **round 3 built, waits for his OK** on the page (30 Dec; https://claude.ai/artifact/RPLcdaZoJkFSbTXntErNcz) – `claude/keen-cerf-d10wkl` | tasks/0890-big-ships-you-put-together.md |
 | 0890e | **Work ships: wind installation, service with gangway, construction, dredgers, production** (owner 25 Dec) | worker | Opus · High | split into **0890e1, 0890e2** (lead 28 Dec) | tasks/0890-big-ships-you-put-together.md |
-| 0890e1 | **Work ships 1: wind installation on legs, service ship with gangway, construction ship** – pictures for his OK | worker | Opus · High | **his answer 1 Jan: looks good, one more look at details and engineering → 1042c (goes in there first)** | tasks/0890-big-ships-you-put-together.md |
 | 0890e3 | **Work ships 2, the rest: cutter dredger, backhoe dredger, production ship** – one a session, pictures for his OK | worker | Opus · High | **round 2, the cutter dredger: built, waits for his OK** (30 Dec; page https://claude.ai/artifact/KMF1RDqQqwMjgrk4NSRppX); the other two are 0890e4 and e5 – `claude/trusting-clarke-1jattx` | tasks/0890-big-ships-you-put-together.md |
 | 0890e4 | **Backhoe dredger** – pictures for his OK | second AI | GPT-6.3 Astra · High | **built, waits for his OK** (31 Dec; Reviews page) – `task/0890e4-backhoe` | tasks/0890-big-ships-you-put-together.md |
 | 0890e5 | **Offshore production ship** – pictures for his OK | second AI | GPT-6.3 Astra · High | **built, waits for his OK** (31 Dec; Reviews page) – `task/0890e5-production-ship` | tasks/0890-big-ships-you-put-together.md |
@@ -1067,6 +1066,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0890e1 | **Wind installation, offshore service and crane ships** · tasks/0890-big-ships-you-put-together.md | train |
 | 0892f | **Seventeen fishing, leisure and inland boats** · tasks/0892-boats-you-put-together.md | train |
 | 0892e | **Eleven supply ships, coasters, barges and jack-ups** · tasks/0892-boats-you-put-together.md | train |
 | 0892d | **Twelve harbour and towing boats, from mooring boat to floating crane** · tasks/0892-boats-you-put-together.md | train |

@@ -1,5 +1,7 @@
 # 1042c · Boats and work ships
 
+**02 Jan 01:30 UTC** · The work ships are aboard. Fixed two folding crane rests and ladder handrails on all three. Their 31 checks passed. Next is the final check against main.
+
 **02 Jan 01:24 UTC** · All 103 small-craft checks passed. The 103 offshore checks passed again in four shorter groups. Next are the three large work ships.
 
 **02 Jan 01:15 UTC** · Eleven offshore ships joined. All 103 checks passed, including the five cargo and crew failures. Four pipes now reach the deck on the crew vessel. Next are small craft.

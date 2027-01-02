@@ -171,6 +171,20 @@ Page: https://claude.ai/artifact/SxRDdDzff1xR9eeB1Ssb54 (`tasks/0890_page/b/`). 
 **Runs:** five full runs. 51846420051 started by itself on the first half (a shared file changed). 52396110736 red: the key `fr_lamp_window` was not in the list of saved fields (mine: the check had been started with the wrong Python and its message not read), one Windows job hung in the checkout, one piece ran over 15 minutes because `test_vehicle_combos_break.py` had no recorded time. ed923bd15: pushed before the CI tests were read, 186 planned jobs against 178 allowed, stopped by the next push. 52405863923: the times of 45 test files recorded and `TARGET_MIN` 8.4 (the same line as on 0870d's branch). Red because `main`'s bus note was ahead of its code (`tests/test_bus_note.py`, corrected on `main` in 708510e61), and suite 8 hung in the checkout. **52413581473** (3c6a3081b, 183 jobs, 124 min, a long queue): every test green; Windows p10 hung 26 min in the checkout before any test, that one job run again: green.
 **For the lead:** `test_ship_frame.py` (0890a) took 594 s on GitHub, over the 5 minutes a file may take: it wants cutting in two.
 **Subagents:** the reviewer of the car carrier, once. **Opus · High** was right: new hull lines, ramps and ropes.
+## Report 0890e1 (28 Dec 2026): three offshore work ships – waits for the owner's answer
+
+**Where it stands.** Built on `claude/cool-faraday-3gc5ht` (from 0890b's branch). Page: `tasks/0890_page/e1/index.html` (https://claude.ai/artifact/RZ5ZNXpnCb5D37CKj2EnNL). After his OK: 0890b on `main` first, then merge `main`, one `[full run]`, report push, queue. New session: "continue task 0890e1 from its branch".
+
+**Built.** `wind_installer` (80 – 175 m; 4 or 6 legs, round or lattice; large crane round one leg), `service_ship` (50 – 135 m; gangway on a tower, work boat, boat landing) and `crane_ship` (110 – 230 m; one large crane on a mast). Each empty or with a load. No cable-lay equipment, no real ship.
+
+**Real sizes.** Five sheets of owners and makers; three have side and top views (139 m, 175 m, 216 m). Measured on them and changed: the crane's foot was a third too thick, its mast too low, two booms the wrong length. `e1/measured.json` has real beside ours. Kept different: legs further apart on the 139 m size (34 for 29 m); the crane ship lies between two real ones (48.8 m wide; they are 43 and 46). No sheet drawing for the service ship.
+
+**Three rounds.** The third by a subagent that did not build them (26 pictures). Changed: mirrored figures on the legs, dark bands under roof edges, stairs into closed platforms, doors in the air, pipes and ladders over windows, no rail and a badly placed lamp at the stern, no rest for the boom, marks across thrusters. **Not changed:** jacking houses with little gear, plain thruster tunnels, cleaner than real.
+**The owner's find on a picture (28 Dec):** the boom's ropes of the ship on legs ran straight through the leg, at every length. They pass it on both sides now; `test_nothing_of_the_crane_goes_through_a_leg` measures it. Found with it: raised, the crane fitted only at exactly 90 degrees; now at every turn tried.
+
+**Triangles** (Close-up / Normal / Light / Far): crane ship 180 m 257,616 / 73,245 / 5,043 / 389; service ship 85 m 184,655 / 53,573 / 4,996 / 400; on legs 140 m 325,576 / 79,340 / 5,820 / 400 (Normal is close to the 80,000 limit); other sizes in `e1/numbers.json`, all inside.
+**Tested** on the 4-core web machine: the six ship test files: 118 tests on the last state (`test_ship_work.py`, `test_ship_frame.py`), and 66 in the other four files, all passed. Every length from 80 to 175 m tried with each load. The page at 390 and 1,200 px: no sideways scroll, no missing picture, the Copy line right. No GitHub run yet (pushes marked `[skip ci]`); the `[full run]` comes after his OK.
+**Subagents:** the reviewer, once. **Opus · High** was right. **Left for later:** 0910's note on the hull's shine (merge 0910 when it is on `main`).
 
 # 0890c – Semi-submersible platforms · 0890d – Cargo and inland ships · 0890e – Offshore and harbour work ships
 

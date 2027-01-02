@@ -152,7 +152,8 @@ class Layout:
 
     def facts(self, **more) -> dict:
         return {"length": self.length, "beam": self.beam, "depth": self.depth, "draught": self.draught, "name": str(self.sp.get("name", "")), "port": str(self.sp.get("port", "")), "side": 0, "gap": 0.0,
-                "eye": (), "bed": self.length, "wide": self.beam, "place": "", "tall": 0.0, "roof": 0.0, "up": 0.0, "behind": 0, **more}
+                "eye": (), "bed": self.length, "wide": self.beam, "place": "", "tall": 0.0, "roof": 0.0, "up": 0.0,
+                "behind": 0, "leg": 0.0, "seat": 0.0, "inboard": 0.0, "ahead": 0.0, **more}
 
     def own(self, role: str, m, facts: dict) -> dict:
         """The module's own choices: chosen, as the type usually has them, or worked out."""
@@ -340,7 +341,7 @@ class Layout:
                         x = round((lim[0] + lim[1]) / 2 + .02 * self.length, 1)
                     if x is None:
                         need = .40 * self.beam if aside else w / 2 if m.share == 0 or self.sp.get("house_wide") is not None else m.share * self.beam * .36
-                        hi = max(b[1] for b in boxes_of(m, v)) if place == "fore" else l / 2        # (a bridge may stand out forward: over what stands there)
+                        hi = (m.front(v) if m.front is not None else max(b[1] for b in boxes_of(m, v))) if place == "fore" else l / 2        # (a bridge may stand out forward: over what stands there)
                         x = self.seat((-l / 2, max(l / 2, hi)), min(need, .99 * self.form.edge(0)), [lim[0] + (fl if place == "aft" else 0), lim[1]], "fore" if aside else place)
                     if x is None or not m.share or aside:
                         return v, x
@@ -485,8 +486,15 @@ class Layout:
         self.lists["stands"] = out
         self.cranes("side")
 
+    @staticmethod
+    def beside(m, at, p) -> tuple:
+        """The rooms of ``p`` that something at ``at`` must keep clear of: a crane round a leg stands over what is on that leg's house."""
+        if not getattr(m, "rides", False) or p.at[:2] != tuple(at[:2]):
+            return p.boxes
+        return tuple(b for b in p.boxes if not (at[2] - .2 < b[4] and b[5] < at[2] + 4.2))
+
     def free_for(self, trial) -> bool:
-        there = [b for p in self.puts for b in p.boxes] + self.blocks + self.gear
+        there = [b for p in self.puts for b in self.beside(trial[0][0], trial[0][2], p)] + self.blocks + self.gear
         return not any(meet(a, b) for m, v, at, t in trial for a in moved(boxes_of(m, v), at, t) for b in there)
 
     # ------------------------------------------------------------------ deck, cranes, load
@@ -534,7 +542,14 @@ class Layout:
             if not self.suits(m, "cranes", k, own):
                 continue
             x = mine.get("x")
-            if where == "middle":
+            if m.rides:
+                trial = self.round_a_leg(i, mine, stand)
+                if trial is None:
+                    if own:
+                        self.clash(f"{m.label}: there is no leg {'in the middle' if stand == 'middle' else 'to ' + stand} to stand round", "cranes", "stands", entry=("cranes", k))
+                    continue
+                m = trial[0][0][0]
+            elif where == "middle":
                 if x is None:
                     j = free.index(n)
                     if j >= len(posts):
@@ -542,15 +557,16 @@ class Layout:
                             self.clash(f"{m.label}: there is no place for it in the middle of this deck", "cranes", "deck", entry=("cranes", k))
                         continue
                     x = posts[j][0]
-                m, v = self.thing(i, mine, gap=round(gap, 2), tall=round(self.level(x - .1, x + .1), 3))
+                m, v = self.thing(i, mine, gap=round(gap, 2), tall=round(self.level(x - .1, x + .1), 3), **self.before(x, self.level(x - .1, x + .1)))
                 l, w, _h = m.size(v)
                 trial = [[(m, v, (round(x, 3), 0.0, self.level(x - .5, x + .5)), t)] for t in ((-1, -1), (1, 1))]
             else:
                 side = 1 if stand == "port" else -1
                 same = [j for j, q in enumerate(mine_now) if q[3] == stand and q[2].get("x") is None]
-                m, v = self.thing(i, mine, gap=round((x1 - x0) / max(1, len(same)), 2), side=side, tall=round(self.areas["main"].z, 3))
+                m, v = self.thing(i, mine, gap=round((x1 - x0) / max(1, len(same)), 2), side=side, tall=round(self.areas["main"].z, 3), inboard=round(.35 * self.beam, 2),
+                                  **self.before(mine.get("x") or x0 + (x1 - x0) * .5 / len(same), self.areas["main"].z))
                 l, w, _h = m.size(v)
-                want = x if x is not None else x0 + (x1 - x0) * (m.likes if len(same) == 1 else (same.index(n) + .5) / len(same))
+                want = x if x is not None else x0 + (x1 - x0) * (m.likes if m.onward or len(same) == 1 else (same.index(n) + .5) / len(same))
                 trial = []
                 for q in [0] if x is not None else [s * j * self.length / 60 for j in range(60) for s in ((1, -1) if j else (1,))]:
                     at = want + q
@@ -558,6 +574,12 @@ class Layout:
                         continue
                     e = self.edge(at - l / 2, at + l / 2)
                     if w > 2 * e:
+                        continue
+                    if m.onward:                                       # how it lies goes by what it has before it from there
+                        m, v = self.thing(i, mine, gap=round(self.length, 2), side=side, tall=round(self.areas["main"].z, 3), inboard=round(e - w / 2, 2), **self.before(at, self.areas["main"].z))
+                        trial = [[(m, v, (round(at, 3), side * (e - w / 2 - .05), self.level(at - l / 2, at + l / 2)), (1, 1))]]
+                        if self.free_for(trial[0]):
+                            break
                         continue
                     trial += [[(m, v, (round(at, 3), side * (e - w / 2 - .05), self.level(at - l / 2, at + l / 2)), t)] for t in ((-1, -1), (1, 1))]
             done = next((t for t in trial if self.free_for(t)), None)
@@ -568,6 +590,28 @@ class Layout:
                 continue
             self.put(*done[0], field="cranes", entry=("cranes", k), kind="crane")
             self.lists["cranes"].append((i, mine))
+
+    def before(self, x, z) -> dict:
+        """What a crane with its foot at x, height z, has before it: the way to the house's back, the house's height over its foot."""
+        if self.home is None:
+            return {}
+        return {"ahead": round(min(b[0] for b in self.home.boxes) - x, 1), "up": round(max(b[5] for b in self.home.boxes) - z, 1)}
+
+    def round_a_leg(self, i, mine, stand):
+        """Where a crane that stands round a leg goes: on the house of the hindmost (or foremost) one on its side; None = there is none."""
+        side = 1 if stand == "port" else -1
+        legs = sorted((p for p in self.puts if getattr(p.module, "holds", None) is not None and p.at[1] * side > 0), key=lambda p: p.at[0])
+        if stand == "middle" or not legs:
+            return None
+        p = legs[-1 if mine.get("end") == "fore" else 0]
+        r, _a, b, h = p.module.holds(p.v)
+        ahead = [q.at[0] - p.at[0] for q in legs if q.at[0] > p.at[0] + 1]
+        z = p.at[2] + h
+        m, v = self.thing(i, mine, gap=round(min(ahead or [self.length]), 2), side=side, tall=round(z, 3), leg=round(r, 3), seat=round(b, 3), inboard=round(abs(p.at[1]), 2), **self.before(p.at[0], z))
+        w = v
+        if any(f.id == "rest" for f in m.fields):                      # turned to face aft its boom lies over the free deck: no frame stands ahead of it
+            m, w = self.thing(i, {**mine, "rest": "no"}, gap=round(min(ahead or [self.length]), 2), side=side, tall=round(z, 3), leg=round(r, 3), seat=round(b, 3), inboard=round(abs(p.at[1]), 2), **self.before(p.at[0], z))
+        return [[(m, q, (p.at[0], p.at[1], z), t)] for q, t in ((v, (1, 1)), (w, (-1, -1)))]
 
     def load(self) -> None:
         m = F.chosen(self.sp, "load") if self.one("load") != "none" else None
@@ -589,7 +633,7 @@ class Layout:
             f0, f1, half, up = place
             for q in above:                                            # what only just reaches in makes the load a little narrower
                 inner = max(q[2] - y, y - q[3])
-                if q[0] < b and q[1] > a and .8 * half < inner < half + .1:
+                if q[0] < b and q[1] > a and .8 * half < inner < half + .1 and not (m.once and q[4] > z + up + 14):  # (a boom high over the deck: ``up`` tells the load)
                     half = inner - .1
             posts = [b for b in above if b[2] < y + half and b[3] > y - half]
             x = (a + b) / 2
@@ -666,7 +710,7 @@ class Layout:
         own = self.own("drive", m, fa)
         n = m.count(values(m, own, fa))
         spots = tuple(tuple(round(float(q), 4) for q in s) for s in self.form.spots(m.what, n))
-        if any(s[3] < .12 * self.draught and m.what in ("prop", "pod") for s in spots):
+        if any(s[3] < .12 * self.draught and m.what in ("prop", "pod", "azimuth") for s in spots):
             self.clash(f"{m.label}: under this stern there is no room for {'it' if n == 1 else f'{n} of them'}", "drive", *(f"drive_{f.id}" for f in m.fields), "hull_stern", "hull")
         self.put(m, values(m, own, self.facts(spots=spots, stern=round(float(self.form.stern), 4))), (0, 0, 0), field="drive")
 
@@ -702,7 +746,7 @@ class Layout:
         P = self.puts
         for i, p in enumerate(P):
             for q in P[i + 1:]:
-                deep = max((min(min(a[k + 1], b[k + 1]) - max(a[k], b[k]) for k in (0, 2, 4)) for a in p.boxes for b in q.boxes if meet(a, b)), default=0)
+                deep = max((min(min(a[k + 1], b[k + 1]) - max(a[k], b[k]) for k in (0, 2, 4)) for a in self.beside(q.module, q.at, p) for b in self.beside(p.module, p.at, q) if meet(a, b)), default=0)
                 if p.entry is not None and p.entry == q.entry or not deep:
                     continue
                 late = q if q.entry else p

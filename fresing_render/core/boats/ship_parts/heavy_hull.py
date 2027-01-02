@@ -74,11 +74,13 @@ def bulb_sign(k=1.0):
     return m3.CrossSection.batch_boolean([m3.CrossSection.batch_hull([a, b]) for a, b in zip(dots, dots[1:])], m3.OpType.Add)
 
 
-def metres(tree, line, z0, z1, side, h, draught, big=1.0):
+def metres(tree, line, z0, z1, side, h, draught, big=1.0, shut=None):
     """Draught figures: a number every metre, a tick every 0.2 m; ``line(z)`` = x of the scale at height z."""
     out = []
     for m in range(int(math.ceil(z0 + draught)), int(z1 + draught) + 1):
         z = m - draught
+        if shut is not None and shut(line(z), z):                      # a thruster's mouth, the anchor
+            continue
         out += F.letters(str(m), h, F.on_side(tree, line(z) + side * h * 1.35 * big, z, side), name="DRAUGHT MARKS")
         for q in (0, .2, .4, .6, .8):
             if z + q < z1:
@@ -129,15 +131,19 @@ def fairleads(v) -> list:
 def _bulwark(f, a, k, h=1.25, holes=None, begin=.40):
     """The closed rail round the bow, ``h`` high from ``begin`` of its deck on, with the openings the lines go through (``holes``: other ones than ``_openings``)."""
     x0, z = a.x0 + begin * a.length, a.z
+    tip = float(f.front(z + f.draught)) + .12                          # (a stem that leans back ends short of the hull's foremost point)
     P = m3.CrossSection([_plan(f, a, x0 - 2)])
-    keep = m3.CrossSection([[(x0, -99), (a.x1 + 9, -99), (a.x1 + 9, 99), (x0, 99)]])
+    keep = m3.CrossSection([[(x0, -99), (min(tip, a.x1 + 9), -99), (min(tip, a.x1 + 9), 99), (x0, 99)]])
     wall = ((P - P.offset(-.10, m3.JoinType.Miter)) ^ keep).extrude(h + .05).translate([0, 0, z - .05])
     cap = ((P.offset(.07, m3.JoinType.Round) - P.offset(-.24, m3.JoinType.Miter)) ^ keep).extrude(.10).translate([0, 0, z + h])
     M = wall + cap
+    if tip < a.x1 - .3:                                                # the plate that closes it over such a stem
+        e = f.edge(tip - .12)
+        M = M + m3.Manifold.cube([.12, 2 * e, h + .05]).translate([tip - .12, -e, z - .05]) + m3.Manifold.cube([.38, 2 * e + .14, .10]).translate([tip - .28, -e - .07, z + h])
     M = M - side_prism([(x0 - .1, z + .30), (x0 - .1, z + h + 1), (x0 + 1.6, z + h + 1)], -99, 99)            # it begins low
     parts, many = [], []
     if not K.light():
-        L = E([(x, f.edge(x)) for x in np.linspace(x0 + 2.5, a.x1 - .6, 160)])
+        L = E([(x, f.edge(x)) for x in np.linspace(x0 + 2.5, min(tip, a.x1) - .6, 160)])
         s = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]
         holes = _openings(f, a, k) if holes is None else holes
         for c, d, _n, wide, high in holes:
@@ -493,7 +499,7 @@ def _name(text, ways, lay=lettering, cell=.45, up=.014):
     return []
 
 
-def _signs(f, v, whole, k, main, fore, cut):
+def _signs(f, v, whole, k, main, fore, cut, shut=None):
     out, tree, T = [], F.tree_of(*whole), f.draught
     h = 1.9 * k
     for s in (1, -1):
@@ -504,7 +510,7 @@ def _signs(f, v, whole, k, main, fore, cut):
             out += _name(v.name, [(.55 * main.z * g, F.on_side(tree, NAME_AT * f.length, .60 * main.z, s)) for g in (1, .75, .5)])
         x_f = lambda z: float(f.front(z + T)) - (.030 * f.length + .10 * max(0.0, z))                 # noqa: E731
         top = min((cut or main.z) - 1.2, 14.0) if fore else main.z - .4
-        out += metres(tree, x_f, -T + 1, top, s, .28 * k, T)
+        out += metres(tree, x_f, -T + 1, top, s, .28 * k, T, shut=shut)
         for x in (-.02 * f.length, -.462 * f.length):
             out += metres(tree, lambda z, x=x: x, -T + (1 if x > -.4 * f.length else T - 1.2), main.z - .35, s, .24 * k, T)
         # the load line at half her length: ring, bar, ladder
