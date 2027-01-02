@@ -462,6 +462,8 @@ class FRESING_OT_gpu_render_device(bpy.types.Operator):
         state["render_device"] = self.device or core.AUTO
         save(state)
         info = render.setup_gpu()
+        from . import ui_header
+        ui_header._sync_later()
         self.report({"INFO"}, f"Renders on: {info}")
         return {"FINISHED"}
 
@@ -477,6 +479,8 @@ class FRESING_OT_gpu_look(bpy.types.Operator):
         from . import render
         render.cycles_devices(fresh=True)
         self.report({"INFO"}, f"Renders on: {render.setup_gpu()}")
+        from . import ui_header
+        ui_header._sync_later()
         return {"FINISHED"}
 
 

@@ -78,6 +78,7 @@ def show_panel(area) -> bool:
 
 _OWNER = object()
 _TEXT_OFF = set()
+_VIEWS = {}
 
 
 def _samples(space):
@@ -97,12 +98,22 @@ def _sync_views():
     """Only on a change of view. A window may have a scene of its own."""
     from . import render
     seen = set()
+    _VIEWS.clear()
     for win, area in _view_areas():
         scene = win.scene
-        if scene and scene.library is None and scene not in seen:
+        if not scene:
+            continue
+        if scene.library is None and scene not in seen:
             render.preview_settings(scene)
             seen.add(scene)
-        _samples(area.spaces.active)
+        space = area.spaces.active
+        _samples(space)
+        if space.shading.type == "RENDERED":
+            for region in area.regions:
+                if region.type == "HEADER":
+                    region.tag_redraw()
+        _VIEWS[space.as_pointer()] = (scene.session_uid, space.shading.type)
+    _TEXT_OFF.intersection_update(_VIEWS)
 
 
 def _sync_later():
@@ -454,10 +465,15 @@ def _draw_header(self, context):
     if area is None or area.type != "VIEW_3D":
         return
     space = area.spaces.active
-    if space.shading.type == "RENDERED":
+    # A key operator, a script and a new window need not publish an RNA
+    # change. Do not write to the scene from a draw, or poll it at rest.
+    if not side_window(context.window) and context.scene:
+        if _VIEWS.get(space.as_pointer()) != (context.scene.session_uid, space.shading.type):
+            _sync_later()
+    if space.shading.type == "RENDERED" and hasattr(context.scene, "cycles"):
         from . import lock, render
         device, repair = render.preview_device(context.scene)
-        self.layout.label(text=f"{device} · {render.PREVIEW_SAMPLES} samples")
+        self.layout.label(text=f"{device} · {context.scene.cycles.preview_samples} samples")
         if repair and not lock.scene_locked(context):
             self.layout.operator("fresing.preview_card", icon="DESKTOP")
     self.layout.operator("fresing.view_whole", text="", icon="ZOOM_ALL")      # task 0519 (P11)
@@ -487,6 +503,7 @@ def register_handlers():
 def unregister_handlers():
     bpy.msgbus.clear_by_owner(_OWNER)
     _TEXT_OFF.clear()
+    _VIEWS.clear()
     if bpy.app.timers.is_registered(_sync_views):
         bpy.app.timers.unregister(_sync_views)
     while _on_load in bpy.app.handlers.load_post:

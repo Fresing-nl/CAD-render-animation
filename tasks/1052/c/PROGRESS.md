@@ -1,5 +1,8 @@
 # 1052c · The view at rest
 
+**20:21 UTC** · An independent tester tried the sphere, Z, a custom key, a new window, a workspace, Client view and the app button. Reopening kept the project clean. Switching Graphics or clicking the repair button updated both Cycles and the label with a simulated card. Next I’ll measure the truck helpers.
+![Blender showing the sample count on the processor](sphere.jpg)
+
 **20:11 UTC** · The sphere now starts at 64 with noise removal in a Blender window. The first Full truck added 274 MB before rendering and the second reused all meshes. Next comes the village and the PC check.
 ![The test truck at Full detail](truck.jpg) ![The 22 t excavator](excavator.jpg)
 
